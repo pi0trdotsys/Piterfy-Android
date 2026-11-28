@@ -71,6 +71,8 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         bind.piterfyPodcastRetry.setOnClickListener(v -> model.refresh(true));
         bind.piterfyPodcastSubscriptions.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyPodcastSubscriptions.show(requireContext(),
             model.albums.getValue() == null ? new ArrayList<>() : model.albums.getValue()));
+        // Piterfy: wejście do kolejki „Do posłuchania” obok „Subskrypcje”
+        com.eddyizm.tempus.ui.components.PiterfyPodcastControls.addListenLaterButton(bind.piterfyPodcastSubscriptions, this);
         bind.piterfyPodcastFilter.setChecked(model.downloadedOnly);
         bind.piterfyPodcastFilter.setOnCheckedChangeListener((button, checked) -> { model.downloadedOnly = checked; render(); });
     }

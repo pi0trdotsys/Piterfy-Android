@@ -142,6 +142,17 @@
       }
       return normalizeListens(next,now);
     }
+    /** „Mniej takich” z poleconego utworu: jak dwa pominięcia z rzędu (wykonawca ×0,15 przez 14 dni) i utwór wraca dopiero po 30 dniach.
+     *  Czysta funkcja z jawnym czasem; zwraca nowy stan (poprzedni zostaje do cofnięcia). */
+    function dislike(state,rec,now=Date.now()){
+      const next=normalizeListens(state,now),key=rec?.artist?artistKey(rec.artist):'';
+      if(rec?.id)next.skipped[rec.id]=now;
+      if(key){
+        const cur=next.artists[key];
+        next.artists[key]={skips:Math.max(2,(cur?cur.skips:0)+1),at:now};
+      }
+      return normalizeListens(next,now);
+    }
     function skippedIds(state,now=Date.now()){
       return new Set(Object.entries(state?.skipped||{}).filter(([,at])=>now-Number(at)<SKIPPED_DAYS*DAY).map(([id])=>id));
     }
@@ -208,7 +219,7 @@
       }
       return out;
     }
-    return {artistKey,songKey,seeds,merge,remember,recentIds,pick,classify,emptyListens,normalizeListens,recordListen,skippedIds,artistFactor,nextEvery};
+    return {artistKey,songKey,seeds,merge,remember,recentIds,pick,classify,emptyListens,normalizeListens,recordListen,dislike,skippedIds,artistFactor,nextEvery};
   })();
   if(typeof module==='object'&&module.exports){module.exports={protectedQueue,queueIndex,smart:smartCore,appearance:appearanceCore};return;}
   if (window.PiterfyLibrary) return;

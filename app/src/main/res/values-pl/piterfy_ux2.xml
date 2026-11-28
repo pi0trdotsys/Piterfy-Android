@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: „Dlaczego to polecone?”, miksy kontekstowe (grupa w Auto) i karta „Tydzień” w statystykach (pakiet A4). -->
+<resources>
+    <!-- Dlaczego to polecone? (odtwarzacz) -->
+    <string name="piterfy_why_less">Mniej takich</string>
+    <string name="piterfy_why_more">Więcej takich</string>
+    <string name="piterfy_why_similar">Podobne do: %s</string>
+    <string name="piterfy_why_radio">Nowość z serwera · podobna do: %s</string>
+    <string name="piterfy_why_less_rated">Ocena 1★. Serwer wyrzuci ten utwór i rzadziej pokaże tego wykonawcę.</string>
+    <string name="piterfy_why_less_local">Będę rzadziej polecać takie utwory.</string>
+    <string name="piterfy_why_more_done">Dodano do ulubionych. Będę polecać więcej takich.</string>
+    <string name="piterfy_why_more_already">Już w ulubionych.</string>
+
+    <!-- Android Auto: grupa miksów kontekstowych -->
+    <string name="piterfy_aa_group_context">Na teraz</string>
+
+    <!-- Statystyki → Serwer: karta „Tydzień” -->
+    <string name="stats_weekly">Tydzień</string>
+    <string name="stats_weekly_sub">Ostatnie %1$d dni na serwerze</string>
+    <string name="stats_weekly_none">Brak danych z tego tygodnia.</string>
+    <string name="stats_weekly_discoveries">Odkrycia</string>
+    <string name="stats_weekly_discoveries_value">+%1$s nowych · %2$s polubionych · %3$s w koszu</string>
+    <string name="stats_weekly_discoveries_pending">%1$s w trakcie pobierania</string>
+    <string name="stats_weekly_learned">Czego się nauczyłem</string>
+    <string name="stats_weekly_top_sources">Źródła, które lubisz</string>
+    <string name="stats_weekly_weak_sources">Źródła, które pomijasz</string>
+    <string name="stats_weekly_top_tags">Gatunki, które lubisz</string>
+    <string name="stats_weekly_weak_tags">Gatunki, które odrzucasz</string>
+    <string name="stats_weekly_share">%1$d%% propozycji od wykonawców, których już masz</string>
+    <string name="stats_weekly_mature">Na podstawie %1$s rozstrzygniętych odkryć</string>
+    <string name="stats_weekly_podcasts">Podcasty na próbie</string>
+    <string name="stats_weekly_trial_days">zostało %1$d dni</string>
+    <string name="stats_weekly_trial_kept">zostaje</string>
+    <string name="stats_weekly_trial_dropped">odpadł</string>
+    <string name="stats_weekly_trial_running">na próbie</string>
+    <string name="stats_weekly_podcast_counts">Zostało %1$d · odpadło %2$d</string>
+    <string name="stats_weekly_chart">%1$s</string>
+    <string name="stats_weekly_chart_value">%1$s z %2$s (%3$s) · +%4$s w tym tygodniu</string>
+    <string name="stats_weekly_disk">Dysk</string>
+    <string name="stats_weekly_disk_full_in">wolne %1$s · pełny za ~%2$d dni</string>
+    <string name="stats_weekly_disk_stable">wolne %1$s · stabilnie</string>
+    <string name="stats_weekly_disk_free">wolne %1$s</string>
+</resources>

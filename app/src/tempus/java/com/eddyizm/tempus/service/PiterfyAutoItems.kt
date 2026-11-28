@@ -107,6 +107,7 @@ object PiterfyAutoItems {
     /** Nazwa grupy playlist do nagłówka w Auto. */
     fun groupTitle(context: Context, group: PiterfyAutoPlaylists.Group): String = context.getString(
         when (group) {
+            PiterfyAutoPlaylists.Group.CONTEXT -> R.string.piterfy_aa_group_context
             PiterfyAutoPlaylists.Group.DISCOVER -> R.string.piterfy_aa_group_discover
             PiterfyAutoPlaylists.Group.MIX -> R.string.piterfy_aa_group_mixes
             PiterfyAutoPlaylists.Group.CHART -> R.string.piterfy_aa_group_charts

@@ -157,6 +157,7 @@ import health  # noqa: E402  (stan serwera: liczniki Last.fm i Deezera, alarmy d
 import discovery_learn  # noqa: E402  (nauka z wyników odkryć: czynniki wzorów i tagów, udział znanych wykonawców)
 import health_alerts  # noqa: E402  (mail i Telegram, gdy stan serwera robi się czerwony)
 import podcast_taste  # noqa: E402  (nauka gustu w podcastach i dobór nowych kanałów)
+import diskrun  # noqa: E402  (budżet miejsca na dysku: prognoza „pełny za ~N dni” i automatyczne sprzątanie do kosza)
 import translate  # noqa: E402  (tłumaczenia tekstów piosenek: rejestruje POST /piterfy-api/translate w profile_api)
 import radar  # noqa: E402  (radar nowości: nowe wydania wykonawców z biblioteki + „Dociągnij” przez slskd)
 import yearago  # noqa: E402  (miks „Rok temu o tej porze” ze scrobbli Last.fm)
@@ -2324,6 +2325,72 @@ def podcast_fetch_older(name, year, pattern, execute):
     log(f"Pobrane: {got}. Odcinki znikną po {show['keep']} dniach od odsłuchania, tak jak pozostałe.")
 
 
+# ── tygodniowe podsumowanie (weekly.py) ──────────────────────────────────────
+
+WEEKLY_MAIL = env_int("DISCOVER_WEEKLY_MAIL", 1)       # 1 = raz w tygodniu mail i Telegram z podsumowaniem; 0 = bez wysyłki (karta „Tydzień” w statystykach zostaje)
+WEEKLY_DAY = env_int("DISCOVER_WEEKLY_DAY", 1)         # dzień wysyłki: 1 = poniedziałek … 7 = niedziela
+WEEKLY_HOUR = env_int("DISCOVER_WEEKLY_HOUR", 8)       # od której godziny (czas serwera)
+
+
+def weekly_data(state, now=None):
+    """(dane `server.weekly`, lista blokad podcastów) — to samo, co dostaje karta „Tydzień” w statystykach."""
+    import weekly
+    now = now or datetime.now().astimezone()
+    auto, block = weekly.load_podcast_files(PODCAST_AUTO_FILE, PODCAST_BLOCK_FILE)
+    learner, _ = build_learner(state, state.get("history") or {}, lookups=0)
+    free = free_gb()
+    budget = health.read_budget(DATA_DIR)   # prognoza zapisana przez budżet dysku (diskbudget.py)
+    with_forecast = {**state, "disk_forecast": budget} if budget else state
+    data = weekly.build_weekly(with_forecast, now, {"free_gb": free} if free is not None else None, learner, auto, block,
+                               lambda artist: origins.artist_key({"artist": artist}), PODCAST_DISCOVER_TRIAL_DAYS)
+    return data, block
+
+
+def send_weekly(data):
+    """Mail (HTML) i Telegram z podsumowaniem tygodnia. Zwraca True, gdy dotarło choć jednym kanałem."""
+    import weekly
+    subject, text = weekly.subject(data), weekly.render_text(data)
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
+    delivered = False
+    if token and chat:
+        ok, error = health_alerts.send_telegram(f"{subject}\n\n{text}", token, chat)
+        log(f"Wysłany Telegram: {subject}" if ok else f"Nie wysłałem Telegrama „{subject}”: {error}")
+        delivered = ok
+    return send_mail(subject, text, weekly.render_html(data)) or delivered
+
+
+def refresh_weekly(state, force=False):
+    """Raz w tygodniu (WEEKLY_DAY od WEEKLY_HOUR) podsumowanie na mail i Telegram. Po restarcie w środku tygodnia pierwszy raz
+    tylko zapamiętuje bieżący tydzień (bez niespodziewanego maila); nieudana wysyłka jest ponawiana najwyżej raz na godzinę."""
+    if not force and not WEEKLY_MAIL:
+        return
+    import weekly
+    now = datetime.now().astimezone()
+    due, key = weekly.due(now, state.get("weekly_sent", ""), WEEKLY_DAY, WEEKLY_HOUR)
+    if not force:
+        if "weekly_sent" not in state and now.isoweekday() != WEEKLY_DAY:
+            state["weekly_sent"] = key
+            return
+        if not due or time.time() < state.get("weekly_retry_at", 0):
+            return
+        if not MAIL_TO and not (os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")):
+            state["weekly_sent"] = key          # nie ma dokąd wysyłać: nie próbujemy co godzinę
+            return
+    try:
+        data, block = weekly_data(state, now)
+        if send_weekly(data):
+            state["weekly_sent"] = key
+            state["weekly_snapshot"] = weekly.snapshot(state, now, block)
+            state.pop("weekly_retry_at", None)
+            log("Wysłałem tygodniowe podsumowanie.")
+        else:
+            state["weekly_retry_at"] = time.time() + 3600
+            log("Tygodniowe podsumowanie nie dotarło (mail ani Telegram) — spróbuję za godzinę.")
+    except Exception as e:  # podsumowanie nie może zatrzymać odkrywania
+        state["weekly_retry_at"] = time.time() + 3600
+        log(f"Tygodniowe podsumowanie się nie udało: {e} — spróbuję za godzinę.")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Ściąga nowe utwory podobne do tego, czego słuchasz w Navidrome.")
     parser.add_argument("--now", action="store_true", help="uruchom jeden raz od razu")
@@ -2334,6 +2401,8 @@ def main():
     parser.add_argument("--health-check", action="store_true", help="pokaż stan serwera i co by zostało wysłane (nic nie wysyła)")
     parser.add_argument("--taste", action="store_true", help="odśwież panel gustu od razu")
     parser.add_argument("--stats", action="store_true", help="policz statystyki dla nerdów od razu")
+    parser.add_argument("--disk-budget", action="store_true", help="pokaż prognozę zapełnienia dysku, podział miejsca i plan sprzątania (z --yes: wykonaj)")
+    parser.add_argument("--need-gb", type=float, help="z --disk-budget: udawaj, że trzeba zwolnić tyle GB (podgląd albo ręczne sprzątanie z --yes)")
     parser.add_argument("--discovery-stats", action="store_true", help="pokaż, czego discover nauczył się z wyników odkryć (nic nie wysyła ani nie pobiera)")
     parser.add_argument("--podcasts", action="store_true", help="sprawdź kanały podcastów od razu")
     parser.add_argument("--mixes", action="store_true", help="odśwież tematyczne miksy (Happy Mix, Dark Mix...) od razu")
@@ -2341,13 +2410,15 @@ def main():
     parser.add_argument("--games", action="store_true", help="odśwież soundtracki gier od razu (z --dry-run: tylko pokaż, co by zrobił)")
     parser.add_argument("--radar", action="store_true", help="odśwież radar nowości od razu (z --dry-run: tylko pokaż nowe wydania)")
     parser.add_argument("--yearago", action="store_true", help="odśwież miks „Rok temu o tej porze” od razu (z --dry-run: tylko pokaż)")
+    parser.add_argument("--weekly", action="store_true", help="pokaż tygodniowe podsumowanie (z --send: wyślij je od razu mailem i na Telegram)")
+    parser.add_argument("--send", action="store_true", help="z --weekly: wyślij podsumowanie od razu")
     parser.add_argument("--podcast-discover", action="store_true", help="dobierz nowe podcasty wg gustu od razu (z --dry-run: tylko pokaż wybór z uzasadnieniem)")
     parser.add_argument("--podcast-block", metavar="NAZWA", help="usuń kanał dobrany automatycznie (z nieodsłuchanymi odcinkami) i nie dobieraj go więcej")
     parser.add_argument("--podcast-keep", metavar="NAZWA", help="zostaw kanał dobrany automatycznie na stałe")
     parser.add_argument("--podcast-fetch", metavar="AUDYCJA", help="pobierz starsze odcinki audycji (podgląd, dopóki nie dodasz --yes)")
     parser.add_argument("--year", type=int, help="z --podcast-fetch: tylko odcinki z tego roku")
     parser.add_argument("--match", metavar="REGEX", help="z --podcast-fetch: tylko odcinki z pasującym tytułem (np. serię)")
-    parser.add_argument("--yes", action="store_true", help="z --podcast-fetch: naprawdę pobierz")
+    parser.add_argument("--yes", action="store_true", help="z --podcast-fetch: naprawdę pobierz; z --disk-budget: naprawdę przenieś do kosza")
     args = parser.parse_args()
     if args.podcast_fetch:
         podcast_fetch_older(args.podcast_fetch, args.year, args.match, args.yes)
@@ -2382,6 +2453,21 @@ def main():
         refresh_radar(state, force=True, dry_run=args.dry_run)
         if not args.dry_run:
             save_state(state)
+        return
+    if args.weekly:
+        import weekly
+        state = load_state()
+        data, block = weekly_data(state)
+        print(weekly.subject(data) + "\n")
+        print(weekly.render_text(data))
+        if args.send:
+            if send_weekly(data):
+                state["weekly_sent"] = weekly.due(datetime.now().astimezone(), "", WEEKLY_DAY, WEEKLY_HOUR)[1]
+                state["weekly_snapshot"] = weekly.snapshot(state, datetime.now().astimezone(), block)
+                save_state(state)
+                print("Wysłano.")
+            else:
+                raise SystemExit("Nic nie dotarło: ustaw DISCOVER_MAIL_TO i SMTP albo TELEGRAM_BOT_TOKEN i TELEGRAM_CHAT_ID w .env.")
         return
     if args.yearago:
         state = load_state()
@@ -2422,6 +2508,12 @@ def main():
             raise SystemExit(f"Telegram nie przyjął wiadomości: {error}")
         print("Wysłano.")
         return
+    if args.disk_budget:
+        state = load_state()
+        diskrun.report(state, execute=args.yes, need_gb=args.need_gb)
+        if args.yes:
+            save_state(state)
+        return
     if args.health_check:
         conf = health_alerts.settings(os.environ)
         result = check_health(load_state(), dry_run=True)
@@ -2451,6 +2543,8 @@ def main():
     radar.register_routes(profile_api, DATA_DIR, log)  # GET /piterfy-api/radar, POST /piterfy-api/radar/fetch
     import peaks_api  # fala dźwięku do paska postępu: GET /piterfy-api/peaks/<id> (liczy ją kontener beets)
     peaks_api.register_routes(profile_api, MUSIC_DIR, log)
+    import why  # „Dlaczego to polecone?”: GET /piterfy-api/why/<id> (powód z historii odkryć, list, gier, podcastów i miksów)
+    why.register_routes(profile_api, DATA_DIR, track_key, lambda artist: origins.artist_key({"artist": artist}), log)
     retry_at = 0
     while True:
         state = load_state()
@@ -2465,9 +2559,11 @@ def main():
         refresh_radar(state)
         refresh_yearago(state)
         refresh_stats(state)
+        refresh_weekly(state)  # raz w tygodniu: podsumowanie na mail i Telegram (weekly.py)
         state["api_health"] = health.api_snapshot()
         save_state(state)
         check_health(state)  # mail i Telegram przy awarii serwera (zapis stanu poniżej)
+        diskrun.refresh(state)  # co godzinę: prognoza zapełnienia dysku i sprzątanie do kosza, gdy wolnego miejsca jest mało
         process_radar(state)  # prośby „Dociągnij” z radaru; wynik trafia do radar.json, a tu zapisujemy historię wyszukiwań
         save_state(state)
         if time.time() >= retry_at and is_due(state, datetime.now()):

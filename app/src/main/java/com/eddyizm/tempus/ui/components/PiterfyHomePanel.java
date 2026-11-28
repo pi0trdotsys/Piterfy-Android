@@ -460,8 +460,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         List<String> mixNames = new ArrayList<>();
         for (Playlist p : list) mixNames.add(p.getName() == null ? "" : p.getName());
         List<Playlist> ordered = new ArrayList<>();
-        for (int i : PiterfyHomePlan.orderMixes(mixNames, PiterfyHomePlan.part(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)),
-                com.eddyizm.tempus.appearance.PiterfyAppearance.homeSmartEnabled())) ordered.add(list.get(i));
+        // oraz miks kontekstowy (Poranek, Skupienie, Wieczór, W drodze) pierwszy: pora dnia, słuchawki, samochód (PiterfyContextPlan)
+        for (int i : com.eddyizm.tempus.util.PiterfyContextPlan.orderMixes(mixNames,
+                PiterfyHomePlan.part(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)),
+                com.eddyizm.tempus.appearance.PiterfyAppearance.homeSmartEnabled(),
+                com.eddyizm.tempus.util.PiterfyContext.current(getContext()))) ordered.add(list.get(i));
         for (Playlist p : ordered) {
             View c = card(p, p.getName(), null, PiterfyGeneratedArt.Kind.MIX);
             PiterfyMotion.enter(c, index++);

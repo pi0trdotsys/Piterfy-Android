@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: "Why is this recommended?", context mixes (Auto group) and the weekly card in Statistics (package A4). -->
+<resources>
+    <!-- Why is this recommended? (player) -->
+    <string name="piterfy_why_less">Less like this</string>
+    <string name="piterfy_why_more">More like this</string>
+    <string name="piterfy_why_similar">Similar to: %s</string>
+    <string name="piterfy_why_radio">New from the server · similar to: %s</string>
+    <string name="piterfy_why_less_rated">Rated 1★. The server will drop this track and show this artist less.</string>
+    <string name="piterfy_why_less_local">I will recommend tracks like this less.</string>
+    <string name="piterfy_why_more_done">Added to favourites. I will recommend more like it.</string>
+    <string name="piterfy_why_more_already">Already in your favourites.</string>
+
+    <!-- Android Auto: context mixes group -->
+    <string name="piterfy_aa_group_context">For now</string>
+
+    <!-- Statistics → Server: weekly card -->
+    <string name="stats_weekly">This week</string>
+    <string name="stats_weekly_sub">The last %1$d days on the server</string>
+    <string name="stats_weekly_none">No data from this week yet.</string>
+    <string name="stats_weekly_discoveries">Discoveries</string>
+    <string name="stats_weekly_discoveries_value">+%1$s new · %2$s liked · %3$s dropped</string>
+    <string name="stats_weekly_discoveries_pending">%1$s downloading</string>
+    <string name="stats_weekly_learned">What I learned</string>
+    <string name="stats_weekly_top_sources">Sources you like</string>
+    <string name="stats_weekly_weak_sources">Sources you skip</string>
+    <string name="stats_weekly_top_tags">Genres you like</string>
+    <string name="stats_weekly_weak_tags">Genres you drop</string>
+    <string name="stats_weekly_share">%1$d%% of suggestions from artists you already have</string>
+    <string name="stats_weekly_mature">Based on %1$s decided discoveries</string>
+    <string name="stats_weekly_podcasts">Podcasts on trial</string>
+    <string name="stats_weekly_trial_days">%1$d days left</string>
+    <string name="stats_weekly_trial_kept">kept</string>
+    <string name="stats_weekly_trial_dropped">dropped</string>
+    <string name="stats_weekly_trial_running">on trial</string>
+    <string name="stats_weekly_podcast_counts">Kept %1$d · dropped %2$d</string>
+    <string name="stats_weekly_chart">%1$s</string>
+    <string name="stats_weekly_chart_value">%1$s of %2$s (%3$s) · +%4$s this week</string>
+    <string name="stats_weekly_disk">Disk</string>
+    <string name="stats_weekly_disk_full_in">%1$s free · full in ~%2$d days</string>
+    <string name="stats_weekly_disk_stable">%1$s free · stable</string>
+    <string name="stats_weekly_disk_free">%1$s free</string>
+</resources>

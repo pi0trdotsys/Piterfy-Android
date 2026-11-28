@@ -213,6 +213,9 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dismissBottomSheet();
         });
 
+        // Piterfy: odcinek podcastu można dodać do kolejki „Do posłuchania” (na koniec albo jako następny)
+        com.eddyizm.tempus.ui.components.PiterfyPodcastControls.addEpisodeMenu(view, song, this::dismissBottomSheet);
+
         TextView rate = view.findViewById(R.id.rate_text_view);
         rate.setOnClickListener(v -> {
             Bundle bundle = new Bundle();

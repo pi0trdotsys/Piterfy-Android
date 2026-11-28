@@ -117,3 +117,40 @@ test('nextEvery adapts to how the last recommended tracks were received',()=>{
   assert.equal(smart.nextEvery(['skip','skip','skip','completed','completed','completed','completed','skip','skip','skip']),5);
   assert.equal(smart.nextEvery(['completed','completed','completed','completed','completed','skip']),3);   // 1/6 = 17% > 15%
 });
+
+test('dislike: jak dwa pominięcia z rzędu — wykonawca ×0,15 przez 14 dni, utwór ukryty na 30 dni',()=>{
+  const st=smart.dislike(smart.emptyListens(),{id:'d1',artist:'Band'},NOW);
+  const key=smart.artistKey('Band');
+  assert.equal(smart.artistFactor(st,key,NOW+DAY),0.15);
+  assert.equal(smart.artistFactor(st,key,NOW+13*DAY),0.15);
+  assert.equal(smart.artistFactor(st,key,NOW+15*DAY),1);
+  assert.ok(smart.skippedIds(st,NOW+29*DAY).has('d1'));
+  assert.ok(!smart.skippedIds(st,NOW+31*DAY).has('d1'));
+});
+
+test('dislike: po jednym wcześniejszym pominięciu też daje ×0,15, a dosłuchany utwór zdejmuje wyciszenie',()=>{
+  const once=smart.recordListen(smart.emptyListens(),listen('a','Band',3000,'manual'),NOW);
+  assert.equal(smart.artistFactor(once,smart.artistKey('Band'),NOW),0.6);
+  const strong=smart.dislike(once,{id:'b',artist:'Band'},NOW+1000);
+  assert.equal(smart.artistFactor(strong,smart.artistKey('Band'),NOW+2000),0.15);
+  const cleared=smart.recordListen(strong,listen('c','Band',190000,'auto'),NOW+3000);
+  assert.equal(smart.artistFactor(cleared,smart.artistKey('Band'),NOW+4000),1);
+});
+
+test('dislike: nie mutuje stanu (cofnięcie przywraca poprzedni) i znosi śmieci',()=>{
+  const before=smart.recordListen(smart.emptyListens(),listen('a','Band',3000,'manual'),NOW);
+  const frozen=JSON.stringify(before);
+  smart.dislike(before,{id:'b',artist:'Band'},NOW);
+  assert.equal(JSON.stringify(before),frozen);
+  assert.doesNotThrow(()=>smart.dislike(null,null,NOW));
+  assert.doesNotThrow(()=>smart.dislike({skipped:'x',artists:5},{id:'q'},NOW));
+  assert.deepEqual(smart.dislike(null,{id:'q'},NOW).skipped,{q:NOW});
+});
+
+test('dislike: wykonawca po „mniej takich” znika z propozycji (pick)',()=>{
+  const st=smart.dislike(smart.emptyListens(),{id:'x',artist:'Band'},NOW);
+  const candidates=smart.merge([[song('1','Band'),song('2','Band'),song('3','Other')]]);
+  const counts={Band:0,Other:0};
+  for(let i=1;i<=200;i++)smart.pick({candidates,count:1,listens:st,now:NOW+DAY,rng:lcg(i)}).forEach(s=>{counts[s.artist]+=1;});
+  assert.ok(counts.Other>counts.Band*3,JSON.stringify(counts));
+});

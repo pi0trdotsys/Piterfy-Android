@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: "Prepare offline" (package A6). -->
+<resources>
+    <string name="offprep_playlist_name">Offline · prepared</string>
+    <string name="offprep_pref_title">Prepare offline</string>
+    <string name="offprep_pref_summary">Download what plays next over Wi-Fi, so nothing stutters on a train or in the car</string>
+    <string name="offprep_title">Prepare offline</string>
+    <string name="offprep_explain">On Wi-Fi the app downloads ahead what is about to play: the next tracks of your queue, what you are continuing, the newest episodes of the shows you listen to most, a mix that fits the time of day and, if there is plenty of room, your favourites. It only ever removes files it prepared itself, oldest first; your own downloads stay untouched.</string>
+    <string name="offprep_enable">Prepare offline automatically</string>
+    <string name="offprep_charging">Only while charging</string>
+    <string name="offprep_charging_hint">Turn off to also prepare on Wi-Fi when the phone is not charging. Mobile data is never used.</string>
+    <string name="offprep_budget">Space for prepared files · %1$s</string>
+    <string name="offprep_budget_title">Space for prepared files</string>
+    <string name="offprep_run_now">Prepare now</string>
+    <string name="offprep_run_queued">Preparing starts as soon as there is unmetered Wi-Fi.</string>
+    <string name="offprep_enable_first">Turn on automatic preparation first.</string>
+    <string name="offprep_clear">Clear prepared files</string>
+    <string name="offprep_clear_confirm">Remove the %1$d files prepared by this feature? Your own downloads stay.</string>
+    <string name="offprep_clear_confirm_button">Remove</string>
+    <string name="offprep_clear_done">Removed %1$d prepared files.</string>
+    <string name="offprep_clear_none">There are no prepared files.</string>
+    <string name="offprep_cancel">Cancel</string>
+    <string name="offprep_close">Close</string>
+    <string name="offprep_status_never">Nothing prepared yet.</string>
+    <string name="offprep_status_last">Last run: prepared %1$d tracks (%2$s).</string>
+    <string name="offprep_note_budget">Some items did not fit the space limit.</string>
+    <string name="offprep_note_limit">The overall offline limit is reached.</string>
+    <string name="offprep_note_paused">Downloading is paused. Check the space limit and the connection.</string>
+    <string name="offprep_note_server">The server could not be reached. It will try again.</string>
+    <string name="offprep_note_interrupted">Stopped when the conditions were lost. It will continue later.</string>
+    <string name="offprep_note_cleared">Prepared files were cleared.</string>
+    <string name="offprep_usage">Prepared: %1$d files (%2$s of %3$s)</string>
+    <string name="offprep_external">An external download folder is selected. Files there are under your control, so automatic preparation is off.</string>
+</resources>

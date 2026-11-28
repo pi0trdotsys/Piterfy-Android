@@ -137,20 +137,100 @@ def id3_text(frame_id, text):
     return id3_frame(frame_id, b"\x03" + text.replace("\0", "").encode("utf-8"))
 
 
-def build_id3(tags):
+def build_id3(tags, extra_frames=()):
     frames = [id3_text("TIT2", tags["title"]), id3_text("TALB", tags["album"]), id3_text("TPE1", tags["artist"]),
               id3_text("TPE2", tags["albumartist"]), id3_text("TRCK", str(tags["track"])),
               id3_text("TDRC", tags["date"]), id3_text("TCON", tags["genre"])]
     if tags.get("comment"):
         frames.append(id3_frame("COMM", b"\x03" + b"pol" + b"\0" + tags["comment"].replace("\0", "").encode("utf-8")))
+    frames.extend(extra_frames)   # rozdziały (CHAP/CTOC) przeniesione ze starego tagu
     body = b"".join(frames)
     return b"ID3\x04\x00\x00" + syncsafe(len(body)) + body
 
 
+CHAPTER_BYTES_MAX = 512 * 1024   # rozdziały większe niż to (np. z obrazkami) pomijamy
+
+
+def _unsync32(b):
+    return ((b[0] & 0x7F) << 21) | ((b[1] & 0x7F) << 14) | ((b[2] & 0x7F) << 7) | (b[3] & 0x7F)
+
+
+def _subframes_to_v24(sub, major):
+    """Ramki zagnieżdżone w CHAP/CTOC (np. TIT2 z tytułem rozdziału) w zapisie v2.4; z v2.3 przelicza rozmiary na „syncsafe”.
+    Ramki z flagami (kompresja, szyfrowanie) pomijamy."""
+    if major == 4:
+        return sub
+    out, pos = b"", 0
+    while pos + 10 <= len(sub):
+        frame_id = sub[pos:pos + 4]
+        if frame_id[0] == 0:
+            break
+        size = int.from_bytes(sub[pos + 4:pos + 8], "big")
+        flags, body = sub[pos + 8:pos + 10], sub[pos + 10:pos + 10 + size]
+        pos += 10 + size
+        if len(body) < size:
+            break
+        if flags == b"\0\0":
+            out += frame_id + syncsafe(size) + b"\0\0" + body
+    return out
+
+
+def chapter_frames(tag):
+    """Ramki rozdziałów (CHAP i CTOC) ze starego tagu ID3v2.3/2.4, gotowe do wstawienia do nowego tagu v2.4. Puste, gdy ich nie ma,
+    tag jest nietypowy (nieobsługiwane wersje, desynchronizacja na poziomie tagu) albo rozdziały są podejrzanie duże."""
+    try:
+        if len(tag) < 10 or tag[:3] != b"ID3" or tag[3] not in (3, 4) or tag[5] & 0x80:
+            return []
+        major, flags = tag[3], tag[5]
+        end = min(len(tag), 10 + _unsync32(tag[6:10]))
+        pos = 10
+        if flags & 0x40:   # nagłówek rozszerzony
+            pos += _unsync32(tag[pos:pos + 4]) if major == 4 else 4 + int.from_bytes(tag[pos:pos + 4], "big")
+        frames = []
+        while pos + 10 <= end:
+            frame_id = tag[pos:pos + 4]
+            if frame_id[0] == 0:
+                break
+            size = _unsync32(tag[pos + 4:pos + 8]) if major == 4 else int.from_bytes(tag[pos + 4:pos + 8], "big")
+            fflags, body = tag[pos + 8:pos + 10], tag[pos + 10:pos + 10 + size]
+            pos += 10 + size
+            if size <= 0 or len(body) < size:
+                break
+            if frame_id not in (b"CHAP", b"CTOC") or fflags[1:2] != b"\0":
+                continue
+            element_end = body.find(b"\0")
+            if element_end < 0:
+                continue
+            head, rest = body[:element_end + 1], body[element_end + 1:]
+            if frame_id == b"CHAP":
+                if len(rest) < 16:
+                    continue
+                head, rest = head + rest[:16], rest[16:]
+            else:   # CTOC: flagi, liczba pozycji i ich identyfikatory (zakończone zerem)
+                if len(rest) < 2:
+                    continue
+                count, cursor = rest[1], 2
+                for _ in range(count):
+                    stop = rest.find(b"\0", cursor)
+                    if stop < 0:
+                        break
+                    cursor = stop + 1
+                head, rest = head + rest[:cursor], rest[cursor:]
+            frames.append(id3_frame(frame_id.decode("ascii"), head + _subframes_to_v24(rest, major)))
+        if sum(len(f) for f in frames) > CHAPTER_BYTES_MAX:
+            return []
+        return frames
+    except (IndexError, ValueError):
+        return []
+
+
 def write_mp3(src, dst, tags):
     with open(src, "rb") as f, open(dst, "wb") as out:
-        f.seek(id3v2_length(f.read(10)))
-        out.write(build_id3(tags))
+        length = id3v2_length(f.read(10))
+        f.seek(0)
+        old = f.read(length) if length else b""
+        out.write(build_id3(tags, chapter_frames(old)))
+        f.seek(length)
         shutil.copyfileobj(f, out, 1 << 20)
 
 

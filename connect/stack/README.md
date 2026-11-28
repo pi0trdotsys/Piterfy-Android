@@ -73,5 +73,8 @@ Cała biblioteka (Navidrome, beets, discover) widzi muzykę pod `/music`, więc 
 5. `ops/start-after-usb.sh` (w crontabie: `@reboot`) po restarcie serwera czeka na dysk, a potem uruchamia te trzy kontenery.
 6. Stary `library/` zostaw jako kopię na kilka dni, a potem usuń.
 
+Wdrożenia z repozytorium na serwer (kod discovera, beets, strona Piterfy) robi `ops/deploy.sh` z kontrolą rozjazdu, kopią zapasową,
+testami po restarcie i automatycznym cofnięciem; opis i opcje w `ops/DEPLOY.md`.
+
 NTFS (`ntfs3`) przyjmuje nazwy ze znakiem `?`, kończące się spacją i różniące się tylko wielkością liter, ale Windows ich nie pokaże poprawnie.
 Po nieczystym odłączeniu dysku NTFS może odmówić montowania do zapisu — wtedy `ntfsfix -d` albo `chkdsk` w Windows.

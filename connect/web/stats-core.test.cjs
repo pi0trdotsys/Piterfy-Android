@@ -239,3 +239,67 @@ test("relative time in Polish", () => {
   assert.equal(ago("2026-11-09T12:00:00Z"), "7 dni temu");
   assert.equal(core.fmtAgo("nope", now), "—");
 });
+
+test("fmtFactor prints Polish decimals and drops useless zeros", () => {
+  assert.equal(core.fmtFactor(1.23), "×1,23");
+  assert.equal(core.fmtFactor(1.1), "×1,1");
+  assert.equal(core.fmtFactor(1), "×1");
+  assert.equal(core.fmtFactor(0.72), "×0,72");
+  assert.equal(core.fmtFactor(0), "—");
+  assert.equal(core.fmtFactor(null), "—");
+  assert.equal(core.fmtFactor("abc"), "—");
+});
+
+const WEEKLY = {
+  generated: "2026-11-30T08:00:00+01:00", period_days: 7,
+  discoveries: { added: 21, liked: 4, trashed: 2, pending: 3 },
+  learned: {
+    top_sources: [{ name: "taco hemingway", factor: 1.23, n: 19 }, { name: "lil pump", factor: 1.15, n: 15 }],
+    weak_sources: [{ name: "green day", factor: 0.72, n: 9 }],
+    top_tags: [{ name: "pop rap", factor: 1.16, n: 6 }], weak_tags: [], familiar_share: 0.3, mature: 289,
+  },
+  podcasts: { trials: [{ name: "Nadgryzieni", status: "trial", days_left: 14 }, { name: "Kryminatorium", status: "kept", days_left: 0 }], kept: 1, dropped: 0 },
+  chart: { name: "Top 100 Polska", matched: 250, total: 1000, added_week: 72 },
+  disk: { free_gb: 165.4, forecast_days: 47 },
+};
+
+test("weekly model formats every section of server.weekly", () => {
+  const m = core.weeklyModel(WEEKLY);
+  assert.deepEqual(m.tiles.map((t) => t.label), ["Nowe odkrycia", "Polubione", "Do kosza"]);
+  assert.equal(m.tiles[0].value, "+21");
+  assert.equal(nb(m.tiles[0].sub), "3 w kolejce pobierania");
+  assert.equal(nb(m.tiles[1].sub), "19% nowych");
+  assert.deepEqual(m.learned.topSources.map((r) => [r.name, r.factor, r.up]), [["taco hemingway", "×1,23", true], ["lil pump", "×1,15", true]]);
+  assert.equal(m.learned.weakSources[0].factor, "×0,72");
+  assert.equal(m.learned.weakSources[0].up, false);
+  assert.equal(m.learned.familiar, "30%");
+  assert.equal(m.learned.mature, 289);
+  assert.equal(nb(m.podcasts.trials[0].label), "na próbie, zostało 14 dni");
+  assert.equal(m.podcasts.trials[1].label, "zostaje");
+  assert.equal(m.chart.percent, 25);
+  assert.equal(nb(m.chart.text), "250 z 1 000 (+72 w tym tygodniu)");
+  assert.equal(nb(m.disk.text), "165 GB wolne · pełny za ~47 dni");
+});
+
+test("weekly model is defensive: every field is optional", () => {
+  assert.equal(core.weeklyModel(null), null);
+  assert.equal(core.weeklyModel("x"), null);
+  assert.equal(core.weeklyModel({}), null);
+  assert.equal(core.weeklyModel({ discoveries: "zepsute", learned: [], podcasts: 5, chart: { total: 0 }, disk: {} }), null);
+  const onlyDisk = core.weeklyModel({ disk: { free_gb: 40, forecast_days: null } });
+  assert.equal(nb(onlyDisk.disk.text), "40 GB wolne · przyrost stabilny");
+  assert.equal(onlyDisk.tiles.length, 0);
+  assert.equal(onlyDisk.learned, null);
+  const odd = core.weeklyModel({ learned: { top_sources: [null, { factor: 2 }, { name: "a", factor: "x" }], weak_sources: "nie lista" }, chart: { name: "X", matched: 5000, total: 1000 } });
+  assert.deepEqual(odd.learned.topSources.map((r) => [r.name, r.factor]), [["a", "—"]]);
+  assert.equal(odd.chart.percent, 100);                       // nigdy ponad 100%
+  assert.equal(odd.generated, "");
+});
+
+test("weekly model: trial status text falls back to the raw status and never shows a negative countdown", () => {
+  const m = core.weeklyModel({ podcasts: { trials: [{ name: "A", status: "trial", days_left: 1 }, { name: "B", status: "dziwny" }, { name: "C", status: "trial" }], kept: 0, dropped: 2 } });
+  assert.equal(nb(m.podcasts.trials[0].label), "na próbie, zostało 1 dzień");
+  assert.equal(m.podcasts.trials[1].label, "dziwny");
+  assert.equal(m.podcasts.trials[2].label, "na próbie");
+  assert.equal(m.podcasts.dropped, 2);
+});

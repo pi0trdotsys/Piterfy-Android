@@ -447,10 +447,25 @@ def wrapped(songs, taste, scrobbles, now):
 
 # ── całość ───────────────────────────────────────────────────────────────────
 
+def weekly_card(state, now, disk):
+    """`server.weekly` (karta „Tydzień”: weekly.py); None, gdy się nie da — statystyki nie mogą się przez to nie policzyć."""
+    try:
+        import origins
+        import weekly
+        auto, block = weekly.load_podcast_files(DATA_DIR / "podcasts-auto.json", DATA_DIR / "podcasts-block.json")
+        budget = health_mod.read_budget(DATA_DIR)   # prognoza zapisana przez budżet dysku (diskbudget.py)
+        with_forecast = {**state, "disk_forecast": budget} if budget else state
+        return weekly.build_weekly(with_forecast, now, disk, None, auto, block, lambda artist: origins.artist_key({"artist": artist}))
+    except Exception:
+        return None
+
+
 def build(songs, spectrum, taste, history, state, scrobbles, now, disk=None, scan=None, trash=None, health=None):
+    server_part = server(songs, history, state, now, disk, scan, trash, health)
+    server_part["weekly"] = weekly_card(state, now, disk)
     return {"version": VERSION, "generated": now.isoformat(timespec="minutes"),
             "library": library(songs, spectrum),
-            "server": server(songs, history, state, now, disk, scan, trash, health),
+            "server": server_part,
             "wrapped": wrapped(songs, taste, scrobbles, now)}
 
 

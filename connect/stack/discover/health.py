@@ -25,6 +25,10 @@ BACKUP_WARN_H, BACKUP_CRIT_H = 36, 7 * 24
 PROBE_TTL = 60                                                  # próbę zapisu do biblioteki powtarzamy najwyżej raz na minutę
 
 API_LABELS = {"lastfm": "Last.fm", "deezer": "Deezer"}
+FORECAST_WARN_DAYS, FORECAST_CRIT_DAYS = 60, 14                 # prognoza „dysk pełny za …”: ostrzeżenie i alarm krytyczny
+FORECAST_MAX_AGE_S = 12 * 3600                                  # starsza prognoza (discover nie działa) nie trafia na kartę
+AREA_LABELS = {"discoveries": "odkrycia", "charts": "listy przebojów", "games": "soundtracki gier",
+               "podcasts": "podcasty", "other": "pozostałe"}
 
 
 # ── liczniki wywołań API (pamięć procesu discover; pętla główna zapisuje je do state['api_health']) ──
@@ -135,6 +139,54 @@ def _every(hours):
     return plural(int(hours), "godzinę", "godziny", "godzin")
 
 
+def _days_text(days):
+    if days < 1:
+        return "mniej niż dzień"
+    if days > 365:
+        return "ponad rok"
+    return "~" + plural(round(days), "dzień", "dni", "dni")
+
+
+def _growth_hint(budget):
+    """„Najwięcej przybyło w ostatnich 14 dniach: podcasty 12,3 GB, listy przebojów 8,0 GB.” (z podziału na obszary)"""
+    areas = budget.get("areas") if isinstance(budget.get("areas"), dict) else {}
+    rows = sorted(((a, int((v or {}).get("recent_bytes") or 0)) for a, v in areas.items() if a in AREA_LABELS),
+                  key=lambda x: -x[1])
+    rows = [(a, b) for a, b in rows if b >= 0.5 * GB][:3]
+    if not rows:
+        return ""
+    days = int(budget.get("recent_days") or 14)
+    return f" Najwięcej przybyło w ostatnich {days} dniach: " + ", ".join(f"{AREA_LABELS[a]} {fmt_bytes(b)}" for a, b in rows) + "."
+
+
+def _forecast(budget, now):
+    """Pozycja „Prognoza” (i alarm) z rekordu discovera (`disk-budget.json`); None, gdy brak świeżych danych."""
+    if not isinstance(budget, dict) or not budget.get("updated"):
+        return None
+    if now - float(budget["updated"]) > FORECAST_MAX_AGE_S:
+        return None
+    state = budget.get("state")
+    rate, free = budget.get("rate_bytes_per_day"), budget.get("free_bytes")
+    if state == "gathering":
+        have, need = int(budget.get("data_days") or 0), int(budget.get("need_days") or 5)
+        return {"label": "Prognoza", "value": f"zbieram dane ({have} z {need} dni)", "level": "ok"}, None
+    if state == "stable" or budget.get("days_until_full") is None:
+        shown = fmt_bytes(rate or 0) if rate else "prawie 0"
+        return {"label": "Prognoza", "value": f"stabilnie (przybywa {shown} dziennie)", "level": "ok"}, None
+    days = float(budget["days_until_full"])
+    level = "crit" if days < FORECAST_CRIT_DAYS else "warn" if days < FORECAST_WARN_DAYS else "ok"
+    value = f"pełny za {_days_text(days)} (przybywa ok. {fmt_bytes(rate)} dziennie)"
+    alert = None
+    if level != "ok":
+        clean = budget.get("autoclean") or {}
+        trigger = clean.get("trigger_free_bytes")
+        note = (f" Automatyczne czyszczenie (do kosza) ruszy, gdy wolnego zostanie mniej niż {fmt_bytes(trigger)}."
+                if clean.get("enabled") and trigger else "")
+        alert = {"level": level, "code": "disk_forecast", "title": f"Dysk muzyki zapełni się za {_days_text(days)}",
+                 "detail": f"Przybywa średnio {fmt_bytes(rate)} dziennie przy {fmt_bytes(free)} wolnego.{_growth_hint(budget)}{note}"}
+    return {"label": "Prognoza", "value": value, "level": level}, alert
+
+
 def evaluate(r, now=None):
     """Odczyty → {"status", "alerts": [{"level","code","title","detail"}], "items": [{"label","value","level"}]}.
 
@@ -192,6 +244,12 @@ def evaluate(r, now=None):
                          "detail": "W katalogu muzyki nie ma żadnych plików — sprawdź, czy dysk jest zamontowany."})
                 else:
                     add({"label": "Pliki w bibliotece", "value": f"{files:,}".replace(",", " "), "level": "ok"})
+
+    # prognoza zapełnienia dysku muzyki (liczy ją discover: diskbudget.py)
+    if lib is not None and lib.get("exists"):
+        forecast = _forecast(r.get("budget"), now)
+        if forecast:
+            add(*forecast)
 
     # discover
     d = r.get("discover") or {}
@@ -344,6 +402,15 @@ def read_state(data_dir):
         return {}
 
 
+def read_budget(data_dir):
+    """Rekord prognozy zapisany przez discover (`disk-budget.json`); None, gdy go nie ma albo jest uszkodzony."""
+    try:
+        data = json.loads((Path(data_dir) / "disk-budget.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def read_backup(data_dir):
     path = Path(data_dir) / "backup-status.json"
     if not path.is_file():
@@ -388,6 +455,7 @@ def report(music_dir, data_dir, stats_generated=None, files=None, now=None, env=
         "api": live,
         "lastfm_configured": bool(env.get("LASTFM_API_KEY")),
         "backup": read_backup(data_dir),
+        "budget": read_budget(data_dir),
         "expect_separate": str(env.get("HEALTH_LIBRARY_SEPARATE", "")).strip().lower() in ("1", "true", "yes", "tak"),
     }
     result = evaluate(readings, now)

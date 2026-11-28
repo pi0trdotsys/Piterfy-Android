@@ -112,6 +112,68 @@
     return Object.assign({ status, summary, alerts, items }, { level: healthLevel(status) });
   }
 
+  /** „×1,23” z czynnika (liczba > 0); „—” dla reszty. */
+  function fmtFactor(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return "—";
+    return "×" + n.toFixed(2).replace(/0$/, "").replace(/\.0$/, "").replace(".", ",");
+  }
+
+  const TRIAL_STATUS = { trial: "na próbie", kept: "zostaje", dropped: "usunięty", disliked: "usunięty" };
+
+  /**
+   * Karta „Tydzień” z pola server.weekly (S4): odkrycia z ostatnich 7 dni, czego uczy się dobór, podcasty na próbie, postęp listy
+   * przebojów i miejsce na dysku. Wszystkie pola są opcjonalne; zwraca null, gdy nie ma nic do pokazania (starszy stos).
+   */
+  function weeklyModel(weekly) {
+    if (!weekly || typeof weekly !== "object") return null;
+    const num = (v) => { if (v == null || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+    const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
+    const days = num(weekly.period_days) || 7;
+    const tiles = [];
+    const d = obj(weekly.discoveries);
+    if (d) {
+      const added = num(d.added), liked = num(d.liked), trashed = num(d.trashed), pending = num(d.pending);
+      if (added != null) tiles.push({ label: "Nowe odkrycia", value: "+" + fmtNum(added), sub: pending ? fmtNum(pending) + NBSP + "w kolejce pobierania" : "w ostatnich " + days + NBSP + "dniach" });
+      if (liked != null) tiles.push({ label: "Polubione", value: fmtNum(liked), sub: added ? fmtPercent(liked, added) + NBSP + "nowych" : "" });
+      if (trashed != null) tiles.push({ label: "Do kosza", value: fmtNum(trashed), sub: "nieodsłuchane lub 1★" });
+    }
+    const rows = (list) => (Array.isArray(list) ? list : []).filter((x) => x && x.name)
+      .map((x) => ({ name: String(x.name), factor: fmtFactor(x.factor), n: num(x.n), up: Number(x.factor) >= 1 })).slice(0, 3);
+    const l = obj(weekly.learned);
+    let learned = null;
+    if (l) {
+      const model = { topSources: rows(l.top_sources), weakSources: rows(l.weak_sources), topTags: rows(l.top_tags), weakTags: rows(l.weak_tags),
+        familiar: num(l.familiar_share) == null ? "" : Math.round(num(l.familiar_share) * 100) + "%", mature: num(l.mature) };
+      if (model.topSources.length || model.weakSources.length || model.topTags.length || model.weakTags.length || model.familiar || model.mature) learned = model;
+    }
+    const p = obj(weekly.podcasts);
+    let podcasts = null;
+    if (p) {
+      const trials = (Array.isArray(p.trials) ? p.trials : []).filter((x) => x && x.name).map((x) => {
+        const left = num(x.days_left), status = String(x.status || "trial").toLowerCase();
+        return { name: String(x.name), label: (TRIAL_STATUS[status] || status) + (status === "trial" && left != null ? ", zostało " + left + NBSP + (left === 1 ? "dzień" : "dni") : "") };
+      }).slice(0, 5);
+      const kept = num(p.kept), dropped = num(p.dropped);
+      if (trials.length || kept || dropped) podcasts = { trials, kept: kept || 0, dropped: dropped || 0 };
+    }
+    const c = obj(weekly.chart);
+    let chart = null;
+    if (c && num(c.total) > 0) {
+      const matched = num(c.matched) || 0, total = num(c.total), week = num(c.added_week);
+      chart = { name: String(c.name || "Lista przebojów"), percent: Math.max(0, Math.min(100, Math.round(matched / total * 100))),
+        text: fmtNum(matched) + NBSP + "z " + fmtNum(total) + (week ? " (+" + fmtNum(week) + NBSP + "w tym tygodniu)" : "") };
+    }
+    const k = obj(weekly.disk);
+    let disk = null;
+    if (k && (num(k.free_gb) != null || num(k.forecast_days) != null)) {
+      const free = num(k.free_gb), forecast = num(k.forecast_days);
+      disk = { text: (free != null ? fmtDec(free, 0) + NBSP + "GB wolne" : "") + (free != null ? " · " : "") + (forecast != null ? "pełny za ~" + forecast + NBSP + "dni" : "przyrost stabilny") };
+    }
+    if (!tiles.length && !learned && !podcasts && !chart && !disk) return null;
+    return { days, generated: weekly.generated ? String(weekly.generated) : "", tiles, learned, podcasts, chart, disk };
+  }
+
   /** „5 minut temu” / „2 dni temu” z czasu ISO (now — milisekundy, do testów); „—” dla niepoprawnych dat, „przed chwilą” dla przyszłych. */
   function fmtAgo(value, now) {
     const t = Date.parse(value);
@@ -334,7 +396,7 @@
 
   return {
     fmtNum, fmtDec, fmtBytes, fmtDuration, fmtListening, fmtPercent, deltaText, fmtDay, fmtShortDay, fmtStamp,
-    healthLevel, healthModel, fmtAgo,
+    healthLevel, healthModel, fmtFactor, weeklyModel, fmtAgo,
     barPercent, bars, qualityBreakdown, growthSeries, diskBreakdown, outcomeRows, cardModel, wrapText,
     storySlides, previewWindow, soundtrackPlan, previewGain, dominantColor, readableAccent, SLIDE_MS, TRACK_SLIDE_MS,
   };

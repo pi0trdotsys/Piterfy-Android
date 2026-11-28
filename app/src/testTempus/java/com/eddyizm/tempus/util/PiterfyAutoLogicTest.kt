@@ -92,6 +92,23 @@ class PiterfyAutoLogicTest {
         assertEquals(listOf("Odkrywaj", "Dark Mix", "Happy Mix", "Top 100 Polska", "Soundtrack: Skyrim", "Moja", "Inna"), ordered)
     }
 
+    @Test fun contextMixesFormTheirOwnGroupWithTheCommuteMixFirst() {
+        for (name in listOf("W drodze", "Poranek", "Skupienie", "Wieczór", "wieczor", " W DRODZE ")) {
+            assertEquals(name, Group.CONTEXT, PiterfyAutoPlaylists.group(name))
+            assertTrue(PiterfyAutoPlaylists.isPiterfy(name))
+        }
+        assertEquals(Group.OTHER, PiterfyAutoPlaylists.group("W drodze do pracy"))   // tylko dokładna nazwa
+        val names = listOf("Moja", "Dark Mix", "Wieczór", "Odkrywaj", "Poranek", "W drodze", "Top 100 Polska")
+        val ordered = PiterfyAutoPlaylists.order(names) { it }
+        assertEquals(listOf("W drodze", "Wieczór", "Poranek", "Odkrywaj", "Dark Mix", "Top 100 Polska", "Moja"), ordered)
+    }
+
+    @Test fun theCommuteMixIsFoundOrIgnored() {
+        assertEquals(1, PiterfyAutoPlaylists.findCommute(listOf("Odkrywaj", "W drodze", "Dark Mix")))
+        assertNull(PiterfyAutoPlaylists.findCommute(listOf("Odkrywaj", "Dark Mix")))
+        assertNull(PiterfyAutoPlaylists.findCommute(emptyList()))
+    }
+
     // ── błędy odtwarzania ──
 
     @Test fun errorsAreSortedIntoWhatTheDriverCanDoSomethingAbout() {

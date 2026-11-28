@@ -156,6 +156,7 @@ public class PlayerControllerFragment extends Fragment {
         localOutputText = bind.playerRemoteToggle.getTextColors();
         outputMonitor = new com.eddyizm.tempus.util.PiterfyOutputMonitor(requireContext(), label -> renderLocalOutput(label));
         qualityClient = new com.eddyizm.tempus.util.PiterfyQualityClient();
+        whyRow = com.eddyizm.tempus.ui.components.PiterfyWhyRow.install(bind.piterfySourceQuality);
         initOverflowButton();
         initQuickActionView();
         initCoverLyricsSlideView();
@@ -191,11 +192,15 @@ public class PlayerControllerFragment extends Fragment {
         tvArtwork = null;
         if (qualityClient != null) qualityClient.close();
         qualityClient = null;
+        if (whyRow != null) whyRow.release();
+        whyRow = null;
         outputMonitor = null;
         glassPlayer = null;
         if (peaksRequest != null) { peaksRequest.cancel(); peaksRequest = null; }
         peaksSongId = null;
         waveform = null;
+        if (podcastControls != null) podcastControls.release();
+        podcastControls = null;
         super.onDestroyView();
         if (bind != null) bind.nowPlayingMediaControllerView.setPlayer(null);
         if (remotePlayer != null) remotePlayer.release();
@@ -224,6 +229,8 @@ public class PlayerControllerFragment extends Fragment {
 
     private com.eddyizm.tempus.util.PiterfyOutputMonitor outputMonitor;
     private com.eddyizm.tempus.util.PiterfyQualityClient qualityClient;
+    // Piterfy: „Dlaczego to polecone?” pod tytułem (null na telewizorze i w układach bez pionowego kontenera)
+    private com.eddyizm.tempus.ui.components.PiterfyWhyRow whyRow;
 
     private void refreshPlaybackDestination() {
         if (bind == null || remotePlayer == null) return;
@@ -292,7 +299,12 @@ public class PlayerControllerFragment extends Fragment {
         sleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
         sleepTimerLabel = bind.getRoot().findViewById(R.id.player_sleep_timer_label);
         checkAndSetRatingContainerVisibility();
+        // Piterfy: sterowanie podcastem (prędkość i cisza audycji, rozdziały, „Do posłuchania”) jako dodatkowy wiersz
+        podcastControls = new com.eddyizm.tempus.ui.components.PiterfyPodcastControls(this, bind.getRoot(), this::getBrowser);
+        podcastControls.install();
     }
+
+    private com.eddyizm.tempus.ui.components.PiterfyPodcastControls podcastControls;
 
     // ── Piterfy: haptyka przycisków i pasek z falą dźwięku ──
 
@@ -355,6 +367,8 @@ public class PlayerControllerFragment extends Fragment {
                   popup.getMenu().findItem(R.id.action_more_like).setVisible(localSong && !currentPodcast);
                   popup.getMenu().findItem(R.id.action_less_like).setVisible(localSong && !currentPodcast);
                   popup.getMenu().findItem(R.id.action_podcast_subscribe).setVisible(localSong && currentPodcast);
+                  // Piterfy: „Do posłuchania” przy odcinku podcastu
+                  if (localSong && currentPodcast) com.eddyizm.tempus.ui.components.PiterfyPodcastControls.addMenuItems(popup.getMenu());
                   // Piterfy: radio z utworu - start dla biezacego utworu albo wylaczenie dzialajacego radia
                   var radioItem = popup.getMenu().findItem(R.id.action_piterfy_radio);
                   boolean radioOn = com.eddyizm.tempus.service.PiterfyRadioManager.isActive();
@@ -369,6 +383,11 @@ public class PlayerControllerFragment extends Fragment {
                 }
 
                 popup.setOnMenuItemClickListener(item -> {
+                      try {
+                          var currentItem = mediaBrowserListenableFuture.isDone() ? mediaBrowserListenableFuture.get().getCurrentMediaItem() : null;
+                          var currentChild = currentItem != null ? com.eddyizm.tempus.util.MappingUtil.mapToChild(currentItem) : null;
+                          if (com.eddyizm.tempus.ui.components.PiterfyPodcastControls.handleMenu(this, v, item, currentChild)) return true;
+                      } catch (Exception ignored) { }
                       if (item.getItemId() == R.id.action_music_queue || item.getItemId() == R.id.action_podcast_queue) {
                           boolean found = com.eddyizm.tempus.util.PiterfyQueues.restore(item.getItemId() == R.id.action_podcast_queue, mediaBrowserListenableFuture);
                           if (!found) Toast.makeText(requireContext(), "Ta kolejka jest jeszcze pusta", Toast.LENGTH_SHORT).show();
@@ -1008,6 +1027,8 @@ public class PlayerControllerFragment extends Fragment {
     private void setMediaControllerUI(MediaBrowser mediaBrowser) {
         if (bind == null || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
         initPlaybackSpeedButton(mediaBrowser);
+        if (podcastControls != null) podcastControls.update(mediaBrowser);
+        final boolean podcastRow = podcastControls != null && podcastControls.getInstalled();
 
         if (mediaBrowser.getMediaMetadata().extras != null) {
             switch (mediaBrowser.getMediaMetadata().extras.getString("type", Constants.MEDIA_TYPE_MUSIC)) {
@@ -1018,10 +1039,12 @@ public class PlayerControllerFragment extends Fragment {
                     bind.nowPlayingMediaControllerView.setShowNextButton(false);
                     bind.nowPlayingMediaControllerView.setShowFastForwardButton(true);
                     bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
-                    bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
+                    // Piterfy: prędkość i cisza podcastu mają własny wiersz (per audycja, stosowane przez usługę mediów),
+                    // więc dawne globalne przyciski chowamy; bez wiersza zostają jak były
+                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(podcastRow ? View.GONE : View.VISIBLE);
+                    bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(podcastRow ? View.GONE : View.VISIBLE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
-                    setPlaybackParameters(mediaBrowser);
+                    if (!podcastRow) setPlaybackParameters(mediaBrowser);
                     break;
                 case Constants.MEDIA_TYPE_RADIO:
                     bind.nowPlayingMediaControllerView.setShowShuffleButton(false);
@@ -1198,6 +1221,7 @@ public class PlayerControllerFragment extends Fragment {
                         && !Objects.equals(media.getId(), com.eddyizm.tempus.lan.LanRemoteSession.current().getMediaId())) return;
                 buttonFavorite.setEnabled(true);
                 ratingViewModel.setSong(media);
+                bindWhyRow(media);
                 buttonFavorite.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null));
                 buttonFavorite.setOnClickListener(v -> {
                     playerBottomSheetViewModel.setFavorite(requireContext(), media);
@@ -1255,6 +1279,69 @@ public class PlayerControllerFragment extends Fragment {
                 }
             }
         });
+    }
+
+    // ── Piterfy: „Dlaczego to polecone?” ──
+
+    /** Pokazuje powód polecenia dla bieżącego utworu (lokalny od ręki, z serwera po chwili) i podpina „Mniej / Więcej takich”. */
+    private void bindWhyRow(com.eddyizm.tempus.subsonic.models.Child media) {
+        if (whyRow == null) return;
+        boolean music = !com.eddyizm.tempus.util.PiterfyMedia.isPodcast(media);
+        whyRow.bind(media.getId(), music, new com.eddyizm.tempus.ui.components.PiterfyWhyRow.Listener() {
+            @Override
+            public void onLess(com.eddyizm.tempus.util.PiterfyWhyModel.Why why) {
+                whyLess(media, why);
+            }
+
+            @Override
+            public void onMore(com.eddyizm.tempus.util.PiterfyWhyModel.Why why) {
+                whyMore(media);
+            }
+        });
+    }
+
+    /**
+     * „Mniej takich”: odkrycie serwera dostaje 1★ (serwer wyrzuca je do kosza i rzadziej pokazuje wykonawcę), a utwór polecony z
+     * biblioteki silny sygnał lokalny (bez oceniania utworu, który mógł się podobać). W obu przypadkach „Cofnij” i przejście dalej.
+     */
+    private void whyLess(com.eddyizm.tempus.subsonic.models.Child media, com.eddyizm.tempus.util.PiterfyWhyModel.Why why) {
+        if (bind == null || media == null) return;
+        View host = bind.getRoot();
+        com.eddyizm.tempus.util.PiterfyHaptics.confirm(host);
+        if (why.getLess() == com.eddyizm.tempus.util.PiterfyWhyModel.Less.RATE_ONE) {
+            Integer before = media.getUserRating();
+            ratingViewModel.rate(1);
+            media.setUserRating(1);
+            if (songRatingBar != null) songRatingBar.setRating(1);
+            com.eddyizm.tempus.util.PiterfyWhyClient.forget(media.getId());
+            com.eddyizm.tempus.ui.components.PiterfyUndo.show(host, getString(R.string.piterfy_why_less_rated), () -> {
+                int restored = before == null ? 0 : before;
+                ratingViewModel.rate(restored);
+                media.setUserRating(restored);
+                if (songRatingBar != null) songRatingBar.setRating(restored);
+            });
+        } else {
+            String signalsBefore = com.eddyizm.tempus.service.PiterfySmartPlayback.dislike(media);
+            com.eddyizm.tempus.ui.components.PiterfyUndo.show(host, getString(R.string.piterfy_why_less_local),
+                    () -> com.eddyizm.tempus.service.PiterfySmartPlayback.restoreSignals(signalsBefore));
+        }
+        MediaBrowser browser = getBrowser();
+        if (browser != null && browser.hasNextMediaItem()) browser.seekToNextMediaItem();
+    }
+
+    /** „Więcej takich”: gwiazdka (serwer liczy ją jako polubienie, a lokalny algorytm jako ulubiony utwór). */
+    private void whyMore(com.eddyizm.tempus.subsonic.models.Child media) {
+        if (bind == null || media == null) return;
+        View host = bind.getRoot();
+        if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null)) {
+            com.eddyizm.tempus.ui.components.PiterfyUndo.info(host, getString(R.string.piterfy_why_more_already));
+            return;
+        }
+        playerBottomSheetViewModel.setFavorite(requireContext(), media);
+        buttonFavorite.setChecked(true);
+        com.eddyizm.tempus.util.PiterfyHaptics.confirm(host);
+        com.eddyizm.tempus.ui.components.PiterfyHeartBurst.play(buttonFavorite);
+        com.eddyizm.tempus.ui.components.PiterfyUndo.info(host, getString(R.string.piterfy_why_more_done));
     }
 
     private void initMediaLabelButton() {

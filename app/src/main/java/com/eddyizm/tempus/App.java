@@ -63,6 +63,7 @@ public class App extends Application {
         com.eddyizm.tempus.service.PiterfyUpdateJob.schedule(context);
         com.eddyizm.tempus.service.PiterfyAppearanceJob.schedule(context);
         com.eddyizm.tempus.service.PiterfyFavoriteDownloads.schedule(context);
+        com.eddyizm.tempus.service.PiterfyOfflinePrep.schedule(context);  // Przygotuj offline: planuje albo usuwa zadanie wg ustawień
         com.eddyizm.tempus.util.FavoriteRegistry.onAcceptedSongStar=()->com.eddyizm.tempus.service.PiterfyFavoriteDownloads.refreshSoon(context);
     }
 

@@ -120,6 +120,12 @@ Navidrome + Last.fm ──► discover ──► slskd ──► incoming/ ─�
     - Najwyżej 3 utwory jednego wykonawcy. Pomija utwory ocenione na 1★, podcasty oraz krótsze niż minuta i dłuższe niż 12 minut.
     - Miks bez co najmniej 12 pasujących utworów nie powstaje. Playlista usunięta w Navidrome nie wraca, a cudza
       playlista o tej samej nazwie nie jest nadpisywana.
+    - **Miksy kontekstowe** o stałych nazwach (aplikacje wyróżniają je wg pory dnia i po połączeniu z samochodem):
+      „Poranek” (akustycznie i miękko), „Skupienie” (instrumentalnie, bez słów), „Wieczór” (ciepłe, wolniejsze) i „W drodze”
+      (znane, żywe utwory do śpiewania, co najmniej 40, bez granych w ostatnich 3 dniach). Nie mają mowy (audiobooki,
+      stand-up), „W drodze” omija też utwory oznaczone jako explicit, o ile biblioteka w ogóle ma takie oznaczenia, a „Poranek”,
+      „Wieczór” i „W drodze” biorą tylko ulubione (★, ocena 4–5, ≥ 3 odsłuchy), gdy starcza ich na miks — inaczej całą pulę
+      pasujących utworów. `DISCOVER_MIXES=all` obejmuje je razem z resztą.
     - Aplikacja pokazuje miksy w półce „Twoje miksy” na ekranie głównym (rozpoznaje je po początku komentarza „Piterfy Mix”).
     - Odświeżenie od ręki: `docker compose run --rm --no-deps piterfy-discover --mixes`.
 12. **Listy przebojów.** `charts.py` układa „Top 100 Polska” z playlisty Deezera „Top Poland” (100 utworów, odświeżana codziennie,
@@ -236,6 +242,11 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | | Telegram: razem z mailem dostają alarmy o awarii serwera (patrz „Powiadomienia o awarii”) |
 | `HEALTH_NOTIFY` | `crit` | od jakiego poziomu stanu serwera wysyłać alarm: `crit` (tylko czerwony), `warn` (też ostrzeżenia, np. brak kopii zapasowych) albo `off` |
 | `HEALTH_NOTIFY_REPEAT_H` / `HEALTH_NOTIFY_CONFIRM` | `6` / `2` | co ile godzin przypominać o trwającej awarii (`0` = bez przypomnień) i ile kolejnych kontroli (co ~10 min) musi potwierdzić zmianę stanu |
+| `DISCOVER_DISK_AUTOCLEAN` | `1` | `0` = bez automatycznego sprzątania miejsca (prognoza „pełny za ~N dni” na karcie stanu działa zawsze) |
+| `DISCOVER_DISK_SOFT_PCT` / `DISCOVER_DISK_SOFT_GB` | `12` / `40` | sprzątanie rusza, gdy wolne miejsce na dysku muzyki spadnie poniżej tylu procent dysku albo tylu GB (liczy się większy próg) |
+| `DISCOVER_DISK_TARGET_PCT` | `5` | tyle punktów procentowych ponad próg ma zostać wolne po sprzątaniu (przy 477 GB: cel ok. 81 GB) |
+| `DISCOVER_DISK_UNPLAYED_DAYS` | `14` | nieodsłuchane odkrycia, odcinki list przebojów i soundtracki gier kwalifikują się do sprzątania po tylu dniach (krócej niż `DISCOVER_CLEANUP_DAYS`) |
+| `DISCOVER_DISK_NOTIFY` | `1` | `1` = mail i Telegram, gdy sprzątanie coś przeniosło do kosza albo nie ma już czego bezpiecznie usunąć |
 | `DISCOVER_PLAYLIST` | `Odkrywaj` | nazwa zbiorczej playlisty (pusta = bez niej) |
 | `DISCOVER_PLAYLIST_SIZE` | `60` | ile ostatnich odkryć trzymać w zbiorczej playliście |
 | `DISCOVER_DAILY_PLAYLIST` | `Odkrywaj` | początek nazwy playlisty dnia, dalej jest data (pusta = bez playlist dnia) |
@@ -251,6 +262,8 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `DISCOVER_PODCAST_DISCOVER_LANGS` | | dodatkowe języki, które dobór nowych podcastów przyjmuje nawet bez Twoich kanałów w tym języku, np. `zh` albo `zh,ja` |
 | `DISCOVER_MIXES` | `all` | które miksy tworzyć: `all`, lista nazw po `;` (np. `Happy Mix;Bass Boost`) albo pusta = bez miksów |
 | `DISCOVER_MIX_EVERY_HOURS` | `24` | co ile godzin miksy dobierają utwory od nowa |
+| `DISCOVER_WEEKLY_MAIL` | `1` | `1` = raz w tygodniu mail (HTML) i Telegram z podsumowaniem; `0` = bez wysyłki (karta „Tydzień” w statystykach zostaje) |
+| `DISCOVER_WEEKLY_DAY` / `DISCOVER_WEEKLY_HOUR` | `1` / `8` | dzień (1 = poniedziałek … 7 = niedziela) i godzina (czas serwera), od których wysyła się podsumowanie; gdy serwer spał, dochodzi w kolejnych dniach tygodnia |
 | `DISCOVER_MIX_SIZE` / `DISCOVER_MIX_SIZE_MAX` | `40` / `100` | najmniejsza i największa liczba utworów w miksie |
 | `DISCOVER_MIX_MAX_PER_ARTIST` | `3` | najwyżej tylu utworów jednego wykonawcy w miksie |
 | `DISCOVER_CHARTS` | `all` | które listy przebojów tworzyć: `all`, lista nazw po `;` (np. `Top 100 Polska`) albo pusta = bez list |
@@ -280,6 +293,31 @@ Jak oceniać w Navidrome:
 
 Karta „Stan serwera” (Statystyki → Serwer) ma też wersję bez patrzenia na ekran: co ~10 minut pętla discovera ocenia ten sam stan (`health.report`) i gdy robi się **czerwony** (np. odmontowany dysk USB, zapełniona biblioteka, Last.fm lub Deezer nie odpowiada od wielu prób), wysyła wiadomość na mail (`DISCOVER_MAIL_TO`) i na Telegram (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`) — każdy kanał działa, gdy jest skonfigurowany. Awaria musi utrzymać się przez dwie kolejne kontrole, żeby chwilowa czkawka nie budziła telefonu. Potem dostajesz jedną wiadomość o awarii, kolejną przy każdym nowym krytycznym alarmie, przypomnienie co 6 godzin, dopóki trwa, i „✅ znów w normie”, gdy się skończy. Gdy żaden kanał nie dotrze (np. chwilowy brak sieci), wiadomość jest ponawiana przy następnej kontroli. Stan zapamiętuje `state.json` (`health_alerts`), więc restart nie powtarza alarmu. `HEALTH_NOTIFY=warn` dorzuca ostrzeżenia (np. brak kopii zapasowych), `HEALTH_NOTIFY=off` wyłącza powiadomienia. Logika (`health_alerts.py`) jest czysta i ma testy.
 
+## Budżet miejsca na dysku
+
+Dysk z muzyką (USB) ma ograniczoną pojemność, a przybywają na nim odkrycia, listy przebojów, soundtracki gier i podcasty. `diskbudget.py` pilnuje tego bez Twojej uwagi:
+
+- **Prognoza „dysk pełny za ~N dni”.** Co godzinę discover zapisuje wolne miejsce (`disk-samples.json`, ~90 dni, w ostatnich 14 dniach godzinowo) i liczy tempo przyrostu jako medianę dobowych różnic (zwolnienia po sprzątaniu liczą się jako zero, pojedyncze duże dostawy nie przesuwają wyniku). Wynik trafia na kartę „Stan serwera” (`disk-budget.json`): pozycja „Prognoza” oraz ostrzeżenie poniżej 60 dni i alarm krytyczny poniżej 14 dni, z podpowiedzią, co przybyło najwięcej w ostatnich 14 dniach (podcasty, listy przebojów, odkrycia, soundtracki gier, pozostałe; podział liczony raz na dobę z listy utworów Navidrome). Pierwsze 5 dni to „zbieram dane”.
+- **Sprzątanie sterowane budżetem.** Dopiero gdy wolnego miejsca jest mniej niż próg (`DISCOVER_DISK_SOFT_PCT`/`_GB`), discover przenosi pliki **do kosza** (nie kasuje: wracają do `DISCOVER_TRASH_DAYS` dni) aż wolne miejsce przekroczy cel (próg + `DISCOVER_DISK_TARGET_PCT` punktów). Kolejność: 1) odsłuchane odcinki podcastów (od największych, najwcześniej 2 dni po odsłuchu), 2) nieodsłuchane odcinki starsze niż `keep` kanału, 3) nieodsłuchane odcinki kanałów, których nie słuchasz (poza dwoma najnowszymi), 4) nieodsłuchane odkrycia, odcinki list przebojów i soundtracki gier starsze niż `DISCOVER_DISK_UNPLAYED_DAYS` dni — najpierw te od najmniej lubianych wykonawców.
+- **Czego nigdy nie rusza:** utworów z ★, ocenionych na 3+, odsłuchanych co najmniej 2 razy, z playlist założonych przez Ciebie (playlisty Piterfy: miksy, listy, gry, „Odkrywaj” nie chronią niczego), pobranych w ostatnich 7 dniach oraz własnej biblioteki (wszystko, czego nie przyniósł discover). Odcinek dostaje status „deleted”, więc nie pobierze się znowu; odkrycie dostaje werdykt `trash-budget`, który nie wpływa na naukę gustu.
+- **Kosz leży na innym dysku niż muzyka** (zwykle SSD serwera): sprzątanie zatrzymuje się, gdy na dysku kosza zostałoby mniej niż 20 GB.
+- **Podgląd i ręczne sprzątanie:** `--disk-budget` pokazuje prognozę, podział miejsca i plan (nic nie zapisuje); `--need-gb N` udaje potrzebę zwolnienia N GB, a `--yes` wykonuje.
+
+## Podsumowanie tygodnia i „Dlaczego to polecone?”
+
+- **Podsumowanie tygodnia** (`weekly.py`): raz w tygodniu (domyślnie w poniedziałek od 8:00) mail i Telegram — ile nowych utworów, ile
+  polubionych i wyrzuconych, czego discover się nauczył (wzory i gatunki, które trafiają albo chybiają, udział znanych wykonawców),
+  podcasty na próbie, postęp największej listy przebojów (np. Top 100 Polska) i wolne miejsce na dysku. Te same dane są w
+  `stats.json` jako `server.weekly` (karta „Tydzień” w Statystykach strony i aplikacji). „Polubione” i „wyrzucone” to rozstrzygnięcia
+  z tygodnia (różnica względem poprzedniego maila; `state['weekly_snapshot']`). Po restarcie w środku tygodnia pierwszy raz tylko
+  zapamiętuje bieżący tydzień (bez niespodziewanego maila), a nieudana wysyłka jest ponawiana najwyżej raz na godzinę.
+  `--weekly` pokazuje podsumowanie, `--weekly --send` wysyła je od razu.
+- **„Dlaczego to polecone?”** `GET /piterfy-api/why/<id utworu>` (token sesji Navidrome jak w pozostałych trasach) zwraca krótki powód:
+  `{"v":1,"id","source":"discovery|chart|game|podcast|mix","reason","via","tags","pool","date","actions":{"less":"rate1","more":"star"}}`
+  albo 404 dla utworu spoza odkryć, list, gier, podcastów i miksów. Powód składa się z `state.json` (wzór, tagi wykonawcy, pula
+  nowi/znani, wyuczone czynniki, pozycja na liście, kanał podcastu na próbie, miks) — bez sieci. Przyciski w aplikacjach:
+  „mniej takich” = ocena 1★ (discover wyrzuca utwór i rzadziej szuka wykonawcy), „więcej takich” = ★ (liczy się jak polubienie).
+
 ## Przydatne komendy
 
 ```bash
@@ -294,6 +332,10 @@ docker compose run --rm --no-deps piterfy-discover --charts         # odśwież 
 docker compose run --rm --no-deps piterfy-discover --games          # odśwież soundtracki gier od razu (z --dry-run: tylko podgląd)
 docker compose run --rm --no-deps piterfy-discover --stats          # policz statystyki dla nerdów od razu
 docker compose run --rm --no-deps piterfy-discover --discovery-stats  # czego discover nauczył się z wyników odkryć (nic nie pobiera)
+docker compose run --rm --no-deps piterfy-discover --disk-budget  # prognoza zapełnienia dysku, podział miejsca i plan sprzątania (podgląd)
+docker compose run --rm --no-deps piterfy-discover --disk-budget --need-gb 30  # podgląd: co trafiłoby do kosza, gdyby trzeba było zwolnić 30 GB
+docker compose run --rm --no-deps piterfy-discover --disk-budget --need-gb 30 --yes  # ręcznie: naprawdę przenieś do kosza
+docker compose run --rm --no-deps piterfy-discover --weekly            # podsumowanie tygodnia (z --send: wyślij je od razu)
 docker compose run --rm piterfy-discover --now                      # przebieg poza harmonogramem
 docker logs -f piterfy-discover                                      # co robi discover
 docker logs -f piterfy-beets                                         # co importuje beets

@@ -1,0 +1,61 @@
+/* Piterfy — odtwarzacz podcastów (podcast.js): prędkość per audycja i lista „Do posłuchania”.
+ * Bez zagnieżdżonego CSS i bez color-mix (Safari 15); tryb Lite dostaje większe przyciski i brak animacji. */
+.pf-pod {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 6px 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.82);
+}
+.pf-pod-speed, .pf-pod-presets, .pf-pod-lists { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pf-pod-rate { min-width: 46px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-pod-btn, .pf-listen-btn {
+  min-height: 28px;
+  padding: 3px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pf-pod-btn:hover, .pf-listen-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.pf-pod-btn:focus-visible, .pf-listen-btn:focus-visible { outline: 2px solid var(--pf-now-accent-safe, #1ed760); outline-offset: 2px; }
+.pf-pod-btn[aria-pressed="true"] { background: var(--pf-now-accent-safe, #1ed760); border-color: transparent; color: var(--pf-on-accent, #000); font-weight: 700; }
+.pf-pod-btn:disabled, .pf-listen-btn:disabled { opacity: 0.5; cursor: default; }
+.pf-pod[data-host="mobile"] { margin: 8px 16px; justify-content: center; }
+.pf-pod[data-host="lite"] { margin: 10px 0 0; font-size: 15px; justify-content: center; }
+.pf-pod[data-host="lite"] .pf-pod-btn { min-height: 44px; min-width: 44px; padding: 8px 14px; }
+
+/* panel „Do posłuchania” */
+.pf-listen-dialog { max-width: min(720px, calc(100vw - 24px)); }
+.pf-listen-note { margin: 6px 0; font-size: 13px; opacity: 0.75; }
+.pf-listen-bar { margin: 10px 0; }
+.pf-listen-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pf-listen-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.pf-listen-info { display: grid; min-width: 0; flex: 1 1 200px; }
+.pf-listen-info strong { overflow-wrap: anywhere; }
+.pf-listen-info span, .pf-listen-empty { font-size: 13px; opacity: 0.7; }
+.pf-listen-add { margin-top: 16px; }
+.pf-listen-add h3 { margin: 0 0 8px; font-size: 15px; }
+.pf-listen-select { width: 100%; box-sizing: border-box; min-height: 40px; margin-bottom: 8px; font: inherit; }
+.pf-listen-wide { width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
+
+/* karta na stronie „Podcasty” */
+.pf-listen-slot { margin: 0 0 16px; }
+.pf-listen-card { padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.pf-listen-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pf-listen-card-head h2 { margin: 0 auto 0 0; font-size: 17px; }
+.pf-listen-preview { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.pf-listen-preview li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.pf-listen-preview span { min-width: 0; overflow-wrap: anywhere; }
+.pf-listen-preview em { font-style: normal; opacity: 0.65; font-size: 12px; flex: none; }
+
+html[data-pf-lite] .pf-listen-btn { min-height: 44px; padding: 8px 16px; }
+html[data-pf-lite] .pf-pod-btn { min-height: 44px; min-width: 44px; }
+html[data-pf-lite] .pf-pod-btn, html[data-pf-lite] .pf-listen-btn { transition: none; }
+html[data-pf-motion="reduced"] .pf-pod-btn, html[data-pf-motion="reduced"] .pf-listen-btn { transition: none; }

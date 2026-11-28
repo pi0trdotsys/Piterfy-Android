@@ -87,6 +87,25 @@ object PiterfyListenPolicy {
         return prune(State(skipped, artists, recommended, outcomes), now)
     }
 
+    /**
+     * Ręczne „Mniej takich” z odtwarzacza: silniejszy sygnał niż zwykłe pominięcie. Utwór nie wraca przez 30 dni, a jego wykonawca
+     * dostaje wyciszenie jak po dwóch pominięciach z rzędu (×0,15 przez 14 dni, do pierwszego ukończonego utworu). Utworu NIE oceniamy
+     * na 1★: to polecenie z biblioteki, które mogło się podobać. Jeśli był poleconym, jego wynik to pominięcie.
+     */
+    fun recordDislike(state: State, id: String, artistKey: String, now: Long): State {
+        if (id.isEmpty()) return state
+        val skipped = state.skipped + (id to now)
+        val artists = if (artistKey.isEmpty()) state.artists
+        else state.artists + (artistKey to ArtistState(maxOf(2, (state.artists[artistKey]?.streak ?: 0) + 1), now))
+        var outcomes = state.outcomes
+        var recommended = state.recommended
+        if (id in recommended) {
+            outcomes = (outcomes + Outcome.SKIP).takeLast(OUTCOMES_KEPT)
+            recommended = recommended - id
+        }
+        return prune(State(skipped, artists, recommended, outcomes), now)
+    }
+
     /** Zapamiętuje polecone utwory, żeby ich wynik trafił do [State.outcomes], gdy zostaną odsłuchane. */
     fun markRecommended(state: State, ids: Collection<String>, now: Long): State {
         val next = state.recommended.toMutableMap()

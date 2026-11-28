@@ -580,7 +580,17 @@
     } catch (e) { /* trudno */ }
   }
   const smartCore = () => (window.PiterfyLibrary && window.PiterfyLibrary.smart) || null;
-  const slim = (s) => ({ id: s.id || s.trackId, artist: s.artist || "", artistId: s.artistId || "", title: s.title || "", genre: s.genre || "" });
+  // „Dlaczego to polecone?”: powody poleconych utworów ([[id, tekst]], najnowsze 200) w localStorage; czyta je why.js przez PiterfySmart.reason
+  const REASONS_KEY = "pf-smart-reasons";
+  let smartReasons = [];
+  try { smartReasons = JSON.parse(localStorage.getItem(REASONS_KEY) || "[]") || []; } catch (e) { smartReasons = []; }
+  function rememberReasons(entries) {
+    const why = window.PiterfyWhyCore;
+    if (!why || !entries.length) return;
+    smartReasons = why.remember(smartReasons, entries);
+    try { localStorage.setItem(REASONS_KEY, JSON.stringify(smartReasons)); } catch (e) { /* bez zapisu działa do odświeżenia strony */ }
+  }
+  const slim =(s) => ({ id: s.id || s.trackId, artist: s.artist || "", artistId: s.artistId || "", title: s.title || "", genre: s.genre || "" });
 
   function reduxStore() {
     // Provider z react-redux trzyma magazyn w props — szukamy go w drzewie od korzenia aplikacji.
@@ -716,6 +726,21 @@
   const smartEvery = () => { const core = smartCore(); return core ? core.nextEvery(smart.outcomes) : SMART_EVERY; };
   const skippedNow = () => { const core = smartCore(); return core ? core.skippedIds(smart.listens, memoryNow()) : new Set(); };
 
+  // Małe API dla why.js („Dlaczego to polecone?”): powód z doboru, czy utwór dorzuciło inteligentne odtwarzanie i „Mniej takich”.
+  // dislike(id, artist) zapisuje silny, odwracalny sygnał (wykonawca ×0,15 przez 14 dni, utwór ukryty na 30 dni) i zwraca funkcję cofnięcia.
+  window.PiterfySmart = {
+    reason: (id) => { const why = window.PiterfyWhyCore; return why ? why.lookup(smartReasons, id) : null; },
+    recommended: (id) => smart.added.has(id),
+    dislike: (id, artist) => {
+      const core = smartCore();
+      if (!core || !core.dislike || !id) return null;
+      const before = JSON.parse(JSON.stringify(smart.listens));
+      smart.listens = core.dislike(smart.listens, { id: id, artist: artist || "" }, memoryNow());
+      saveSmart();
+      return () => { smart.listens = before; saveSmart(); };
+    },
+  };
+
   async function recommend(player, count) {
     const core = smartCore();
     if (!core) return recommendLegacy(player, count);
@@ -723,18 +748,21 @@
     const current = history[0] || {};
     const seeds = core.seeds(history, 4, skippedNow());  // pominięte utwory nie są wzorami
     // podobne utwory pytamy u kilku ostatnich wykonawców i utworów, nie tylko u bieżącego
-    const calls = [];
+    const calls = [], callSources = [];  // callSources[i]: od jakiego wzoru pochodzi lista z calls[i] („Dlaczego to polecone?”)
     seeds.forEach((seed, i) => {
-      if (seed.artistId) calls.push(subsonic("getSimilarSongs2", { id: seed.artistId, count: i === 0 ? 50 : 30 }));
-      if (i < 2 && seed.id) calls.push(subsonic("getSimilarSongs", { id: seed.id, count: 30 }));
+      if (seed.artistId) { calls.push(subsonic("getSimilarSongs2", { id: seed.artistId, count: i === 0 ? 50 : 30 })); callSources.push({ kind: "artist", seed: slim(seed) }); }
+      if (i < 2 && seed.id) { calls.push(subsonic("getSimilarSongs", { id: seed.id, count: 30 })); callSources.push({ kind: "track", seed: slim(seed) }); }
     });
     const lists = (await Promise.all(calls)).map((r) => ((r.similarSongs2 || r.similarSongs || {}).song || []).filter(isMusic));
+    const whyCore = window.PiterfyWhyCore;
+    const whySources = whyCore ? whyCore.firstSources(lists, callSources) : new Map();
     let rows = core.merge(lists);
     if (rows.length < count * 4) {  // mało podobnych: dołóż utwory z tego samego gatunku i trochę losowych
-      const extra = [];
-      if (current.genre) extra.push(subsonic("getRandomSongs", { size: 40, genre: current.genre }));
-      extra.push(subsonic("getRandomSongs", { size: 30 }));
+      const extra = [], extraSources = [];
+      if (current.genre) { extra.push(subsonic("getRandomSongs", { size: 40, genre: current.genre })); extraSources.push({ kind: "genre", seed: { genre: current.genre } }); }
+      extra.push(subsonic("getRandomSongs", { size: 30 })); extraSources.push({ kind: "random", seed: {} });
       const more = (await Promise.all(extra)).map((r) => ((r.randomSongs || {}).song || []).filter(isMusic));
+      if (whyCore) whyCore.firstSources(more, extraSources).forEach((source, id) => { if (!whySources.has(id)) whySources.set(id, source); });
       const have = new Set(rows.map((r) => r.song.id));
       rows = rows.concat(core.merge(more).filter((r) => !have.has(r.song.id)).map((r) => Object.assign(r, { hits: 0.5 })));
     }
@@ -751,6 +779,7 @@
       recent: core.recentIds(smart.memory), count, exploration: lib && lib.exploration ? lib.exploration() : 50,
       listens: smart.listens, now: memoryNow(),
     });
+    if (whyCore) rememberReasons(whyCore.reasonsFor(picked, whySources));  // powód widać w „Teraz gra” („Dlaczego to polecone?”)
     return songRecords(picked);
   }
 
@@ -1471,6 +1500,7 @@
   function renderPodcasts(box, d) {
     box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">Podcasty</h1>' +
       '<span class="pf-page-meta">Audycje osobno od muzyki — nie trafiają do Ulubionych, Odkrywaj ani poleceń</span></header>' +
+      '<div class="pf-listen-slot"></div>' +
       (d.shows.length ? '<div class="pf-grid">' + d.shows.map((a) => card("#/album/" + a.id + "/show", a.name,
         plural(a.songCount || 0, "odcinek", "odcinki", "odcinków"), cover(a.coverArt), { noPlay: true })).join("") + "</div>" :
         '<p class="pf-empty">Brak podcastów. Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.</p>');
@@ -1844,6 +1874,17 @@
   if (!lite) load('artist-core.js', () => load('artist.js'));  // strona wykonawcy: nagłówek, popularne, oś czasu
 })();
 // piterfy-browse-loader-end
+
+// piterfy-why-loader
+;(() => {
+  // „Dlaczego to polecone?” (why.js) i odtwarzacz podcastów (podcast.js: prędkość per audycja, „Do posłuchania”); także w trybie Lite — to zwykłe przyciski
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  ["why.css", "podcast.css"].forEach((name) => { const id = "pf-" + name.replace(".", "-"); if (document.getElementById(id)) return; const link = document.createElement("link"); link.rel = "stylesheet"; link.id = id; link.href = "/piterfy-ui/" + name + v; document.head.appendChild(link); });
+  const load = (name) => new Promise((resolve) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; el.onload = el.onerror = resolve; document.head.appendChild(el); });
+  Promise.all(["why-core.js", "podcast-core.js"].map(load)).then(() => ["why.js", "podcast.js"].forEach(load));
+})();
+// piterfy-why-loader-end
 
 // piterfy-glass-loader
 ;(() => {

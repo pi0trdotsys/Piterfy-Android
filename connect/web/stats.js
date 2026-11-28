@@ -172,6 +172,38 @@
       '<p class="pf-st-note">' + esc(m.summary) + "</p>" + alerts + items + "</section>";
   }
 
+  /** Karta „Tydzień” (server.weekly): odkrycia, czego uczy się dobór, podcasty na próbie, lista przebojów i dysk. Bez danych → pusta. */
+  function weeklyHtml(weekly) {
+    const m = core.weeklyModel(weekly);
+    if (!m) return "";
+    const list = (title, rows, cls) => rows.length
+      ? '<div class="pf-st-weekly-col"><h3>' + esc(title) + '</h3><ul class="pf-st-weekly-list" role="list">' + rows.map((r) =>
+        '<li><span>' + esc(r.name) + '</span><b class="' + cls + '">' + esc(r.factor) + "</b></li>").join("") + "</ul></div>"
+      : "";
+    const l = m.learned;
+    const learnedHtml = l
+      ? '<div class="pf-st-weekly-grid">' + list("Źródła, które się sprawdzają", l.topSources, "up") + list("Źródła do ograniczenia", l.weakSources, "down") +
+        list("Gatunki, które lubisz", l.topTags, "up") + list("Gatunki rzadziej", l.weakTags, "down") + "</div>" +
+        '<p class="pf-st-note">' + (l.familiar ? "Znani wykonawcy w doborze: <b>" + esc(l.familiar) + "</b>. " : "") +
+        (l.mature ? "Oceniono " + core.fmtNum(l.mature) + NBSP + "odkryć." : "") + "</p>"
+      : "";
+    const podcastsHtml = m.podcasts
+      ? '<div class="pf-st-weekly-col"><h3>Podcasty na próbie</h3>' + (m.podcasts.trials.length
+        ? '<ul class="pf-st-weekly-list" role="list">' + m.podcasts.trials.map((t) => "<li><span>" + esc(t.name) + "</span><em>" + esc(t.label) + "</em></li>").join("") + "</ul>"
+        : '<p class="pf-st-note">Nic na próbie.</p>') +
+        '<p class="pf-st-note">W tym tygodniu: zostało ' + core.fmtNum(m.podcasts.kept) + ", usunięto " + core.fmtNum(m.podcasts.dropped) + ".</p></div>"
+      : "";
+    const chartHtml = m.chart
+      ? '<div class="pf-st-weekly-col"><h3>' + esc(m.chart.name) + '</h3><div class="pf-st-weekly-bar" role="img" aria-label="' + esc(m.chart.percent + "%") +
+        '"><i style="width:' + m.chart.percent + '%"></i></div><p class="pf-st-note">' + esc(m.chart.text) + "</p></div>"
+      : "";
+    const diskHtml = m.disk ? '<p class="pf-st-note pf-st-weekly-disk">Dysk: ' + esc(m.disk.text) + "</p>" : "";
+    const tiles = m.tiles.length ? '<div class="pf-st-tiles">' + m.tiles.map((t) => tile(t.label, t.value, t.sub)).join("") + "</div>" : "";
+    return '<section class="pf-sec pf-st-sec pf-st-weekly" aria-label="Tydzień"><div class="pf-sec-head"><h2>Tydzień</h2>' +
+      (m.generated ? '<span class="pf-st-badge ok">' + esc(core.fmtStamp(m.generated)) + "</span>" : "") + "</div>" +
+      tiles + learnedHtml + (podcastsHtml || chartHtml ? '<div class="pf-st-weekly-grid">' + podcastsHtml + chartHtml + "</div>" : "") + diskHtml + "</section>";
+  }
+
   function serverHtml(s, l) {
     const acq = s.acquisition || {};
     const growth = core.growthSeries((s.growth || {}).weeks);
@@ -180,7 +212,7 @@
     const discover = s.discover || {};
     const engines = rateTable(acq.engines, (k) => k);
     const pools = rateTable(acq.pools, (k) => ENGINE_NAMES[k] || k);
-    return healthHtml(s.health) + '<div class="pf-st-tiles">' +
+    return healthHtml(s.health) + weeklyHtml(s.weekly) + '<div class="pf-st-tiles">' +
       tile("Nowe w 7 dni", "+" + core.fmtNum((s.growth || {}).added_7), core.fmtNum((s.growth || {}).added_30) + NBSP + "w ostatnich 30 dniach") +
       tile("Soulseek", core.fmtPercent(acq.got, acq.tried), core.fmtNum(acq.got) + NBSP + "z " + core.fmtNum(acq.tried) + NBSP + "prób zakończyło się plikiem") +
       tile("Trafność odkryć", discover.hit_rate == null ? "—" : Math.round(discover.hit_rate * 100) + "%",

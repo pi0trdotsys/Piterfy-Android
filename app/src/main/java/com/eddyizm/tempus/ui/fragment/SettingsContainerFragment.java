@@ -262,6 +262,12 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             return true;
         });
 
+        Preference offlinePrep = findPreference("piterfy_offline_prep");
+        if (offlinePrep != null) offlinePrep.setOnPreferenceClickListener(p -> {
+            com.eddyizm.tempus.ui.dialog.PiterfyOfflinePrepDialog.show(requireContext());
+            return true;
+        });
+
         Preference wrapped = findPreference("piterfy_wrapped");
         if (wrapped != null) wrapped.setOnPreferenceClickListener(p -> {
             new com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog().show(getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog.TAG);

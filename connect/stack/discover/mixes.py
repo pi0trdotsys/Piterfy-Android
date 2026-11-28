@@ -10,6 +10,11 @@ w „Happy Mix” nie wyląduje death metal, a w „Dark Mix” wesoły pop.
 Miks odświeża się sam: przy każdym przebiegu losowanie liczy się od nowa na całej bibliotece (rośnie razem z nią,
 a świeże odkrycia dostają premię), utwory z poprzedniej wersji są lekko karane, żeby playlista się obracała,
 a ulubione (gwiazdka, wysoka ocena, dużo odsłuchań) wracają częściej.
+
+Miksy kontekstowe — „Poranek”, „Skupienie”, „Wieczór” i „W drodze” — mają stałe nazwy, bo aplikacje wyróżniają je o odpowiedniej
+porze dnia albo po połączeniu z samochodem. Dochodzą do nich dodatkowe reguły (pola `Mix`): bez mowy (audiobooki, stand-up),
+bez utworów oznaczonych jako explicit (o ile biblioteka w ogóle ma takie oznaczenia), tylko ulubione, gdy starcza ich na miks,
+i — dla „W drodze” — bez utworów granych w ostatnich 3 dniach oraz co najmniej 40 utworów.
 """
 
 import math
@@ -35,6 +40,13 @@ class Mix:
     bpm_genres: tuple = ()             # gatunki, które wchodzą do miksu dopiero przy szybkim tempie
     origin: str = ""                   # klucz z origins.py: pula utworów wg pochodzenia wykonawcy (zamiast gatunków)
     years: tuple = ()                  # (od, do) rok wydania: miks dekady, bez względu na gatunek
+    # ── miksy kontekstowe (Poranek, Skupienie, Wieczór, W drodze) ──
+    min_pool: int = 0                  # najmniej pasujących utworów, żeby miks powstał (0 = MIN_POOL)
+    min_size: int = 0                  # najmniej utworów w playliście, gdy pula na to pozwala (0 = zwykła reguła wielkości)
+    liked_first: bool = False          # tylko ulubione (★, ocena 4–5, ≥ 3 odsłuchy), o ile jest ich dość na miks; inaczej cała pula
+    idle_days: int = 0                 # utwory grane w ostatnich N dniach odpadają (0 = bez tego)
+    no_spoken: bool = False            # bez mowy: audiobooki, stand-up, wywiady, podcasty
+    no_explicit: bool = False          # bez utworów oznaczonych jako explicit — tylko gdy biblioteka w ogóle ma takie oznaczenia
 
 
 MIXES = (
@@ -86,6 +98,35 @@ MIXES = (
         genres=("hip hop", "rap", "trap", "boom bap", "grime", "drill", "g funk", "cloud rap", "r and b", "rnb",
                 "gangsta", "conscious hip hop", "crunk", "phonk", "polish hip hop", "polski rap"),
         exclude=("rap metal", "rap rock", "nu metal", "classical")),
+    # ── kontekstowe: aplikacje wyróżniają je o odpowiedniej porze albo po połączeniu z samochodem (nazwy są stałe) ──
+    Mix("Poranek", "Spokojny początek dnia: akustycznie i miękko",
+        genres=("acoustic", "folk", "indie folk", "singer songwriter", "bossa nova", "jazz", "easy listening", "soul", "piano",
+                "chill", "coffeehouse", "soft rock", "neo soul", "chamber pop", "dream pop", "lounge", "smooth", "soft"),
+        exclude=("metal", "punk", "hardcore", "hardstyle", "dubstep", "drum and bass", "gabber", "trap", "industrial", "death",
+                 "thrash", "grindcore", "hard rock", "eurodance", "rap", "hip hop", "techno", "party", "workout"),
+        mood=(0.25, 0.9, 0.0, 0.55, 0), liked_first=True, no_spoken=True),
+    Mix("Skupienie", "Do skupienia: instrumentalnie, ambient, bez słów",
+        genres=("instrumental", "ambient", "post rock", "downtempo", "idm", "minimal", "drone", "piano", "soundtrack", "neoclassical",
+                "lofi", "lo fi", "chillhop", "study", "focus", "classical", "electronica", "new age", "minimal techno", "deep house",
+                "chillwave", "vaporwave", "math rock", "modern classical", "score", "jazz"),
+        exclude=("rap", "hip hop", "pop punk", "metal", "hardstyle", "punk", "eurodance", "trap", "vocal", "pop", "gabber",
+                 "dubstep", "hardcore", "emo", "reggaeton", "dancehall", "r and b", "rnb", "country", "k pop"),
+        mood=(0.0, 0.75, 0.0, 0.62, 0), no_spoken=True),
+    Mix("Wieczór", "Ciepłe, wolniejsze brzmienia na wieczór",
+        genres=("soul", "r and b", "rnb", "neo soul", "jazz", "bossa nova", "dream pop", "trip hop", "downtempo", "chillout",
+                "lounge", "singer songwriter", "slowcore", "folk", "indie pop", "ballad", "soft rock", "smooth", "slow jam",
+                "quiet storm", "blues", "chillwave", "indie folk"),
+        exclude=("metal", "punk", "hardcore", "hardstyle", "dubstep", "drum and bass", "gabber", "trap", "industrial", "death",
+                 "thrash", "grindcore", "hard rock", "eurodance", "workout", "party", "phonk", "drill", "techno"),
+        mood=(0.15, 0.8, 0.1, 0.58, 0), liked_first=True, no_spoken=True),
+    Mix("W drodze", "Znane, żywe utwory na trasę — do wspólnego śpiewania",
+        genres=("pop", "rock", "indie", "alternative", "hip hop", "rap", "dance", "dance pop", "funk", "disco", "soul", "reggae",
+                "latin", "reggaeton", "pop rock", "britpop", "synthpop", "new wave", "pop punk", "k pop", "eurodance", "electropop",
+                "house", "classic rock", "hard rock", "afrobeat", "motown", "swing", "ska", "party", "feel good", "singalong",
+                "sing along", "soft rock", "country pop", "indie pop", "surf"),
+        exclude=("ambient", "classical", "doom", "funeral", "dark ambient", "sad", "melancholic", "lullaby", "drone", "new age",
+                 "death", "black metal", "grindcore", "slowcore", "sleep", "meditation"),
+        mood=(0.45, 1.0, 0.55, 1.0, 95), min_pool=40, min_size=40, liked_first=True, idle_days=3, no_spoken=True, no_explicit=True),
     # ── wg pochodzenia wykonawcy (origins.py) ──
     Mix("French Music", "Francuska muzyka: chanson, pop i rap", origin="french"),
     Mix("Latin Music", "Latino: reggaeton, salsa, bachata i latin pop", origin="latin"),
@@ -203,6 +244,37 @@ def eligible(song):
     return song.get("id") is not None and MIN_SECONDS <= seconds <= MAX_SECONDS
 
 
+SPOKEN = _pattern(("spoken word", "spoken", "audiobook", "audio book", "comedy", "stand up", "standup", "podcast", "speech",
+                   "interview", "lecture", "radio show", "talk", "sermon"))
+
+
+def is_liked(song):
+    """Ulubione: gwiazdka, ocena 4–5 albo co najmniej 3 odsłuchy."""
+    return bool(song.get("starred") or song.get("starredAt") or (song.get("rating") or 0) >= 4 or (song.get("playCount") or 0) >= 3)
+
+
+def is_explicit(song):
+    return str(song.get("explicitStatus") or "").lower() in ("e", "explicit")
+
+
+def has_explicit_tags(songs):
+    """Czy biblioteka w ogóle oznacza utwory jako explicit (inaczej nie ma po czym filtrować)."""
+    return any(is_explicit(s) for s in songs)
+
+
+def context_ok(mix, song, now, explicit_known):
+    """Dodatkowe warunki miksów kontekstowych: bez mowy, bez explicit, bez ostatnio granych."""
+    if mix.no_spoken and SPOKEN.search(" | ".join(genre_names(song))):
+        return False
+    if mix.no_explicit and explicit_known and is_explicit(song):
+        return False
+    if mix.idle_days:
+        played = _parse(song.get("playDate"))
+        if played and now - played < timedelta(days=mix.idle_days):
+            return False
+    return True
+
+
 def target_size(pool, base, cap):
     """Miks rośnie razem z biblioteką: ok. piąta część puli, od `base` do `cap`, nigdy ponad pulę."""
     return min(pool, cap, max(base, pool // 5))
@@ -222,12 +294,22 @@ def pick(mix, songs, features=None, previous=(), now=None, rng=None, base=40, ca
     rng = rng or random.Random()
     previous = set(previous)
     feature_of = features or (lambda song: None)
-    pool = [s for s in songs if eligible(s) and (include(s) if include else matches(mix, s, feature_of(s)))]
-    if len(pool) < MIN_POOL:
+    songs = list(songs)
+    explicit_known = mix.no_explicit and has_explicit_tags(songs)
+    pool = [s for s in songs if eligible(s) and context_ok(mix, s, now, explicit_known)
+            and (include(s) if include else matches(mix, s, feature_of(s)))]
+    need = mix.min_pool or MIN_POOL
+    if mix.liked_first:      # „znane i lubiane”: tylko ulubione, o ile starczy ich na miks; inaczej cała pula (ulubione i tak wygrywają w `affinity`)
+        liked = [s for s in pool if is_liked(s)]
+        if len(liked) >= need:
+            pool = liked
+    if len(pool) < need:
         return []
     scored = sorted(((affinity(s, now, previous) + rng.random() * 2.5, s) for s in pool),
                     key=lambda pair: pair[0], reverse=True)
     want = target_size(len(pool), base, cap)
+    if mix.min_size:
+        want = min(cap, max(want, min(len(pool), mix.min_size)))
     chosen, per_artist = [], {}
     for _, song in scored:
         artist = artist_of(song)

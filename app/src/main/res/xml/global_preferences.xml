@@ -57,6 +57,11 @@
             android:title="@string/stats_tab_wrapped"
             android:summary="@string/wrapped_pref_summary" />
 
+        <Preference
+            android:key="piterfy_offline_prep"
+            android:title="@string/offprep_pref_title"
+            android:summary="@string/offprep_pref_summary" />
+
         <SwitchPreference
             android:title="@string/settings_always_on_display"
             android:defaultValue="false"

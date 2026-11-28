@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: „Przygotuj offline” (pakiet A6). -->
+<resources>
+    <string name="offprep_playlist_name">Offline · przygotowane</string>
+    <string name="offprep_pref_title">Przygotuj offline</string>
+    <string name="offprep_pref_summary">Dociągaj przez Wi-Fi to, co zaraz zagra, żeby w pociągu i w samochodzie nic się nie zacinało</string>
+    <string name="offprep_title">Przygotuj offline</string>
+    <string name="offprep_explain">Przez Wi-Fi aplikacja dociąga na zapas to, co zaraz zagra: kolejne utwory z kolejki, to, co kontynuujesz, najnowsze odcinki najczęściej słuchanych audycji, miks pasujący do pory dnia i — gdy zostaje dużo miejsca — ulubione. Usuwa wyłącznie pliki, które sama przygotowała, od najstarszych; Twoje własne pobrania zostają nietknięte.</string>
+    <string name="offprep_enable">Przygotowuj offline automatycznie</string>
+    <string name="offprep_charging">Tylko podczas ładowania</string>
+    <string name="offprep_charging_hint">Wyłącz, żeby przygotowywać także przez Wi-Fi, gdy telefon się nie ładuje. Danych mobilnych nie używamy nigdy.</string>
+    <string name="offprep_budget">Miejsce na przygotowane pliki · %1$s</string>
+    <string name="offprep_budget_title">Miejsce na przygotowane pliki</string>
+    <string name="offprep_run_now">Przygotuj teraz</string>
+    <string name="offprep_run_queued">Przygotowanie ruszy, gdy tylko pojawi się Wi-Fi bez limitu transferu.</string>
+    <string name="offprep_enable_first">Najpierw włącz automatyczne przygotowanie.</string>
+    <string name="offprep_clear">Wyczyść przygotowane</string>
+    <string name="offprep_clear_confirm">Usunąć %1$d plików przygotowanych przez tę funkcję? Twoje własne pobrania zostają.</string>
+    <string name="offprep_clear_confirm_button">Usuń</string>
+    <string name="offprep_clear_done">Usunięto %1$d przygotowanych plików.</string>
+    <string name="offprep_clear_none">Nie ma przygotowanych plików.</string>
+    <string name="offprep_cancel">Anuluj</string>
+    <string name="offprep_close">Zamknij</string>
+    <string name="offprep_status_never">Nic jeszcze nie przygotowano.</string>
+    <string name="offprep_status_last">Ostatnio: przygotowano %1$d utworów (%2$s).</string>
+    <string name="offprep_note_budget">Część pozycji nie zmieściła się w limicie miejsca.</string>
+    <string name="offprep_note_limit">Osiągnięto ogólny limit miejsca offline.</string>
+    <string name="offprep_note_paused">Pobieranie wstrzymane. Sprawdź limit miejsca i połączenie.</string>
+    <string name="offprep_note_server">Nie udało się połączyć z serwerem. Spróbuję ponownie.</string>
+    <string name="offprep_note_interrupted">Zatrzymano po utracie warunków. Dokończę później.</string>
+    <string name="offprep_note_cleared">Wyczyszczono przygotowane pliki.</string>
+    <string name="offprep_usage">Przygotowane: %1$d plików (%2$s z %3$s)</string>
+    <string name="offprep_external">Wybrano zewnętrzny folder pobierania. Pliki w nim są pod Twoją kontrolą, więc automatyczne przygotowanie jest wyłączone.</string>
+</resources>

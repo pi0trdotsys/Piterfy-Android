@@ -320,6 +320,28 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(set(data), {"version", "generated", "library", "server", "wrapped"})
         json.dumps(data, ensure_ascii=False)
 
+    def test_server_carries_the_weekly_card(self):
+        data = stats.build([song("1")], {}, {}, {}, {"disk_forecast": 33}, [], NOW, disk={"total": 10 * 1024 ** 3, "used": 4 * 1024 ** 3, "free": 6 * 1024 ** 3})
+        weekly = data["server"]["weekly"]
+        self.assertEqual(weekly["period_days"], 7)
+        self.assertEqual(weekly["disk"], {"free_gb": 6.0, "forecast_days": 33})
+        self.assertEqual(set(weekly), {"generated", "period_days", "discoveries", "learned", "podcasts", "chart", "disk"})
+        json.dumps(data, ensure_ascii=False)
+
+    def test_broken_weekly_never_breaks_the_stats(self):
+        import weekly
+        saved = weekly.build_weekly
+
+        def boom(*args, **kwargs):
+            raise RuntimeError("zepsute")
+        weekly.build_weekly = boom
+        try:
+            data = stats.build([song("1")], {}, {}, {}, {}, [], NOW)
+        finally:
+            weekly.build_weekly = saved
+        self.assertIsNone(data["server"]["weekly"])
+        self.assertIn("library", data)
+
     def test_folder_size(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "a").mkdir()

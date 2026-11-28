@@ -164,4 +164,81 @@ class PiterfyStatsModelTest {
         assertEquals("—", h.items.single().value)
         assertEquals(PiterfyStatsModel.Level.OK, h.alerts.last().level)
     }
+
+    // ── karta „Tydzień” ──
+
+    private fun weeklyOf(json: String) = PiterfyStatsModel.parse("{\"library\":{},\"server\":{\"weekly\":$json}}")!!.server.weekly
+
+    @Test fun weeklyComesFromTheServerSample() {
+        val w = stats.server.weekly!!
+        assertEquals(7, w.periodDays)
+        assertEquals(PiterfyStatsModel.WeeklyDiscoveries(14, 3, 2, 1), w.discoveries)
+        val learned = w.learned!!
+        assertEquals(listOf("taco hemingway", "interworld"), learned.topSources.map { it.name })
+        assertEquals(1.23, learned.topSources.first().factor!!, 0.0001)
+        assertEquals(19, learned.topSources.first().n)
+        assertEquals(listOf("green day"), learned.weakSources.map { it.name })
+        assertEquals(listOf("pop rap"), learned.topTags.map { it.name })
+        assertEquals(listOf("punk"), learned.weakTags.map { it.name })
+        assertEquals(0.3, learned.familiarShare!!, 0.0001)
+        assertEquals(289, learned.mature)
+        val podcasts = w.podcasts!!
+        assertEquals(listOf("trial" to 17, "kept" to 0), podcasts.trials.map { it.status to it.daysLeft })
+        assertEquals(1, podcasts.kept)
+        assertEquals(PiterfyStatsModel.WeeklyChart("Top 100 Polska", 212, 1000, 34), w.chart)
+        assertEquals(47, w.disk!!.forecastDays)
+        assertEquals(165.4, w.disk!!.freeGb!!, 0.0001)
+    }
+
+    @Test fun weeklyIsAbsentOnAnOlderStackOrWhenEmpty() {
+        assertNull(PiterfyStatsModel.parse("{\"library\":{},\"server\":{}}")!!.server.weekly)
+        assertNull(weeklyOf("{}"))
+        assertNull(weeklyOf("null"))
+        assertNull(weeklyOf("\"tekst\""))
+        assertNull(weeklyOf("{\"period_days\":7,\"learned\":{},\"disk\":null}"))
+    }
+
+    @Test fun weeklyForgivesMissingAndBadFields() {
+        val w = weeklyOf(
+            "{\"period_days\":\"x\",\"discoveries\":{\"added\":\"3\",\"liked\":null},\"chart\":{\"matched\":5}," +
+                "\"learned\":{\"top_sources\":[{\"name\":\"A\",\"factor\":\"nie liczba\",\"n\":2},{\"factor\":1.2},{\"name\":\"B\",\"factor\":1.1}]}," +
+                "\"podcasts\":{\"trials\":[{\"name\":\"P\"},{\"status\":\"trial\"}]},\"disk\":{\"free_gb\":12.5}}"
+        )!!
+        assertEquals(7, w.periodDays)                                           // zepsuty okres: tydzień
+        assertEquals(PiterfyStatsModel.WeeklyDiscoveries(3, 0, 0, 0), w.discoveries)
+        assertNull(w.chart)                                                     // bez nazwy listy nie ma karty listy
+        assertEquals(listOf("A", "B"), w.learned!!.topSources.map { it.name })  // wiersz bez nazwy odpada
+        assertNull(w.learned!!.topSources.first().factor)                       // zły czynnik: brak liczby, nie wyjątek
+        val trial = w.podcasts!!.trials.single()
+        assertEquals("P", trial.name)
+        assertEquals("", trial.status)
+        assertNull(trial.daysLeft)
+        assertEquals(12.5, w.disk!!.freeGb!!, 0.0001)
+        assertNull(w.disk!!.forecastDays)
+    }
+
+    @Test fun weeklyCapsLongListsAndClampsShareAndPeriod() {
+        val rows = (1..9).joinToString(",") { "{\"name\":\"S$it\",\"factor\":1.5,\"n\":4}" }
+        val w = weeklyOf("{\"period_days\":400,\"learned\":{\"top_sources\":[$rows],\"familiar_share\":1.7}}")!!
+        assertEquals(90, w.periodDays)
+        assertEquals(3, w.learned!!.topSources.size)
+        assertEquals(1.0, w.learned!!.familiarShare!!, 0.0)
+    }
+
+    @Test fun weeklyHelpersGiveToneRatesAndFractions() {
+        assertEquals(PiterfyStatsModel.Tone.MUTED, PiterfyStatsModel.forecastTone(null))
+        assertEquals(PiterfyStatsModel.Tone.BAD, PiterfyStatsModel.forecastTone(13))
+        assertEquals(PiterfyStatsModel.Tone.WARN, PiterfyStatsModel.forecastTone(14))
+        assertEquals(PiterfyStatsModel.Tone.WARN, PiterfyStatsModel.forecastTone(59))
+        assertEquals(PiterfyStatsModel.Tone.GOOD, PiterfyStatsModel.forecastTone(60))
+        assertEquals(0.6, PiterfyStatsModel.discoveryRate(PiterfyStatsModel.WeeklyDiscoveries(10, 3, 2, 0))!!, 0.0001)
+        assertNull(PiterfyStatsModel.discoveryRate(PiterfyStatsModel.WeeklyDiscoveries(10, 0, 0, 2)))
+        assertEquals(0.212, PiterfyStatsModel.chartFraction(PiterfyStatsModel.WeeklyChart("x", 212, 1000, 0)), 0.0001)
+        assertEquals(0.0, PiterfyStatsModel.chartFraction(PiterfyStatsModel.WeeklyChart("x", 5, 0, 0)), 0.0)
+        assertEquals(1.0, PiterfyStatsModel.chartFraction(PiterfyStatsModel.WeeklyChart("x", 5000, 1000, 0)), 0.0)
+        assertEquals(PiterfyStatsModel.Tone.GOOD, PiterfyStatsModel.factorTone(PiterfyStatsModel.Factor("a", 1.23, 5)))
+        assertEquals(PiterfyStatsModel.Tone.WARN, PiterfyStatsModel.factorTone(PiterfyStatsModel.Factor("a", 0.72, 5)))
+        assertEquals(PiterfyStatsModel.Tone.MUTED, PiterfyStatsModel.factorTone(PiterfyStatsModel.Factor("a", 1.0, 5)))
+        assertEquals(PiterfyStatsModel.Tone.MUTED, PiterfyStatsModel.factorTone(PiterfyStatsModel.Factor("a", null, 5)))
+    }
 }

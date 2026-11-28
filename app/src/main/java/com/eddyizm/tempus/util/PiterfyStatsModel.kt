@@ -39,6 +39,7 @@ object PiterfyStatsModel {
         val weeks: List<Week>, val added7: Int, val added30: Int, val firstAdded: String?, val acquisition: Acquisition,
         val liked: Int, val trashed: Int, val hitRate: Double?, val disk: Disk?, val trashBytes: Long,
         val lastRun: String?, val lastScan: String?, val scanning: Boolean, val health: Health? = null,
+        val weekly: Weekly? = null,
     )
     /** Poziom stanu serwera (health.py): OK, WARN albo CRIT; nieznany tekst czytamy jak OK. */
     enum class Level { OK, WARN, CRIT }
@@ -49,6 +50,25 @@ object PiterfyStatsModel {
         val crit get() = alerts.count { it.level == Level.CRIT }
         val warn get() = alerts.count { it.level == Level.WARN }
     }
+    // ── karta „Tydzień” (server.weekly z weekly.py; każde pole opcjonalne, starszy serwer go nie ma) ──
+    /** Czynnik algorytmu doboru dla źródła (wzoru) albo gatunku: [factor] > 1 = lubisz, < 1 = pomijasz; [n] = liczba odkryć. */
+    data class Factor(val name: String, val factor: Double?, val n: Int)
+    data class WeeklyDiscoveries(val added: Int, val liked: Int, val trashed: Int, val pending: Int)
+    data class WeeklyLearned(
+        val topSources: List<Factor>, val weakSources: List<Factor>, val topTags: List<Factor>, val weakTags: List<Factor>,
+        val familiarShare: Double?, val mature: Int,
+    ) {
+        val isEmpty get() = topSources.isEmpty() && weakSources.isEmpty() && topTags.isEmpty() && weakTags.isEmpty() && familiarShare == null
+    }
+    /** [status] od serwera: trial (na próbie), kept (zostaje), dropped (odpadł); nieznany tekst zostaje bez zmian. */
+    data class WeeklyTrial(val name: String, val status: String, val daysLeft: Int?)
+    data class WeeklyPodcasts(val trials: List<WeeklyTrial>, val kept: Int, val dropped: Int)
+    data class WeeklyChart(val name: String, val matched: Int, val total: Int, val addedWeek: Int)
+    data class WeeklyDisk(val freeGb: Double?, val forecastDays: Int?)
+    data class Weekly(
+        val generated: String?, val periodDays: Int, val discoveries: WeeklyDiscoveries?, val learned: WeeklyLearned?,
+        val podcasts: WeeklyPodcasts?, val chart: WeeklyChart?, val disk: WeeklyDisk?,
+    )
     data class Listener(val id: String, val name: String, val blurb: String, val why: List<String>)
     data class Compare(val plays: Int?, val minutes: Int?, val artists: Int?, val prevPlays: Int)
     data class Track(val title: String, val artist: String, val plays: Int, val id: String = "", val cover: String? = null, val seconds: Int = 0)
@@ -125,8 +145,58 @@ object PiterfyStatsModel {
                 rates(acq?.obj("engines")), rates(acq?.obj("pools"))),
             discover?.int("liked") ?: 0, discover?.int("trashed") ?: 0, discover?.doubleOrNull("hit_rate"),
             disk, o.obj("trash")?.long("bytes") ?: 0L, o.str("last_run"), o.str("last_scan"), o.bool("scanning"),
-            health(o.obj("health")),
+            health(o.obj("health")), weekly(o.obj("weekly")),
         )
+    }
+
+    private fun factors(array: JsonArray): List<Factor> = array.objects().filter { !it.str("name").isNullOrBlank() }
+        .map { Factor(it.str("name")!!, it.doubleOrNull("factor")?.takeIf { f -> f.isFinite() }, it.int("n")) }.take(WEEKLY_FACTORS)
+
+    /** null, gdy serwer nie ma karty (starszy stos) albo nie ma w niej nic do pokazania. */
+    private fun weekly(o: JsonObject?): Weekly? {
+        o ?: return null
+        val discoveries = o.obj("discoveries")?.let { WeeklyDiscoveries(it.int("added"), it.int("liked"), it.int("trashed"), it.int("pending")) }
+        val learned = o.obj("learned")?.let {
+            WeeklyLearned(factors(it.arr("top_sources")), factors(it.arr("weak_sources")), factors(it.arr("top_tags")), factors(it.arr("weak_tags")),
+                it.doubleOrNull("familiar_share")?.takeIf { v -> v.isFinite() }?.coerceIn(0.0, 1.0), it.int("mature"))
+        }?.takeUnless { it.isEmpty }
+        val podcasts = o.obj("podcasts")?.let { p ->
+            WeeklyPodcasts(p.arr("trials").objects().filter { !it.str("name").isNullOrBlank() }
+                .map { WeeklyTrial(it.str("name")!!, it.str("status").orEmpty(), it.intOrNull("days_left")) }.take(WEEKLY_TRIALS),
+                p.int("kept"), p.int("dropped"))
+        }
+        val chart = o.obj("chart")?.takeIf { !it.str("name").isNullOrBlank() }?.let {
+            WeeklyChart(it.str("name")!!, it.int("matched"), it.int("total"), it.int("added_week"))
+        }
+        val disk = o.obj("disk")?.let { WeeklyDisk(it.doubleOrNull("free_gb")?.takeIf { v -> v.isFinite() }, it.intOrNull("forecast_days")) }
+        if (discoveries == null && learned == null && podcasts == null && chart == null && disk == null) return null
+        return Weekly(o.str("generated"), o.int("period_days", 7).coerceIn(1, 90), discoveries, learned, podcasts, chart, disk)
+    }
+
+    private const val WEEKLY_FACTORS = 3
+    private const val WEEKLY_TRIALS = 6
+
+    /** Kolor wskazania „pełny za ~N dni”: brak prognozy (stabilnie) — wyciszony, < 14 dni źle, < 60 dni uwaga. */
+    @JvmStatic fun forecastTone(days: Int?): Tone = when {
+        days == null -> Tone.MUTED
+        days < 14 -> Tone.BAD
+        days < 60 -> Tone.WARN
+        else -> Tone.GOOD
+    }
+
+    /** Odsetek polubionych wśród rozstrzygniętych odkryć tygodnia (polubione + kosz); null bez rozstrzygnięć. */
+    @JvmStatic fun discoveryRate(d: WeeklyDiscoveries): Double? =
+        (d.liked + d.trashed).takeIf { it > 0 }?.let { d.liked.toDouble() / it }
+
+    /** Postęp listy przebojów 0–1; 0, gdy nie znamy długości listy. */
+    @JvmStatic fun chartFraction(c: WeeklyChart): Double = if (c.total <= 0) 0.0 else (c.matched.toDouble() / c.total).coerceIn(0.0, 1.0)
+
+    /** Czy czynnik oznacza „lubisz” (> 1,05), „pomijasz” (< 0,95) czy jest obojętny — do kolorowania wierszy. */
+    @JvmStatic fun factorTone(f: Factor): Tone = when {
+        f.factor == null -> Tone.MUTED
+        f.factor > 1.05 -> Tone.GOOD
+        f.factor < 0.95 -> Tone.WARN
+        else -> Tone.MUTED
     }
 
     private fun level(value: String?) = when (value) { "crit" -> Level.CRIT; "warn" -> Level.WARN; else -> Level.OK }

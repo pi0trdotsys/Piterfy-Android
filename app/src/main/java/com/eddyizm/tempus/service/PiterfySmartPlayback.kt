@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.App
+import com.eddyizm.tempus.R
 import com.eddyizm.tempus.connect.ConnectSession
 import com.eddyizm.tempus.lan.LanRemoteSession
 import com.eddyizm.tempus.repository.SongRepository
@@ -16,6 +17,7 @@ import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.PiterfyLibrary
 import com.eddyizm.tempus.util.PiterfyListenPolicy
 import com.eddyizm.tempus.util.PiterfyMedia
+import com.eddyizm.tempus.util.PiterfyWhyModel
 import com.eddyizm.tempus.util.PiterfySmartPolicy
 import com.eddyizm.tempus.util.Preferences
 import org.json.JSONArray
@@ -87,6 +89,50 @@ object PiterfySmartPlayback {
         }
     }
 
+    // ── „Dlaczego to polecone?”: zdanie dla każdego poleconego utworu (id → zdanie), osobno dla każdego konta ──
+
+    private val reasonsLock = Any()
+    private var radioSeedArtists: List<String> = emptyList()   // wzory ostatniego zapytania „radio” do serwera
+
+    private fun loadReasons(): Map<String, String> = runCatching {
+        PiterfyWhyModel.decode(prefs().getString("why:" + account(), ""))
+    }.getOrDefault(emptyMap())
+
+    /** Zapamiętuje, dlaczego [songs] zostały polecone: „Podobne do: A, B · gatunek” albo, dla nowości z serwera, zdanie o radiu. */
+    private fun rememberReasons(songs: List<Child>, seeds: Collection<String?>, radio: Boolean) {
+        if (songs.isEmpty()) return
+        runCatching {
+            val template = App.getContext().getString(if (radio) R.string.piterfy_why_radio else R.string.piterfy_why_similar)
+            val byId = songs.associateBy { it.id }
+            synchronized(reasonsLock) {
+                val next = PiterfyWhyModel.remember(loadReasons(), songs.map { it.id }) { id ->
+                    if (radio) PiterfyWhyModel.radioReason(template, seeds) else PiterfyWhyModel.smartReason(template, seeds, byId[id]?.genre)
+                }
+                prefs().edit().putString("why:" + account(), PiterfyWhyModel.encode(next)).apply()
+            }
+        }
+    }
+
+    /** Lokalny powód polecenia utworu [id] albo null, gdy utwór nie został polecony przez inteligentne odtwarzanie. */
+    @JvmStatic
+    fun reasonFor(id: String?): String? = if (id.isNullOrEmpty()) null else loadReasons()[id]
+
+    /**
+     * „Mniej takich” dla utworu polecanego lokalnie: silny sygnał (utwór nie wraca, wykonawca wyciszony na 14 dni; patrz
+     * [PiterfyListenPolicy.recordDislike]). Zwraca zapis sygnałów sprzed zmiany, żeby „Cofnij” mogło go przywrócić ([restoreSignals]).
+     */
+    @JvmStatic
+    fun dislike(song: Child): String {
+        val before = prefs().getString("signals:" + account(), "") ?: ""
+        updateSignals { PiterfyListenPolicy.recordDislike(it, song.id, PiterfySmartPolicy.artistKey(song.artist), System.currentTimeMillis()) }
+        return before
+    }
+
+    @JvmStatic
+    fun restoreSignals(encoded: String) {
+        synchronized(signalsLock) { runCatching { prefs().edit().putString("signals:" + account(), encoded).apply() } }
+    }
+
     /** Polecone utwory trafiają do pamięci „już było” i na listę, z której po odsłuchaniu liczy się wynik (pominięty / ukończony). */
     private fun rememberRecommended(ids: Collection<String>) {
         rememberIds(ids)
@@ -152,9 +198,11 @@ object PiterfySmartPlayback {
                 val order = ranked.withIndex().associate { it.value.id to it.index }
                 val ranked2 = rows.filter { order.containsKey(it.song.id) }.map { it.copy(rank = order[it.song.id]) }
                 val now = System.currentTimeMillis()
-                done.accept(PiterfySmartPolicy.pick(ranked2, history, queueIds, PiterfySmartPolicy.recentIds(loadMemory(), now),
+                val picked = PiterfySmartPolicy.pick(ranked2, history, queueIds, PiterfySmartPolicy.recentIds(loadMemory(), now),
                     count, exploration(), skipped = skipped,
-                    artistFactor = { PiterfyListenPolicy.artistFactor(signals, it, now) }))
+                    artistFactor = { PiterfyListenPolicy.artistFactor(signals, it, now) })
+                rememberReasons(picked, seeds.map { it.artist }, false)   // „Dlaczego to polecone?” w odtwarzaczu
+                done.accept(picked)
             }
         }
     }
@@ -210,9 +258,12 @@ object PiterfySmartPlayback {
 
     private fun radioSeeds(history: List<Child>): JSONArray {
         val rows = JSONArray()
-        PiterfySmartPolicy.seeds(history, 5, PiterfyListenPolicy.skippedIds(loadSignals(), System.currentTimeMillis())).filter { !it.artist.isNullOrEmpty() && !it.title.isNullOrEmpty() }.forEach {
+        val seeds = PiterfySmartPolicy.seeds(history, 5, PiterfyListenPolicy.skippedIds(loadSignals(), System.currentTimeMillis()))
+            .filter { !it.artist.isNullOrEmpty() && !it.title.isNullOrEmpty() }
+        seeds.forEach {
             rows.put(JSONObject().put("id", it.id).put("artist", it.artist).put("title", it.title).put("genre", it.genre ?: ""))
         }
+        radioSeedArtists = seeds.map { it.artist ?: "" }   // do zdania „Nowość z serwera · podobna do: …”
         return rows
     }
 
@@ -263,6 +314,7 @@ object PiterfySmartPlayback {
         val song = pending.removeFirstOrNull() ?: return
         if (target.livePlayer() == null) return
         rememberRecommended(listOf(song.id))
+        rememberReasons(listOf(song), radioSeedArtists, true)
         MediaManager.enqueue(target, listOf(song), true)
         Toast.makeText(App.getContext(), "Nowość na serwerze: ${song.artist ?: ""} — ${song.title ?: ""}", Toast.LENGTH_SHORT).show()
     }

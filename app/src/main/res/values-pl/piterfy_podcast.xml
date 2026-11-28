@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: odtwarzacz podcastów (prędkość i cisza per audycja, rozdziały, „Do posłuchania”) -->
+    <string name="podcast_speed_chip">Prędkość %1$s</string>
+    <string name="podcast_speed_title">Prędkość odtwarzania</string>
+    <string name="podcast_speed_remembered">Zapamiętana dla audycji „%1$s”</string>
+    <string name="podcast_speed_remembered_generic">Zapamiętana dla tej audycji</string>
+    <string name="podcast_speed_slower">Wolniej</string>
+    <string name="podcast_speed_faster">Szybciej</string>
+    <string name="podcast_speed_value">%1$s</string>
+    <string name="podcast_skip_silence">Pomijaj ciszę</string>
+    <string name="podcast_chapters">Rozdziały</string>
+    <string name="podcast_chapters_now">Rozdział: %1$s</string>
+    <string name="podcast_chapter_fallback">Rozdział %1$d</string>
+    <string name="podcast_listen_later">Do posłuchania</string>
+    <string name="podcast_listen_later_count">Do posłuchania · %1$d</string>
+    <string name="podcast_listen_later_add">Dodaj do „Do posłuchania”</string>
+    <string name="podcast_listen_later_add_next">„Do posłuchania” jako następny</string>
+    <string name="podcast_listen_later_added">Dodano do „Do posłuchania”</string>
+    <string name="podcast_listen_later_added_next">Następny w „Do posłuchania”</string>
+    <string name="podcast_listen_later_exists">Już jest w „Do posłuchania”</string>
+    <string name="podcast_listen_later_full">„Do posłuchania” jest pełna (%1$d odcinków)</string>
+    <string name="podcast_listen_later_empty">Nic tu jeszcze nie ma. Dodaj odcinki z menu odcinka.</string>
+    <string name="podcast_listen_later_play">Odtwórz</string>
+    <string name="podcast_listen_later_clear">Wyczyść</string>
+    <string name="podcast_listen_later_cleared">Wyczyszczono listę</string>
+    <string name="podcast_listen_later_removed">Usunięto: %1$s</string>
+    <string name="podcast_listen_later_play_from">Odtwórz od tego</string>
+    <string name="podcast_listen_later_move_first">Przenieś na początek</string>
+    <string name="podcast_listen_later_remove">Usuń</string>
+    <string name="podcast_listen_later_more">Więcej opcji</string>
+    <string name="podcast_listen_later_total">%1$d odcinków · %2$s</string>
+    <string name="podcast_listen_later_minutes">%1$d min</string>
+    <string name="podcast_listen_later_hours">%1$d h %2$d min</string>
+    <string name="podcast_listen_later_show_minutes">%1$s · %2$d min</string>
+    <string name="podcast_listen_later_failed">Nie udało się wczytać odcinków</string>
+    <string name="podcast_listen_later_add_current">Dodaj bieżący odcinek</string>
+    <string name="podcast_controls_description">Sterowanie podcastem</string>
+</resources>

@@ -119,6 +119,111 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
 
 
+class ContextMixesTest(unittest.TestCase):
+    """Poranek, Skupienie, Wieczór i W drodze: stałe nazwy (aplikacje wyróżniają je wg kontekstu), ulubione, bez mowy i explicit."""
+
+    NAMES = ("Poranek", "Skupienie", "Wieczór", "W drodze")
+
+    def test_exact_names_are_part_of_the_default_set(self):
+        for name in self.NAMES:
+            self.assertIn(name, BY_NAME)
+            self.assertIn(name, [m.name for m in mixes.by_names([])])          # DISCOVER_MIXES=all obejmuje także te
+        self.assertEqual([m.name for m in mixes.by_names(["w drodze", " poranek "])], ["Poranek", "W drodze"])
+
+    def test_genre_classification(self):
+        self.assertTrue(mixes.matches(BY_NAME["Poranek"], song(1, "Folk")))
+        self.assertTrue(mixes.matches(BY_NAME["Poranek"], song(1, "Singer-Songwriter")))
+        self.assertFalse(mixes.matches(BY_NAME["Poranek"], song(1, "Folk Metal")))
+        self.assertTrue(mixes.matches(BY_NAME["Skupienie"], song(1, "Ambient")))
+        self.assertTrue(mixes.matches(BY_NAME["Skupienie"], song(1, "Post-Rock")))
+        self.assertFalse(mixes.matches(BY_NAME["Skupienie"], song(1, "Pop")))            # wokale odpadają
+        self.assertFalse(mixes.matches(BY_NAME["Skupienie"], song(1, "Hip-Hop")))
+        self.assertTrue(mixes.matches(BY_NAME["Wieczór"], song(1, "Neo Soul")))
+        self.assertTrue(mixes.matches(BY_NAME["Wieczór"], song(1, "Trip Hop")))
+        self.assertFalse(mixes.matches(BY_NAME["Wieczór"], song(1, "Hard Rock")))
+        self.assertTrue(mixes.matches(BY_NAME["W drodze"], song(1, "Pop Rock")))
+        self.assertTrue(mixes.matches(BY_NAME["W drodze"], song(1, "Funk")))
+        self.assertFalse(mixes.matches(BY_NAME["W drodze"], song(1, "Dark Ambient")))
+        self.assertFalse(mixes.matches(BY_NAME["W drodze"], song(1, "Sad Pop")))
+
+    def test_mood_vetoes_for_context_mixes(self):
+        slow = {"e": 0.15, "v": 0.3, "t": 70, "g": []}
+        fast = {"e": 0.9, "v": 0.8, "t": 130, "g": []}
+        self.assertFalse(mixes.matches(BY_NAME["W drodze"], song(1, "Pop"), slow))      # za wolne na trasę
+        self.assertTrue(mixes.matches(BY_NAME["W drodze"], song(1, "Pop"), fast))
+        self.assertFalse(mixes.matches(BY_NAME["Poranek"], song(1, "Soul"), fast))      # za energiczne na poranek
+
+    def road_library(self, count=60, **extra):
+        return [song(i, "Pop", artist=f"a{i % 30}", starred=True, **extra) for i in range(count)]
+
+    def test_on_the_road_needs_forty_liked_songs_and_makes_at_least_forty(self):
+        mix = BY_NAME["W drodze"]
+        self.assertEqual(mixes.pick(mix, self.road_library(39), now=NOW), [])
+        picked = mixes.pick(mix, self.road_library(60), now=NOW, rng=random.Random(1), base=20)    # base jest mniejsze niż min_size
+        self.assertGreaterEqual(len(picked), 40)
+        self.assertEqual(len(picked), len(set(picked)))
+
+    def test_on_the_road_skips_recently_played(self):
+        mix = BY_NAME["W drodze"]
+        recent = (NOW - timedelta(days=1)).isoformat()
+        old = (NOW - timedelta(days=5)).isoformat()
+        songs = [song(i, "Pop", artist=f"a{i}", starred=True, playDate=recent if i < 25 else old) for i in range(70)]
+        picked = mixes.pick(mix, songs, now=NOW, rng=random.Random(2))
+        self.assertTrue(picked)
+        self.assertTrue(all(i >= 25 for i in picked))                                  # grane wczoraj odpadły
+        self.assertEqual(mixes.pick(mix, songs[:60], now=NOW), [])                      # po odjęciu ostatnio granych (25) zostaje < 40
+
+    def test_on_the_road_liked_first_but_falls_back_to_everything(self):
+        mix = BY_NAME["W drodze"]
+        liked = [song(i, "Pop", artist=f"a{i}", starred=True) for i in range(45)]
+        plain = [song(100 + i, "Pop", artist=f"b{i}") for i in range(30)]
+        picked = mixes.pick(mix, liked + plain, now=NOW, rng=random.Random(3))
+        self.assertTrue(all(i < 100 for i in picked))                                   # starczy ulubionych: tylko one
+        mixed = mixes.pick(mix, liked[:20] + plain, now=NOW, rng=random.Random(3))       # za mało ulubionych: cała pula
+        self.assertTrue(any(i >= 100 for i in mixed))
+        self.assertGreaterEqual(len(mixed), 40)
+
+    def test_explicit_is_dropped_only_when_the_library_tags_it(self):
+        mix = BY_NAME["W drodze"]
+        songs = [song(i, "Pop", artist=f"a{i}", starred=True, explicitStatus="e" if i < 10 else "") for i in range(70)]
+        picked = mixes.pick(mix, songs, now=NOW, rng=random.Random(4))
+        self.assertTrue(all(i >= 10 for i in picked))
+        untagged = [song(i, "Pop", artist=f"a{i}", starred=True) for i in range(70)]
+        self.assertGreaterEqual(len(mixes.pick(mix, untagged, now=NOW, rng=random.Random(4))), 40)
+
+    def test_spoken_word_never_enters(self):
+        for name, genre in (("Poranek", "Soul"), ("Skupienie", "Ambient"), ("Wieczór", "Jazz"), ("W drodze", "Pop")):
+            songs = [song(i, genre, artist=f"a{i}", starred=True) for i in range(60)] + \
+                    [song(100 + i, f"{genre}; Spoken Word", artist=f"s{i}", starred=True) for i in range(20)] + \
+                    [song(200, "Comedy", artist="x", starred=True), song(201, genre, artist="y", starred=True, genres=[{"name": "Audiobook"}])]
+            picked = mixes.pick(BY_NAME[name], songs, now=NOW, rng=random.Random(6))
+            self.assertTrue(picked, name)
+            self.assertTrue(all(i < 100 for i in picked), name)
+
+    def test_morning_prefers_liked_when_there_are_enough(self):
+        mix = BY_NAME["Poranek"]
+        liked = [song(i, "Acoustic", artist=f"a{i}", starred=True) for i in range(20)]
+        plain = [song(100 + i, "Acoustic", artist=f"b{i}") for i in range(30)]
+        picked = mixes.pick(mix, liked + plain, now=NOW, rng=random.Random(7))
+        self.assertTrue(picked and all(i < 100 for i in picked))
+        few = mixes.pick(mix, liked[:5] + plain, now=NOW, rng=random.Random(7))         # za mało ulubionych: reszta puli
+        self.assertTrue(any(i >= 100 for i in few))
+
+    def test_focus_is_not_limited_to_liked_songs(self):
+        songs = [song(i, "Ambient", artist=f"a{i}") for i in range(30)]
+        self.assertTrue(mixes.pick(BY_NAME["Skupienie"], songs, now=NOW, rng=random.Random(8)))
+
+    def test_regular_mixes_ignore_the_new_rules(self):
+        songs = [song(i, "Techno", artist=f"a{i}", explicitStatus="e", playDate=(NOW - timedelta(hours=1)).isoformat()) for i in range(30)]
+        self.assertTrue(mixes.pick(BY_NAME["Electronic Mix"], songs, now=NOW, rng=random.Random(9)))
+
+    def test_liked_definition(self):
+        self.assertTrue(mixes.is_liked({"starred": True}))
+        self.assertTrue(mixes.is_liked({"rating": 4}))
+        self.assertTrue(mixes.is_liked({"playCount": 3}))
+        self.assertFalse(mixes.is_liked({"rating": 3, "playCount": 2}))
+
+
 class FakeNavidrome:
     """Zapamiętuje wywołania Subsonic API i trzyma playlisty w pamięci."""
 

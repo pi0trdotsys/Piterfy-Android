@@ -65,6 +65,11 @@ jobs:
           node --check connect/web/artist-core.js
           node --check connect/web/artist.js
           node --test connect/web/prefs-core.test.cjs connect/web/continue-core.test.cjs connect/web/speed-core.test.cjs connect/web/artist-core.test.cjs
+          node --check connect/web/why-core.js
+          node --check connect/web/why.js
+          node --check connect/web/podcast-core.js
+          node --check connect/web/podcast.js
+          node --test connect/web/why-core.test.cjs connect/web/podcast-core.test.cjs
           node --check connect/web/compat-core.js
           node --check connect/web/lite-core.js
           node --check connect/web/lite.js

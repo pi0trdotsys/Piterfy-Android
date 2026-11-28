@@ -135,6 +135,111 @@ class Evaluate(unittest.TestCase):
         self.assertEqual([a["level"] for a in r["alerts"]][0], "crit")
 
 
+def budget(**kw):
+    base = {"updated": NOW - 600, "free_bytes": 150 * GB, "total_bytes": 477 * GB, "state": "growing", "rate_bytes_per_day": 3 * GB,
+            "days_until_full": 50.0, "data_days": 10, "need_days": 5, "window_days": 14,
+            "autoclean": {"enabled": True, "trigger_free_bytes": 60 * GB},
+            "areas": {"podcasts": {"recent_bytes": 12 * GB}, "charts": {"recent_bytes": 8 * GB}, "discoveries": {"recent_bytes": 1 * GB},
+                      "games": {"recent_bytes": 0.1 * GB}, "other": {"recent_bytes": 0}}, "recent_days": 14}
+    base.update(kw)
+    return base
+
+
+def forecast_item(result):
+    return next((i for i in result["items"] if i["label"] == "Prognoza"), None)
+
+
+class Forecast(unittest.TestCase):
+    def test_no_budget_means_no_item(self):
+        self.assertIsNone(forecast_item(health.evaluate(good(), NOW)))
+        self.assertIsNone(forecast_item(health.evaluate(good(budget="nie słownik"), NOW)))
+        self.assertIsNone(forecast_item(health.evaluate(good(budget={"state": "growing"}), NOW)))
+
+    def test_stale_budget_is_ignored(self):
+        self.assertIsNone(forecast_item(health.evaluate(good(budget=budget(updated=NOW - 13 * 3600)), NOW)))
+        self.assertIsNotNone(forecast_item(health.evaluate(good(budget=budget(updated=NOW - 11 * 3600)), NOW)))
+
+    def test_missing_library_hides_the_forecast(self):
+        self.assertIsNone(forecast_item(health.evaluate(good(library={"exists": False}, budget=budget()), NOW)))
+
+    def test_far_away_forecast_is_ok_without_an_alert(self):
+        r = health.evaluate(good(budget=budget(days_until_full=120.0)), NOW)
+        item = forecast_item(r)
+        self.assertEqual(item["level"], "ok")
+        self.assertEqual(item["value"], "pełny za ~120 dni (przybywa ok. 3,0 GB dziennie)")
+        self.assertNotIn("disk_forecast", codes(r))
+
+    def test_warn_below_sixty_days_names_the_biggest_growth_areas(self):
+        r = health.evaluate(good(budget=budget(days_until_full=47.0)), NOW)
+        self.assertEqual(forecast_item(r)["level"], "warn")
+        self.assertEqual(forecast_item(r)["value"], "pełny za ~47 dni (przybywa ok. 3,0 GB dziennie)")
+        alert = next(a for a in r["alerts"] if a["code"] == "disk_forecast")
+        self.assertEqual(alert["level"], "warn")
+        self.assertEqual(alert["title"], "Dysk muzyki zapełni się za ~47 dni")
+        self.assertIn("Przybywa średnio 3,0 GB dziennie przy 150,0 GB wolnego.", alert["detail"])
+        self.assertIn("Najwięcej przybyło w ostatnich 14 dniach: podcasty 12,0 GB, listy przebojów 8,0 GB, odkrycia 1,0 GB.", alert["detail"])
+        self.assertNotIn("soundtracki", alert["detail"])                     # poniżej 0,5 GB nie wymieniamy
+        self.assertIn("ruszy, gdy wolnego zostanie mniej niż 60,0 GB", alert["detail"])
+        self.assertEqual(r["status"], "warn")
+
+    def test_critical_below_fourteen_days(self):
+        r = health.evaluate(good(budget=budget(days_until_full=9.0)), NOW)
+        self.assertEqual(r["status"], "crit")
+        alert = next(a for a in r["alerts"] if a["code"] == "disk_forecast")
+        self.assertEqual((alert["level"], alert["title"]), ("crit", "Dysk muzyki zapełni się za ~9 dni"))
+        edge = health.evaluate(good(budget=budget(days_until_full=14.0)), NOW)
+        self.assertEqual(forecast_item(edge)["level"], "warn")
+        edge = health.evaluate(good(budget=budget(days_until_full=60.0)), NOW)
+        self.assertEqual(forecast_item(edge)["level"], "ok")
+
+    def test_autoclean_note_only_when_enabled(self):
+        b = budget(days_until_full=20.0, autoclean={"enabled": False, "trigger_free_bytes": 60 * GB})
+        alert = next(a for a in health.evaluate(good(budget=b), NOW)["alerts"] if a["code"] == "disk_forecast")
+        self.assertNotIn("czyszczenie", alert["detail"])
+
+    def test_days_wording(self):
+        self.assertEqual(health._days_text(0.4), "mniej niż dzień")
+        self.assertEqual(health._days_text(1.0), "~1 dzień")
+        self.assertEqual(health._days_text(3.2), "~3 dni")
+        self.assertEqual(health._days_text(22.0), "~22 dni")
+        self.assertEqual(health._days_text(400.0), "ponad rok")
+
+    def test_stable_and_gathering(self):
+        stable = forecast_item(health.evaluate(good(budget=budget(state="stable", days_until_full=None, rate_bytes_per_day=0.1 * GB)), NOW))
+        self.assertEqual((stable["level"], stable["value"]), ("ok", "stabilnie (przybywa 102 MB dziennie)"))
+        none = forecast_item(health.evaluate(good(budget=budget(state="stable", days_until_full=None, rate_bytes_per_day=None)), NOW))
+        self.assertEqual(none["value"], "stabilnie (przybywa prawie 0 dziennie)")
+        gathering = forecast_item(health.evaluate(good(budget=budget(state="gathering", data_days=3, need_days=5, days_until_full=None)), NOW))
+        self.assertEqual((gathering["level"], gathering["value"]), ("ok", "zbieram dane (3 z 5 dni)"))
+
+    def test_missing_areas_do_not_break_the_alert(self):
+        r = health.evaluate(good(budget=budget(days_until_full=30.0, areas=None)), NOW)
+        alert = next(a for a in r["alerts"] if a["code"] == "disk_forecast")
+        self.assertNotIn("Najwięcej", alert["detail"])
+        r = health.evaluate(good(budget=budget(days_until_full=30.0, areas={"podcasts": None, "x": {"recent_bytes": 5 * GB}})), NOW)
+        self.assertNotIn("Najwięcej", next(a for a in r["alerts"] if a["code"] == "disk_forecast")["detail"])
+
+    def test_read_budget_and_report_integration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            music, data = root / "music", root / "data"
+            music.mkdir()
+            data.mkdir()
+            (music / "a.flac").write_bytes(b"x")
+            self.assertIsNone(health.read_budget(data))
+            (data / "disk-budget.json").write_text("{zepsute")
+            self.assertIsNone(health.read_budget(data))
+            (data / "disk-budget.json").write_text("[1]")
+            self.assertIsNone(health.read_budget(data))
+            (data / "disk-budget.json").write_text(json.dumps(budget(days_until_full=30.0)))
+            self.assertEqual(health.read_budget(data)["free_bytes"], 150 * GB)
+            health._api.clear()
+            health._probe.update(at=0.0, dir=None, ok=None)
+            r = health.report(music, data, stats_generated="2026-11-28T10:00:00", files=1, now=NOW, env={})
+            self.assertIn("disk_forecast", codes(r))
+            self.assertEqual(level_of(r, "Prognoza"), "warn")
+
+
 class Formatting(unittest.TestCase):
     def test_ago_and_plural_and_bytes(self):
         self.assertEqual(health.ago(30), "przed chwilą")

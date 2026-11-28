@@ -358,7 +358,80 @@
   },
   "last_run": "2026-11-15T04:00",
   "last_scan": "2026-11-16T09:12:00Z",
-  "scanning": false
+  "scanning": false,
+  "weekly": {
+   "generated": "2026-11-29T08:00:00+01:00",
+   "period_days": 7,
+   "discoveries": {
+    "added": 14,
+    "liked": 3,
+    "trashed": 2,
+    "pending": 1
+   },
+   "learned": {
+    "top_sources": [
+     {
+      "name": "taco hemingway",
+      "factor": 1.23,
+      "n": 19
+     },
+     {
+      "name": "interworld",
+      "factor": 1.11,
+      "n": 47
+     }
+    ],
+    "weak_sources": [
+     {
+      "name": "green day",
+      "factor": 0.72,
+      "n": 9
+     }
+    ],
+    "top_tags": [
+     {
+      "name": "pop rap",
+      "factor": 1.16,
+      "n": 6
+     }
+    ],
+    "weak_tags": [
+     {
+      "name": "punk",
+      "factor": 0.8,
+      "n": 7
+     }
+    ],
+    "familiar_share": 0.3,
+    "mature": 289
+   },
+   "podcasts": {
+    "trials": [
+     {
+      "name": "Learning Chinese through Stories",
+      "status": "trial",
+      "days_left": 17
+     },
+     {
+      "name": "Nadgryzieni",
+      "status": "kept",
+      "days_left": 0
+     }
+    ],
+    "kept": 1,
+    "dropped": 0
+   },
+   "chart": {
+    "name": "Top 100 Polska",
+    "matched": 212,
+    "total": 1000,
+    "added_week": 34
+   },
+   "disk": {
+    "free_gb": 165.4,
+    "forecast_days": 47
+   }
+  }
  },
  "wrapped": {
   "periods": [

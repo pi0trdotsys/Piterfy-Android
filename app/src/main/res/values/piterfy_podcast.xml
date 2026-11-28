@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: odtwarzacz podcastów (prędkość i cisza per audycja, rozdziały, „Do posłuchania”) -->
+    <string name="podcast_speed_chip">Speed %1$s</string>
+    <string name="podcast_speed_title">Playback speed</string>
+    <string name="podcast_speed_remembered">Remembered for “%1$s”</string>
+    <string name="podcast_speed_remembered_generic">Remembered for this show</string>
+    <string name="podcast_speed_slower">Slower</string>
+    <string name="podcast_speed_faster">Faster</string>
+    <string name="podcast_speed_value">%1$s</string>
+    <string name="podcast_skip_silence">Skip silence</string>
+    <string name="podcast_chapters">Chapters</string>
+    <string name="podcast_chapters_now">Chapter: %1$s</string>
+    <string name="podcast_chapter_fallback">Chapter %1$d</string>
+    <string name="podcast_listen_later">Listen later</string>
+    <string name="podcast_listen_later_count">Listen later · %1$d</string>
+    <string name="podcast_listen_later_add">Add to “Listen later”</string>
+    <string name="podcast_listen_later_add_next">“Listen later” as next</string>
+    <string name="podcast_listen_later_added">Added to “Listen later”</string>
+    <string name="podcast_listen_later_added_next">Next in “Listen later”</string>
+    <string name="podcast_listen_later_exists">Already in “Listen later”</string>
+    <string name="podcast_listen_later_full">“Listen later” is full (%1$d episodes)</string>
+    <string name="podcast_listen_later_empty">Nothing here yet. Add episodes from an episode’s menu.</string>
+    <string name="podcast_listen_later_play">Play</string>
+    <string name="podcast_listen_later_clear">Clear</string>
+    <string name="podcast_listen_later_cleared">List cleared</string>
+    <string name="podcast_listen_later_removed">Removed: %1$s</string>
+    <string name="podcast_listen_later_play_from">Play from here</string>
+    <string name="podcast_listen_later_move_first">Move to the top</string>
+    <string name="podcast_listen_later_remove">Remove</string>
+    <string name="podcast_listen_later_more">More options</string>
+    <string name="podcast_listen_later_total">%1$d episodes · %2$s</string>
+    <string name="podcast_listen_later_minutes">%1$d min</string>
+    <string name="podcast_listen_later_hours">%1$d h %2$d min</string>
+    <string name="podcast_listen_later_show_minutes">%1$s · %2$d min</string>
+    <string name="podcast_listen_later_failed">Could not load the episodes</string>
+    <string name="podcast_listen_later_add_current">Add current episode</string>
+    <string name="podcast_controls_description">Podcast controls</string>
+</resources>

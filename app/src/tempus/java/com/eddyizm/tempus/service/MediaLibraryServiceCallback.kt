@@ -24,7 +24,9 @@ import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.NetworkUtil
 import com.eddyizm.tempus.util.PiterfyAutoErrors
 import com.eddyizm.tempus.util.PiterfyAutoPaging
+import com.eddyizm.tempus.util.PiterfyAutoPlaylists
 import com.eddyizm.tempus.util.PiterfyAutoResume
+import com.eddyizm.tempus.util.PiterfyAutoState
 import com.eddyizm.tempus.util.PiterfyAutoSearch
 import com.eddyizm.tempus.util.PiterfyRepeatPlan
 import com.eddyizm.tempus.util.Preferences
@@ -80,6 +82,7 @@ class MediaLibrarySessionCallback(
         controller: MediaSession.ControllerInfo
     ): MediaSession.ConnectionResult {
         if (isCar(session, controller)) {
+            PiterfyAutoState.connected = true   // ekran główny wysuwa wtedy miks „W drodze”
             // Komunikaty o błędach odtwarzania dla samochodu: słuchamy odtwarzacza raz na sesję (po reconnectcie bez dubli)
             errorSession = session
             val player = session.player
@@ -90,6 +93,14 @@ class MediaLibrarySessionCallback(
             }
         }
         return super.onConnect(session, controller)
+    }
+
+    override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+        if (isCar(session, controller)) {
+            // samochód zostaje „połączony”, dopóki jest jeszcze jakiś inny jego kontroler (Auto potrafi łączyć się kilkoma)
+            PiterfyAutoState.connected = runCatching { session.connectedControllers.any { it != controller && isCar(session, it) } }.getOrDefault(false)
+        }
+        super.onDisconnected(session, controller)
     }
 
     private fun isCar(session: MediaSession, controller: MediaSession.ControllerInfo) =
@@ -195,17 +206,62 @@ class MediaLibrarySessionCallback(
         }, MoreExecutors.directExecutor())
     }
 
-    private fun resumeOrFavourites(allowFavourites: Boolean = true): ListenableFuture<Resolved> =
+    /**
+     * Miks „W drodze” z serwera (playlista o tej nazwie) jako pierwsze zastępstwo w samochodzie, gdy nie ma czego wznowić.
+     * Null, gdy takiej playlisty nie ma, jest pusta albo nie udało się jej pobrać (wtedy idziemy dalej do polubionych).
+     */
+    private fun commuteMix(): ListenableFuture<Resolved?> {
+        val lists = Futures.catching(
+            automotiveRepository.getPlaylists(ConstantsAA.PLAYLIST_ID),
+            Throwable::class.java,
+            { _ -> noResults() },
+            MoreExecutors.directExecutor()
+        )
+        return Futures.transformAsync(lists, { result ->
+            val items = result.value.orEmpty()
+            val at = PiterfyAutoPlaylists.findCommute(items.map { it.mediaMetadata.title?.toString() })
+            if (at == null) {
+                Futures.immediateFuture<Resolved?>(null)
+            } else {
+                val songs = Futures.catching(
+                    automotiveRepository.getPlaylistSongs(items[at].mediaId.removePrefix(ConstantsAA.PLAYLIST_ID)),
+                    Throwable::class.java,
+                    { _ -> noResults() },
+                    MoreExecutors.directExecutor()
+                )
+                Futures.transform<LibraryResult<ImmutableList<MediaItem>>, Resolved?>(songs, { picked ->
+                    val playable = picked.value?.filter { it.mediaMetadata.isPlayable == true }.orEmpty()
+                    if (playable.isEmpty()) null else Resolved(playable.map { PiterfyAutoItems.enrich(it) }, 0)
+                }, MoreExecutors.directExecutor())
+            }
+        }, MoreExecutors.directExecutor())
+    }
+
+    private fun favouritesOrFail(allowFavourites: Boolean): ListenableFuture<Resolved> =
+        if (allowFavourites) {
+            Futures.transformAsync(favourites(), { picked ->
+                if (picked != null) Futures.immediateFuture(picked)
+                else Futures.immediateFailedFuture<Resolved>(UnsupportedOperationException("nothing to play"))
+            }, MoreExecutors.directExecutor())
+        } else {
+            Futures.immediateFailedFuture<Resolved>(UnsupportedOperationException("nothing stored to resume"))
+        }
+
+    /**
+     * Kolejność: zapisana kolejka → (w samochodzie) „W drodze” → polubione/losowe. [commute] włącza środkowy krok; poza samochodem
+     * zostaje jak dotąd. „W drodze” ustawia się też przy samym połączeniu ([allowFavourites] = false), bo to tylko przygotowanie
+     * kolejki: gra dopiero po „play”.
+     */
+    private fun resumeOrFavourites(allowFavourites: Boolean = true, commute: Boolean = false): ListenableFuture<Resolved> =
         Futures.transformAsync(storedQueue(), { stored ->
             if (stored != null) {
                 Futures.immediateFuture(stored)
-            } else if (allowFavourites) {
-                Futures.transformAsync(favourites(), { picked ->
-                    if (picked != null) Futures.immediateFuture(picked)
-                    else Futures.immediateFailedFuture<Resolved>(UnsupportedOperationException("nothing to play"))
+            } else if (commute) {
+                Futures.transformAsync(commuteMix(), { mix ->
+                    if (mix != null) Futures.immediateFuture(mix) else favouritesOrFail(allowFavourites)
                 }, MoreExecutors.directExecutor())
             } else {
-                Futures.immediateFailedFuture<Resolved>(UnsupportedOperationException("nothing stored to resume"))
+                favouritesOrFail(allowFavourites)
             }
         }, MoreExecutors.directExecutor())
 
@@ -219,7 +275,8 @@ class MediaLibrarySessionCallback(
         isForPlayback: Boolean
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         Log.d(TAG, "onPlaybackResumption isForPlayback=$isForPlayback pkg=${controller.packageName}")
-        return Futures.transform(resumeOrFavourites(allowFavourites = isForPlayback), { resolved ->
+        val commute = isCar(mediaSession, controller) || PiterfyAutoState.connected
+        return Futures.transform(resumeOrFavourites(allowFavourites = isForPlayback, commute = commute), { resolved ->
             MediaSession.MediaItemsWithStartPosition(resolved.items, resolved.startIndex, resolved.positionMs)
         }, MoreExecutors.directExecutor())
     }
@@ -336,8 +393,8 @@ class MediaLibrarySessionCallback(
 
         if (voice != null) {
             if (PiterfyAutoSearch.parse(voice).isEmpty) {
-                // „zagraj muzykę”: wznów to, co grało, albo polubione
-                return Futures.transform(resumeOrFavourites(), { resolved ->
+                // „zagraj muzykę”: wznów to, co grało, w samochodzie „W drodze”, albo polubione
+                return Futures.transform(resumeOrFavourites(commute = isCar(mediaSession, controller)), { resolved ->
                     MediaSession.MediaItemsWithStartPosition(resolved.items, resolved.startIndex, resolved.positionMs)
                 }, MoreExecutors.directExecutor())
             }
@@ -413,7 +470,7 @@ class MediaLibrarySessionCallback(
 
         voiceQuery(firstItem)?.let { query ->
             resetRepeatOne(mediaSession)
-            val resolved = if (PiterfyAutoSearch.parse(query).isEmpty) resumeOrFavourites() else resolveSearch(query)
+            val resolved = if (PiterfyAutoSearch.parse(query).isEmpty) resumeOrFavourites(commute = isCar(mediaSession, controller)) else resolveSearch(query)
             return Futures.transform(resolved, { r -> r.items.map { PiterfyAutoItems.enrich(detagForQueue(it)) } }, MoreExecutors.directExecutor())
         }
 

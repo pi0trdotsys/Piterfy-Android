@@ -182,6 +182,7 @@ class PiterfyStatsDialog : PiterfyPageDialog() {
         val sv = data.server
         val acq = sv.acquisition
         sv.health?.let { health(it) }
+        sv.weekly?.let { weekly(it) }
         tiles(listOf(
             Triple(s(R.string.stats_new7), "+" + F.num(sv.added7), s(R.string.stats_new_sub, F.num(sv.added30))),
             Triple(s(R.string.stats_soulseek), F.percent(acq.got.toDouble(), acq.tried.toDouble()), s(R.string.stats_soulseek_sub, F.num(acq.got), F.num(acq.tried))),
@@ -269,6 +270,100 @@ class PiterfyStatsDialog : PiterfyPageDialog() {
             row.addView(text(item.label, 13f, false, muted), LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(text(item.value, 13f, true).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, -2, 1.3f))
             add(row, 8)
+        }
+    }
+
+    // ── Tydzień ──
+    /** Karta pod kartą stanu: odkrycia, czego algorytm się nauczył, podcasty na próbie, postęp listy przebojów i dysk. Wszystko opcjonalne. */
+    private fun weekly(w: PiterfyStatsModel.Weekly) {
+        val head = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        head.addView(text(s(R.string.stats_weekly), 19f, true))
+        head.addView(text(s(R.string.stats_weekly_sub, w.periodDays), 12.5f, false, muted).apply { setPadding(dp(2), dp(2), 0, 0) })
+        add(head, 22)
+
+        w.discoveries?.let { d ->
+            weeklyBlock(s(R.string.stats_weekly_discoveries)) {
+                addView(text(s(R.string.stats_weekly_discoveries_value, F.num(d.added), F.num(d.liked), F.num(d.trashed)), 15f, true))
+                val extra = listOfNotNull(
+                    PiterfyStatsModel.discoveryRate(d)?.let { "${Math.round(it * 100)}%" },
+                    d.pending.takeIf { it > 0 }?.let { s(R.string.stats_weekly_discoveries_pending, F.num(it)) },
+                )
+                if (extra.isNotEmpty()) addView(text(extra.joinToString(" · "), 12.5f, false, muted).apply { setPadding(0, dp(2), 0, 0) })
+            }
+        }
+        w.learned?.let { l ->
+            weeklyBlock(s(R.string.stats_weekly_learned)) {
+                factorLines(s(R.string.stats_weekly_top_sources), l.topSources)
+                factorLines(s(R.string.stats_weekly_weak_sources), l.weakSources)
+                factorLines(s(R.string.stats_weekly_top_tags), l.topTags)
+                factorLines(s(R.string.stats_weekly_weak_tags), l.weakTags)
+                val notes = listOfNotNull(
+                    l.familiarShare?.let { s(R.string.stats_weekly_share, Math.round(it * 100).toInt()) },
+                    l.mature.takeIf { it > 0 }?.let { s(R.string.stats_weekly_mature, F.num(it)) },
+                )
+                if (notes.isNotEmpty()) addView(text(notes.joinToString(" · "), 12f, false, muted).apply { setPadding(0, dp(8), 0, 0) })
+            }
+        }
+        w.podcasts?.takeIf { it.trials.isNotEmpty() || it.kept > 0 || it.dropped > 0 }?.let { p ->
+            weeklyBlock(s(R.string.stats_weekly_podcasts)) {
+                p.trials.forEach { t ->
+                    val status = when (t.status) {
+                        "kept" -> s(R.string.stats_weekly_trial_kept)
+                        "dropped" -> s(R.string.stats_weekly_trial_dropped)
+                        "trial" -> t.daysLeft?.takeIf { it > 0 }?.let { s(R.string.stats_weekly_trial_days, it) } ?: s(R.string.stats_weekly_trial_running)
+                        else -> t.status
+                    }
+                    addView(weeklyPair(t.name, status))
+                }
+                if (p.kept > 0 || p.dropped > 0) addView(text(s(R.string.stats_weekly_podcast_counts, p.kept, p.dropped), 12f, false, muted).apply { setPadding(0, dp(6), 0, 0) })
+            }
+        }
+        w.chart?.let { c ->
+            weeklyBlock(s(R.string.stats_weekly_chart, c.name)) {
+                val fraction = PiterfyStatsModel.chartFraction(c)
+                addView(text(s(R.string.stats_weekly_chart_value, F.num(c.matched), F.num(c.total), F.percent(c.matched.toDouble(), c.total.toDouble()), F.num(c.addedWeek)), 14.5f, true))
+                if (c.total > 0) addView(StackView(requireContext(), listOf(fraction.toFloat() to accent, (1.0 - fraction).toFloat() to track), track),
+                    LinearLayout.LayoutParams(-1, dp(10)).apply { topMargin = dp(8) })
+            }
+        }
+        w.disk?.takeIf { it.freeGb != null || it.forecastDays != null }?.let { d ->
+            weeklyBlock(s(R.string.stats_weekly_disk)) {
+                val free = d.freeGb?.let { F.bytes((it * 1024.0 * 1024.0 * 1024.0).toLong()) }
+                val value = when {
+                    free != null && d.forecastDays != null -> s(R.string.stats_weekly_disk_full_in, free, d.forecastDays)
+                    free != null -> s(R.string.stats_weekly_disk_stable, free)
+                    else -> s(R.string.stats_weekly_disk_free, "—")
+                }
+                addView(text(value, 14.5f, true, toneColor(PiterfyStatsModel.forecastTone(d.forecastDays)).takeIf { d.forecastDays != null } ?: ink))
+            }
+        }
+    }
+
+    /** Karta tygodnia: nagłówek małymi literami i treść; wysokość i odstępy jak karty rekordów. */
+    private fun weeklyBlock(title: String, fill: LinearLayout.() -> Unit) {
+        val card = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL; background = rounded(cardBackground, 12); setPadding(dp(14), dp(10), dp(14), dp(12))
+        }
+        card.addView(text(title.uppercase(), 10.5f, true, muted).apply { letterSpacing = 0.08f; setPadding(0, 0, 0, dp(4)) })
+        card.fill()
+        add(card, 8)
+    }
+
+    private fun weeklyPair(left: String, right: String) = LinearLayout(requireContext()).apply {
+        orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(2), 0, dp(2))
+        addView(text(left, 13.5f, true), LinearLayout.LayoutParams(0, -2, 1.6f))
+        addView(text(right, 13f, false, muted).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, -2, 1f))
+    }
+
+    /** Podtytuł grupy i wiersze „×1,23 nazwa (19)”; kolor zależy od tego, czy czynnik wzmacnia, czy osłabia. */
+    private fun LinearLayout.factorLines(title: String, rows: List<PiterfyStatsModel.Factor>) {
+        if (rows.isEmpty()) return
+        addView(text(title, 12f, true, muted).apply { setPadding(0, dp(6), 0, dp(2)) })
+        rows.forEach { f ->
+            val factor = f.factor?.let { "×" + F.dec(it, 2) } ?: "—"
+            addView(weeklyPair("${f.name} (${F.num(f.n)})", factor).apply {
+                (getChildAt(1) as? TextView)?.setTextColor(toneColor(PiterfyStatsModel.factorTone(f)))
+            })
         }
     }
 

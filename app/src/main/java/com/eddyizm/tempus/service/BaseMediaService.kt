@@ -71,6 +71,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     protected lateinit var exoplayer: ExoPlayer
     private var piterfyCrossfade: PiterfyCrossfade? = null
     private var piterfyPodcastSync: PiterfyPodcastSync? = null
+    private var piterfyPodcastPlayback: PiterfyPodcastPlayback? = null
     private var piterfyDJSession: PiterfyDJSession? = null
     protected lateinit var mediaLibrarySession: MediaLibrarySession
     protected var sessionCallback: MediaLibrarySession.Callback? = null
@@ -133,6 +134,11 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 !com.eddyizm.tempus.lan.LanRemoteSession.isActive()
         }
         piterfyPodcastSync = PiterfyPodcastSync(exoplayer)
+        piterfyPodcastPlayback = PiterfyPodcastPlayback(
+            exoplayer, { getPlaybackParameters(Preferences.getPlaybackSpeed()) },
+        ) {
+            !serviceDestroyed && livePlayer() === exoplayer && !com.eddyizm.tempus.lan.LanRemoteSession.isActive()
+        }
         piterfyDJSession = PiterfyDJSession(exoplayer)
     }
 
@@ -839,6 +845,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     override fun onDestroy() {
         piterfyCrossfade?.close()
         piterfyPodcastSync?.close()
+        piterfyPodcastPlayback?.close()
         piterfyDJSession?.close()
         com.eddyizm.tempus.connect.ConnectSession.detach()
         QueuePreloader.cancel()
