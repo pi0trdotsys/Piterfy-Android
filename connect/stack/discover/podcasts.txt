@@ -55,3 +55,37 @@ Radio Ambulante | https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610
 # Technologia i przyszłość po polsku.
 Futura Podcast | https://rss.buzzsprout.com/1412281.rss | last=8
 O przyszłości teraz | https://anchor.fm/s/daf139f4/podcast/rss | last=8
+
+# Zbrodnie i śledztwa (po polsku i angielsku). (adresy RSS sprawdzone 2026-11-28)
+Kryminatorium | https://anchor.fm/s/ff12104c/podcast/rss | last=5
+Motywy Zbrodni | https://www.motywyzbrodni.com/podcast/index.xml | last=3
+Oblicze Zbrodni | https://anchor.fm/s/846bc3d8/podcast/rss | last=5
+Casefile True Crime | https://feeds.acast.com/public/shows/679acff465f74095106abfaa | last=4
+Criminal | https://feeds.megaphone.fm/VMP7924981569 | last=4
+
+# Kryminały: Sherlock Holmes jako słuchowiska i opowiadania. (adresy RSS sprawdzone 2026-11-28)
+Sherlock Holmes Short Stories | https://feeds.megaphone.fm/NSR5430340583 | last=6
+The Archives of Sherlock Holmes | https://feeds.audiomeans.fr/feed/82ac48d5-7a2b-4986-9bac-555f66b5b93d.xml | last=6
+
+# Biografie znanych osób. (adresy RSS sprawdzone 2026-11-28)
+Great Lives (BBC Radio 4) | https://podcasts.files.bbci.co.uk/b006qxsb.rss | last=5
+Behind the Bastards | https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/e5f91208-cc7e-4726-a312-ae280140ad11/d64f756d-6d5e-4fae-b24f-ae280140ad36/podcast.rss | last=4
+Ludzie, którzy zmienili świat | https://anchor.fm/s/3cadc2f8/podcast/rss | last=3
+
+# Stan geopolityczny. (adresy RSS sprawdzone 2026-11-28)
+GZERO World with Ian Bremmer | https://feeds.simplecast.com/ibBxsiVV | last=4
+CaspianReport | https://feeds.megaphone.fm/caspianreport | last=4
+Geopolitics Decanted | https://podcast.silverado.org/feed.xml | last=4
+
+# Technologia użytkowa i elektronika. (adresy RSS sprawdzone 2026-11-28)
+Antyweb Po Godzinach | https://feeds.soundcloud.com/users/soundcloud:users:416517834/sounds.rss | last=5
+The Vergecast | https://feeds.megaphone.fm/vergecast | last=4
+Waveform: The MKBHD Podcast | https://feeds.megaphone.fm/STU4418364045 | last=4
+The Amp Hour | https://theamphour.com/feed/podcast | last=4
+Embedded (Logical Elegance) | https://rss.libsyn.com/shows/44177/destinations/141180.xml | last=4
+
+# Gry. (adresy RSS sprawdzone 2026-11-28)
+Gramy na Maxa | https://anchor.fm/s/8e292a0/podcast/rss | last=5
+MKwadrat Podcast | https://mkwadratpodcast.pl/feed/podcast/ | last=3
+Giant Bombcast | https://www.spreaker.com/show/5928697/episodes/feed | last=2
+Kinda Funny Gamescast | https://feeds.megaphone.fm/ROOSTER3727935380 | last=3

@@ -221,7 +221,10 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `DISCOVER_EVERY_DAYS` | `3` | co ile dni (`1` = codziennie) |
 | `DISCOVER_HOUR` | `4` | od której godziny może ruszyć |
 | `DISCOVER_TRACKS` | `20` | ile utworów na przebieg |
-| `DISCOVER_FAMILIAR` | `0.3` | jaka część od wykonawców, których już masz (0 = same nowe) |
+| `DISCOVER_FAMILIAR` | `0.3` | bazowa część od wykonawców, których już masz (0 = same nowe); przy `DISCOVER_FAMILIAR_ADAPT=1` korygowana skutecznością odkryć |
+| `DISCOVER_FAMILIAR_ADAPT` | `1` | `1` = udział znanych wykonawców wynika z tego, które odkrycia (od znanych czy nowych wykonawców) Ci się podobały: baza × √(skuteczność znanych ÷ nowych), w granicach 15–60 %, gdy każda pula ma ≥ 40 rozstrzygniętych odkryć; `0` = stały `DISCOVER_FAMILIAR` |
+| `DISCOVER_LEARN` | `1` | `1` = wyniki wcześniejszych odkryć ważą wzory (utwór lub wykonawca, z którego wyprowadzono rekomendację) i tagi Last.fm wykonawców przy doborze, a losowość spada z ±25 % do ±10 %; `0` = jak dawniej |
+| `DISCOVER_TAG_LOOKUPS` | `80` | ile wykonawców na przebieg dopytać w Last.fm o tagi (do nauki i doboru; wyniki trafiają do tej samej pamięci co miksy wg pochodzenia); `0` = tylko tagi z pamięci |
 | `DISCOVER_MAX_PER_ARTIST` | `2` | maks. utworów od jednego wykonawcy na przebieg |
 | `DISCOVER_LOOKBACK_DAYS` | `30` | z ilu dni brać historię słuchania |
 | `DISCOVER_FORMATS` | `flac,mp3` | dozwolone formaty w kolejności preferencji (`mp3,flac` zajmuje 3–4× mniej miejsca) |
@@ -245,6 +248,7 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `DISCOVER_PODCAST_DISCOVER_TRIAL_DAYS` | `21` | po ilu dniach próby kanał zostaje (był odsłuch) albo odpada (nie było) |
 | `DISCOVER_PODCAST_DISCOVER_QUERIES` | `10` | ile zapytań do iTunes na przebieg |
 | `DISCOVER_PODCAST_DISCOVER_NOTIFY` | `1` | `1` = mail i Telegram o nowym, zatrzymanym i usuniętym kanale |
+| `DISCOVER_PODCAST_DISCOVER_LANGS` | | dodatkowe języki, które dobór nowych podcastów przyjmuje nawet bez Twoich kanałów w tym języku, np. `zh` albo `zh,ja` |
 | `DISCOVER_MIXES` | `all` | które miksy tworzyć: `all`, lista nazw po `;` (np. `Happy Mix;Bass Boost`) albo pusta = bez miksów |
 | `DISCOVER_MIX_EVERY_HOURS` | `24` | co ile godzin miksy dobierają utwory od nowa |
 | `DISCOVER_MIX_SIZE` / `DISCOVER_MIX_SIZE_MAX` | `40` / `100` | najmniejsza i największa liczba utworów w miksie |
@@ -289,6 +293,7 @@ docker compose run --rm --no-deps piterfy-discover --mixes          # odśwież 
 docker compose run --rm --no-deps piterfy-discover --charts         # odśwież listy przebojów (Top 100 Polska) od razu
 docker compose run --rm --no-deps piterfy-discover --games          # odśwież soundtracki gier od razu (z --dry-run: tylko podgląd)
 docker compose run --rm --no-deps piterfy-discover --stats          # policz statystyki dla nerdów od razu
+docker compose run --rm --no-deps piterfy-discover --discovery-stats  # czego discover nauczył się z wyników odkryć (nic nie pobiera)
 docker compose run --rm piterfy-discover --now                      # przebieg poza harmonogramem
 docker logs -f piterfy-discover                                      # co robi discover
 docker logs -f piterfy-beets                                         # co importuje beets

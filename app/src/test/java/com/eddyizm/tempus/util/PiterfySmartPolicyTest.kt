@@ -106,4 +106,67 @@ class PiterfySmartPolicyTest {
         assertEquals(setOf("a", "b"), PiterfySmartPolicy.recentIds(memory, now, 2))
         assertEquals(600, PiterfySmartPolicy.remember(emptyMap(), (0 until 700).map { "id$it" }, now).size)
     }
+
+    // ── pominięcia i oceny ──
+
+    private fun rated(id: String, artist: String, rating: Int?, starred: Boolean = false): Child =
+        song(id, artist).also { it.userRating = rating; if (starred) it.starred = Date() }
+
+    private fun pickHits(extra: () -> Child, runs: Int, filler: Int = 60): Int {
+        val rows = PiterfySmartPolicy.merge(listOf((0 until filler).map { song("s$it", "A$it") } + extra()))
+        var n = 0
+        for (seed in 1..runs) if (PiterfySmartPolicy.pick(rows, count = 5, random = Random(seed)).any { it.id == "x" }) n++
+        return n
+    }
+
+    @Test fun skippedSongsAreNotSeedsButFallBackWhenNothingIsLeft() {
+        val history = listOf(song("1", "Daft Punk"), song("2", "Justice"), song("3", "Air"))
+        assertEquals(listOf("2", "3"), PiterfySmartPolicy.seeds(history, 4, setOf("1")).map { it.id })
+        assertEquals(listOf("1", "2", "3"), PiterfySmartPolicy.seeds(history, 4, setOf("9")).map { it.id })
+        assertEquals(listOf("1", "2", "3"), PiterfySmartPolicy.seeds(history, 4, setOf("1", "2", "3")).map { it.id })   // wszystkie pominięte: dawna reguła
+        assertEquals(listOf("1", "2", "3"), PiterfySmartPolicy.seeds(history, 4).map { it.id })
+    }
+
+    @Test fun skippedSongsNeverComeBack() {
+        val out = PiterfySmartPolicy.pick(PiterfySmartPolicy.merge(listOf(listOf(song("skip", "A"), song("ok", "B")))),
+            count = 5, skipped = setOf("skip"), random = Random(1))
+        assertEquals(listOf("ok"), out.map { it.id })
+    }
+
+    @Test fun oneStarRatingExcludesTheSong() {
+        val out = PiterfySmartPolicy.pick(
+            PiterfySmartPolicy.merge(listOf(listOf(rated("bad", "A", 1), rated("fine", "B", null), rated("three", "C", 3)))),
+            count = 5, random = Random(1))
+        assertEquals(setOf("fine", "three"), out.map { it.id }.toSet())
+    }
+
+    @Test fun fourAndFiveStarsGetTheSameBonusAsAStarButItDoesNotStack() {
+        val plain = pickHits({ song("x", "X") }, 300)
+        val star = pickHits({ rated("x", "X", null, starred = true) }, 300)
+        val five = pickHits({ rated("x", "X", 5) }, 300)
+        val four = pickHits({ rated("x", "X", 4) }, 300)
+        val both = pickHits({ rated("x", "X", 5, starred = true) }, 300)
+        assertTrue("star $star > plain $plain", star > plain * 1.3)
+        assertEquals("five $five vs star $star", star, five)
+        assertEquals("four $four vs star $star", star, four)
+        assertEquals("both $both vs star $star (no stacking)", star, both)
+    }
+
+    @Test fun twoStarsAreDimmed() {
+        assertTrue(pickHits({ rated("x", "X", 2) }, 600) < pickHits({ song("x", "X") }, 600))
+    }
+
+    @Test fun artistFactorMultipliesTheWeight() {
+        val pool = (0 until 20).flatMap { listOf(song("q$it", "Quiet"), song("n$it", "Fresh$it")) }
+        fun share(factor: Double): Double {
+            var quiet = 0; var total = 0
+            for (seed in 1..60) {
+                val out = PiterfySmartPolicy.pick(PiterfySmartPolicy.merge(listOf(pool)), count = 4, maxPerArtist = 4,
+                    random = Random(seed), artistFactor = { if (it == "quiet") factor else 1.0 })
+                for (s in out) { total++; if (s.artist == "Quiet") quiet++ }
+            }
+            return quiet.toDouble() / total
+        }
+        assertTrue("normal ${share(1.0)} vs quiet ${share(0.15)}", share(0.15) < share(1.0) * 0.5)
+    }
 }

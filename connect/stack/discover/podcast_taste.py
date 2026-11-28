@@ -37,6 +37,9 @@ STOPWORDS = {
 }
 LANG_COUNTRY = {"pl": "PL", "en": "US", "de": "DE", "es": "ES", "fr": "FR", "it": "IT", "nl": "NL", "tr": "TR", "ru": "RU",
                 "el": "GR", "ca": "ES", "pt": "PT", "sv": "SE", "cs": "CZ", "uk": "UA", "ja": "JP", "ko": "KR", "zh": "CN"}
+LANG_NAME = {"pl": "Polish", "en": "English", "de": "German", "es": "Spanish", "fr": "French", "it": "Italian", "nl": "Dutch",
+             "tr": "Turkish", "ru": "Russian", "el": "Greek", "ca": "Catalan", "pt": "Portuguese", "sv": "Swedish", "cs": "Czech",
+             "uk": "Ukrainian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese"}
 ICONS = {"added": "🎙", "kept": "✅", "dropped": "🗑"}
 GENERIC = {"education", "society culture"}      # kategorie przypisywane prawie wszystkiemu: liczą się słabiej
 GENERIC_FACTOR, SINGLE_WORD_FACTOR = 0.4, 0.4
@@ -206,7 +209,8 @@ def accepted_languages(profile, min_share=0.1):
     """Języki, w których szukamy i które przyjmujemy: te z lubianym kanałem (nawet gdy to mały udział, np. nauka hiszpańskiego
     obok polskich audycji) oraz te z udziałem ≥ min_share w profilu."""
     shares = language_shares(profile)
-    return set(profile.get("liked_languages") or []) | {lang for lang, share in shares.items() if share >= min_share}
+    return (set(profile.get("liked_languages") or []) | set(profile.get("extra_languages") or []) |
+            {lang for lang, share in shares.items() if share >= min_share})
 
 
 def query_plan(profile, week=0, limit=10, min_share=0.1):
@@ -226,6 +230,13 @@ def query_plan(profile, week=0, limit=10, min_share=0.1):
             if term not in seen:
                 seen.append(term)
         plans.append((language, seen))
+    # języki dopuszczone ręcznie (DISCOVER_PODCAST_DISCOVER_LANGS), których jeszcze nie słuchasz: najważniejsze kategorie profilu
+    # z nazwą języka (np. „Language Learning Chinese”), bo nie mają własnych haseł w profilu
+    for language in profile.get("extra_languages") or []:
+        if language in shares or language not in LANG_NAME:
+            continue
+        overall = [c for c, _ in sorted((profile.get("categories") or {}).items(), key=lambda x: -x[1])[:2]]
+        plans.append((language, [f"{cat} {LANG_NAME[language]}" for cat in overall] + [f"{LANG_NAME[language]} podcast"]))
     queries = []
     depth = max((len(t) for _, t in plans), default=0)
     for rank in range(depth):     # naprzemiennie po językach: najpierw najlepsze hasła każdego języka

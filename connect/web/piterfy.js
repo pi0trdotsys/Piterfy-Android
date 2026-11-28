@@ -558,10 +558,14 @@
   const SMART_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M3 17h3.5c2 0 3-1 4.2-2.7l2.6-3.6C14.5 9 15.5 8 17.5 8H21M18 5l3 3-3 3M3 7h3.5c1.4 0 2.3.5 3.1 1.4M21 16h-3.5c-1.3 0-2.2-.4-3-1.2M18 13l3 3-3 3"></path>' +
     '<path d="M6.5 1.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8L4 4l1.8-.7z" fill="currentColor" stroke-width="1"></path></svg>';
-  const smart = { on: false, store: null, uuid: null, played: 0, busy: false, memory: {}, history: [], added: new Set() };
+  const smart = { on: false, store: null, uuid: null, played: 0, busy: false, memory: {}, history: [], added: new Set(),
+    listens: { skipped: {}, artists: {} }, outcomes: [] };  // pominięcia i dosłuchania (osobno dla każdego konta), wyniki poleconych
   const memoryNow = () => Date.now();
+  const listensKey = () => "pf-smart-listens:" + (localStorage.getItem("username") || "");
   try {
     smart.on = localStorage.getItem("pf-smart") === "1";
+    smart.listens = JSON.parse(localStorage.getItem(listensKey()) || "null") || smart.listens;
+    smart.outcomes = (JSON.parse(localStorage.getItem("pf-smart-outcomes") || "[]") || []).slice(-6);
     smart.memory = JSON.parse(localStorage.getItem("pf-smart-memory") || "{}") || {};
     smart.history = JSON.parse(localStorage.getItem("pf-smart-history") || "[]") || [];
     JSON.parse(localStorage.getItem("pf-smart-added") || "[]").forEach((id) => smart.added.add(id));  // znacznik „✦ Polecane”
@@ -571,6 +575,8 @@
       localStorage.setItem("pf-smart-memory", JSON.stringify(smart.memory));
       localStorage.setItem("pf-smart-history", JSON.stringify(smart.history.slice(0, 12)));
       localStorage.setItem("pf-smart-added", JSON.stringify(Array.from(smart.added).slice(-300)));
+      localStorage.setItem(listensKey(), JSON.stringify(smart.listens));
+      localStorage.setItem("pf-smart-outcomes", JSON.stringify(smart.outcomes.slice(-6)));
     } catch (e) { /* trudno */ }
   }
   const smartCore = () => (window.PiterfyLibrary && window.PiterfyLibrary.smart) || null;
@@ -651,12 +657,71 @@
 
   const isMusic = (s) => s && s.id && !s.missing && s.genre !== "Podcast" && !/(^|\/)Podcasty\//.test(s.path || "");
 
+  // ── odsłuchy: pominięcie to ręczna zmiana utworu przed min(30 s, 20 % utworu), dosłuchany to koniec albo ≥ 80 % ──
+  // Słuchamy zdarzeń <audio> (timeupdate, ended) na poziomie dokumentu; odegrany czas to suma ciągłych przyrostów, więc
+  // przewinięcie nie liczy się jako odsłuchane. Powtórzenie tego samego utworu (to samo id) nie zamyka odsłuchu.
+  const listening = { id: "", song: null, music: false, played: 0, last: 0, duration: 0, ended: false };
+  function audioTrackId(audio) {
+    const src = audio && audio.getAttribute("src");
+    if (!src) return "";
+    const url = new URL(src, location.href);
+    return url.searchParams.get("id") || url.searchParams.get("mediaId") || "";
+  }
+  function listenResolve() {
+    if (!listening.id || listening.song) return;
+    const current = smart.store && smart.store.getState().player.current;
+    const full = current && current.song;
+    if (full && String(full.id || current.trackId) === listening.id) {
+      listening.song = slim(Object.assign({}, full, { id: listening.id }));
+      listening.music = !!isMusic(Object.assign({}, full, { id: listening.id }));
+      return;
+    }
+    const known = smart.history.find((s) => s.id === listening.id);
+    if (known) { listening.song = known; listening.music = isMusic(known) !== false; }
+  }
+  function listenFinish() {
+    const l = Object.assign({}, listening);
+    Object.assign(listening, { id: "", song: null, music: false, played: 0, last: 0, duration: 0, ended: false });
+    const core = smartCore();
+    if (!core || !l.id || !l.song || !l.music) return;  // tylko muzyka znana z nazwy wykonawcy (bez audycji i radia)
+    const rec = { id: l.id, artist: l.song.artist, playedMs: Math.round(l.played), durationMs: Math.round(l.duration), endedBy: l.ended ? "auto" : "manual" };
+    smart.listens = core.recordListen(smart.listens, rec, memoryNow());
+    if (smart.added.has(l.id)) smart.outcomes = smart.outcomes.concat(core.classify(rec)).slice(-6);  // jak przyjęto polecone
+    saveSmart();
+  }
+  document.addEventListener("timeupdate", (e) => {
+    try {
+      const audio = e.target;
+      if (!audio || audio.tagName !== "AUDIO") return;
+      const id = audioTrackId(audio);
+      if (!id) return;
+      if (id !== listening.id) {
+        listenFinish();
+        listening.id = id;
+        listenResolve();
+      }
+      const time = audio.currentTime || 0;
+      if (audio.duration && isFinite(audio.duration)) listening.duration = audio.duration * 1000;
+      const step = time - listening.last;
+      if (step > 0 && step < 2) listening.played += step * 1000;
+      listening.last = time;
+    } catch (err) { /* śledzenie odsłuchów nigdy nie psuje strony */ }
+  }, true);
+  document.addEventListener("ended", (e) => {
+    try {
+      const audio = e.target;
+      if (audio && audio.tagName === "AUDIO" && audioTrackId(audio) === listening.id) listening.ended = true;
+    } catch (err) { /* jak wyżej */ }
+  }, true);
+  const smartEvery = () => { const core = smartCore(); return core ? core.nextEvery(smart.outcomes) : SMART_EVERY; };
+  const skippedNow = () => { const core = smartCore(); return core ? core.skippedIds(smart.listens, memoryNow()) : new Set(); };
+
   async function recommend(player, count) {
     const core = smartCore();
     if (!core) return recommendLegacy(player, count);
     const history = playedHistory(player).map((s) => Object.assign({}, s, { id: s.id || s.trackId }));
     const current = history[0] || {};
-    const seeds = core.seeds(history, 4);
+    const seeds = core.seeds(history, 4, skippedNow());  // pominięte utwory nie są wzorami
     // podobne utwory pytamy u kilku ostatnich wykonawców i utworów, nie tylko u bieżącego
     const calls = [];
     seeds.forEach((seed, i) => {
@@ -684,6 +749,7 @@
     const picked = core.pick({
       candidates: rows, history, queue: player.queue.map((item) => item.trackId),
       recent: core.recentIds(smart.memory), count, exploration: lib && lib.exploration ? lib.exploration() : 50,
+      listens: smart.listens, now: memoryNow(),
     });
     return songRecords(picked);
   }
@@ -731,7 +797,7 @@
     try {
       const core = smartCore();
       const history = playedHistory(store.getState().player);
-      const seeds = (core ? core.seeds(history, 5) : history.slice(0, 5)).map(slim).filter((s) => s.artist && s.title);
+      const seeds = (core ? core.seeds(history, 5, skippedNow()) : history.slice(0, 5)).map(slim).filter((s) => s.artist && s.title);
       if (!seeds.length) return;
       let state;
       if (refresh) {
@@ -746,7 +812,8 @@
         && b.source === "discovery" && (b.tracks || []).length);
       if (!block) return;
       await radioRequest({ action: "select", session: state.id, block: block.id });
-      const fresh = block.tracks.filter((s) => s && s.id && !smart.memory[s.id] && isMusic(s));
+      const skipped = skippedNow();
+      const fresh = block.tracks.filter((s) => s && s.id && !smart.memory[s.id] && !skipped.has(s.id) && Number(s.userRating) !== 1 && isMusic(s));
       if (fresh.length) {
         radio.pending.push.apply(radio.pending, fresh);
         radio.since = 2;  // pierwszy nowy utwór od razu jako następny
@@ -795,6 +862,7 @@
 
   function smartPlay() {
     repeatOneReset();
+    listenResolve();  // dopowiada utwór bieżącego odsłuchu, gdy magazyn odtwarzacza wskoczył po pierwszym timeupdate
     smartButton();
     repeatButton();
     recommendedMark();
@@ -823,7 +891,7 @@
     }
     if (index >= player.queue.length - 2) {
       smartAdd(store, "PLAYER_ADD_TRACKS", 5);  // kolejka się kończy — gramy dalej
-    } else if (smart.played >= SMART_EVERY) {
+    } else if (smart.played >= smartEvery()) {  // co ile utworów polecony: 5, gdy pomijasz polecone, 2, gdy je dosłuchujesz, inaczej 3
       smart.played = 0;
       smartAdd(store, "PLAYER_PLAY_NEXT", 1);   // polecony utwór jako następny
     }

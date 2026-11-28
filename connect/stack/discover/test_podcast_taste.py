@@ -182,6 +182,19 @@ class Queries(unittest.TestCase):
         profile = {**self.profile, "languages": {"de": 1.0, "pl": 0.05}}
         self.assertEqual({q["language"] for q in pt.query_plan(profile, limit=20)}, {"de"})
 
+    def test_extra_languages_get_their_own_queries_from_the_top_categories(self):
+        profile = {**self.profile, "extra_languages": ["zh"]}
+        plan = pt.query_plan(profile, limit=30)
+        zh = [q for q in plan if q["language"] == "zh"]
+        self.assertTrue(zh)
+        self.assertTrue(all("Chinese" in q["term"] for q in zh))
+        self.assertTrue(all(q["country"] == "CN" for q in zh))
+        self.assertIn("zh", pt.accepted_languages(profile))
+
+    def test_unknown_extra_language_code_is_ignored_in_queries(self):
+        profile = {**self.profile, "extra_languages": ["xx"]}
+        self.assertEqual({q["language"] for q in pt.query_plan(profile, limit=30)}, {"de", "en", "pl"})
+
     def test_search_url_has_only_generic_terms(self):
         url = pt.search_url("language learning", "DE")
         self.assertIn("term=language+learning", url)
@@ -278,6 +291,10 @@ class Validation(unittest.TestCase):
         self.assertIn("dni", pt.validate_feed(self.cand, feed(newest_days=150), self.profile, NOW)[1])
         self.assertIn("język nl", pt.validate_feed(self.cand, feed("nl"), self.profile, NOW)[1])
         self.assertIn("explicit", pt.validate_feed(self.cand, feed(explicit=True), self.profile, NOW)[1])
+
+    def test_extra_language_is_accepted_without_any_show_in_it(self):
+        profile = {**self.profile, "extra_languages": ["nl"]}
+        self.assertIsNone(pt.validate_feed(self.cand, feed("nl"), profile, NOW)[1])
 
     def test_missing_language_is_tolerated(self):
         self.assertIsNone(pt.validate_feed(self.cand, feed(""), self.profile, NOW)[1])

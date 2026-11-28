@@ -9,6 +9,7 @@ sprząta nieodsłuchane do kosza i wysyła podsumowania oraz alarmy mailem.
   python discover.py --search "Artysta - Tytuł" jedno próbne wyszukiwanie w Soulseek
   python discover.py --test-mail                próbny mail
   python discover.py --test-telegram            próbna wiadomość na Telegram
+  python discover.py --discovery-stats          czego discover nauczył się z wyników odkryć (nic nie pobiera)
   python discover.py --health-check             stan serwera i ustawienia powiadomień o awarii (nic nie wysyła)
 
 Bez zewnętrznych bibliotek — wystarczy goły Python 3.11+.
@@ -61,7 +62,10 @@ LASTFM_USER        = os.environ.get("LASTFM_USER", "")     # opcjonalny; scrobbl
 EVERY_DAYS       = env_int("DISCOVER_EVERY_DAYS", 3)
 RUN_HOUR         = env_int("DISCOVER_HOUR", 4)
 TRACKS_PER_RUN   = env_int("DISCOVER_TRACKS", 20)
-FAMILIAR_SHARE   = env_float("DISCOVER_FAMILIAR", 0.3)  # jaka część utworów od wykonawców, których już masz
+FAMILIAR_SHARE   = env_float("DISCOVER_FAMILIAR", 0.3)  # jaka część utworów od wykonawców, których już masz (bazowa: przy DISCOVER_FAMILIAR_ADAPT=1 dopasowuje ją skuteczność odkryć)
+FAMILIAR_ADAPT   = env_int("DISCOVER_FAMILIAR_ADAPT", 1)  # 1 = udział znanych wykonawców wynika z tego, co Ci się podobało (discovery_learn.py); 0 = stały
+LEARN            = env_int("DISCOVER_LEARN", 1)           # 1 = wyniki wcześniejszych odkryć ważą wzory i tagi przy doborze; 0 = jak dawniej (losowość ±25%)
+TAG_LOOKUPS      = env_int("DISCOVER_TAG_LOOKUPS", 80)    # ile wykonawców na przebieg dopytać w Last.fm o tagi (do nauki i doboru); 0 = tylko z pamięci
 MAX_PER_ARTIST   = env_int("DISCOVER_MAX_PER_ARTIST", 2)
 LOOKBACK_DAYS    = env_int("DISCOVER_LOOKBACK_DAYS", 30)
 FORMATS          = [f.strip().lower() for f in os.environ.get("DISCOVER_FORMATS", "flac,mp3").split(",") if f.strip()]
@@ -94,6 +98,7 @@ PODCAST_DISCOVER_PER_RUN = env_int("DISCOVER_PODCAST_DISCOVER_PER_RUN", 2)    # 
 PODCAST_DISCOVER_MAX = env_int("DISCOVER_PODCAST_DISCOVER_MAX", 8)            # ile kanałów auto naraz (próbne i zatrzymane)
 PODCAST_DISCOVER_TRIAL_DAYS = env_int("DISCOVER_PODCAST_DISCOVER_TRIAL_DAYS", 21)  # po ilu dniach próby kanał zostaje (był odsłuch) albo odpada
 PODCAST_DISCOVER_QUERIES = env_int("DISCOVER_PODCAST_DISCOVER_QUERIES", 10)   # ile zapytań do iTunes na przebieg
+PODCAST_DISCOVER_LANGS = [c.strip().lower()[:3] for c in os.environ.get("DISCOVER_PODCAST_DISCOVER_LANGS", "").replace(";", ",").split(",") if c.strip()]  # dodatkowe języki przyjmowane przy doborze, np. zh,ja
 PODCAST_DISCOVER_NOTIFY = env_int("DISCOVER_PODCAST_DISCOVER_NOTIFY", 1)      # 1 = mail i Telegram o nowym, zatrzymanym i usuniętym kanale
 MIXES            = os.environ.get("DISCOVER_MIXES", "all")      # „all”, lista nazw po średniku albo pusta = bez miksów (mixes.py)
 MIX_EVERY_HOURS  = env_float("DISCOVER_MIX_EVERY_HOURS", 24)    # co ile godzin miksy dobierają utwory od nowa
@@ -149,6 +154,7 @@ import charts  # noqa: E402  (listy przebojów: Top 100 Polska — dopasowanie d
 import origins  # noqa: E402  (miksy wg pochodzenia: French Music, Latin Music, Polski Rap...)
 import games  # noqa: E402  (soundtracki z najpopularniejszych gier jako playlisty)
 import health  # noqa: E402  (stan serwera: liczniki Last.fm i Deezera, alarmy dla panelu „Statystyki → Serwer”)
+import discovery_learn  # noqa: E402  (nauka z wyników odkryć: czynniki wzorów i tagów, udział znanych wykonawców)
 import health_alerts  # noqa: E402  (mail i Telegram, gdy stan serwera robi się czerwony)
 import podcast_taste  # noqa: E402  (nauka gustu w podcastach i dobór nowych kanałów)
 import translate  # noqa: E402  (tłumaczenia tekstów piosenek: rejestruje POST /piterfy-api/translate w profile_api)
@@ -744,7 +750,7 @@ def skip_from_history(entry):
     return True  # już pobrane albo w kolejce — także jeśli potem je usunąłeś
 
 
-def pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run):
+def pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run, learner=None):
     known = nd.known_artists()
     seed_keys = {track_key(t["artist"], t["title"]) for t in seed_tracks}
     blocked = {norm(a) for a in BLOCKED_ARTISTS}
@@ -755,7 +761,10 @@ def pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run):
         if c["key"] in seed_keys or artist in blocked or skip_from_history(history.get(c["key"])):
             continue
         # losowość, żeby kolejne przebiegi się różniły, i Twoje reakcje na wcześniejsze odkrycia tego wykonawcy
-        c["score"] *= random.uniform(0.75, 1.25) * feedback_factor(feedback[artist])
+        # learner (discovery_learn): czynniki wzoru i tagów z wyników wcześniejszych odkryć, a przy ich dostępności mała losowość (±10%)
+        noise = learner.noise if learner else discovery_learn.NOISE_DEFAULT
+        learned = learner.score_factor(c["via"], c["artist"]) if learner else 1.0
+        c["score"] *= random.uniform(1 - noise, 1 + noise) * feedback_factor(feedback[artist]) * learned
         pools["familiar" if artist in known else "new"].append(c)
     for pool in pools.values():
         pool.sort(key=lambda c: c["score"], reverse=True)
@@ -820,7 +829,7 @@ def pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run):
                 got[pool] += 1
                 per_artist[artist] += 1
 
-    want_familiar = round(TRACKS_PER_RUN * FAMILIAR_SHARE)
+    want_familiar = round(TRACKS_PER_RUN * (learner.share if learner else FAMILIAR_SHARE))
     per_pool = TRACKS_PER_RUN * 2  # połowa budżetu na pulę w pierwszym przejściu
     take("new", TRACKS_PER_RUN - want_familiar, per_pool)
     take("familiar", want_familiar, per_pool)
@@ -828,6 +837,67 @@ def pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run):
     for pool in sorted(("new", "familiar"), key=lambda p: got[p] / max(tried[p], 1), reverse=True):
         take(pool, TRACKS_PER_RUN)
     return jobs
+
+
+# ── nauka z wyników odkryć ───────────────────────────────────────────────────
+
+def lookup_artist_tags(cache, names, limit):
+    """Dopytuje Last.fm o tagi wykonawców, których nie ma w pamięci `cache` (ta sama co do miksów wg pochodzenia), najwyżej
+    `limit` zapytań. Zwraca liczbę zapytań. Bez klucza Last.fm nic nie robi."""
+    if not LASTFM_API_KEY or limit <= 0 or not isinstance(cache, dict):
+        return 0
+    today, lastfm, done, seen = date.today(), LastFm(), 0, set()
+    for name in names:
+        key = origins.artist_key({"artist": name})
+        if not key or key in seen or key in cache:
+            continue
+        seen.add(key)
+        if done >= limit:
+            break
+        data = lastfm.call("artist.getTopTags", artist=origins.primary_name({"artist": name}))
+        tags = [(t.get("name", ""), t.get("count", 0)) for t in as_list(data.get("toptags", {}).get("tag"))]
+        age = 0 if tags else max(0, ARTIST_TAG_DAYS - 7)  # brak odpowiedzi: ponowna próba za tydzień (jak w refresh_artist_tags)
+        cache[key] = {"at": (today - timedelta(days=age)).isoformat(), "tags": origins.relevant_tags(tags)}
+        done += 1
+    return done
+
+
+def build_learner(state, history, lookups=0):
+    """Uczy się z historii odkryć (discovery_learn). `lookups` > 0: najpierw dopytuje Last.fm o tagi wykonawców dojrzałych odkryć.
+    Zwraca (learner, liczba użytych zapytań). DISCOVER_LEARN=0 wyłącza czynniki wzorów i tagów (zostaje udział znanych)."""
+    tag_cache = state.setdefault("artist_tags", {})
+    used = 0
+    if LEARN and lookups > 0:
+        used = lookup_artist_tags(tag_cache, [e["artist"] for e in discovery_learn.mature_entries(history, date.today())], lookups)
+    learner = discovery_learn.build(history, tag_cache, date.today(), lambda a: origins.artist_key({"artist": a}),
+                                    FAMILIAR_SHARE, bool(FAMILIAR_ADAPT), VERDICT_POINTS)
+    if not LEARN:
+        learner.ready, learner.noise = False, discovery_learn.NOISE_DEFAULT
+    return learner, used
+
+
+def discovery_stats(state):
+    """Podgląd tego, czego discover się nauczył (tylko odczyt, nic nie pobiera ani nie pyta Last.fm)."""
+    history = state.get("history") or {}
+    learner, _ = build_learner(state, history, lookups=0)
+    print(f"Rozstrzygnięte odkrycia (≥ {discovery_learn.MATURE_DAYS} dni, bez list przebojów): {learner.total}, "
+          f"średnio {learner.mean:+.2f} pkt; nauka {'włączona' if learner.ready and LEARN else 'czeka na dane (min. %d)' % discovery_learn.MIN_TOTAL}; "
+          f"losowość ±{learner.noise:.0%}.")
+    print(f"Udział znanych wykonawców: {learner.share:.0%} (baza {FAMILIAR_SHARE:.0%}) — {learner.share_reason}")
+    for name in ("new", "familiar"):
+        pool = learner.pools.get(name) or {}
+        print(f"   pula {name}: {pool.get('n', 0)} dojrzałych odkryć, {pool.get('rate', 0):.2f} pkt na odkrycie")
+    print(f"Czynniki wzorów (min. {discovery_learn.MIN_VIA} próbki, {len(learner.via)}):")
+    for key, row in sorted(learner.via.items(), key=lambda kv: -kv[1]["factor"]):
+        print(f"   ×{row['factor']:.2f}  n={row['n']:<3} {row['sum']:+.1f} pkt  {key}")
+    print(f"Czynniki tagów (min. {discovery_learn.MIN_TAG} próbek, {len(learner.tags)}):")
+    ranked = sorted(learner.tags.items(), key=lambda kv: -kv[1]["factor"])
+    shown = ranked if len(ranked) <= 24 else ranked[:12] + ranked[-12:]
+    for index, (key, row) in enumerate(shown):
+        if len(ranked) > 24 and index == 12:
+            print(f"   … (pominięto {len(ranked) - 24})")
+        print(f"   ×{row['factor']:.2f}  n={row['n']:<3} {row['sum']:+.1f} pkt  {key}")
+    return learner
 
 
 # ── reakcje na odkrycia, kosz, miejsce na dysku ─────────────────────────────
@@ -879,6 +949,10 @@ def review_discoveries(nd, history):
             entry["song_id"] = song_id
         entry["status"] = "done"  # także te, które dociągnęły się po limicie czasu
         rating, plays, starred = song.get("userRating") or 0, song.get("playCount") or 0, bool(song.get("starred"))
+        if plays:  # słaby plus w nauce z wyników (discovery_learn): odsłuchane choć raz; reguły kosza bez zmian
+            entry["plays"] = plays
+        else:
+            entry.pop("plays", None)
         quality = None if entry.get("quality") else file_quality(nd, entry["song_id"], spectrum)
         if quality:
             entry["quality"] = quality["verdict"]
@@ -917,10 +991,10 @@ def review_discoveries(nd, history):
 
 
 def artist_feedback(history):
-    """Bilans reakcji na odkrycia każdego wykonawcy: + polubione, − 1★ i pominięte."""
+    """Bilans reakcji na odkrycia każdego wykonawcy: + polubione (i słabszy plus za odsłuchane choć raz), − 1★ i pominięte."""
     points = Counter()
     for entry in history.values():
-        points[norm(primary_artist(entry["artist"]))] += VERDICT_POINTS.get(entry.get("verdict"), 0)
+        points[norm(primary_artist(entry["artist"]))] += discovery_learn.entry_points(entry, VERDICT_POINTS)
     return points
 
 
@@ -1097,7 +1171,7 @@ def update_daily_playlists(nd, state, started, jobs):
             log(f"Playlista „{playlist['name']}” — utworów: {len(song_ids)}.")
 
 
-def report_lines(started, seed_artists, jobs, liked, trashed, free, low_space, fakes=()):
+def report_lines(started, seed_artists, jobs, liked, trashed, free, low_space, fakes=(), learn_lines=()):
     lines = [f"# Odkrywanie {started:%Y-%m-%d %H:%M}", ""]
     if low_space:
         lines += [f"⚠️ Wolne miejsce: {free:.0f} GB (limit {MIN_FREE_GB:.0f} GB) — dziś nic nie pobrałem.", ""]
@@ -1130,6 +1204,8 @@ def report_lines(started, seed_artists, jobs, liked, trashed, free, low_space, f
             lines.append(f"- {e['artist']} — {e['title']}  ·  {what} (ok. {info.get('source_kbps', '?')} kb/s{cutoff}), "
                          f"od {info.get('user') or '?'}")
         lines.append("")
+    if learn_lines:
+        lines += ["## Czego się nauczyłem", ""] + [f"- {line.strip()}" for line in learn_lines] + [""]
     if free is not None:
         lines.append(f"Wolne miejsce na dysku: {free:.0f} GB")
     return lines
@@ -1301,6 +1377,14 @@ def run(dry_run=False):
 
     seed_tracks, seed_artists = listening_profile(nd, history)
     log("Ostatnio słuchasz: " + ", ".join(f"{a['name']} ({a['weight']:.2f})" for a in seed_artists))
+    try:  # nauka z wyników wcześniejszych odkryć (discovery_learn); błąd nie zatrzymuje odkrywania
+        learner, tag_lookups = build_learner(state, history, TAG_LOOKUPS)
+        learn_lines = learner.summary_lines()
+        for line in learn_lines:
+            log(line)
+    except Exception as e:
+        log(f"Nauka z wyników się nie powiodła: {e} — dobieram jak dotąd.")
+        learner, tag_lookups, learn_lines = None, 0, []
 
     free = free_gb()
     low_space = free is not None and free < MIN_FREE_GB
@@ -1316,7 +1400,13 @@ def run(dry_run=False):
         retry_keys = {c["key"] for c in retry}
         candidates = retry + [c for c in recommend(seed_tracks, seed_artists) if c["key"] not in retry_keys]
         sl = None if dry_run else Slskd()
-        jobs = pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run)
+        if learner and learner.ready and LEARN:  # tagi kandydatów z czołówki rankingu (reszta zostaje z czynnikiem 1.0)
+            try:
+                ranked = sorted(candidates, key=lambda c: c["score"], reverse=True)
+                lookup_artist_tags(state.setdefault("artist_tags", {}), [c["artist"] for c in ranked], TAG_LOOKUPS - tag_lookups)
+            except Exception as e:
+                log(f"Tagi kandydatów: {e}")
+        jobs = pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run, learner)
         if dry_run:
             log(f"Dry run — do pobrania ({len(jobs)}):")
             for job in jobs:
@@ -1350,7 +1440,7 @@ def run(dry_run=False):
         refresh_games(state, force=True)
         save_state(state)
 
-    lines = report_lines(started, seed_artists, jobs, liked, trashed, free, low_space, fakes)
+    lines = report_lines(started, seed_artists, jobs, liked, trashed, free, low_space, fakes, learn_lines)
     write_report(started, lines)
     done = sum(j["status"] == "done" for j in jobs)
     subject = (f"⚠️ Odkrywaj {started:%d.%m}: za mało miejsca na dysku" if low_space
@@ -2115,6 +2205,7 @@ def discover_podcasts(state, now=None, dry_run=False, fetch=None, fetch_feed=Non
     blocklist = podcast_taste.load_block(PODCAST_BLOCK_FILE, log)
     known_urls = {podcast_taste.norm_url(s["url"]) for s in shows}
     known_names = {podcast_taste.fold(s["name"]) for s in shows}
+    profile["extra_languages"] = PODCAST_DISCOVER_LANGS  # języki dopuszczone ręcznie (np. zh), nawet bez własnych kanałów w profilu
     queries = podcast_taste.query_plan(profile, int(now.timestamp() // 604800), PODCAST_DISCOVER_QUERIES)
     shares = sorted(podcast_taste.language_shares(profile).items(), key=lambda x: -x[1])[:4]
     log(f"Podcasty: szukam nowych wg gustu ({len(queries)} zapytań; języki: " + ", ".join(f"{k} {v:.0%}" for k, v in shares) + ").")
@@ -2243,6 +2334,7 @@ def main():
     parser.add_argument("--health-check", action="store_true", help="pokaż stan serwera i co by zostało wysłane (nic nie wysyła)")
     parser.add_argument("--taste", action="store_true", help="odśwież panel gustu od razu")
     parser.add_argument("--stats", action="store_true", help="policz statystyki dla nerdów od razu")
+    parser.add_argument("--discovery-stats", action="store_true", help="pokaż, czego discover nauczył się z wyników odkryć (nic nie wysyła ani nie pobiera)")
     parser.add_argument("--podcasts", action="store_true", help="sprawdź kanały podcastów od razu")
     parser.add_argument("--mixes", action="store_true", help="odśwież tematyczne miksy (Happy Mix, Dark Mix...) od razu")
     parser.add_argument("--charts", action="store_true", help="odśwież listy przebojów (Top 100 Polska) od razu (z --dry-run: tylko pokaż, co by zrobił)")
@@ -2312,6 +2404,9 @@ def main():
         state = load_state()
         refresh_stats(state, force=True)
         save_state(state)
+        return
+    if args.discovery_stats:
+        discovery_stats(load_state())
         return
     if args.test_mail:
         if not MAIL_TO:

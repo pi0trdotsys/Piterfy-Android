@@ -668,6 +668,19 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                         }
                     }
                 }
+
+                // Piterfy: sygnał z odsłuchu (pominięty / ukończony utwór) dla inteligentnego odtwarzania.
+                // Powtórzenie tego samego utworu (REPEAT_MODE_ONE) i przewinięcie w obrębie utworu to nie koniec odsłuchu.
+                // Błąd w tym miejscu nie może dotknąć odtwarzacza.
+                try {
+                    val old = oldPosition.mediaItem
+                    val end = PiterfyListenPolicy.endFromDiscontinuity(old?.mediaId, newPosition.mediaItem?.mediaId, reason)
+                    if (old != null && end != null) {
+                        PiterfySmartPlayback.onListenEnded(old, oldPosition.positionMs, end == PiterfyListenPolicy.End.MANUAL)
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "listen record failed: $t")
+                }
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {

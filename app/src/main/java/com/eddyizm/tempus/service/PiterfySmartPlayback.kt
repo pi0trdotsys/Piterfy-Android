@@ -11,8 +11,10 @@ import com.eddyizm.tempus.connect.ConnectSession
 import com.eddyizm.tempus.lan.LanRemoteSession
 import com.eddyizm.tempus.repository.SongRepository
 import com.eddyizm.tempus.subsonic.models.Child
+import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.PiterfyLibrary
+import com.eddyizm.tempus.util.PiterfyListenPolicy
 import com.eddyizm.tempus.util.PiterfyMedia
 import com.eddyizm.tempus.util.PiterfySmartPolicy
 import com.eddyizm.tempus.util.Preferences
@@ -29,7 +31,8 @@ import java.util.function.Consumer
  */
 @UnstableApi
 object PiterfySmartPlayback {
-    private const val EVERY = 3                 // co ile utworów wstawiamy jeden polecony jako następny
+    // co ile utworów wstawiamy jeden polecony jako następny: 3, rzadziej (5), gdy polecone są pomijane, częściej (2), gdy kończone
+    private fun every(): Int = PiterfyListenPolicy.nextEvery(loadSignals().outcomes)
     private const val HISTORY_SIZE = 12
     private const val RADIO_REFRESH_MS = 240_000L
     private const val RADIO_POLL_MS = 45_000L
@@ -52,6 +55,43 @@ object PiterfySmartPlayback {
         val json = JSONObject(prefs().getString("memory:" + account(), "{}")!!)
         json.keys().asSequence().associateWith { json.getLong(it) }
     }.getOrDefault(emptyMap())
+
+    // ── sygnały z odsłuchów: pominięcia, ukończenia, wyniki poleconych (osobno dla każdego konta) ──
+
+    private val signalsLock = Any()
+
+    private fun loadSignals(): PiterfyListenPolicy.State = runCatching {
+        PiterfyListenPolicy.decode(prefs().getString("signals:" + account(), ""))
+    }.getOrDefault(PiterfyListenPolicy.State())
+
+    private fun updateSignals(change: (PiterfyListenPolicy.State) -> PiterfyListenPolicy.State) {
+        synchronized(signalsLock) {
+            runCatching { prefs().edit().putString("signals:" + account(), PiterfyListenPolicy.encode(change(loadSignals()))).apply() }
+        }
+    }
+
+    /** Koniec odsłuchu utworu (naturalny albo ręczny); woła nasłuch odtwarzacza. Nigdy nie rzuca wyjątku do odtwarzacza. */
+    @JvmStatic
+    fun onListenEnded(item: MediaItem, playedMs: Long, manual: Boolean) {
+        runCatching {
+            val extras = item.mediaMetadata.extras ?: return
+            // tylko muzyka: bez podcastów, radia i odcinków; bez zdalnego sterowania i trybów DJ / ręcznego odkrywania
+            if (extras.getString("type") != Constants.MEDIA_TYPE_MUSIC || PiterfyMedia.isPodcast(extras.getString("genre"))) return
+            if (LanRemoteSession.isActive() || PiterfyDJSession.hasPlayback("dj") || PiterfyDJSession.hasPlayback("discover")) return
+            val durationMs = extras.getInt("duration").toLong() * 1000L
+            val listen = PiterfyListenPolicy.Listen(
+                item.mediaId, PiterfySmartPolicy.artistKey(item.mediaMetadata.artist?.toString()), playedMs, durationMs,
+                if (manual) PiterfyListenPolicy.End.MANUAL else PiterfyListenPolicy.End.AUTO,
+            )
+            updateSignals { PiterfyListenPolicy.record(it, listen, System.currentTimeMillis()) }
+        }
+    }
+
+    /** Polecone utwory trafiają do pamięci „już było” i na listę, z której po odsłuchaniu liczy się wynik (pominięty / ukończony). */
+    private fun rememberRecommended(ids: Collection<String>) {
+        rememberIds(ids)
+        updateSignals { PiterfyListenPolicy.markRecommended(it, ids, System.currentTimeMillis()) }
+    }
 
     private fun rememberIds(ids: Collection<String>) {
         val next = PiterfySmartPolicy.remember(loadMemory(), ids, System.currentTimeMillis())
@@ -95,7 +135,9 @@ object PiterfySmartPlayback {
     fun recommend(target: MediaManager.QueueTarget, count: Int, done: Consumer<List<Child>>) {
         val player = target.livePlayer() ?: return done.accept(emptyList())
         val history = history(player)
-        val seeds = PiterfySmartPolicy.seeds(history, 4)
+        val signals = loadSignals()
+        val skipped = PiterfyListenPolicy.skippedIds(signals, System.currentTimeMillis())
+        val seeds = PiterfySmartPolicy.seeds(history, 4, skipped)   // pominięte utwory nie są wzorami
         val queueIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
         SongRepository().getSmartCandidateLists(
             seeds.filter { !it.artistId.isNullOrEmpty() }, seeds.take(2), history.firstOrNull()?.genre, true,
@@ -111,7 +153,8 @@ object PiterfySmartPlayback {
                 val ranked2 = rows.filter { order.containsKey(it.song.id) }.map { it.copy(rank = order[it.song.id]) }
                 val now = System.currentTimeMillis()
                 done.accept(PiterfySmartPolicy.pick(ranked2, history, queueIds, PiterfySmartPolicy.recentIds(loadMemory(), now),
-                    count, exploration()))
+                    count, exploration(), skipped = skipped,
+                    artistFactor = { PiterfyListenPolicy.artistFactor(signals, it, now) }))
             }
         }
     }
@@ -140,19 +183,20 @@ object PiterfySmartPlayback {
         played += 1
         since += 1
         radioTick(target, false)
-        if (pending.isNotEmpty() && since >= EVERY) {
+        val every = every()
+        if (pending.isNotEmpty() && since >= every) {
             since = 0
             injectRadio(target)
             return  // w tym kroku wystarczy jedna nowość
         }
         if (player.nextMediaItemIndex == C.INDEX_UNSET) return  // koniec kolejki obsługuje MediaManager.continuousPlay
-        if (played >= EVERY && !busy) {
+        if (played >= every && !busy) {
             played = 0
             busy = true
             recommend(target, 1) { songs ->
                 busy = false
                 if (songs.isNotEmpty() && target.livePlayer() != null) {
-                    rememberIds(songs.map { it.id })
+                    rememberRecommended(songs.map { it.id })
                     MediaManager.enqueue(target, songs, true)
                 }
             }
@@ -160,13 +204,13 @@ object PiterfySmartPlayback {
     }
 
     /** Po dodaniu poleconych utworów do kolejki: zapamiętaj, żeby nie wracały przez kilka dni. */
-    @JvmStatic fun remember(songs: List<Child>) = rememberIds(songs.map { it.id })
+    @JvmStatic fun remember(songs: List<Child>) = rememberRecommended(songs.map { it.id })
 
     // ── nowe utwory spoza biblioteki (tryb „radio” serwera) ──
 
     private fun radioSeeds(history: List<Child>): JSONArray {
         val rows = JSONArray()
-        PiterfySmartPolicy.seeds(history, 5).filter { !it.artist.isNullOrEmpty() && !it.title.isNullOrEmpty() }.forEach {
+        PiterfySmartPolicy.seeds(history, 5, PiterfyListenPolicy.skippedIds(loadSignals(), System.currentTimeMillis())).filter { !it.artist.isNullOrEmpty() && !it.title.isNullOrEmpty() }.forEach {
             rows.put(JSONObject().put("id", it.id).put("artist", it.artist).put("title", it.title).put("genre", it.genre ?: ""))
         }
         return rows
@@ -209,7 +253,7 @@ object PiterfySmartPlayback {
             val fresh = PiterfyDJSession.decode(block.getJSONArray("tracks")).filter { it.id !in memory && !PiterfyMedia.isPodcast(it) }
             if (fresh.isNotEmpty()) {
                 pending.addAll(fresh)
-                since = EVERY  // pierwszy nowy utwór od razu jako następny
+                since = every()  // pierwszy nowy utwór od razu jako następny
                 Toast.makeText(App.getContext(), "Znalazłem ${fresh.size} nowych podobnych utworów — dorzucę je do kolejki", Toast.LENGTH_SHORT).show()
             }
         }, { radioBusy = false })
@@ -218,7 +262,7 @@ object PiterfySmartPlayback {
     private fun injectRadio(target: MediaManager.QueueTarget) {
         val song = pending.removeFirstOrNull() ?: return
         if (target.livePlayer() == null) return
-        rememberIds(listOf(song.id))
+        rememberRecommended(listOf(song.id))
         MediaManager.enqueue(target, listOf(song), true)
         Toast.makeText(App.getContext(), "Nowość na serwerze: ${song.artist ?: ""} — ${song.title ?: ""}", Toast.LENGTH_SHORT).show()
     }

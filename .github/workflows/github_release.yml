@@ -34,7 +34,7 @@ jobs:
           node --check connect/web/dj.js
           node --test connect/web/dj-preroll.test.cjs
           node --test connect/web/queue-protection.test.cjs
-          node --test connect/web/smart-core.test.cjs connect/web/appearance-core.test.cjs connect/web/stats-core.test.cjs connect/web/canvas-core.test.cjs connect/web/glass-core.test.cjs
+          node --test connect/web/smart-core.test.cjs connect/web/smart-listens.test.cjs connect/web/appearance-core.test.cjs connect/web/stats-core.test.cjs connect/web/canvas-core.test.cjs connect/web/glass-core.test.cjs
           node --check connect/web/stats.js
           node --check connect/web/stats-story.js
           node --check connect/web/boot.js

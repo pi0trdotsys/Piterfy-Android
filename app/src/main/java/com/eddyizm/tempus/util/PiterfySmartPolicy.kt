@@ -34,11 +34,16 @@ object PiterfySmartPolicy {
     fun artistKey(name: String?): String = fold((name ?: "").split(featuring, limit = 2).first())
     fun songKey(song: Child): String = artistKey(song) + "|" + fold((song.title ?: "").replace(brackets, " "))
 
-    /** Do kilku ostatnich wykonawców (najnowszy pierwszy), u których pytamy o podobne utwory. */
-    fun seeds(history: List<Child>, max: Int = 4): List<Child> {
+    /**
+     * Do kilku ostatnich wykonawców (najnowszy pierwszy), u których pytamy o podobne utwory. Utwory pominięte ([skipped]) nie są
+     * wzorami; gdy po ich odrzuceniu nic nie zostaje, działa dawna reguła (wszystkie ostatnio grane).
+     */
+    fun seeds(history: List<Child>, max: Int = 4, skipped: Set<String> = emptySet()): List<Child> {
+        val kept = if (skipped.isEmpty()) history else history.filter { it.id !in skipped }
+        val source = if (kept.isEmpty()) history else kept
         val seen = HashSet<String>()
         val out = ArrayList<Child>()
-        for (song in history) {
+        for (song in source) {
             val key = artistKey(song)
             if (key.isEmpty() || !seen.add(key)) continue
             out.add(song)
@@ -72,7 +77,8 @@ object PiterfySmartPolicy {
     fun recentIds(memory: Map<String, Long>, now: Long, days: Int = 7): Set<String> =
         memory.filterValues { now - it < days * DAY_MS }.keys
 
-    private class Context(val size: Int, val exploration: Int, val artists: List<String>, val lastGenre: String, val genreRun: Int)
+    private class Context(val size: Int, val exploration: Int, val artists: List<String>, val lastGenre: String, val genreRun: Int,
+                          val artistFactor: (String) -> Double)
 
     private fun weight(row: Candidate, ctx: Context): Double {
         val song = row.song
@@ -80,7 +86,10 @@ object PiterfySmartPolicy {
         row.rank?.let { w += 0.8 * (1 - it.toDouble() / max(1, ctx.size)) }              // wyższe miejsce w rankingu gustu
         val novelty = (ctx.exploration - 50) / 50.0
         w += novelty * (if ((song.playCount ?: 0) > 0) -0.3 else 0.6)                  // suwak odkrywania
-        if (song.starred != null) w += 0.7
+        val rating = song.userRating ?: 0
+        if (song.starred != null || rating >= 4) w += 0.7                                 // gwiazdka albo 4–5★ (raz, nie podwójnie)
+        if (rating == 2) w *= 0.8
+        w *= ctx.artistFactor(artistKey(song))                                             // pominięcia: wykonawca wyciszony na kilka dni
         val age = ctx.artists.indexOf(artistKey(song))
         if (age >= 0) w *= if (age < 6) 0.12 else 0.45                                  // ten wykonawca grał przed chwilą
         val genre = fold(song.genre)
@@ -92,6 +101,8 @@ object PiterfySmartPolicy {
      * @param history ostatnio grane, najnowsze pierwsze
      * @param queue identyfikatory utworów już w kolejce
      * @param recent identyfikatory z pamięci (ostatnie dni)
+     * @param skipped identyfikatory utworów pominiętych w ostatnich 30 dniach (nie wracają)
+     * @param artistFactor mnożnik wagi wykonawcy po pominięciach ([PiterfyListenPolicy.artistFactor]), domyślnie 1
      */
     fun pick(
         candidates: List<Candidate>,
@@ -102,6 +113,8 @@ object PiterfySmartPolicy {
         exploration: Int = 50,
         maxPerArtist: Int = 1,
         random: Random = Random.Default,
+        skipped: Set<String> = emptySet(),
+        artistFactor: (String) -> Double = { 1.0 },
     ): List<Child> {
         val inQueue = queue.toSet()
         val played = history.map { it.id }.toSet()
@@ -109,7 +122,8 @@ object PiterfySmartPolicy {
         val seen = HashSet<String>()
         val pool = candidates.filter { row ->
             val s = row.song
-            if (s.id in inQueue || s.id in played || s.id in recent || PiterfyMedia.isPodcast(s)) return@filter false
+            if (s.id in inQueue || s.id in played || s.id in recent || s.id in skipped || PiterfyMedia.isPodcast(s)) return@filter false
+            if (s.userRating == 1) return@filter false                                    // ocena 1★: „mniej takich”, nigdy nie polecamy
             val key = songKey(s)
             if (key in titles) return@filter false
             seen.add(key)
@@ -120,7 +134,7 @@ object PiterfySmartPolicy {
         val lastGenre = genres.firstOrNull() ?: ""
         var run = 0
         for (g in genres) { if (g.isNotEmpty() && g == lastGenre) run++ else break }
-        val ctx = Context(pool.size, exploration.coerceIn(0, 100), artists, lastGenre, run)
+        val ctx = Context(pool.size, exploration.coerceIn(0, 100), artists, lastGenre, run, artistFactor)
         // ważone losowanie bez zwracania (Efraimidis–Spirakis): klucz = u^(1/w)
         val keyed = pool.map { row -> row to max(random.nextDouble(), 1e-9).pow(1.0 / weight(row, ctx)) }
             .sortedByDescending { it.second }

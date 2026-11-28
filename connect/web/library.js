@@ -67,15 +67,21 @@
     const songKey=s=>artistKey(s)+'|'+fold(String(s?.title||'').replace(/\s*[\(\[].*?[\)\]]\s*/g,' '));
     const DAY=864e5, MEMORY_DAYS=14, MEMORY_MAX=600;
     /** Do kilku ostatnich wykonawców (najnowszy pierwszy), z których pytamy o podobne utwory. */
-    function seeds(history,max=4){
-      const out=[],seen=new Set();
-      for(const song of history||[]){
-        const key=artistKey(song);
-        if(!key||seen.has(key))continue;
-        seen.add(key);out.push(song);
-        if(out.length>=max)break;
-      }
-      return out;
+    function seeds(history,max=4,skipped){
+      const pick=list=>{
+        const out=[],seen=new Set();
+        for(const song of list||[]){
+          const key=artistKey(song);
+          if(!key||seen.has(key))continue;
+          seen.add(key);out.push(song);
+          if(out.length>=max)break;
+        }
+        return out;
+      };
+      // pominięte utwory nie są wzorami; gdy nic by nie zostało, działa jak dawniej (cała historia)
+      const kept=skipped&&skipped.size?(history||[]).filter(song=>!skipped.has(song?.id||song?.trackId)):history;
+      const out=pick(kept);
+      return out.length?out:pick(history);
     }
     /** Sumuje listy podobnych utworów: utwór polecany przez kilka wzorów dostaje większą wagę (`hits`). */
     function merge(lists){
@@ -99,15 +105,74 @@
       return Object.fromEntries(live);
     }
     function recentIds(memory,now=Date.now(),days=7){return new Set(Object.entries(memory||{}).filter(([,at])=>now-at<days*DAY).map(([id])=>id));}
+    // ── pominięcia jako sygnał ──
+    // Wpis odsłuchu: {id, artist(Key), playedMs, durationMs, endedBy:'auto'|'manual'}. POMINIĘCIE = ręczna zmiana przed
+    // min(30 s, 20% utworu); DOSŁUCHANY = naturalny koniec albo ≥ 80% odegrane. Stan: {skipped:{id:czas}, artists:{klucz:{skips,at}}}.
+    const SKIP_MS=30000,SKIPPED_DAYS=30,SKIPPED_MAX=300,ARTISTS_MAX=200,ONE_SKIP_DAYS=3,TWO_SKIPS_DAYS=14;
+    function classify(rec){
+      const played=Number(rec?.playedMs)||0,dur=Number(rec?.durationMs)||0;
+      if(rec?.endedBy==='auto'||(dur>0&&played>=0.8*dur))return 'completed';
+      const limit=dur>0?Math.min(SKIP_MS,0.2*dur):SKIP_MS;
+      return rec?.endedBy==='manual'&&played<limit?'skip':'neither';
+    }
+    const emptyListens=()=>({skipped:{},artists:{}});
+    function artistExpired(a,now){return now-(Number(a.at)||0)>=(a.skips>=2?TWO_SKIPS_DAYS:ONE_SKIP_DAYS)*DAY;}
+    /** Czyści stan z przeterminowanych wpisów i trzyma go w limicie (najnowsze zostają). */
+    function normalizeListens(raw,now=Date.now()){
+      const skipped=Object.entries(raw?.skipped&&typeof raw.skipped==='object'?raw.skipped:{})
+        .filter(([id,at])=>id&&Number.isFinite(Number(at))&&now-Number(at)<SKIPPED_DAYS*DAY)
+        .sort((a,b)=>b[1]-a[1]).slice(0,SKIPPED_MAX).map(([id,at])=>[id,Number(at)]);
+      const artists=Object.entries(raw?.artists&&typeof raw.artists==='object'?raw.artists:{})
+        .map(([key,a])=>[key,{skips:Math.max(0,Math.floor(Number(a?.skips)||0)),at:Number(a?.at)||0}])
+        .filter(([key,a])=>key&&a.skips>0&&!artistExpired(a,now))
+        .sort((a,b)=>b[1].at-a[1].at).slice(0,ARTISTS_MAX);
+      return {skipped:Object.fromEntries(skipped),artists:Object.fromEntries(artists)};
+    }
+    /** Nowy stan po jednym odsłuchu (czysta funkcja, jawny czas). Dosłuchany utwór zdejmuje wyciszenie wykonawcy. */
+    function recordListen(state,rec,now=Date.now()){
+      const next=normalizeListens(state,now),kind=classify(rec),key=rec?.artist?artistKey(rec.artist):'';
+      if(kind==='skip'){
+        if(rec.id)next.skipped[rec.id]=now;
+        if(key){
+          const cur=next.artists[key];
+          next.artists[key]={skips:(cur?cur.skips:0)+1,at:now};
+        }
+      }else if(kind==='completed'&&key){
+        delete next.artists[key];
+      }
+      return normalizeListens(next,now);
+    }
+    function skippedIds(state,now=Date.now()){
+      return new Set(Object.entries(state?.skipped||{}).filter(([,at])=>now-Number(at)<SKIPPED_DAYS*DAY).map(([id])=>id));
+    }
+    /** 1 pominięcie → ×0,6 przez 3 dni; 2 z rzędu (bez dosłuchania między nimi) → ×0,15 przez 14 dni. */
+    function artistFactor(state,key,now=Date.now()){
+      const a=state?.artists?.[key];
+      if(!a||!key||artistExpired(a,now))return 1;
+      return a.skips>=2?0.15:0.6;
+    }
+    /** Co ile utworów wstawiać polecony: z wyników ostatnich 6 odegranych poleconych ('skip'|'completed'|'neither'). */
+    function nextEvery(outcomes){
+      const last=(outcomes||[]).slice(-6);
+      if(!last.length)return 3;
+      const rate=last.filter(o=>o==='skip').length/last.length;
+      if(rate>=0.5)return 5;
+      if(rate<=0.15&&last.length>=4)return 2;
+      return 3;
+    }
+    const ratingOf=song=>{const r=Number(song?.userRating!==undefined?song.userRating:song?.rating);return Number.isFinite(r)?r:0;};
     function weight(row,ctx){
       const song=row.song,artist=artistKey(song),n=Math.max(1,ctx.size);
       let w=1+0.6*(row.hits-1)+0.5*(1-Math.min(row.best,40)/40);
       if(row.rank!==undefined)w+=0.8*(1-row.rank/n);                      // wyższe miejsce w rankingu gustu
       const novelty=(ctx.exploration-50)/50,played=Number(song.playCount)>0;
       w+=novelty*(played?-0.3:0.6);                                      // suwak odkrywania: więcej nowych albo znajomych
-      if(song.starred)w+=0.7;
+      const rating=ratingOf(song);
+      if(song.starred||rating>=4)w+=0.7;                                  // gwiazdka albo 4–5★ (raz, nie podwójnie)
+      if(rating===2)w*=0.8;
       const age=ctx.artists.indexOf(artist);
       if(age>=0)w*=age<6?0.12:0.45;                                       // ten wykonawca grał przed chwilą
+      w*=artistFactor(ctx.listens,artist,ctx.now);                        // pominięcia wykonawcy
       const genre=fold(song.genre);
       if(genre&&ctx.genreRun>=3&&genre===ctx.lastGenre)w*=0.6;           // nie utknij w jednym gatunku
       return Math.max(w,0.01);
@@ -116,12 +181,13 @@
      * candidates: [{song,hits,best,rank?}] z `merge`; ctx.history: ostatnio grane (najnowsze pierwsze);
      * ctx.queue: id utworów w kolejce; ctx.recent: Set id z pamięci; exploration 0–100.
      */
-    function pick({candidates,history=[],queue=[],recent=new Set(),count=5,exploration=50,maxPerArtist=1,rng=Math.random}){
+    function pick({candidates,history=[],queue=[],recent=new Set(),count=5,exploration=50,maxPerArtist=1,rng=Math.random,listens=null,now=Date.now()}){
       const inQueue=new Set(queue),played=new Set(history.map(s=>s.id)),titles=new Set(history.map(songKey));
+      const skipped=skippedIds(listens,now);
       const seen=new Set();
       const pool=candidates.filter(row=>{
         const s=row.song;
-        if(!s?.id||inQueue.has(s.id)||played.has(s.id)||recent.has(s.id)||podcast(s))return false;
+        if(!s?.id||inQueue.has(s.id)||played.has(s.id)||recent.has(s.id)||skipped.has(s.id)||ratingOf(s)===1||podcast(s))return false;
         const key=songKey(s);
         if(titles.has(key)||seen.has(key))return false;
         seen.add(key);return true;
@@ -129,7 +195,7 @@
       const artists=[];for(const s of history){const a=artistKey(s);if(!artists.includes(a))artists.push(a);}
       const genres=history.map(s=>fold(s.genre)),lastGenre=genres[0]||'';
       let genreRun=0;for(const g of genres){if(g&&g===lastGenre)genreRun++;else break;}
-      const ctx={size:pool.length,exploration:Math.max(0,Math.min(100,Number(exploration))),artists,lastGenre,genreRun};
+      const ctx={size:pool.length,exploration:Math.max(0,Math.min(100,Number(exploration))),artists,lastGenre,genreRun,listens,now};
       // ważone losowanie bez zwracania (Efraimidis–Spirakis): klucz = u^(1/w)
       const keyed=pool.map(row=>({row,key:Math.pow(Math.max(rng(),1e-9),1/weight(row,ctx))})).sort((a,b)=>b.key-a.key);
       const limit=Math.max(1,pool.length<count*2?maxPerArtist+1:maxPerArtist);
@@ -142,7 +208,7 @@
       }
       return out;
     }
-    return {artistKey,songKey,seeds,merge,remember,recentIds,pick};
+    return {artistKey,songKey,seeds,merge,remember,recentIds,pick,classify,emptyListens,normalizeListens,recordListen,skippedIds,artistFactor,nextEvery};
   })();
   if(typeof module==='object'&&module.exports){module.exports={protectedQueue,queueIndex,smart:smartCore,appearance:appearanceCore};return;}
   if (window.PiterfyLibrary) return;
