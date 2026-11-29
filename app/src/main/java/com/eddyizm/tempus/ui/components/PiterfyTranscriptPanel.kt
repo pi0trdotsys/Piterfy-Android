@@ -464,6 +464,14 @@ class PiterfyTranscriptPanel private constructor(
             clipToPadding = false
             setPadding(0, dp(8), 0, dp(160))
             itemAnimator = null
+            // Ostatnie akapity muszą dać się przewinąć w górę widoku, także gdy dół strony zasłaniają przyciski odtwarzacza albo pasek
+            // systemowy: stały zapas 160 dp bywał za mały. Dół listy ma więc zapas rosnący z wysokością okna (jak w tekstach piosenek).
+            addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                val height = bottom - top
+                if (height == oldBottom - oldTop && v.paddingBottom > 0) return@addOnLayoutChangeListener
+                val pad = maxOf(dp(160), (height * BOTTOM_SLACK).toInt())
+                if (v.paddingBottom != pad) v.setPadding(0, dp(8), 0, pad)
+            }
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     when (newState) {
@@ -838,6 +846,9 @@ class PiterfyTranscriptPanel private constructor(
         private const val SEARCH_DEBOUNCE_MS = 200L
         private const val FADE_MS = 180L
         private const val TRANSLATION_ALPHA = 165
+
+        /** Dolny zapas listy jako ułamek jej wysokości: ostatni akapit da się przewinąć do górnej części widoku. */
+        private const val BOTTOM_SLACK = 0.55f
         private const val PREFS = "piterfy_lyrics"
         private const val KEY_TRANSLATE = "transcript_translate"
         private const val DEFAULT_ACCENT = 0xFFB8D9C3.toInt()

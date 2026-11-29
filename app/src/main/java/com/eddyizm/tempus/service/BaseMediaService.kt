@@ -1017,6 +1017,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(initializeLoadControl())
+            // Piterfy: przewijanie o równe 10 s w obie strony (przyciski odtwarzacza, powiadomienie, słuchawki)
+            .setSeekBackIncrementMs(PiterfyPodcastTransport.SEEK_INCREMENT_MS)
+            .setSeekForwardIncrementMs(PiterfyPodcastTransport.SEEK_INCREMENT_MS)
             .build()
 
         exoplayer.shuffleModeEnabled = Preferences.isShuffleModeEnabled()

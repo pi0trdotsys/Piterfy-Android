@@ -152,6 +152,21 @@ open class BaseSessionCallback(
             .setDisplayName("Next")
             .build()
 
+    // Piterfy: w podcastach powiadomienie i ekran blokady pokazują przewijanie o 10 s zamiast „następny/poprzedni”
+    @OptIn(UnstableApi::class)
+    private val rewindButton =
+        CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
+            .setPlayerCommand(Player.COMMAND_SEEK_BACK)
+            .setDisplayName("Back 10 s")
+            .build()
+
+    @OptIn(UnstableApi::class)
+    private val forwardButton =
+        CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
+            .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
+            .setDisplayName("Forward 10 s")
+            .build()
+
     private val customLayoutCommandButtons = listOf(
         customCommandToggleShuffleModeOn,
         customCommandToggleShuffleModeOff,
@@ -253,6 +268,18 @@ open class BaseSessionCallback(
             .build()
     }
 
+    // Piterfy: „następny/poprzedni” z powiadomienia, słuchawek, Android Auto i widgetu w podcastach przewija o 10 s; cały odcinek
+    // zmienia tylko przeciągnięcie okładki w aplikacji (przejście do elementu kolejki), koniec odcinka i kolejka.
+    @OptIn(UnstableApi::class)
+    override fun onPlayerCommandRequest(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        playerCommand: Int
+    ): Int {
+        if (PiterfyPodcastTransport.handle(session.player, playerCommand)) return SessionResult.RESULT_INFO_SKIPPED
+        return super.onPlayerCommandRequest(session, controller, playerCommand)
+    }
+
     // ─────────────────────────────────────────────────────────────
     // Custom layout
     // ─────────────────────────────────────────────────────────────
@@ -277,7 +304,9 @@ open class BaseSessionCallback(
         player: Player,
         isRatingPending: Boolean = false
     ): ImmutableList<CommandButton> {
-        val buttons = mutableListOf(previousButton, playPauseButton, nextButton)
+        val podcast = PiterfyPodcastTransport.isPodcast(player.currentMediaItem)
+        val buttons = if (podcast) mutableListOf(rewindButton, playPauseButton, forwardButton)
+        else mutableListOf(previousButton, playPauseButton, nextButton)
         buttons.addAll(buildCustomLayout(player, isRatingPending))
         return ImmutableList.copyOf(buttons)
     }

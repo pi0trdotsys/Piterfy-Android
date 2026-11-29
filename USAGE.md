@@ -779,3 +779,7 @@ Na listach utworów (album, playlista, wyszukiwarka, wykonawca) przeciągnięcie
 **Nowe podcasty.** Lista ma 89 kanałów; doszło 19 polskich (technologia, bezpieczeństwo, telefony i gry: m.in. Nadgryzieni, Techstorie, Techlove, Przerwa Techniczna, Gram/OFF/ON z Komputer Świat, TyfloPodcast). Nie ma polskich, żywych podcastów o Linuxie; seria „Szpany i Dzbany” Komputer Świata jest tylko na YouTube (bez audio nie da się jej dodać).
 
 **Serwer: tłumaczenie.** Domyślny MyMemory przyjmuje kilka tysięcy znaków dziennie, więc godzinny odcinek tłumaczy się przez kilka dni. Do codziennego użycia ustaw własny `LIBRETRANSLATE_URL` albo `OLLAMA_URL` + `OLLAMA_MODEL` w `.env` serwera (opis w `connect/stack/discover/README.md`).
+
+#### Przewijanie w podcastach
+
+W trakcie odcinka podcastu „następny” i „poprzedni” z powiadomienia, ekranu blokady, słuchawek, Android Auto i widgetu przewijają o 10 sekund (do przodu i do tyłu), zamiast przeskakiwać do kolejnego odcinka; powiadomienie pokazuje wtedy przyciski „−10 s” i „+10 s”. Przyciski przewijania w odtwarzaczu też przewijają o równe 10 s. Do innego odcinka przechodzi się przeciągnięciem okładki, z kolejki, albo samoczynnie po końcu odcinka. W muzyce „następny/poprzedni” działa jak dotąd. Dolny zapas listy w transkrypcji rośnie teraz z wysokością okna, więc ostatnie akapity da się przewinąć w górę widoku.
