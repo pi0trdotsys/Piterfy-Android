@@ -47,6 +47,7 @@ class Mix:
     idle_days: int = 0                 # utwory grane w ostatnich N dniach odpadają (0 = bez tego)
     no_spoken: bool = False            # bez mowy: audiobooki, stand-up, wywiady, podcasty
     no_explicit: bool = False          # bez utworów oznaczonych jako explicit — tylko gdy biblioteka w ogóle ma takie oznaczenia
+    curve: str = ""                    # kolejność wg energii (cechy audio z beets/djfeatures.py): rise | fall | steady | arc; puste = losowa
 
 
 MIXES = (
@@ -104,21 +105,21 @@ MIXES = (
                 "chill", "coffeehouse", "soft rock", "neo soul", "chamber pop", "dream pop", "lounge", "smooth", "soft"),
         exclude=("metal", "punk", "hardcore", "hardstyle", "dubstep", "drum and bass", "gabber", "trap", "industrial", "death",
                  "thrash", "grindcore", "hard rock", "eurodance", "rap", "hip hop", "techno", "party", "workout"),
-        mood=(0.25, 0.9, 0.0, 0.55, 0), liked_first=True, no_spoken=True),
+        mood=(0.25, 0.9, 0.0, 0.55, 0), liked_first=True, no_spoken=True, curve="rise"),
     Mix("Skupienie", "Do skupienia: instrumentalnie, ambient, bez słów",
         genres=("instrumental", "ambient", "post rock", "downtempo", "idm", "minimal", "drone", "piano", "soundtrack", "neoclassical",
                 "lofi", "lo fi", "chillhop", "study", "focus", "classical", "electronica", "new age", "minimal techno", "deep house",
                 "chillwave", "vaporwave", "math rock", "modern classical", "score", "jazz"),
         exclude=("rap", "hip hop", "pop punk", "metal", "hardstyle", "punk", "eurodance", "trap", "vocal", "pop", "gabber",
                  "dubstep", "hardcore", "emo", "reggaeton", "dancehall", "r and b", "rnb", "country", "k pop"),
-        mood=(0.0, 0.75, 0.0, 0.62, 0), no_spoken=True),
+        mood=(0.0, 0.75, 0.0, 0.62, 0), no_spoken=True, curve="steady"),
     Mix("Wieczór", "Ciepłe, wolniejsze brzmienia na wieczór",
         genres=("soul", "r and b", "rnb", "neo soul", "jazz", "bossa nova", "dream pop", "trip hop", "downtempo", "chillout",
                 "lounge", "singer songwriter", "slowcore", "folk", "indie pop", "ballad", "soft rock", "smooth", "slow jam",
                 "quiet storm", "blues", "chillwave", "indie folk"),
         exclude=("metal", "punk", "hardcore", "hardstyle", "dubstep", "drum and bass", "gabber", "trap", "industrial", "death",
                  "thrash", "grindcore", "hard rock", "eurodance", "workout", "party", "phonk", "drill", "techno"),
-        mood=(0.15, 0.8, 0.1, 0.58, 0), liked_first=True, no_spoken=True),
+        mood=(0.15, 0.8, 0.1, 0.58, 0), liked_first=True, no_spoken=True, curve="fall"),
     Mix("W drodze", "Znane, żywe utwory na trasę — do wspólnego śpiewania",
         genres=("pop", "rock", "indie", "alternative", "hip hop", "rap", "dance", "dance pop", "funk", "disco", "soul", "reggae",
                 "latin", "reggaeton", "pop rock", "britpop", "synthpop", "new wave", "pop punk", "k pop", "eurodance", "electropop",
@@ -126,7 +127,7 @@ MIXES = (
                 "sing along", "soft rock", "country pop", "indie pop", "surf"),
         exclude=("ambient", "classical", "doom", "funeral", "dark ambient", "sad", "melancholic", "lullaby", "drone", "new age",
                  "death", "black metal", "grindcore", "slowcore", "sleep", "meditation"),
-        mood=(0.45, 1.0, 0.55, 1.0, 95), min_pool=40, min_size=40, liked_first=True, idle_days=3, no_spoken=True, no_explicit=True),
+        mood=(0.45, 1.0, 0.55, 1.0, 95), min_pool=40, min_size=40, liked_first=True, idle_days=3, no_spoken=True, no_explicit=True, curve="arc"),
     # ── wg pochodzenia wykonawcy (origins.py) ──
     Mix("French Music", "Francuska muzyka: chanson, pop i rap", origin="french"),
     Mix("Latin Music", "Latino: reggaeton, salsa, bachata i latin pop", origin="latin"),
@@ -284,11 +285,14 @@ def artist_of(song):
     return normalize(song.get("albumArtist") or song.get("artist") or "")
 
 
-def pick(mix, songs, features=None, previous=(), now=None, rng=None, base=40, cap=100, max_per_artist=3, include=None):
+def pick(mix, songs, features=None, previous=(), now=None, rng=None, base=40, cap=100, max_per_artist=3, include=None,
+         energy=None):
     """Zwraca listę identyfikatorów utworów (w losowej kolejności) albo [] gdy pula jest za mała.
 
     `features` — funkcja utwór → cechy audio albo None (domyślnie brak cech).
     `include` — funkcja utwór → bool zamiast reguł gatunków (miksy wg pochodzenia).
+    `energy` — funkcja utwór → cechy audio DJ ({"energy": 0..1, "bpm": ...} z djfeatures_api) albo None. Miks z `curve` układa wtedy
+    utwory wg gładkiej krzywej energii zamiast losowo (gdy cechy zna dla ≥ 70 % wybranych utworów); bez cech kolejność jest losowa.
     """
     now = now or datetime.now(timezone.utc)
     rng = rng or random.Random()
@@ -316,11 +320,104 @@ def pick(mix, songs, features=None, previous=(), now=None, rng=None, base=40, ca
         if per_artist.get(artist, 0) >= max_per_artist:
             continue
         per_artist[artist] = per_artist.get(artist, 0) + 1
-        chosen.append(song["id"])
+        chosen.append(song)
         if len(chosen) >= want:
             break
-    rng.shuffle(chosen)
-    return chosen
+    ordered = energy_curve(chosen, energy, mix.curve, rng) if (mix.curve and energy) else None
+    if ordered is None:
+        ids = [song["id"] for song in chosen]
+        rng.shuffle(ids)
+        return ids
+    return [song["id"] for song in ordered]
+
+
+# ── kolejność wg energii (tryb DJ) ──
+
+CURVE_MIN_KNOWN = 0.7   # tyle utworów musi mieć policzoną energię, żeby układać je wg krzywej
+
+
+def curve_targets(shape, n):
+    """Docelowa energia (0–1) na kolejnych pozycjach: rise = spokojny start i narastanie, fall = od żywszych do cichych,
+    arc = rozkręcenie do szczytu i łagodne zejście (jak droga: wyjazd, trasa, dojazd); steady = None (trzymaj blisko poprzedniego)."""
+    if n <= 0:
+        return []
+    positions = [i / (n - 1) if n > 1 else 0.5 for i in range(n)]
+    if shape == "rise":
+        return [0.2 + 0.7 * p for p in positions]
+    if shape == "fall":
+        return [0.85 - 0.65 * p for p in positions]
+    if shape == "arc":
+        return [0.45 + 0.5 * math.sin(math.pi * p) for p in positions]
+    return [None] * n
+
+
+def _num(value):
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+
+
+def energy_curve(songs, energy_of, shape, rng, bpm_weight=0.004, noise=0.02):
+    """Układa utwory wg krzywej energii `shape`. Dla rise/fall/arc to dopasowanie rangowe (optymalne w jednym wymiarze: i-ty
+    najspokojniejszy utwór trafia na i-tą pozycję o najniższym celu), więc kształt jest zachowany niezależnie od rozrzutu energii
+    w puli; potem jeden przebieg zamienia sąsiadów, gdy zmniejsza to skok tempa, a energia prawie nie traci. „steady” buduje
+    łańcuch utworów o bliskiej energii i tempie. Zwraca nową listę albo None, gdy cechy zna za mało utworów (wtedy wołający
+    zostaje przy losowej kolejności). Utwory bez energii dostają medianę."""
+    features = []
+    for song in songs:
+        try:
+            f = energy_of(song)
+        except Exception:    # cechy są dodatkiem: nigdy nie psują miksu
+            f = None
+        features.append(f if isinstance(f, dict) else None)
+    energies = [_num((f or {}).get("energy")) for f in features]
+    known = [e for e in energies if e is not None]
+    n = len(songs)
+    if not songs or len(known) < max(2, math.ceil(CURVE_MIN_KNOWN * n)):
+        return None
+    median = sorted(known)[len(known) // 2]
+    value = [e if e is not None else median for e in energies]
+    bpms = [_num((f or {}).get("bpm")) for f in features]
+    if shape in ("rise", "fall", "arc"):
+        targets = curve_targets(shape, n)
+        positions = sorted(range(n), key=lambda p: (targets[p], rng.random()))        # od pozycji o najniższym celu
+        by_energy = sorted(range(n), key=lambda i: value[i] + rng.random() * noise)    # od najspokojniejszego utworu
+        order = [None] * n
+        for position, index in zip(positions, by_energy):
+            order[position] = index
+        for p in range(n - 1):               # sąsiedzi o prawie tej samej energii: wybierz układ z mniejszym skokiem tempa
+            a, b = order[p], order[p + 1]
+            if bpms[a] is None or bpms[b] is None:
+                continue
+            before = order[p - 1] if p > 0 else None
+            after = order[p + 2] if p + 2 < n else None
+
+            def jump(first, second):
+                cost = 0.0
+                if before is not None and bpms[before] is not None:
+                    cost += abs(bpms[before] - bpms[first])
+                if after is not None and bpms[after] is not None:
+                    cost += abs(bpms[second] - bpms[after])
+                return cost + abs(bpms[first] - bpms[second])
+            if abs(value[a] - value[b]) < 0.04 and jump(b, a) < jump(a, b) - 1e-9:
+                order[p], order[p + 1] = b, a
+        return [songs[i] for i in order]
+    remaining = list(range(n))
+    out, prev_e, prev_bpm = [], None, None
+    for _ in range(n):
+        best, best_cost = None, None
+        for i in remaining:
+            cost = abs(value[i] - median)
+            if prev_e is not None:
+                cost += 0.5 * abs(value[i] - prev_e)
+            if prev_bpm is not None and bpms[i] is not None:
+                cost += bpm_weight * min(abs(bpms[i] - prev_bpm), 30.0)
+            cost += rng.random() * noise
+            if best_cost is None or cost < best_cost:
+                best, best_cost = i, cost
+        remaining.remove(best)
+        out.append(songs[best])
+        prev_e = value[best]
+        prev_bpm = bpms[best] if bpms[best] is not None else prev_bpm
+    return out
 
 
 MIN_POOL = 12  # mniej pasujących utworów = za mało na sensowny miks; playlista nie powstaje

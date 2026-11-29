@@ -66,6 +66,15 @@
             app:icon="@android:drawable/ic_menu_revert" />
 
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fab_energy_queue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            android:text="@string/piterfy_dj_energy_queue"
+            app:icon="@android:drawable/ic_menu_sort_by_size" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fab_shuffle_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

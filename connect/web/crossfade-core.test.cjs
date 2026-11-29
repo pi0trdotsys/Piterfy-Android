@@ -69,3 +69,17 @@ test('volume envelope keeps user volume stable and restores later volume changes
   const audio=new AudioMock(),volume=core.envelope(audio);volume.set(.5);assert.equal(audio.volume,.64);assert.equal(audio._volume,.32);
   audio.volume=.4;assert.equal(audio.volume,.4);assert.equal(audio._volume,.2);volume.restore();assert.equal(audio.volume,.4);assert.equal(Object.hasOwn(audio,'volume'),false);
 });
+test('plan hook: krótszy plan opóźnia start przenikania, dłuższy niż ustawienie jest przycięty do ustawienia',async()=>{
+  const f=fixture();let seen=null;f.engine.o.plan=(from,to,base)=>{seen={from:from.uuid,to:to.uuid,base};return {seconds:2};};
+  f.engine.tick();await flush();f.main.currentTime=55;f.engine.tick();await flush();           // zostało 5 s, plan chce 2 s
+  assert.equal(f.engine.job.phase,'ready');assert.deepEqual(seen,{from:'a',to:'b',base:5});
+  f.main.currentTime=58;f.engine.tick();await flush();assert.equal(f.engine.job.phase,'overlap');
+  const g=fixture();g.engine.o.plan=()=>({seconds:99});                                           // plan nigdy nie przekracza ustawienia
+  g.engine.tick();await flush();g.main.currentTime=54;g.engine.tick();await flush();assert.equal(g.engine.job.phase,'ready');   // 6 s > 5 s
+  g.main.currentTime=55;g.engine.tick();await flush();assert.equal(g.engine.job.phase,'overlap');
+});
+test('plan hook: błąd, brak odpowiedzi albo śmieci zostawiają dzisiejsze zachowanie',async()=>{
+  for(const plan of [()=>{throw Error('boom');},()=>null,()=>({seconds:'x'}),()=>({seconds:-3}),()=>({})]){
+    const f=fixture();f.engine.o.plan=plan;await overlap(f);                                       // start przy 5 s do końca jak zawsze
+  }
+});

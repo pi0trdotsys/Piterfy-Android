@@ -1,0 +1,10 @@
+{
+  "name": "piterfy-heartbeat",
+  "private": true,
+  "type": "module",
+  "description": "Worker Cloudflare: alarm na Telegramie, gdy serwer Piterfy przestaje wysyłać pingi (puls zewnętrzny)",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  }
+}

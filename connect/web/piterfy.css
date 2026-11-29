@@ -527,11 +527,13 @@ html[data-pf-route="start"] #main-content > :not(.pf-home),
 html[data-pf-route="ulubione"] #main-content > :not(.pf-home),
 html[data-pf-route="podcasty"] #main-content > :not(.pf-home),
 html[data-pf-route="statystyki"] #main-content > :not(.pf-home),
+html[data-pf-route="audyt"] #main-content > :not(.pf-home),
 html[data-pf-route="wrapped"] #main-content > :not(.pf-home) { display: none !important; }
 html[data-pf-route="start"] #react-admin-title,
 html[data-pf-route="ulubione"] #react-admin-title,
 html[data-pf-route="podcasty"] #react-admin-title,
 html[data-pf-route="statystyki"] #react-admin-title,
+html[data-pf-route="audyt"] #react-admin-title,
 html[data-pf-route="wrapped"] #react-admin-title { visibility: hidden; }
 /* podcasty wycięte z widoków muzycznych (piterfy.js oznacza ich kafelki i wiersze) */
 .pf-pod { display: none !important; }

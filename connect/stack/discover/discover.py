@@ -9,8 +9,11 @@ sprząta nieodsłuchane do kosza i wysyła podsumowania oraz alarmy mailem.
   python discover.py --search "Artysta - Tytuł" jedno próbne wyszukiwanie w Soulseek
   python discover.py --test-mail                próbny mail
   python discover.py --test-telegram            próbna wiadomość na Telegram
+  python discover.py --test-heartbeat           jeden ping zewnętrznego pulsu (DISCOVER_HEARTBEAT_URL) i odpowiedź
+  python discover.py --containers               czy są nowsze obrazy kontenerów (nic nie aktualizuje)
   python discover.py --discovery-stats          czego discover nauczył się z wyników odkryć (nic nie pobiera)
   python discover.py --health-check             stan serwera i ustawienia powiadomień o awarii (nic nie wysyła)
+  python discover.py --quality-upgrade          ulubione utwory o słabej jakości i co by się zmieniło (z --yes: jedna partia)
 
 Bez zewnętrznych bibliotek — wystarczy goły Python 3.11+.
 """
@@ -158,6 +161,7 @@ import discovery_learn  # noqa: E402  (nauka z wyników odkryć: czynniki wzoró
 import health_alerts  # noqa: E402  (mail i Telegram, gdy stan serwera robi się czerwony)
 import podcast_taste  # noqa: E402  (nauka gustu w podcastach i dobór nowych kanałów)
 import diskrun  # noqa: E402  (budżet miejsca na dysku: prognoza „pełny za ~N dni” i automatyczne sprzątanie do kosza)
+import upgrade_run  # noqa: E402  (upgrade jakości: lepsza wersja ulubionych utworów o słabej jakości, domyślnie wyłączony)
 import translate  # noqa: E402  (tłumaczenia tekstów piosenek: rejestruje POST /piterfy-api/translate w profile_api)
 import radar  # noqa: E402  (radar nowości: nowe wydania wykonawców z biblioteki + „Dociągnij” przez slskd)
 import yearago  # noqa: E402  (miks „Rok temu o tej porze” ze scrobbli Last.fm)
@@ -635,6 +639,9 @@ def file_options(responses, cand):
     if not want_title:
         return []
     options = []
+    formats = cand.get("formats") or FORMATS            # upgrade jakości (quality_upgrade.py) zawęża formaty, bitrate i długość
+    min_bitrate = cand.get("min_bitrate", MIN_BITRATE)
+    length_tolerance = cand.get("len_tol", 15)
     for response in as_list(responses):
         if response.get("username") in cand.get("avoid_users", ()):  # już raz dał fałszywą kopię
             continue
@@ -644,23 +651,24 @@ def file_options(responses, cand):
             stem, _, ext = parts[-1].rpartition(".")
             ext = (f.get("extension") or ext).lower().lstrip(".")
             folder = parts[-2] if len(parts) > 1 else ""
-            if ext not in FORMATS or f.get("isLocked") or (f.get("size") or 0) > MAX_FILE_SIZE:
+            if ext not in formats or f.get("isLocked") or (f.get("size") or 0) > MAX_FILE_SIZE:
                 continue
-            if ext in LOSSY and (f.get("bitRate") or MIN_BITRATE) < MIN_BITRATE:
+            if ext in LOSSY and (f.get("bitRate") or min_bitrate) < min_bitrate:
                 continue
             name_words = words(stem)
             if not want_title <= name_words or not any(contains(" ".join(parts[-3:]), a) for a in artists):
                 continue
             if ((name_words | words(folder)) & NOISE_WORDS) - allowed_noise:
                 continue
-            if cand.get("duration") and f.get("length") and abs(f["length"] - cand["duration"]) > 15:
+            if cand.get("duration") and f.get("length") and abs(f["length"] - cand["duration"]) > length_tolerance:
                 continue
             extra = {w for w in name_words - want_title - artist_words - words(folder) if not w.isdigit()}
             if len(extra) > 3:  # pewnie inny utwór o podobnym tytule
                 continue
             # po fałszywym FLAC-u bezpieczniej wziąć MP3 320 — ten sam fałszywy plik często krąży u wielu osób
-            format_rank = (ext not in LOSSY, FORMATS.index(ext)) if cand.get("prefer_lossy") else (FORMATS.index(ext),)
+            format_rank = (ext not in LOSSY, formats.index(ext)) if cand.get("prefer_lossy") else (formats.index(ext),)
             options.append({"user": response["username"], "file": path, "size": f.get("size") or 0, "ext": ext,
+                            "bitrate": f.get("bitRate"), "length": f.get("length"),
                             "rank": (len(extra), not response.get("hasFreeUploadSlot"), format_rank,
                                      response.get("queueLength") or 0, -(response.get("uploadSpeed") or 0))})
     options.sort(key=lambda o: o["rank"])
@@ -950,6 +958,7 @@ def review_discoveries(nd, history):
             entry["song_id"] = song_id
         entry["status"] = "done"  # także te, które dociągnęły się po limicie czasu
         rating, plays, starred = song.get("userRating") or 0, song.get("playCount") or 0, bool(song.get("starred"))
+        plays += entry.get("carried_plays") or 0   # upgrade jakości (quality_upgrade.py): nowy plik zaczyna od zera, stare odsłuchania liczą się dalej
         if plays:  # słaby plus w nauce z wyników (discovery_learn): odsłuchane choć raz; reguły kosza bez zmian
             entry["plays"] = plays
         else:
@@ -1519,6 +1528,17 @@ def mix_feature_lookup():
     return lambda song: None
 
 
+def mix_energy_lookup():
+    """Cechy audio DJ (energia, tempo) z pamięci podręcznej beets do układania miksów kontekstowych po energii; bez nich None
+    i miksy zostają w losowej kolejności."""
+    try:
+        import djfeatures_api
+        return djfeatures_api.song_lookup(MUSIC_DIR)
+    except Exception as e:   # cechy są dodatkiem: miksy nie mogą przez nie przestać działać
+        log(f"Miksy: bez cech audio do układania po energii ({e}).")
+        return None
+
+
 def selected_mixes():
     if not MIXES.strip():
         return []
@@ -1565,6 +1585,7 @@ def refresh_mixes(state, force=False):
         nd = Navidrome()
         songs = [s for s in all_native_songs(nd) if not podcasts.is_podcast(s)]
         feature_of = mix_feature_lookup()
+        energy_of = mix_energy_lookup() if any(m.curve for m in chosen) else None
         classes = {}
         if any(m.origin for m in chosen):
             refresh_artist_tags(state, songs)
@@ -1594,7 +1615,8 @@ def refresh_mixes(state, force=False):
             pool_ids = classes.get(mix.origin, set()) if mix.origin else None
             ids = mixes.pick(mix, songs, feature_of, previous=record.get("ids", []), now=now,
                              base=MIX_SIZE, cap=MIX_SIZE_MAX, max_per_artist=MIX_MAX_PER_ARTIST,
-                             include=(lambda song, pool_ids=pool_ids: song["id"] in pool_ids) if mix.origin else None)
+                             include=(lambda song, pool_ids=pool_ids: song["id"] in pool_ids) if mix.origin else None,
+                             energy=energy_of)
             if not ids:
                 log(f"Miks „{mix.name}”: za mało pasujących utworów w bibliotece ({mixes.MIN_POOL} potrzeba).")
                 continue
@@ -2117,6 +2139,8 @@ def refresh_podcasts(state, force=False):
         return
     changed = 0
     try:
+        import transcripts  # ustawienia transkrypcji (DISCOVER_TRANSCRIPT*) i budżet dociągania starszych odcinków na ten przebieg
+        transcripts.configure()
         shows = load_podcast_shows()
         for show in shows:
             try:
@@ -2127,6 +2151,7 @@ def refresh_podcasts(state, force=False):
         nd = Navidrome()
         songs = all_native_songs(nd)
         changed += podcasts.cleanup(songs, shows, state, MUSIC_DIR, log)
+        transcripts.prune(transcripts.directory(DATA_DIR), MUSIC_DIR, log)  # transkrypcje usuniętych odcinków (sprzątanie, budżet dysku)
         changed += podcast_learn(state, songs)  # ocena kanałów z odsłuchów i przegląd kanałów na próbie (nie zatrzymuje reszty)
         if changed:
             log(f"Podcasty: zmiany w bibliotece ({changed}) — skanuję Navidrome...")
@@ -2332,6 +2357,50 @@ WEEKLY_DAY = env_int("DISCOVER_WEEKLY_DAY", 1)         # dzień wysyłki: 1 = po
 WEEKLY_HOUR = env_int("DISCOVER_WEEKLY_HOUR", 8)       # od której godziny (czas serwera)
 
 
+# ── zewnętrzny puls i aktualizacje kontenerów (heartbeat.py, containers.py) ──────────────────────────────
+
+CONTAINERS_CHECK_DAYS = env_float("DISCOVER_CONTAINERS_CHECK_DAYS", 7)   # co ile dni porównujemy obrazy kontenerów z rejestrami; 0 = wyłączone
+CONTAINERS_REPORT = Path(os.environ.get("DISCOVER_CONTAINERS_REPORT") or DATA_DIR / "containers.json")  # raport z ops/containers-report.sh
+
+
+def heartbeat_health():
+    """(status, opis) dla wątku pulsu: stan serwera oceniany tą samą drogą co karta „Stan serwera”."""
+    import heartbeat
+    result = health.report(MUSIC_DIR, DATA_DIR)
+    return result.get("status"), heartbeat.summary_of(result)
+
+
+def refresh_containers(state, force=False):
+    """Raz na CONTAINERS_CHECK_DAYS dni: czy są nowsze obrazy kontenerów (containers.py). Tylko informacja (karta stanu,
+    podsumowanie tygodnia), nic się nie aktualizuje. Raport z serwera robi ops/containers-report.sh (discover nie ma dockera)."""
+    if not force and (CONTAINERS_CHECK_DAYS <= 0 or time.time() - state.get("containers_checked", 0) < CONTAINERS_CHECK_DAYS * 86400):
+        return None
+    retry = time.time() - CONTAINERS_CHECK_DAYS * 86400 + 6 * 3600       # przy braku raportu albo błędzie: ponowna próba za 6 godzin
+    try:
+        import containers
+        report = containers.load_report(CONTAINERS_REPORT)
+        if report is None:
+            if force:
+                log(f"Kontenery: brak raportu {CONTAINERS_REPORT.name} — uruchom ops/containers-report.sh na serwerze (patrz ops/UPDATES.md).")
+            state["containers_checked"] = retry
+            return None
+        result = containers.check(report)
+        containers.save_check(DATA_DIR / containers.CHECK_FILE, result)
+    except Exception as e:  # sprawdzanie aktualizacji nie może zatrzymać odkrywania
+        log(f"Kontenery: sprawdzenie się nie udało: {type(e).__name__}: {e}")
+        state["containers_checked"] = retry
+        return None
+    seen = {u.get("name"): u.get("latest") for u in (state.get("containers_check") or {}).get("updates") or [] if isinstance(u, dict)}
+    state["containers_check"] = {"checked": result["checked"], "updates": result["updates"]}
+    state["containers_checked"] = time.time()
+    for update in result["updates"]:
+        if seen.get(update["name"]) != update["latest"] or force:
+            log(f"Kontenery: dostępna aktualizacja {update['name']}: {update.get('current') or '?'} → {update['latest']} ({update['kind']}).")
+    if not result["updates"]:
+        log("Kontenery: wszystkie obrazy są aktualne.")
+    return result
+
+
 def weekly_data(state, now=None):
     """(dane `server.weekly`, lista blokad podcastów) — to samo, co dostaje karta „Tydzień” w statystykach."""
     import weekly
@@ -2398,11 +2467,16 @@ def main():
     parser.add_argument("--search", metavar='"ARTYSTA - TYTUŁ"', help="sprawdź jedno wyszukiwanie w Soulseek")
     parser.add_argument("--test-mail", action="store_true", help="wyślij próbnego maila")
     parser.add_argument("--test-telegram", action="store_true", help="wyślij próbną wiadomość na Telegram")
+    parser.add_argument("--test-heartbeat", action="store_true", help="wyślij jeden ping zewnętrznego pulsu i pokaż odpowiedź (DISCOVER_HEARTBEAT_URL)")
+    parser.add_argument("--containers", action="store_true", help="sprawdź od razu, czy są nowsze obrazy kontenerów (nic nie aktualizuje)")
     parser.add_argument("--health-check", action="store_true", help="pokaż stan serwera i co by zostało wysłane (nic nie wysyła)")
     parser.add_argument("--taste", action="store_true", help="odśwież panel gustu od razu")
     parser.add_argument("--stats", action="store_true", help="policz statystyki dla nerdów od razu")
     parser.add_argument("--disk-budget", action="store_true", help="pokaż prognozę zapełnienia dysku, podział miejsca i plan sprzątania (z --yes: wykonaj)")
+    parser.add_argument("--quality-upgrade", action="store_true", help="pokaż, które ulubione utwory mają słabą jakość i co by się zmieniło (z --yes: wykonaj jedną partię)")
     parser.add_argument("--need-gb", type=float, help="z --disk-budget: udawaj, że trzeba zwolnić tyle GB (podgląd albo ręczne sprzątanie z --yes)")
+    parser.add_argument("--audit", nargs="?", const="", metavar="ID", help="audyt biblioteki: bez ID podsumowanie (duplikaty, albumy bez okładki, błędne tagi), z ID podgląd naprawy, z ID i --yes naprawa")
+    parser.add_argument("--audit-undo", metavar="TOKEN", help="cofnij naprawę audytu (token z wyniku --audit ID --yes)")
     parser.add_argument("--discovery-stats", action="store_true", help="pokaż, czego discover nauczył się z wyników odkryć (nic nie wysyła ani nie pobiera)")
     parser.add_argument("--podcasts", action="store_true", help="sprawdź kanały podcastów od razu")
     parser.add_argument("--mixes", action="store_true", help="odśwież tematyczne miksy (Happy Mix, Dark Mix...) od razu")
@@ -2418,7 +2492,7 @@ def main():
     parser.add_argument("--podcast-fetch", metavar="AUDYCJA", help="pobierz starsze odcinki audycji (podgląd, dopóki nie dodasz --yes)")
     parser.add_argument("--year", type=int, help="z --podcast-fetch: tylko odcinki z tego roku")
     parser.add_argument("--match", metavar="REGEX", help="z --podcast-fetch: tylko odcinki z pasującym tytułem (np. serię)")
-    parser.add_argument("--yes", action="store_true", help="z --podcast-fetch: naprawdę pobierz; z --disk-budget: naprawdę przenieś do kosza")
+    parser.add_argument("--yes", action="store_true", help="z --podcast-fetch: naprawdę pobierz; z --disk-budget: naprawdę przenieś do kosza; z --quality-upgrade: wykonaj jedną partię; z --audit ID: naprawdę napraw")
     args = parser.parse_args()
     if args.podcast_fetch:
         podcast_fetch_older(args.podcast_fetch, args.year, args.match, args.yes)
@@ -2508,11 +2582,48 @@ def main():
             raise SystemExit(f"Telegram nie przyjął wiadomości: {error}")
         print("Wysłano.")
         return
+    if args.test_heartbeat:
+        import heartbeat
+        cfg = heartbeat.settings(os.environ)
+        if not cfg:
+            raise SystemExit("Ustaw DISCOVER_HEARTBEAT_URL (pełny adres http/https) w .env.")
+        result = heartbeat.ping(cfg, "ok", "próba z --test-heartbeat")
+        print(f"Ping do {result['host']} (styl: {cfg['style']}): " + (f"HTTP {result['http']} — działa." if result["ok"] else f"nie udał się ({result['error']})."))
+        raise SystemExit(0 if result["ok"] else 1)
+    if args.containers:
+        import containers
+        state = load_state()
+        result = refresh_containers(state, force=True)
+        if result is None:
+            raise SystemExit(f"Brak raportu kontenerów ({CONTAINERS_REPORT}) albo sprawdzenie się nie udało — zobacz log powyżej.")
+        save_state(state)
+        print(containers.render(result))
+        return
     if args.disk_budget:
         state = load_state()
         diskrun.report(state, execute=args.yes, need_gb=args.need_gb)
         if args.yes:
             save_state(state)
+        return
+    if args.quality_upgrade:
+        state = load_state()
+        upgrade_run.report(state, execute=args.yes)
+        if args.yes:
+            save_state(state)
+        return
+    if args.audit is not None or args.audit_undo:
+        import audit_api
+        try:
+            if args.audit_undo:
+                answer = audit_api.undo(audit_api.build_context(), args.audit_undo)
+                for sentence in answer["done"] + answer.get("errors", []):
+                    print("  • " + sentence)
+                if not answer["ok"]:
+                    raise SystemExit("Cofnięcie się nie udało w całości.")
+            else:
+                audit_api.report(audit_api.build_context(), args.audit or None, apply=args.yes)
+        except audit_api.AuditError as e:
+            raise SystemExit(str(e))
         return
     if args.health_check:
         conf = health_alerts.settings(os.environ)
@@ -2543,10 +2654,23 @@ def main():
     radar.register_routes(profile_api, DATA_DIR, log)  # GET /piterfy-api/radar, POST /piterfy-api/radar/fetch
     import peaks_api  # fala dźwięku do paska postępu: GET /piterfy-api/peaks/<id> (liczy ją kontener beets)
     peaks_api.register_routes(profile_api, MUSIC_DIR, log)
+    import djfeatures_api  # cechy audio dla trybu DJ: POST /piterfy-api/features (tempo, tonacja, energia; liczy je kontener beets)
+    djfeatures_api.register_routes(profile_api, MUSIC_DIR, log)
     import why  # „Dlaczego to polecone?”: GET /piterfy-api/why/<id> (powód z historii odkryć, list, gier, podcastów i miksów)
     why.register_routes(profile_api, DATA_DIR, track_key, lambda artist: origins.artist_key({"artist": artist}), log)
+    import transcripts  # transkrypcje podcastów: GET /piterfy-api/transcript/<id> i /piterfy-api/transcript/search?q=
+    transcripts.register_routes(profile_api, MUSIC_DIR, DATA_DIR, log)
+    import audit_api  # audyt biblioteki: GET /piterfy-api/audit, POST …/audit/preview|fix|undo (tagi i okładki zapisuje kontener beets)
+    audit_api.register_routes(profile_api, log)
+    import heartbeat  # zewnętrzny puls: wątek tła pinguje usługę poza serwerem, która alarmuje, gdy pingi znikną (DISCOVER_HEARTBEAT_URL)
+    beat_cfg = heartbeat.settings(os.environ)
+    if beat_cfg:
+        heartbeat.touch()
+        heartbeat.start(beat_cfg, DATA_DIR, heartbeat_health, log)
+        log(f"Puls zewnętrzny: co {beat_cfg['every_min']:g} min do {heartbeat.host_of(beat_cfg['url'])}.")
     retry_at = 0
     while True:
+        heartbeat.touch()  # dowód, że główna pętla obiega (puls zgłosi awarię, gdy utknie na wiele godzin)
         state = load_state()
         health.api_restore(state.get("api_health"))  # po restarcie wracamy do liczników sprzed restartu
         check_slskd(state)
@@ -2559,11 +2683,14 @@ def main():
         refresh_radar(state)
         refresh_yearago(state)
         refresh_stats(state)
+        refresh_containers(state)  # co tydzień: czy są nowsze obrazy kontenerów (tylko informacja; trafia do podsumowania tygodnia)
         refresh_weekly(state)  # raz w tygodniu: podsumowanie na mail i Telegram (weekly.py)
         state["api_health"] = health.api_snapshot()
         save_state(state)
         check_health(state)  # mail i Telegram przy awarii serwera (zapis stanu poniżej)
         diskrun.refresh(state)  # co godzinę: prognoza zapełnienia dysku i sprzątanie do kosza, gdy wolnego miejsca jest mało
+        upgrade_run.refresh(state)  # raz na dobę w nocy (tylko DISCOVER_UPGRADE=1): lepsza wersja ulubionych utworów o słabej jakości
+        audit_api.maybe_refresh(state)  # raz na dobę: skan biblioteki (duplikaty, okładki, tagi) do audit.json
         process_radar(state)  # prośby „Dociągnij” z radaru; wynik trafia do radar.json, a tu zapisujemy historię wyszukiwań
         save_state(state)
         if time.time() >= retry_at and is_due(state, datetime.now()):

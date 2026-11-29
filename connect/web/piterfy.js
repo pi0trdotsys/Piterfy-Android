@@ -24,6 +24,8 @@
     '<path d="M9 19v-6M13 21V9M17 18v-7M21 16v-3" stroke="#000" stroke-width="2.4" stroke-linecap="round"></path></svg>';
   const SPARKLE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
     '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"></path></svg>';
+  const AUDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2M8.5 11l1.8 1.8L13.6 9.4"></path></svg>';
   const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
     '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg>';
@@ -774,10 +776,14 @@
         rows = rows.filter((r) => order.has(r.song.id)).map((r) => Object.assign(r, { rank: order.get(r.song.id) }));
       } catch (e) { /* bez rankingu też działa */ }
     }
+    // „płynność”: kandydaci o energii, tempie i tonacji bliskiej ostatniemu utworowi dostają premię (dj-flow.js; ustawienie pf-smart-flow,
+    // bez cech z serwera albo w trybie Lite wybór jest taki jak dotąd)
+    let flow = null;
+    try { if (window.PiterfyFlow && history[0]) flow = await window.PiterfyFlow.flowFor(rows.map((r) => r.song), history[0]); } catch (e) { flow = null; }
     const picked = core.pick({
       candidates: rows, history, queue: player.queue.map((item) => item.trackId),
       recent: core.recentIds(smart.memory), count, exploration: lib && lib.exploration ? lib.exploration() : 50,
-      listens: smart.listens, now: memoryNow(),
+      listens: smart.listens, now: memoryNow(), flow,
     });
     if (whyCore) rememberReasons(whyCore.reasonsFor(picked, whySources));  // powód widać w „Teraz gra” („Dlaczego to polecone?”)
     return songRecords(picked);
@@ -1151,6 +1157,7 @@
     items.push(item(CHART, "Statystyki dla nerdów", () => { location.hash = "#/statystyki"; }));
     items.push(item(WRAPPED_ICON, "Wrapped", () => { location.hash = "#/wrapped"; }));
     items.push(item(SPARKLE, "Wygląd Piterfy: motywy, ikony i odczucia", () => { if (window.PiterfyAppearance) window.PiterfyAppearance.open(); }));
+    items.push(item(AUDIT_ICON, "Audyt biblioteki", () => { location.hash = "#/audyt"; }));
     if (!avatar.missing) {
       items.push(item(TRASH, "Usuń zdjęcie profilowe", () => saveAvatar("DELETE")
         .then(() => toast("Zdjęcie profilowe usunięte"), (e) => toast("Nie udało się usunąć zdjęcia: " + e.message))));
@@ -1522,7 +1529,25 @@
     };
   }
 
+  // „Audyt biblioteki” (#/audyt): audit.js ładuje się osobno (loader na końcu pliku), więc strona chwilę czeka, aż się pojawi.
+  function auditPage() {
+    return {
+      state: { data: null, at: 0, loading: false }, ttl: 60000,
+      load: () => new Promise((resolve, reject) => {
+        let tries = 0;
+        const timer = setInterval(() => {
+          if (window.PiterfyAudit) { clearInterval(timer); resolve(window.PiterfyAudit.load()); }
+          else if (++tries > 150) { clearInterval(timer); reject(new Error("audit.js")); }
+        }, 100);
+      }),
+      render: (box, d) => { if (window.PiterfyAudit) window.PiterfyAudit.render(box, d); },
+      sig: (d) => (d && (d.generated || d.error)) || "",
+      skeleton: () => (window.PiterfyAudit ? window.PiterfyAudit.skeleton() : ""),
+    };
+  }
+
   const PAGES = {
+    audyt: auditPage(),
     utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join() },
     start: { state: home, ttl: 60000, load: loadHome, render: renderHome },
     ulubione: { state: liked, ttl: 15000, load: loadLiked, render: renderLiked, sig: (d) => d.songs.map((s) => s.id).join() + "|" + d.albums.length + "|" + d.artists.length },
@@ -1885,6 +1910,31 @@
   Promise.all(["why-core.js", "podcast-core.js"].map(load)).then(() => ["why.js", "podcast.js"].forEach(load));
 })();
 // piterfy-why-loader-end
+
+// piterfy-flow-loader
+;(() => {
+  // Płynniejsze przejścia (dj-core.js + dj-flow.js: tempo, tonacja i energia z serwera; tylko poza trybem Lite) oraz transkrypcje podcastów
+  // (transcript-core.js + transcript.js; w trybie Lite jako zwykły tekst). Cechy i transkrypcje to dodatki: bez serwera nic się nie zmienia.
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  const lite = document.documentElement.hasAttribute('data-pf-lite');
+  const load = (name) => new Promise((resolve) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; el.onload = el.onerror = resolve; document.head.appendChild(el); });
+  if (!lite) {
+    if (!document.getElementById("pf-dj-flow-css")) { const link = document.createElement("link"); link.rel = "stylesheet"; link.id = "pf-dj-flow-css"; link.href = "/piterfy-ui/dj-flow.css" + v; document.head.appendChild(link); }
+    load("dj-core.js").then(() => load("dj-flow.js"));
+  }
+  load("transcript-core.js").then(() => load("transcript.js"));
+})();
+// piterfy-flow-loader-end
+// piterfy-audit-loader
+;(() => {
+  // „Audyt biblioteki” (#/audyt): rdzeń, potem strona (audit.css dołącza sam audit.js); także w trybie Lite — to zwykła lista
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  const load = (name, next) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; if (next) el.onload = next; document.head.appendChild(el); };
+  load("audit-core.js", () => load("audit.js"));
+})();
+// piterfy-audit-loader-end
 
 // piterfy-glass-loader
 ;(() => {

@@ -18,7 +18,7 @@
 })(typeof window !== "undefined" ? window : globalThis, () => {
   "use strict";
 
-  const KEYS = { haptics: "pf-haptics", motion: "pf-motion", oled: "pf-oled", density: "pf-density", textsize: "pf-textsize", calm: "pf-calm", lite: "pf-lite" };
+  const KEYS = { haptics: "pf-haptics", motion: "pf-motion", oled: "pf-oled", density: "pf-density", textsize: "pf-textsize", calm: "pf-calm", lite: "pf-lite", flow: "pf-smart-flow" };
   const MOTIONS = ["system", "full", "reduced"];
   const DENSITIES = ["comfortable", "compact"];
   const TEXT_MIN = 85, TEXT_MAX = 130, TEXT_STEP = 5;
@@ -82,6 +82,21 @@
     return readLite(storage);
   }
 
+  /** „Płynność” inteligentnego odtwarzania (energia, tempo i tonacja kandydatów, dj-core.js): domyślnie włączona, wyłącza ją tylko "0". */
+  function readFlow(storage) {
+    try { return !(storage && storage.getItem(KEYS.flow) === "0"); } catch (e) { return true; }
+  }
+
+  /** Zapisuje wybór płynności (true = domyślne, więc klucz znika; false = "0"); zwraca wartość po zapisie. */
+  function writeFlow(storage, on) {
+    try {
+      if (!storage) return true;
+      if (on === false) storage.setItem(KEYS.flow, "0");
+      else storage.removeItem(KEYS.flow);
+    } catch (e) { /* bez zapisu działa do odświeżenia */ }
+    return readFlow(storage);
+  }
+
   /** Czy cokolwiek z wyglądu odbiega od domyślnego — wtedy boot.js doładowuje ten plik jeszcze przed pierwszym rysunkiem. */
   function needsEarlyApply(storage) {
     const p = read(storage);
@@ -127,5 +142,5 @@
     return p;
   }
 
-  return { KEYS, DEFAULTS, MOTIONS, DENSITIES, TEXT_MIN, TEXT_MAX, TEXT_STEP, normalize, normalizeTextSize, read, write, readLite, writeLite, needsEarlyApply, textScale, calmFlag, isCalm, attributes, apply };
+  return { KEYS, DEFAULTS, MOTIONS, DENSITIES, TEXT_MIN, TEXT_MAX, TEXT_STEP, normalize, normalizeTextSize, read, write, readLite, writeLite, readFlow, writeFlow, needsEarlyApply, textScale, calmFlag, isCalm, attributes, apply };
 });

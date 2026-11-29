@@ -14,6 +14,8 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+import transcripts
+
 FOLDER = "Podcasty"
 GENRE = "Podcast"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -93,6 +95,7 @@ def parse_feed(data):
             "number": int(number) if number.isdigit() else None,
             "length": int(enclosure.get("length") or 0) if (enclosure.get("length") or "0").isdigit() else 0,
             "description": strip_html(item.findtext("description") or item.findtext(ITUNES + "summary") or ""),
+            "transcripts": transcripts.feed_transcripts(item),   # <podcast:transcript> (Podcasting 2.0), może być puste
         })
     episodes.sort(key=lambda e: e["date"], reverse=True)
     for rank, episode in enumerate(reversed(episodes), 1):
@@ -425,7 +428,12 @@ def sync_show(show, music_dir, state, log, free_ok=lambda: True, episodes=None):
         seen[episode["guid"]] = {"file": relative, "date": episode["date"].date().isoformat(),
                                  "title": episode["title"], "status": "done",
                                  "fetched": datetime.now().date().isoformat()}
+        language = (show_state.get("meta") or {}).get("language", "")
+        key = transcripts.after_download(episode, relative, music_dir, show["name"], language, log)   # transkrypcja, jeśli kanał ją podaje
+        if key:
+            seen[episode["guid"]]["transcript"] = key
         got += 1
+    transcripts.backfill(feed["episodes"], seen, show["name"], music_dir, (show_state.get("meta") or {}).get("language", ""), log)
     if got:
         save_cover(feed["cover"], Path(music_dir) / FOLDER / safe_name(show["name"]), log)
     return got

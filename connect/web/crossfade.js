@@ -68,6 +68,8 @@
   const engine = new core.Engine({
     audio: nativeAudio, state, settings: () => config, now: () => performance.now(), deck,
     envelope: core.envelope,
+    // długość przejścia z cech utworów (tempo, tonacja, energia — dj-flow.js); bez cech lub w trybie Lite: ustawienie użytkownika
+    plan: (from, to, base) => window.PiterfyFlow?.plan(from, to, base) || null,
     async resolve(track) {
       const raw = typeof track.musicSrc === 'function' ? await track.musicSrc() : track.musicSrc;
       return core.streamURL(raw, location.href);

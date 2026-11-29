@@ -36,6 +36,7 @@ import com.eddyizm.tempus.subsonic.models.*;
 import com.eddyizm.tempus.ui.components.PiterfyGlass;
 import com.eddyizm.tempus.ui.components.PiterfyLyricCard;
 import com.eddyizm.tempus.ui.components.PiterfyLyricLineView;
+import com.eddyizm.tempus.ui.components.PiterfyTranscriptPanel;
 import com.eddyizm.tempus.util.*;
 import com.eddyizm.tempus.viewmodel.PlayerBottomSheetViewModel;
 import com.eddyizm.tempus.lan.LanRemoteSession;
@@ -70,6 +71,8 @@ public class PlayerLyricsFragment extends Fragment {
     private List<String> translation;
     private String translationSig = "";
     private boolean translateBusy;
+    // Piterfy: transkrypcja odcinka podcastu zamiast tekstu piosenki (nakładka; pokazuje się tylko, gdy serwer ją ma)
+    private PiterfyTranscriptPanel transcript;
     private int translateRequest, translateReason;   // 0 = brak problemu, 1 = tekst już w tym języku (trwałe), 2 = błąd (ponowna próba po przełączeniu)
     private final Runnable frame = new Runnable() {
         public void run() {
@@ -150,6 +153,11 @@ public class PlayerLyricsFragment extends Fragment {
             if (event.getActionMasked() == MotionEvent.ACTION_MOVE && synced) { model.setSyncLyricsState(false); controls(); }
             return false;
         });
+        transcript = PiterfyTranscriptPanel.attach(this, bind.transcriptHost, model.getLiveMedia(), this::position, this::seekTo);
+    }
+    private void seekTo(long ms) {
+        if (LanRemoteSession.isActive()) LanRemoteSession.command("seek", ms);
+        else if (browser != null) browser.seekTo(ms);
     }
     @Override public void onStart() {
         super.onStart();
@@ -160,7 +168,7 @@ public class PlayerLyricsFragment extends Fragment {
     @Override public void onResume() { super.onResume(); resumed = true; main.removeCallbacks(tick); main.post(tick); main.removeCallbacks(frame); main.post(frame); requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
     @Override public void onPause() { resumed = false; main.removeCallbacks(tick); main.removeCallbacks(frame); if (!Preferences.isDisplayAlwaysOn()) requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
     @Override public void onStop() { browser = null; if (future != null) MediaBrowser.releaseFuture(future); future = null; super.onStop(); }
-    @Override public void onDestroyView() { main.removeCallbacks(tick); main.removeCallbacks(frame); if (scrollSpring != null) scrollSpring.cancel(); scrollSpring = null; lineViews.clear(); builtLines = null; translateRequest++; translateBusy = false; translationSig = ""; translation = null; bind = null; lines = Collections.emptyList(); plain = null; description = null; super.onDestroyView(); }
+    @Override public void onDestroyView() { if (transcript != null) { transcript.detach(); transcript = null; } main.removeCallbacks(tick); main.removeCallbacks(frame); if (scrollSpring != null) scrollSpring.cancel(); scrollSpring = null; lineViews.clear(); builtLines = null; translateRequest++; translateBusy = false; translationSig = ""; translation = null; bind = null; lines = Collections.emptyList(); plain = null; description = null; super.onDestroyView(); }
     private long position() { return LanRemoteSession.isActive() ? LanRemoteSession.current().positionAt(SystemClock.elapsedRealtime()) : browser == null ? 0 : browser.getCurrentPosition(); }
     private void controls() {
         if (bind == null) return;

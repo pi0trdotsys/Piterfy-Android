@@ -595,6 +595,34 @@ public class MediaManager {
     }
 
     /**
+     * Piterfy: nowa kolejność nadchodzących utworów („Po energii”) albo cofnięcie takiego ułożenia. [full] to cała kolejka w
+     * docelowej kolejności (zmieniamy tylko część od [start], bieżący utwór gra dalej bez przerwy). Działa tylko wtedy, gdy kolejka
+     * wygląda dokładnie tak, jak oczekiwano ([expectedIds], kolejność przed zmianą) — inaczej wołamy [stale] i niczego nie ruszamy.
+     */
+    public static void reorderUpcoming(ListenableFuture<MediaBrowser> future, List<Child> full, int start, List<String> expectedIds,
+                                       Runnable done, Runnable stale) {
+        if (full == null || start < 0 || start >= full.size()) { stale.run(); return; }
+        if (LanRemoteSession.isActive()) {
+            if (LanRemoteSession.routeSongs(full, "reorder", 0)) done.run(); else stale.run();
+            return;
+        }
+        if (future == null) { stale.run(); return; }
+        future.addListener(() -> {
+            try {
+                MediaBrowser browser = future.get();
+                List<String> actual = new ArrayList<>();
+                for (int i = 0; i < browser.getMediaItemCount(); i++) actual.add(browser.getMediaItemAt(i).mediaId);
+                if (LanRemoteSession.isActive() || actual.size() != full.size() || !actual.equals(expectedIds)) { stale.run(); return; }
+                List<MediaItem> mapped = MappingUtil.mapMediaItems(new ArrayList<>(full.subList(start, full.size())));
+                browser.removeMediaItems(start, browser.getMediaItemCount());
+                browser.addMediaItems(start, mapped);
+                swapDatabase(new ArrayList<>(full));
+                done.run();
+            } catch (Exception e) { stale.run(); }
+        }, androidx.core.content.ContextCompat.getMainExecutor(com.eddyizm.tempus.App.getContext()));
+    }
+
+    /**
      * Piterfy: cofnięcie „Zagraj następny” / „Dodaj na koniec” dla jednego utworu — usuwa go tylko, jeśli nadal leży tam, gdzie
      * go wstawiliśmy (zaraz po bieżącym albo na końcu) i nie jest właśnie grany.
      */

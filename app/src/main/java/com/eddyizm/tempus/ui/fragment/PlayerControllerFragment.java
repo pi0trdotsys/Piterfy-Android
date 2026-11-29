@@ -157,6 +157,7 @@ public class PlayerControllerFragment extends Fragment {
         outputMonitor = new com.eddyizm.tempus.util.PiterfyOutputMonitor(requireContext(), label -> renderLocalOutput(label));
         qualityClient = new com.eddyizm.tempus.util.PiterfyQualityClient();
         whyRow = com.eddyizm.tempus.ui.components.PiterfyWhyRow.install(bind.piterfySourceQuality);
+        djBadge = com.eddyizm.tempus.ui.components.PiterfyDjBadge.install(bind.piterfySourceQuality);   // „128 BPM · 8A” (cechy DJ z serwera)
         initOverflowButton();
         initQuickActionView();
         initCoverLyricsSlideView();
@@ -194,6 +195,8 @@ public class PlayerControllerFragment extends Fragment {
         qualityClient = null;
         if (whyRow != null) whyRow.release();
         whyRow = null;
+        if (djBadge != null) djBadge.release();
+        djBadge = null;
         outputMonitor = null;
         glassPlayer = null;
         if (peaksRequest != null) { peaksRequest.cancel(); peaksRequest = null; }
@@ -231,6 +234,7 @@ public class PlayerControllerFragment extends Fragment {
     private com.eddyizm.tempus.util.PiterfyQualityClient qualityClient;
     // Piterfy: „Dlaczego to polecone?” pod tytułem (null na telewizorze i w układach bez pionowego kontenera)
     private com.eddyizm.tempus.ui.components.PiterfyWhyRow whyRow;
+    private com.eddyizm.tempus.ui.components.PiterfyDjBadge djBadge;
 
     private void refreshPlaybackDestination() {
         if (bind == null || remotePlayer == null) return;
@@ -1222,6 +1226,7 @@ public class PlayerControllerFragment extends Fragment {
                 buttonFavorite.setEnabled(true);
                 ratingViewModel.setSong(media);
                 bindWhyRow(media);
+                if (djBadge != null) djBadge.bind(media.getId(), !com.eddyizm.tempus.util.PiterfyMedia.isPodcast(media));
                 buttonFavorite.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null));
                 buttonFavorite.setOnClickListener(v -> {
                     playerBottomSheetViewModel.setFavorite(requireContext(), media);

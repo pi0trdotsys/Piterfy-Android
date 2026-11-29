@@ -78,7 +78,8 @@ object PiterfySmartPolicy {
         memory.filterValues { now - it < days * DAY_MS }.keys
 
     private class Context(val size: Int, val exploration: Int, val artists: List<String>, val lastGenre: String, val genreRun: Int,
-                          val artistFactor: (String) -> Double)
+                          val artistFactor: (String) -> Double, val dj: (String) -> PiterfyDjModel.Features?,
+                          val djLast: PiterfyDjModel.Features?, val djTarget: Double?)
 
     private fun weight(row: Candidate, ctx: Context): Double {
         val song = row.song
@@ -94,6 +95,7 @@ object PiterfySmartPolicy {
         if (age >= 0) w *= if (age < 6) 0.12 else 0.45                                  // ten wykonawca grał przed chwilą
         val genre = fold(song.genre)
         if (genre.isNotEmpty() && ctx.genreRun >= 3 && genre == ctx.lastGenre) w *= 0.6 // nie utknij w jednym gatunku
+        if (ctx.djLast != null) w *= PiterfyEnergyQueue.continuity(ctx.djLast, ctx.dj(song.id), ctx.djTarget)   // płynność energii, tempa i tonacji (cechy DJ)
         return max(w, 0.01)
     }
 
@@ -103,6 +105,9 @@ object PiterfySmartPolicy {
      * @param recent identyfikatory z pamięci (ostatnie dni)
      * @param skipped identyfikatory utworów pominiętych w ostatnich 30 dniach (nie wracają)
      * @param artistFactor mnożnik wagi wykonawcy po pominięciach ([PiterfyListenPolicy.artistFactor]), domyślnie 1
+     * @param djFeatures cechy DJ kandydata z pamięci (null = nieznane); bez nich i bez [djLast] waga się nie zmienia
+     * @param djLast cechy ostatnio granego utworu; kandydaci o podobnej energii, tempie i pasującej tonacji dostają premię (×0,75–1,5)
+     * @param djTarget docelowa energia następnego utworu (tryb fali), domyślnie energia [djLast]
      */
     fun pick(
         candidates: List<Candidate>,
@@ -115,6 +120,9 @@ object PiterfySmartPolicy {
         random: Random = Random.Default,
         skipped: Set<String> = emptySet(),
         artistFactor: (String) -> Double = { 1.0 },
+        djFeatures: (String) -> PiterfyDjModel.Features? = { null },
+        djLast: PiterfyDjModel.Features? = null,
+        djTarget: Double? = null,
     ): List<Child> {
         val inQueue = queue.toSet()
         val played = history.map { it.id }.toSet()
@@ -134,7 +142,7 @@ object PiterfySmartPolicy {
         val lastGenre = genres.firstOrNull() ?: ""
         var run = 0
         for (g in genres) { if (g.isNotEmpty() && g == lastGenre) run++ else break }
-        val ctx = Context(pool.size, exploration.coerceIn(0, 100), artists, lastGenre, run, artistFactor)
+        val ctx = Context(pool.size, exploration.coerceIn(0, 100), artists, lastGenre, run, artistFactor, djFeatures, djLast, djTarget)
         // ważone losowanie bez zwracania (Efraimidis–Spirakis): klucz = u^(1/w)
         val keyed = pool.map { row -> row to max(random.nextDouble(), 1e-9).pow(1.0 / weight(row, ctx)) }
             .sortedByDescending { it.second }

@@ -13,6 +13,8 @@ import com.eddyizm.tempus.lan.LanRemoteSession
 import com.eddyizm.tempus.repository.SongRepository
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.Constants
+import com.eddyizm.tempus.util.PiterfyDjFeatures
+import com.eddyizm.tempus.util.PiterfyEnergyQueue
 import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.PiterfyLibrary
 import com.eddyizm.tempus.util.PiterfyListenPolicy
@@ -39,6 +41,7 @@ object PiterfySmartPlayback {
     private const val RADIO_REFRESH_MS = 240_000L
     private const val RADIO_POLL_MS = 45_000L
 
+    private var waveDirection = 1             // tryb fali energii: +1 w górę, −1 w dół
     private var lastItemId = ""
     private var played = 0
     private var since = 0
@@ -198,9 +201,16 @@ object PiterfySmartPlayback {
                 val order = ranked.withIndex().associate { it.value.id to it.index }
                 val ranked2 = rows.filter { order.containsKey(it.song.id) }.map { it.copy(rank = order[it.song.id]) }
                 val now = System.currentTimeMillis()
+                // cechy DJ: płynność energii, tempa i tonacji względem ostatnio granego (z pamięci; brakujące dociągamy na następny raz)
+                val energy = PiterfyDjFeatures.energyEnabled()
+                if (energy) PiterfyDjFeatures.prefetch(ranked2.map { it.song.id })
+                val djLast = if (energy) PiterfyDjFeatures.cached(history.firstOrNull()?.id) else null
+                val djTarget = if (energy && PiterfyDjFeatures.waveEnabled() && djLast?.energy != null)
+                    PiterfyEnergyQueue.waveTarget(djLast.energy, waveDirection).also { waveDirection = it.second }.first else null
                 val picked = PiterfySmartPolicy.pick(ranked2, history, queueIds, PiterfySmartPolicy.recentIds(loadMemory(), now),
                     count, exploration(), skipped = skipped,
-                    artistFactor = { PiterfyListenPolicy.artistFactor(signals, it, now) })
+                    artistFactor = { PiterfyListenPolicy.artistFactor(signals, it, now) },
+                    djFeatures = { id -> if (energy) PiterfyDjFeatures.cached(id) else null }, djLast = djLast, djTarget = djTarget)
                 rememberReasons(picked, seeds.map { it.artist }, false)   // „Dlaczego to polecone?” w odtwarzaczu
                 done.accept(picked)
             }

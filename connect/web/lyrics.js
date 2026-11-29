@@ -270,7 +270,7 @@
       title.textContent = [record.title, record.artist].filter(Boolean).join(' · ');
       info = { title: record.title || info.title, artist: record.artist || info.artist };
       if (/podcasts?/i.test(record.genre || '') || /(^|\/)Podcasty\//.test(record.path || '')) {
-        status.textContent = 'To odcinek podcastu. Teksty są dostępne dla muzyki.'; return;
+        status.textContent = 'To odcinek podcastu. Teksty są dostępne dla muzyki.' + (window.PiterfyTranscript ? ' Jeśli odcinek ma transkrypcję, otworzysz ją przyciskiem „☰ Transkrypcja”.' : ''); return;
       }
       let embedded;
       try { embedded = typeof record.lyrics === 'string' ? JSON.parse(record.lyrics) : record.lyrics; } catch (_) { embedded = null; }

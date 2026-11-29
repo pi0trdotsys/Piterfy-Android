@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="piterfy_dj_energy_queue">Po energii</string>
+    <string name="piterfy_dj_energy_nothing">Nie ma nadchodzących utworów do ułożenia.</string>
+    <string name="piterfy_dj_energy_not_ready">Serwer jeszcze analizuje te utwory (tempo, tonacja, energia). Spróbuj za chwilę.</string>
+    <string name="piterfy_dj_energy_already">Kolejka już jest płynna.</string>
+    <string name="piterfy_dj_energy_done">Ułożono po energii (średni skok %1$s)</string>
+    <string name="piterfy_dj_transitions_title">Przejścia z analizą (tempo i tonacja)</string>
+    <string name="piterfy_dj_transitions_summary">Dopasowuje długość każdego przejścia do tempa i tonacji obu utworów oraz pomija cichy wstęp i ogon. Wymaga analizy z serwera Piterfy; bez niej przejścia działają jak dotąd.</string>
+    <string name="piterfy_dj_energy_title">Płynna energia</string>
+    <string name="piterfy_dj_energy_summary">Inteligentne odtwarzanie woli utwory, które płynnie wynikają z poprzedniego pod względem energii, tempa i tonacji.</string>
+    <string name="piterfy_dj_wave_title">Fala energii</string>
+    <string name="piterfy_dj_wave_summary">Energia poleconych utworów łagodnie rośnie i opada, zamiast stać w miejscu.</string>
+</resources>

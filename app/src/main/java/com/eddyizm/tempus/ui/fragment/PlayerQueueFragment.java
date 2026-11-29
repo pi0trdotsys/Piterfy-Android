@@ -58,6 +58,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     private com.google.android.material.floatingactionbutton.FloatingActionButton fabMenuToggle;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabClearQueue;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabShuffleQueue;
+    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabEnergyQueue;
 
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabSaveToPlaylist;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabDownloadAll;
@@ -85,6 +86,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         fabMenuToggle = bind.fabMenuToggle;
         fabClearQueue = bind.fabClearQueue;
         fabShuffleQueue = bind.fabShuffleQueue;
+        fabEnergyQueue = bind.fabEnergyQueue;
 
         fabSaveToPlaylist = bind.fabSaveToPlaylist;
         fabDownloadAll = bind.fabDownloadAll;
@@ -93,6 +95,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         fabMenuToggle.setOnClickListener(v -> toggleFabMenu());
         fabClearQueue.setOnClickListener(v -> handleClearQueueClick());
         fabShuffleQueue.setOnClickListener(v -> handleShuffleQueueClick());
+        fabEnergyQueue.setOnClickListener(v -> handleEnergyQueueClick());
 
         fabSaveToPlaylist.setOnClickListener(v -> handleSaveToPlaylistClick());
         fabDownloadAll.setOnClickListener(v -> handleDownloadAllClick());
@@ -331,6 +334,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             if (Preferences.isSyncronizationEnabled()) {
                 closeFab(fabLoadQueue, 4);
             }
+            closeFab(fabEnergyQueue, Preferences.isSyncronizationEnabled() ? 5 : 4);
             closeFab(fabSaveToPlaylist, 3); 
             closeFab(fabClearQueue, 2);
             closeFab(fabDownloadAll, 1);
@@ -346,6 +350,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             if (Preferences.isSyncronizationEnabled()) {
                 openFab(fabLoadQueue, 4);
             }
+            openFab(fabEnergyQueue, Preferences.isSyncronizationEnabled() ? 5 : 4);
             fabMenuToggle.animate().rotation(45f).setDuration(ANIMATION_DURATION).start();
         }
         isMenuOpen = !isMenuOpen;
@@ -415,6 +420,93 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
             toggleFabMenu();
         }, MoreExecutors.directExecutor());
+    }
+
+    /**
+     * Piterfy: „Po energii” układa nadchodzące utwory tak, żeby energia, tempo i tonacja zmieniały się płynnie od bieżącego utworu
+     * (cechy DJ z serwera; utwory bez cech i przypięte przez „Zagraj następny” zostają na miejscu). „Cofnij” przywraca poprzednią
+     * kolejność, o ile kolejka nadal wygląda tak jak po ułożeniu.
+     */
+    private void handleEnergyQueueClick() {
+        mediaBrowserListenableFuture.addListener(() -> {
+            try {
+                MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
+                boolean remote = com.eddyizm.tempus.lan.LanRemoteSession.isActive();
+                int current = remote ? com.eddyizm.tempus.lan.LanRemoteSession.current().getIndex() : mediaBrowser.getCurrentMediaItemIndex();
+                List<Child> items = playerSongQueueAdapter.getItems();
+                int start = current + 1;
+                if (current < 0 || start + 1 >= items.size()) {
+                    Toast.makeText(requireContext(), R.string.piterfy_dj_energy_nothing, Toast.LENGTH_SHORT).show();
+                    toggleFabMenu();
+                    return;
+                }
+                List<Child> before = new ArrayList<>(items);
+                List<com.eddyizm.tempus.util.PiterfyEnergyQueue.Item> upcoming = new ArrayList<>();
+                List<String> ids = new ArrayList<>();
+                int known = 0;
+                for (int i = start; i < before.size(); i++) {
+                    String id = before.get(i).getId();
+                    boolean pinned = com.eddyizm.tempus.util.PiterfyEnergyQueue.isPinned(id);
+                    com.eddyizm.tempus.util.PiterfyDjModel.Features features = com.eddyizm.tempus.util.PiterfyDjFeatures.cached(id);
+                    if (features != null && !pinned) known++;
+                    upcoming.add(new com.eddyizm.tempus.util.PiterfyEnergyQueue.Item(id, features, pinned));
+                    ids.add(id);
+                }
+                com.eddyizm.tempus.util.PiterfyDjFeatures.prefetch(ids);   // brakujące cechy na następny raz
+                if (known < com.eddyizm.tempus.util.PiterfyEnergyQueue.MIN_MOVABLE) {
+                    Toast.makeText(requireContext(), R.string.piterfy_dj_energy_not_ready, Toast.LENGTH_LONG).show();
+                    toggleFabMenu();
+                    return;
+                }
+                final com.eddyizm.tempus.util.PiterfyDjModel.Features currentFeatures =
+                        com.eddyizm.tempus.util.PiterfyDjFeatures.cached(before.get(current).getId());
+                List<String> order = com.eddyizm.tempus.util.PiterfyEnergyQueue.order(currentFeatures, upcoming,
+                        com.eddyizm.tempus.util.PiterfyDjFeatures.waveEnabled());
+                if (order.equals(ids)) {
+                    Toast.makeText(requireContext(), R.string.piterfy_dj_energy_already, Toast.LENGTH_SHORT).show();
+                    toggleFabMenu();
+                    return;
+                }
+                java.util.Map<String, Child> byId = new java.util.HashMap<>();
+                for (int i = start; i < before.size(); i++) byId.put(before.get(i).getId(), before.get(i));
+                List<Child> after = new ArrayList<>(before.subList(0, start));
+                for (String id : order) after.add(byId.get(id));
+                List<String> beforeIds = new ArrayList<>();
+                List<String> afterIds = new ArrayList<>();
+                for (Child c : before) beforeIds.add(c.getId());
+                for (Child c : after) afterIds.add(c.getId());
+                final int from = start;
+                MediaManager.reorderUpcoming(mediaBrowserListenableFuture, after, from, beforeIds, () -> {
+                    if (bind == null) return;
+                    applyQueueOrder(after, from);
+                    com.eddyizm.tempus.util.PiterfyHaptics.confirm(bind.getRoot());
+                    String jump = String.format(java.util.Locale.getDefault(), "%.2f → %.2f",
+                            com.eddyizm.tempus.util.PiterfyEnergyQueue.averageJump(currentFeatures, ids, com.eddyizm.tempus.util.PiterfyDjFeatures::cached),
+                            com.eddyizm.tempus.util.PiterfyEnergyQueue.averageJump(currentFeatures, order, com.eddyizm.tempus.util.PiterfyDjFeatures::cached));
+                    if (remote) {
+                        com.eddyizm.tempus.ui.components.PiterfyUndo.info(bind.getRoot(), getString(R.string.piterfy_dj_energy_done, jump));
+                    } else {
+                        com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(), getString(R.string.piterfy_dj_energy_done, jump),
+                                () -> MediaManager.reorderUpcoming(mediaBrowserListenableFuture, before, from, afterIds,
+                                        () -> applyQueueOrder(before, from),
+                                        () -> { if (bind != null) Toast.makeText(requireContext(), R.string.piterfy_queue_undo_stale, Toast.LENGTH_SHORT).show(); }));
+                    }
+                }, () -> {
+                    if (bind != null) Toast.makeText(requireContext(), R.string.piterfy_queue_undo_stale, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                Log.e(TAG, "Error ordering queue by energy", e);
+            }
+            toggleFabMenu();
+        }, MoreExecutors.directExecutor());
+    }
+
+    /** Podmienia nadchodzącą część listy w adapterze (bieżący utwór i to, co przed nim, zostają) po zmianie kolejności. */
+    private void applyQueueOrder(List<Child> order, int from) {
+        List<Child> items = playerSongQueueAdapter.getItems();
+        if (items == null || order.size() != items.size()) return;
+        for (int i = from; i < order.size(); i++) items.set(i, order.get(i));
+        playerSongQueueAdapter.notifyItemRangeChanged(from, order.size() - from);
     }
 
     private void handleClearQueueClick() {

@@ -95,3 +95,17 @@ test('starred songs get a real bonus',()=>{
   for(let seed=1;seed<=200;seed++)if(smart.pick({candidates,count:5,rng:lcg(seed)}).some(s=>s.id==='star'))hits++;
   assert.ok(hits>200*5/61*1.3,'starred picked '+hits+'/200');
 });
+
+test('flow factor (dj-core) steers the pick toward smooth candidates and is optional/failure-safe',()=>{
+  const dj=require('./dj-core.js');
+  const last={bpm:124,bpm_conf:1,key:'8A',key_conf:1,energy:0.6};
+  const features={near:{bpm:125,bpm_conf:1,key:'9A',key_conf:1,energy:0.62},far:{bpm:90,bpm_conf:1,key:'3B',key_conf:1,energy:0.05}};
+  const candidates=smart.merge([[song('far','A'),song('near','B')]]);
+  const flow=s=>dj.flowFactor(last,features[s.id]);
+  const first=(extra)=>{let near=0;for(let seed=1;seed<=300;seed++)if(smart.pick({candidates,count:1,rng:lcg(seed),...extra})[0].id==='near')near++;return near;};
+  const without=first({}),withFlow=first({flow});
+  assert.ok(withFlow>without+30,'near without='+without+' with='+withFlow);          // premia dla gładkiego przejścia
+  assert.equal(first({flow:()=>1}),without);                                          // neutralny mnożnik = bez zmian
+  assert.equal(first({flow:()=>{throw Error('boom');}}),without);                     // błąd w płynności nie psuje wyboru
+  assert.equal(first({flow:()=>NaN}),without);
+});

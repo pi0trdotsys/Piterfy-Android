@@ -240,6 +240,84 @@ class Forecast(unittest.TestCase):
             self.assertEqual(level_of(r, "Prognoza"), "warn")
 
 
+def item_of(result, label):
+    return next((i for i in result["items"] if i["label"] == label), None)
+
+
+class ExternalHeartbeat(unittest.TestCase):
+    def beat(self, **kw):
+        base = {"last_attempt": NOW - 120, "last_ok": NOW - 120, "ok": True, "failures": 0, "host": "hb.example.workers.dev", "error": None}
+        base.update(kw)
+        return base
+
+    def test_absent_when_not_configured(self):
+        self.assertIsNone(item_of(health.evaluate(good(), NOW), "Puls zewnętrzny"))
+        self.assertIsNone(item_of(health.evaluate(good(heartbeat=None), NOW), "Puls zewnętrzny"))
+
+    def test_working_ping_is_ok_and_says_how_long_ago(self):
+        r = health.evaluate(good(heartbeat=self.beat()), NOW)
+        item = item_of(r, "Puls zewnętrzny")
+        self.assertEqual(item["level"], "ok")
+        self.assertIn("ostatni ping OK", item["value"])
+        self.assertIn("min temu", item["value"])
+        self.assertEqual((r["status"], codes(r)), ("ok", []))
+
+    def test_failing_ping_is_a_warning_with_the_host_but_never_critical(self):
+        r = health.evaluate(good(heartbeat=self.beat(ok=False, error="HTTP 502", failures=4, last_ok=NOW - 3 * 3600)), NOW)
+        item = item_of(r, "Puls zewnętrzny")
+        self.assertEqual(item["level"], "warn")
+        self.assertIn("HTTP 502", item["value"])
+        self.assertIn("ostatni OK 3 godz. temu", item["value"])
+        self.assertEqual(r["status"], "warn")
+        self.assertIn("heartbeat_failed", codes(r))
+        self.assertIn("hb.example.workers.dev", r["alerts"][0]["detail"])
+        self.assertIn("4 prób", r["alerts"][0]["detail"])
+
+    def test_silent_thread_is_a_warning(self):
+        r = health.evaluate(good(heartbeat=self.beat(last_attempt=NOW - 2 * 3600, last_ok=NOW - 2 * 3600)), NOW)
+        self.assertEqual(item_of(r, "Puls zewnętrzny")["level"], "warn")
+        self.assertIn("heartbeat_stale", codes(r))
+
+    def test_never_succeeded_yet(self):
+        r = health.evaluate(good(heartbeat=self.beat(ok=False, error="błąd", last_ok=None, failures=1)), NOW)
+        self.assertNotIn("ostatni OK", item_of(r, "Puls zewnętrzny")["value"])
+
+
+class ContainerUpdates(unittest.TestCase):
+    def check(self, updates, checked=NOW - 3600):
+        return {"checked": checked, "updates": updates}
+
+    def test_absent_without_a_check(self):
+        self.assertIsNone(item_of(health.evaluate(good(), NOW), "Aktualizacje kontenerów"))
+        self.assertIsNone(item_of(health.evaluate(good(containers={}), NOW), "Aktualizacje kontenerów"))
+
+    def test_up_to_date(self):
+        item = item_of(health.evaluate(good(containers=self.check([])), NOW), "Aktualizacje kontenerów")
+        self.assertEqual((item["value"], item["level"]), ("wszystko aktualne", "ok"))
+
+    def test_updates_are_listed_but_never_raise_the_status(self):
+        updates = [{"name": "navidrome", "current": "0.64.0", "latest": "0.65.1", "kind": "minor"},
+                   {"name": "slskd", "current": "0.26.0", "latest": "nowy obraz", "kind": "digest"},
+                   {"name": "caddy", "current": "2.11.4", "latest": "2.11.5", "kind": "patch"},
+                   {"name": "beets", "current": "x", "latest": "y", "kind": "major"}]
+        r = health.evaluate(good(containers=self.check(updates)), NOW)
+        item = item_of(r, "Aktualizacje kontenerów")
+        self.assertEqual(item["level"], "ok")
+        self.assertIn("4 dostępne", item["value"])
+        self.assertIn("navidrome 0.64.0 → 0.65.1", item["value"])
+        self.assertIn("slskd (nowy obraz)", item["value"])
+        self.assertTrue(item["value"].endswith("…"))
+        self.assertEqual((r["status"], r["alerts"]), ("ok", []))
+
+    def test_old_check_is_mentioned(self):
+        item = item_of(health.evaluate(good(containers=self.check([], checked=NOW - 20 * 86400)), NOW), "Aktualizacje kontenerów")
+        self.assertIn("sprawdzone 20 dni temu", item["value"])
+
+    def test_garbage_entries_are_ignored(self):
+        item = item_of(health.evaluate(good(containers=self.check([None, 5, {"x": 1}])), NOW), "Aktualizacje kontenerów")
+        self.assertEqual(item["value"], "wszystko aktualne")
+
+
 class Formatting(unittest.TestCase):
     def test_ago_and_plural_and_bytes(self):
         self.assertEqual(health.ago(30), "przed chwilą")
@@ -303,6 +381,16 @@ class Readings(unittest.TestCase):
             self.assertIn("error", health.read_backup(tmp))
             (Path(tmp) / "backup-status.json").write_text("[1]")
             self.assertIn("error", health.read_backup(tmp))
+
+    def test_json_files_for_heartbeat_and_container_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(health.read_json_file(tmp, "heartbeat-status.json"))
+            Path(tmp, "heartbeat-status.json").write_text('{"ok": true}', encoding="utf-8")
+            self.assertEqual(health.read_json_file(tmp, "heartbeat-status.json"), {"ok": True})
+            Path(tmp, "containers-check.json").write_text("[1]", encoding="utf-8")
+            self.assertIsNone(health.read_json_file(tmp, "containers-check.json"))
+            Path(tmp, "containers-check.json").write_text("{zepsuty", encoding="utf-8")
+            self.assertIsNone(health.read_json_file(tmp, "containers-check.json"))
 
     def test_intervals_follow_the_discover_settings(self):
         got = health.intervals({"DISCOVER_EVERY_DAYS": "1", "DISCOVER_CHARTS": "", "DISCOVER_STATS_EVERY_HOURS": "0"})

@@ -15,6 +15,8 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.eddyizm.tempus.util.DownloadUtil
 import com.eddyizm.tempus.util.DynamicMediaSourceFactory
+import com.eddyizm.tempus.util.PiterfyDjFeatures
+import com.eddyizm.tempus.util.PiterfyDjPlan
 import com.eddyizm.tempus.util.PiterfyMedia
 import com.eddyizm.tempus.util.SleepTimerManager
 import com.eddyizm.tempus.util.ReplayGainAudioProcessor
@@ -47,6 +49,8 @@ class PiterfyCrossfade(private val context: Context, private val primary: ExoPla
     private var level = 1f
     private var mixing = false
     private var closed = false
+    private var plan: PiterfyDjPlan.Plan? = null   // przejście zaplanowane z cech DJ (tempo, tonacja, energia); null = dotychczasowe zachowanie
+    private var startOffset = 0L                   // od którego miejsca gra następny utwór (pomija cichy wstęp)
 
     private fun music(item: MediaItem?): Boolean {
         val extras = item?.mediaMetadata?.extras ?: return false
@@ -58,6 +62,7 @@ class PiterfyCrossfade(private val context: Context, private val primary: ExoPla
         auxiliary?.release(); auxiliary = null
         if (mixing) primary.volume = level
         mixing = false; handoff = false; aligned = false
+        plan = null; startOffset = 0L
     }
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (!playWhenReady && !handoff) cancel() }
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
@@ -65,6 +70,16 @@ class PiterfyCrossfade(private val context: Context, private val primary: ExoPla
     }
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (!handoff) { cancel(); blocked = "" }
+        PiterfyDjFeatures.prefetchAround(primary)   // cechy bieżącego i najbliższych utworów (w tle, cicho)
+    }
+    /** Plan przejścia z cech DJ; null, gdy funkcja jest wyłączona albo cech brakuje (wtedy działa dotychczasowa logika). */
+    private fun djPlan(item: MediaItem): PiterfyDjPlan.Plan? {
+        if (!PiterfyDjFeatures.transitionsEnabled()) return null
+        return try {
+            val limit = durationMillis(preferences.getInt("crossfade_seconds", 5)).coerceAtMost(primary.duration / 2)
+            PiterfyDjPlan.transition(PiterfyDjFeatures.cached(primary.currentMediaItem?.mediaId), PiterfyDjFeatures.cached(item.mediaId),
+                limit, primary.duration, item.mediaMetadata.durationMs?.takeIf { it > 0 } ?: Long.MAX_VALUE / 4)
+        } catch (_: Exception) { null }
     }
     private val tick = object : Runnable {
         override fun run() {
@@ -88,6 +103,7 @@ class PiterfyCrossfade(private val context: Context, private val primary: ExoPla
             if (remaining > 25000 || remaining < 700 || !music(primary.getMediaItemAt(next))) return
             val item = primary.getMediaItemAt(next)
             from = primary.currentMediaItem!!.mediaId; target = item.mediaId
+            plan = djPlan(item); startOffset = plan?.introMs ?: 0L
             val processor=ReplayGainAudioProcessor()
             processor.setGainImmediate(ReplayGainUtil.gainForCrossfade(primary,item))
             val renderers=object:DefaultRenderersFactory(context){
@@ -101,7 +117,8 @@ class PiterfyCrossfade(private val context: Context, private val primary: ExoPla
                 .setAudioAttributes(AudioAttributes.DEFAULT, false)
                 .setHandleAudioBecomingNoisy(true).build().also {
                     it.volume = 0f; it.playbackParameters = primary.playbackParameters
-                    it.setMediaItem(item); it.prepare()
+                    if (startOffset > 0) it.setMediaItem(item, startOffset) else it.setMediaItem(item)
+                    it.prepare()
                 }
             return
         }
@@ -119,17 +136,20 @@ class PiterfyCrossfade(private val context: Context, private val primary: ExoPla
         }
         if (primary.currentMediaItem?.mediaId != from || next == C.INDEX_UNSET || primary.getMediaItemAt(next).mediaId != target) { cancel(); return }
         if (!mixing) {
-            val duration = durationMillis(preferences.getInt("crossfade_seconds", 5)).coerceAtMost(primary.duration / 2)
+            val planned = plan
+            val duration = (planned?.durationMs ?: durationMillis(preferences.getInt("crossfade_seconds", 5))).coerceAtMost(primary.duration / 2)
+            val tail = planned?.tailMs ?: 0L   // cichy ogon poprzedniego utworu, który pomijamy (0 bez planu)
+            val floor = if (planned == null) 500L else minOf(500L, duration / 2)
             val remaining = ((primary.duration - primary.currentPosition) / primary.playbackParameters.speed).toLong()
-            if (remaining <= duration && remaining > 500 && primary.isPlaying && secondary.playbackState == Player.STATE_READY &&
-                primary.bufferedPosition >= primary.duration - 200 && secondary.bufferedPosition > duration + 1000) {
-                level = primary.volume; lastSet = level; fadeMs = remaining; mixing = true; secondary.play()
+            if (remaining <= duration + tail && remaining > floor + tail && primary.isPlaying && secondary.playbackState == Player.STATE_READY &&
+                primary.bufferedPosition >= primary.duration - 200 && secondary.bufferedPosition > startOffset + duration + 1000) {
+                level = primary.volume; lastSet = level; fadeMs = (remaining - tail).coerceAtLeast(1L); mixing = true; secondary.play()
             }
             return
         }
         if (!primary.isPlaying || secondary.playbackState != Player.STATE_READY) { cancel(); return }
         if (kotlin.math.abs(primary.volume - lastSet) > .002f) level = primary.volume
-        val progress = (secondary.currentPosition / primary.playbackParameters.speed / fadeMs).coerceIn(0f, 1f)
+        val progress = ((secondary.currentPosition - startOffset) / primary.playbackParameters.speed / fadeMs).coerceIn(0f, 1f)
         lastSet = (level * cos(progress * Math.PI / 2)).toFloat()
         primary.volume = lastSet
         secondary.volume = (level * sin(progress * Math.PI / 2)).toFloat()

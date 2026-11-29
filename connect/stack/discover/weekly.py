@@ -12,7 +12,9 @@ Kształt `server.weekly` (klienci na nim polegają):
                "familiar_share": 0.3, "mature": 289},
    "podcasts": {"trials": [{"name": "Easy Dutch", "status": "trial", "days_left": 9}], "kept": 1, "dropped": 0},
    "chart": {"name": "Top 100 Polska", "matched": 178, "total": 1000, "added_week": 14},      (null, gdy nie ma list)
-   "disk": {"free_gb": 165.7, "forecast_days": 240}}                                          (forecast_days: null bez prognozy)
+   "disk": {"free_gb": 165.7, "forecast_days": 240},                                          (forecast_days: null bez prognozy)
+   "updates": [{"name": "navidrome", "current": "0.64.0", "latest": "0.65.1", "kind": "minor"}]}   (opcjonalny: tylko gdy
+                                   sprawdzono kontenery; [] = wszystko aktualne; kind: major|minor|patch|digest)
 
 „Polubione” i „wyrzucone” to rozstrzygnięcia z ostatniego tygodnia: gdy jest migawka z poprzedniego podsumowania
 (`state['weekly_snapshot']`, zapisuje ją wysyłka maila), liczymy różnicę sum; bez niej liczą się odkrycia dodane w tym tygodniu,
@@ -179,16 +181,35 @@ def disk_of(state, disk):
     return {"free_gb": round(free, 1) if free is not None else None, "forecast_days": forecast_days(as_dict(state).get("disk_forecast"))}
 
 
+def updates_of(state):
+    """Aktualizacje kontenerów z ostatniego sprawdzenia (`state['containers_check']`, containers.py): lista
+    [{"name","current","latest","kind"}] (może być pusta = wszystko aktualne) albo None, gdy nie sprawdzano."""
+    check = as_dict(as_dict(state).get("containers_check"))
+    rows = check.get("updates")
+    if not isinstance(rows, list) or not check.get("checked"):
+        return None
+    out = []
+    for row in rows:
+        row = as_dict(row)
+        if row.get("name"):
+            out.append({"name": str(row["name"]), "current": row.get("current"), "latest": row.get("latest"), "kind": row.get("kind")})
+    return out
+
+
 def build_weekly(state, now, disk=None, learner=None, auto=None, blocklist=None, artist_key=None, trial_days=21):
     state = as_dict(state)
     today = now.date() if isinstance(now, datetime) else now
-    return {"generated": now.isoformat(timespec="minutes") if isinstance(now, datetime) else str(now),
+    data = {"generated": now.isoformat(timespec="minutes") if isinstance(now, datetime) else str(now),
             "period_days": PERIOD_DAYS,
             "discoveries": week_discoveries(state, today),
             "learned": learned_of(state, learner, today, artist_key),
             "podcasts": podcasts_of(auto, blocklist, usable_snapshot(state, today), today, trial_days),
             "chart": chart_of(state, today),
             "disk": disk_of(state, disk)}
+    updates = updates_of(state)
+    if updates is not None:       # klucz „updates” jest dodatkowy: bez sprawdzenia kontenerów kontrakt zostaje bez zmian
+        data["updates"] = updates
+    return data
 
 
 def load_podcast_files(auto_path, block_path):
@@ -250,6 +271,15 @@ def sections(data):
         dlines.append(f"Przy obecnym tempie dysk będzie pełny za ok. {disk['forecast_days']} {plural(disk['forecast_days'], 'dzień', 'dni', 'dni')}.")
     if dlines:
         out.append(("Dysk", dlines))
+    updates = data.get("updates")
+    if updates is not None:
+        if updates:
+            ulines = [f"{u['name']}: {u['current'] or '?'} → {u['latest']}" if u.get("latest") and u["latest"] != "nowy obraz"
+                      else f"{u['name']}: dostępny nowy obraz" for u in updates]
+            ulines.append("Aktualizacja: connect/stack/ops/update.sh apply <usługa> (z kopią zapasową i cofnięciem).")
+        else:
+            ulines = ["Wszystkie kontenery są aktualne."]
+        out.append(("Aktualizacje kontenerów", ulines))
     return out
 
 

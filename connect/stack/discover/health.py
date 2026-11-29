@@ -187,6 +187,47 @@ def _forecast(budget, now):
     return {"label": "Prognoza", "value": value, "level": level}, alert
 
 
+HEARTBEAT_STALE_S = 30 * 60                 # wątek pulsu milczy dłużej niż pół godziny = coś jest nie tak
+CONTAINERS_OLD_DAYS = 14                     # sprawdzenie aktualizacji starsze niż to jest wspomniane przy pozycji
+
+
+def _heartbeat_item(beat, now):
+    """Pozycja „Puls zewnętrzny” (i ostrzeżenie), gdy ping nie dociera albo wątek pulsu przestał działać."""
+    last_ok, last_try = parse_time(beat.get("last_ok")), parse_time(beat.get("last_attempt"))
+    host = beat.get("host") or "usługi pulsu"
+    if last_try is not None and now - last_try > HEARTBEAT_STALE_S:
+        return ({"label": "Puls zewnętrzny", "value": f"brak prób od {ago(now - last_try)}", "level": "warn"},
+                {"level": "warn", "code": "heartbeat_stale", "title": "Puls zewnętrzny przestał się wysyłać",
+                 "detail": "Wątek pulsu w discoverze nie wysyła pingów. Zrestartuj piterfy-discover i sprawdź logi."})
+    if beat.get("ok"):
+        return {"label": "Puls zewnętrzny", "value": f"ostatni ping OK · {ago(now - (last_ok if last_ok is not None else now))}",
+                "level": "ok"}, None
+    value = f"ostatni ping nieudany ({beat.get('error') or 'błąd'})"
+    if last_ok is not None:
+        value += f" · ostatni OK {ago(now - last_ok)}"
+    return ({"label": "Puls zewnętrzny", "value": value, "level": "warn"},
+            {"level": "warn", "code": "heartbeat_failed", "title": "Puls zewnętrzny nie dociera",
+             "detail": f"Ping do {host} nie przechodzi ({int(beat.get('failures') or 1)} prób z rzędu), więc poza serwerem nikt nie "
+                       "dowie się o awarii. Sprawdź adres w DISCOVER_HEARTBEAT_URL i połączenie z internetem."})
+
+
+def _containers_item(check, now):
+    """Pozycja „Aktualizacje kontenerów”: zawsze poziom „ok” (to tylko informacja)."""
+    updates = [u for u in (check.get("updates") or []) if isinstance(u, dict) and u.get("name")]
+    if updates:
+        shown = []
+        for u in updates[:3]:
+            latest = u.get("latest")
+            shown.append(f"{u['name']} {u.get('current') or '?'} → {latest}" if latest and latest != "nowy obraz" else f"{u['name']} (nowy obraz)")
+        value = f"{len(updates)} dostępne: " + ", ".join(shown) + (" …" if len(updates) > 3 else "")
+    else:
+        value = "wszystko aktualne"
+    checked = parse_time(check.get("checked"))
+    if checked is not None and now - checked > CONTAINERS_OLD_DAYS * 86400:
+        value += f" (sprawdzone {ago(now - checked)})"
+    return {"label": "Aktualizacje kontenerów", "value": value, "level": "ok"}
+
+
 def evaluate(r, now=None):
     """Odczyty → {"status", "alerts": [{"level","code","title","detail"}], "items": [{"label","value","level"}]}.
 
@@ -347,6 +388,17 @@ def evaluate(r, now=None):
                                             "detail": "Sprawdź skrypt kopii i miejsce docelowe."}
         add({"label": "Kopie zapasowe", "value": value, "level": level}, alert)
 
+    # zewnętrzny „puls” (heartbeat.py): czy ping do usługi poza serwerem dociera
+    beat = r.get("heartbeat")
+    if isinstance(beat, dict) and beat.get("last_attempt") is not None:
+        item, alert = _heartbeat_item(beat, now)
+        add(item, alert)
+
+    # aktualizacje kontenerów (containers.py): tylko informacja, nigdy alarm
+    check = r.get("containers")
+    if isinstance(check, dict) and check.get("checked"):
+        add(_containers_item(check, now))
+
     status = "ok"
     for alert in alerts:
         status = _worse(status, alert["level"])
@@ -411,6 +463,14 @@ def read_budget(data_dir):
     return data if isinstance(data, dict) else None
 
 
+def read_json_file(data_dir, name):
+    try:
+        data = json.loads((Path(data_dir) / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def read_backup(data_dir):
     path = Path(data_dir) / "backup-status.json"
     if not path.is_file():
@@ -456,6 +516,8 @@ def report(music_dir, data_dir, stats_generated=None, files=None, now=None, env=
         "lastfm_configured": bool(env.get("LASTFM_API_KEY")),
         "backup": read_backup(data_dir),
         "budget": read_budget(data_dir),
+        "heartbeat": read_json_file(data_dir, "heartbeat-status.json"),
+        "containers": read_json_file(data_dir, "containers-check.json"),
         "expect_separate": str(env.get("HEALTH_LIBRARY_SEPARATE", "")).strip().lower() in ("1", "true", "yes", "tak"),
     }
     result = evaluate(readings, now)

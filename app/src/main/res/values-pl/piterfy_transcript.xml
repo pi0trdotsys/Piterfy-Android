@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: transkrypcje podcastów (widok w odtwarzaczu i szukanie we wszystkich transkrypcjach). -->
+<resources>
+    <string name="transcript_title">Transkrypcja</string>
+    <string name="transcript_untimed_hint">Sam tekst: ta transkrypcja nie ma znaczników czasu, więc nie podąża za dźwiękiem.</string>
+    <string name="transcript_search">Szukaj</string>
+    <string name="transcript_search_cd">Szukaj w transkrypcji</string>
+    <string name="transcript_search_hint">Szukaj w transkrypcji</string>
+    <string name="transcript_search_prev">Poprzednie trafienie</string>
+    <string name="transcript_search_next">Następne trafienie</string>
+    <string name="transcript_search_close">Zamknij wyszukiwanie</string>
+    <string name="transcript_search_count">%1$d / %2$d</string>
+    <string name="transcript_search_none">Brak trafień</string>
+    <string name="transcript_back_to_current">Wróć do bieżącego</string>
+    <string name="transcript_copied">Skopiowano fragment</string>
+    <string name="transcript_segment_timed_cd">%1$s, w %2$s. Stuknij, aby tam przejść.</string>
+    <string name="transcript_speaker_cd">%1$s mówi: %2$s</string>
+
+    <string name="transcript_search_all">Szukaj w transkrypcjach</string>
+    <string name="transcript_search_all_short">Transkrypcje</string>
+    <string name="transcript_search_all_hint">Fraza wypowiedziana w odcinku</string>
+    <string name="transcript_search_all_intro">Wpisz co najmniej dwie litery, żeby znaleźć, co padło w odcinkach Twoich podcastów.</string>
+    <string name="transcript_search_all_busy">Szukam…</string>
+    <string name="transcript_search_all_none">Żaden odcinek nie zawiera tej frazy.</string>
+    <string name="transcript_search_all_failed">Szukanie się nie udało. Sprawdź połączenie z serwerem.</string>
+    <string name="transcript_hit_at">w %s</string>
+    <string name="transcript_hit_cd">%1$s, %2$s, %3$s</string>
+    <string name="transcript_playing_from">Odtwarzam od %s</string>
+    <string name="transcript_open_failed">Nie udało się otworzyć odcinka.</string>
+</resources>

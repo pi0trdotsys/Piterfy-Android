@@ -5,7 +5,8 @@ niedokończonych pobrań i nie chcemy złapać pliku w połowie kopiowania. Plik
 potrafi zaimportować (np. uszkodzonych), nie próbuje w kółko: odkłada je do /config/failed.
 
 Między importami analizuje widmo nowych plików biblioteki (spectrum.py) — wykrywa fałszywe FLAC-i. W osobnym wątku liczy też
-fale dźwięku do paska postępu (peaks.py).
+fale dźwięku do paska postępu (peaks.py), w kolejnym — tempo, tonację i energię utworów dla trybu DJ (djfeatures.py), a w jeszcze
+jednym wykonuje prośby audytu biblioteki (audit_worker.py: tagi, okładki).
 """
 
 import shutil
@@ -47,6 +48,16 @@ try:
     peaks.start_background(log=log)
 except Exception as e:  # fale nie mogą zatrzymać importu muzyki
     log(f"Fale dźwięku nie wystartowały: {e}")
+
+try:
+    import djfeatures  # cechy audio dla trybu DJ (tempo, tonacja, energia): drugi, równie cichy wątek (numpy z obrazu beets)
+    djfeatures.start_background(log=log)
+except Exception as e:  # nie mogą zatrzymać importu muzyki
+    log(f"Cechy audio nie wystartowały: {e}")
+    import audit_worker  # audyt biblioteki: osobny wątek zapisuje tagi i okładki na prośbę discovera (pliki w /config/audit)
+    audit_worker.start_background(log=log)
+except Exception as e:  # audyt nie może zatrzymać importu muzyki
+    log(f"Audyt biblioteki nie wystartował: {e}")
 
 log("beets: pilnuję /incoming")
 previous = {}

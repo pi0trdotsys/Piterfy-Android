@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: transkrypcje podcastów (widok w odtwarzaczu i szukanie we wszystkich transkrypcjach). -->
+<resources>
+    <string name="transcript_title">Transcript</string>
+    <string name="transcript_untimed_hint">Text only: this transcript has no timing, so it cannot follow the audio.</string>
+    <string name="transcript_search">Search</string>
+    <string name="transcript_search_cd">Search in the transcript</string>
+    <string name="transcript_search_hint">Search in transcript</string>
+    <string name="transcript_search_prev">Previous match</string>
+    <string name="transcript_search_next">Next match</string>
+    <string name="transcript_search_close">Close search</string>
+    <string name="transcript_search_count">%1$d / %2$d</string>
+    <string name="transcript_search_none">No matches</string>
+    <string name="transcript_back_to_current">Back to current</string>
+    <string name="transcript_copied">Passage copied</string>
+    <string name="transcript_segment_timed_cd">%1$s, at %2$s. Tap to jump there.</string>
+    <string name="transcript_speaker_cd">%1$s says: %2$s</string>
+
+    <string name="transcript_search_all">Search in transcripts</string>
+    <string name="transcript_search_all_short">Transcripts</string>
+    <string name="transcript_search_all_hint">A phrase spoken in an episode</string>
+    <string name="transcript_search_all_intro">Type at least two letters to search what was said in your podcast episodes.</string>
+    <string name="transcript_search_all_busy">Searching…</string>
+    <string name="transcript_search_all_none">No episode contains this phrase.</string>
+    <string name="transcript_search_all_failed">The search failed. Check the connection to your server.</string>
+    <string name="transcript_hit_at">at %s</string>
+    <string name="transcript_hit_cd">%1$s, %2$s, %3$s</string>
+    <string name="transcript_playing_from">Playing from %s</string>
+    <string name="transcript_open_failed">Could not open the episode.</string>
+</resources>

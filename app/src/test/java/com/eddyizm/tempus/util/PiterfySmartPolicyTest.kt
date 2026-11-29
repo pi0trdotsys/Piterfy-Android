@@ -152,6 +152,57 @@ class PiterfySmartPolicyTest {
         assertEquals("both $both vs star $star (no stacking)", star, both)
     }
 
+    private fun djFeatures(energy: Double, bpm: Double, key: String) = PiterfyDjModel.Features(bpm, 0.9, key, 0.9, energy, 0.0, 0.0)
+
+    private fun smoothPicks(djLast: PiterfyDjModel.Features?, features: Map<String, PiterfyDjModel.Features>, seeds: Int = 500): Pair<Int, Int> {
+        val rows = PiterfySmartPolicy.merge(listOf(listOf(song("near", "Near"), song("far", "Far"))))
+        var near = 0; var far = 0
+        for (seed in 1..seeds) {
+            val out = PiterfySmartPolicy.pick(rows, count = 1, random = Random(seed), djFeatures = { features[it] }, djLast = djLast)
+            if (out.single().id == "near") near++ else far++
+        }
+        return near to far
+    }
+
+    @Test fun djContinuityPrefersTheSmootherCandidate() {
+        val last = djFeatures(0.5, 128.0, "8A")
+        val features = mapOf("near" to djFeatures(0.5, 128.0, "8A"), "far" to djFeatures(0.95, 100.0, "1A"))
+        val (near, far) = smoothPicks(last, features)
+        assertTrue("near $near vs far $far", near > far + 40)
+    }
+
+    @Test fun djWithoutALastTrackOrFeaturesChangesNothing() {
+        val features = mapOf("near" to djFeatures(0.5, 128.0, "8A"), "far" to djFeatures(0.95, 100.0, "1A"))
+        val rows = PiterfySmartPolicy.merge(listOf(listOf(song("a", "A"), song("b", "B"), song("c", "C"), song("d", "D"))))
+        for (seed in 1..40) {
+            val plain = PiterfySmartPolicy.pick(rows, count = 3, random = Random(seed)).map { it.id }
+            val noLast = PiterfySmartPolicy.pick(rows, count = 3, random = Random(seed), djFeatures = { features[it] }, djLast = null).map { it.id }
+            val noFeatures = PiterfySmartPolicy.pick(rows, count = 3, random = Random(seed), djFeatures = { null },
+                djLast = djFeatures(0.5, 128.0, "8A")).map { it.id }
+            assertEquals(plain, noLast)
+            assertEquals(plain, noFeatures)
+        }
+    }
+
+    @Test fun djTargetEnergyOverridesTheLastTracksEnergy() {
+        val last = djFeatures(0.5, 128.0, "8A")
+        // „near”/„far” = bliskość WYSOKIEJ energii docelowej (fala w górę); bez celu oba są równie daleko od energii ostatniego utworu
+        val features = mapOf("near" to djFeatures(0.1, 128.0, "8A"), "far" to djFeatures(0.9, 128.0, "8A"))
+        val rows = PiterfySmartPolicy.merge(listOf(listOf(song("near", "Near"), song("far", "Far"))))
+        fun picks(target: Double?): Pair<Int, Int> {
+            var low = 0; var high = 0
+            for (seed in 1..3000) {
+                val out = PiterfySmartPolicy.pick(rows, count = 1, random = Random(seed), djFeatures = { features[it] }, djLast = last, djTarget = target)
+                if (out.single().id == "near") low++ else high++
+            }
+            return low to high
+        }
+        val (lowWithTarget, highWithTarget) = picks(0.9)
+        assertTrue("niska $lowWithTarget vs wysoka $highWithTarget", highWithTarget > lowWithTarget + 100)
+        val (lowNoTarget, highNoTarget) = picks(null)
+        assertTrue("bez celu: niska $lowNoTarget vs wysoka $highNoTarget", Math.abs(lowNoTarget - highNoTarget) < 200)
+    }
+
     @Test fun twoStarsAreDimmed() {
         assertTrue(pickHits({ rated("x", "X", 2) }, 600) < pickHits({ song("x", "X") }, 600))
     }

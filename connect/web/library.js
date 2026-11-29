@@ -184,6 +184,7 @@
       const age=ctx.artists.indexOf(artist);
       if(age>=0)w*=age<6?0.12:0.45;                                       // ten wykonawca grał przed chwilą
       w*=artistFactor(ctx.listens,artist,ctx.now);                        // pominięcia wykonawcy
+      if(ctx.flow){try{const k=Number(ctx.flow(song));if(Number.isFinite(k)&&k>0)w*=k;}catch(_){/* płynność jest dodatkiem */}}   // energia, tempo i tonacja (dj-core.js)
       const genre=fold(song.genre);
       if(genre&&ctx.genreRun>=3&&genre===ctx.lastGenre)w*=0.6;           // nie utknij w jednym gatunku
       return Math.max(w,0.01);
@@ -191,8 +192,9 @@
     /**
      * candidates: [{song,hits,best,rank?}] z `merge`; ctx.history: ostatnio grane (najnowsze pierwsze);
      * ctx.queue: id utworów w kolejce; ctx.recent: Set id z pamięci; exploration 0–100.
+     * flow (opcjonalnie): song → mnożnik wagi (PiterfyDjCore.flowFactor względem ostatnio granego); bez niego wybór jest taki jak dotąd.
      */
-    function pick({candidates,history=[],queue=[],recent=new Set(),count=5,exploration=50,maxPerArtist=1,rng=Math.random,listens=null,now=Date.now()}){
+    function pick({candidates,history=[],queue=[],recent=new Set(),count=5,exploration=50,maxPerArtist=1,rng=Math.random,listens=null,now=Date.now(),flow=null}){
       const inQueue=new Set(queue),played=new Set(history.map(s=>s.id)),titles=new Set(history.map(songKey));
       const skipped=skippedIds(listens,now);
       const seen=new Set();
@@ -206,7 +208,7 @@
       const artists=[];for(const s of history){const a=artistKey(s);if(!artists.includes(a))artists.push(a);}
       const genres=history.map(s=>fold(s.genre)),lastGenre=genres[0]||'';
       let genreRun=0;for(const g of genres){if(g&&g===lastGenre)genreRun++;else break;}
-      const ctx={size:pool.length,exploration:Math.max(0,Math.min(100,Number(exploration))),artists,lastGenre,genreRun,listens,now};
+      const ctx={size:pool.length,exploration:Math.max(0,Math.min(100,Number(exploration))),artists,lastGenre,genreRun,listens,now,flow};
       // ważone losowanie bez zwracania (Efraimidis–Spirakis): klucz = u^(1/w)
       const keyed=pool.map(row=>({row,key:Math.pow(Math.max(rng(),1e-9),1/weight(row,ctx))})).sort((a,b)=>b.key-a.key);
       const limit=Math.max(1,pool.length<count*2?maxPerArtist+1:maxPerArtist);
@@ -531,6 +533,34 @@
       const items=[...q.items];items.splice(u.at,0,u.song);const p=findStore().getState().player;
       findStore().dispatch({type:'PLAYER_SYNC_QUEUE',data:{audioInfo:p.current,audioLists:items}});queueUndo=null;saveQueue();renderQueue();notice.textContent='Przywrócono utwór.';
     });undo.hidden=true;
+    // „Po energii” (dj-flow.js): układa NADCHODZĄCE utwory po gładkiej ścieżce energii; bieżący i przypięte zostają, a zmiana jest do cofnięcia
+    let reorderUndo=null;
+    const applyOrder=(uuids)=>{
+      const p=findStore().getState().player,byId=new Map((p.queue||[]).map(item=>[item.uuid,item])),items=uuids.map(id=>byId.get(id)).filter(Boolean);
+      if(items.length!==p.queue.length)throw Error('Kolejka się zmieniła.');
+      findStore().dispatch({type:'PLAYER_SYNC_QUEUE',data:{audioInfo:p.current,audioLists:items}});saveQueue();
+    };
+    const undoOrder=()=>{
+      const u=reorderUndo,q=queueSnapshot();
+      if(!u||q.remote||JSON.stringify(q.keys)!==JSON.stringify(u.after)){notice.textContent='Kolejka się zmieniła. Nie przywrócono starego układu.';reorderUndoButton.hidden=true;reorderUndo=null;return;}
+      try{applyOrder(u.before);reorderUndo=null;reorderUndoButton.hidden=true;renderQueue(true);notice.textContent='Przywrócono poprzednią kolejność.';}catch(e){notice.textContent=e.message;}
+    };
+    const reorderUndoButton=button(queueDialog,'Cofnij kolejność',undoOrder);reorderUndoButton.hidden=true;
+    const energyButton=window.PiterfyFlow&&window.PiterfyFlow.orderQueue?button(queueDialog,'Po energii',async()=>{
+      const q=queueSnapshot();
+      if(q.remote){notice.textContent='Układanie po energii działa na kolejce w tej przeglądarce.';return;}
+      energyButton.disabled=true;notice.textContent='Sprawdzam energię nadchodzących utworów…';
+      try{
+        const result=await window.PiterfyFlow.orderQueue({items:q.items,index:q.index,pins:preferences.pins||[]});
+        const now=queueSnapshot();
+        if(JSON.stringify(now.keys)!==JSON.stringify(q.keys)){notice.textContent='Kolejka się zmieniła. Spróbuj ponownie.';return;}
+        if(!result.changed){notice.textContent=result.known<3?'Za mało utworów z policzoną energią ('+result.known+' z '+result.total+'). Serwer liczy ją w tle.':'Kolejka jest już ułożona gładko.';return;}
+        applyOrder(result.order);reorderUndo={before:q.keys,after:result.order};reorderUndoButton.hidden=false;renderQueue(true);
+        const said='Ułożono po energii ('+result.known+' z '+result.total+' utworów). Bieżący i przypięte zostały na miejscu.';
+        notice.textContent=said;window.PiterfyFeel?.success?.();window.PiterfyFeel?.toast?.({text:said,action:'Cofnij',onAction:undoOrder,ms:9000});
+      }catch(e){notice.textContent=e.message||'Nie udało się ułożyć kolejki.';}
+      finally{energyButton.disabled=false;}
+    }):null;
     const rows=el('div','',queueDialog);let signature='',drag=null;
     const fail=e=>{notice.textContent=e.message;renderQueue(true);};
     // Dotyk: uchwyt „⋮⋮” przenosi utwór (reszta wierszy rozsuwa się pod palcem), przesunięcie wiersza w lewo go usuwa (z „Cofnij”).

@@ -73,6 +73,18 @@
       job.envelope?.restore();
       this.o.status(reason);
     }
+    // Długość przejścia: ustawienie użytkownika albo — gdy `options.plan` zna cechy obu utworów (tempo, tonacja, energia) —
+    // dłuższe/krótsze przejście z planu (dj-core.js). Plan nigdy nie przekracza ustawienia; błąd lub brak planu = dzisiejsze zachowanie.
+    planned(state, job, config) {
+      const base = seconds(config.seconds);
+      if (typeof this.o.plan !== 'function') return base;
+      try {
+        const from = state?.queue?.find(x => x.uuid === job.from) || state?.current;
+        const plan = this.o.plan(from, job.to, base);
+        const value = Number(plan?.seconds);
+        return Number.isFinite(value) && value > 0 ? clamp(value, 0.8, base) : base;
+      } catch (_) { return base; }
+    }
     valid(job, state) {
       return state?.allowed && state.account === job.account && state.mode === job.mode &&
         state.queue.some(x => x.uuid === job.to.uuid) &&
@@ -161,7 +173,7 @@
           this.cancel('Przejście pominięte. Utwory zagrają kolejno.');
         } else if (job.phase === 'ready') {
           const remaining = (audio.duration - audio.currentTime) / audio.playbackRate;
-          const length = Math.min(seconds(config.seconds), audio.duration / audio.playbackRate / 2,
+          const length = Math.min(this.planned(state, job, config), audio.duration / audio.playbackRate / 2,
             (job.to.song?.duration || job.to.duration) / audio.playbackRate / 2);
           if (remaining <= length && remaining > 0.5 && job.deck.audio.readyState >= 3 &&
             buffered(job.deck.audio, 0, Math.min(length + 1, job.deck.audio.duration))) this.start(job, remaining);

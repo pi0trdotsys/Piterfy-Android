@@ -1,0 +1,22 @@
+# Worker „puls serwera” — wdrażasz go sam na swoim koncie Cloudflare (instrukcja w README.md).
+name = "piterfy-heartbeat"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+# Cron co 5 minut: sprawdza, czy ping nie spóźnił się o STALE_MIN minut.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Po `wrangler kv namespace create HEARTBEAT` wklej tu wypisany identyfikator.
+[[kv_namespaces]]
+binding = "HEARTBEAT"
+id = "WKLEJ_ID_NAMESPACE_KV"
+
+[vars]
+STALE_MIN = "15"     # po ilu minutach bez pingu alarm „serwer nie odpowiada”
+REALERT_H = "6"      # co ile godzin przypominać o trwającej awarii (0 = bez przypomnień)
+
+# Sekrety ustawiasz poleceniami (nie wpisuj ich do tego pliku):
+#   wrangler secret put HEARTBEAT_TOKEN
+#   wrangler secret put TELEGRAM_BOT_TOKEN
+#   wrangler secret put TELEGRAM_CHAT_ID

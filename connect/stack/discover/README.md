@@ -247,6 +247,15 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `DISCOVER_DISK_TARGET_PCT` | `5` | tyle punktów procentowych ponad próg ma zostać wolne po sprzątaniu (przy 477 GB: cel ok. 81 GB) |
 | `DISCOVER_DISK_UNPLAYED_DAYS` | `14` | nieodsłuchane odkrycia, odcinki list przebojów i soundtracki gier kwalifikują się do sprzątania po tylu dniach (krócej niż `DISCOVER_CLEANUP_DAYS`) |
 | `DISCOVER_DISK_NOTIFY` | `1` | `1` = mail i Telegram, gdy sprzątanie coś przeniosło do kosza albo nie ma już czego bezpiecznie usunąć |
+| `DISCOVER_UPGRADE` | `0` | `1` = raz na dobę w nocy discover szuka lepszej wersji ulubionych utworów o słabej jakości i podmienia pliki (patrz „Upgrade jakości”); **domyślnie wyłączone**, bo pobiera i podmienia pliki w bibliotece |
+| `DISCOVER_UPGRADE_PER_RUN` | `3` | ile utworów na dobę (najcenniejsze pierwsze) |
+| `DISCOVER_UPGRADE_MIN_PLAYS` | `3` | od ilu odsłuchań utwór liczy się jako lubiany (poza ★ i oceną ≥ 4) |
+| `DISCOVER_UPGRADE_HOUR` | `2` | od której godziny zaczyna się nocne okno (trwa 6 godzin; jedna partia na dobę) |
+| `DISCOVER_UPGRADE_LOSSLESS` | `0` | `1` = także zamień dobre MP3/M4A/OGG na bezstratne, gdy pierwszy w `DISCOVER_FORMATS` jest FLAC (zajmuje ok. 3× więcej miejsca) |
+| `DISCOVER_UPGRADE_NOTIFY` | `1` | `1` = mail i Telegram, gdy coś podmieniono |
+| `DISCOVER_UPGRADE_TIMEOUT_MIN` | `30` | ile minut czekać na pobrania jednej partii |
+| `DISCOVER_AUDIT` | `1` | `1` = raz na dobę skan biblioteki (duplikaty, albumy bez okładki, błędne tagi) do `audit.json`; `0` = bez automatycznego skanu |
+| `DISCOVER_AUDIT_EVERY_HOURS` | `24` | co ile godzin odświeżać skan audytu (`0` = tylko ręcznie przez `--audit`) |
 | `DISCOVER_PLAYLIST` | `Odkrywaj` | nazwa zbiorczej playlisty (pusta = bez niej) |
 | `DISCOVER_PLAYLIST_SIZE` | `60` | ile ostatnich odkryć trzymać w zbiorczej playliście |
 | `DISCOVER_DAILY_PLAYLIST` | `Odkrywaj` | początek nazwy playlisty dnia, dalej jest data (pusta = bez playlist dnia) |
@@ -260,10 +269,20 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `DISCOVER_PODCAST_DISCOVER_QUERIES` | `10` | ile zapytań do iTunes na przebieg |
 | `DISCOVER_PODCAST_DISCOVER_NOTIFY` | `1` | `1` = mail i Telegram o nowym, zatrzymanym i usuniętym kanale |
 | `DISCOVER_PODCAST_DISCOVER_LANGS` | | dodatkowe języki, które dobór nowych podcastów przyjmuje nawet bez Twoich kanałów w tym języku, np. `zh` albo `zh,ja` |
+| `DISCOVER_TRANSCRIPTS` | `1` | `0` wyłącza pobieranie transkrypcji podcastów (patrz „Transkrypcje podcastów”) |
+| `DISCOVER_TRANSCRIPT_BACKFILL` | `20` | ile już pobranych odcinków na jeden przebieg podcastów dostaje transkrypcję wstecznie (bez ponownego pobierania dźwięku) |
+| `DISCOVER_TRANSCRIPT_RETRY_DAYS` | `14` | po ilu dniach ponawiamy odcinek, którego transkrypcji nie dało się pobrać |
 | `DISCOVER_MIXES` | `all` | które miksy tworzyć: `all`, lista nazw po `;` (np. `Happy Mix;Bass Boost`) albo pusta = bez miksów |
+| `DJ_FEATURES` | `1` | `0` wyłącza liczenie cech audio (tempo, tonacja, energia) w kontenerze beets — ustawienie kontenera `piterfy-beets`, nie discovera |
+| `FEATURES_DIR` | `<katalog spectrum.json>/features` | gdzie leżą wyniki analizy audio (ten sam folder widzą oba kontenery; zwykle bez zmian) |
 | `DISCOVER_MIX_EVERY_HOURS` | `24` | co ile godzin miksy dobierają utwory od nowa |
 | `DISCOVER_WEEKLY_MAIL` | `1` | `1` = raz w tygodniu mail (HTML) i Telegram z podsumowaniem; `0` = bez wysyłki (karta „Tydzień” w statystykach zostaje) |
 | `DISCOVER_WEEKLY_DAY` / `DISCOVER_WEEKLY_HOUR` | `1` / `8` | dzień (1 = poniedziałek … 7 = niedziela) i godzina (czas serwera), od których wysyła się podsumowanie; gdy serwer spał, dochodzi w kolejnych dniach tygodnia |
+| `DISCOVER_HEARTBEAT_URL` | | adres zewnętrznego „pulsu”: co kilka minut discover pinguje usługę poza serwerem (własny Worker Cloudflare z `heartbeat/worker` albo Healthchecks.io), która alarmuje, gdy pingi znikną; pusty = wyłączone (patrz „Puls zewnętrzny”) |
+| `DISCOVER_HEARTBEAT_EVERY_MIN` / `DISCOVER_HEARTBEAT_STALL_H` | `5` / `6` | co ile minut ping i po ilu godzinach bez obiegu głównej pętli zgłosić awarię |
+| `DISCOVER_HEARTBEAT_STYLE` / `DISCOVER_HEARTBEAT_TOKEN` | `auto` / | styl adresu (`worker`, `healthchecks`, `kuma`; `auto` rozpoznaje po adresie) i opcjonalny token wysyłany nagłówkiem `X-Heartbeat-Token` |
+| `DISCOVER_CONTAINERS_CHECK_DAYS` | `7` | co ile dni porównywać obrazy kontenerów z rejestrami (tylko informacja w karcie stanu i podsumowaniu tygodnia; `0` = wyłączone). Raport z serwera robi `ops/containers-report.sh` (patrz `ops/UPDATES.md`) |
+| `DISCOVER_CONTAINERS_REPORT` | `DATA_DIR/containers.json` | plik z raportem o kontenerach |
 | `DISCOVER_MIX_SIZE` / `DISCOVER_MIX_SIZE_MAX` | `40` / `100` | najmniejsza i największa liczba utworów w miksie |
 | `DISCOVER_MIX_MAX_PER_ARTIST` | `3` | najwyżej tylu utworów jednego wykonawcy w miksie |
 | `DISCOVER_CHARTS` | `all` | które listy przebojów tworzyć: `all`, lista nazw po `;` (np. `Top 100 Polska`) albo pusta = bez list |
@@ -293,6 +312,23 @@ Jak oceniać w Navidrome:
 
 Karta „Stan serwera” (Statystyki → Serwer) ma też wersję bez patrzenia na ekran: co ~10 minut pętla discovera ocenia ten sam stan (`health.report`) i gdy robi się **czerwony** (np. odmontowany dysk USB, zapełniona biblioteka, Last.fm lub Deezer nie odpowiada od wielu prób), wysyła wiadomość na mail (`DISCOVER_MAIL_TO`) i na Telegram (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`) — każdy kanał działa, gdy jest skonfigurowany. Awaria musi utrzymać się przez dwie kolejne kontrole, żeby chwilowa czkawka nie budziła telefonu. Potem dostajesz jedną wiadomość o awarii, kolejną przy każdym nowym krytycznym alarmie, przypomnienie co 6 godzin, dopóki trwa, i „✅ znów w normie”, gdy się skończy. Gdy żaden kanał nie dotrze (np. chwilowy brak sieci), wiadomość jest ponawiana przy następnej kontroli. Stan zapamiętuje `state.json` (`health_alerts`), więc restart nie powtarza alarmu. `HEALTH_NOTIFY=warn` dorzuca ostrzeżenia (np. brak kopii zapasowych), `HEALTH_NOTIFY=off` wyłącza powiadomienia. Logika (`health_alerts.py`) jest czysta i ma testy.
 
+## Puls zewnętrzny (alarm, gdy cały serwer zniknie)
+
+Maile i Telegram o awarii wysyła sam serwer, więc przy awarii zasilania, internetu albo tunelu Cloudflare nic nie przyjdzie. Z
+`DISCOVER_HEARTBEAT_URL` osobny wątek discovera (niezależny od głównej pętli, która potrafi czekać godzinami na pobrania) pinguje co
+`DISCOVER_HEARTBEAT_EVERY_MIN` minut usługę **poza serwerem**: ta usługa pisze do Ciebie na Telegramie, gdy pingi przestaną przychodzić.
+Gdy stan serwera jest krytyczny (np. odmontowany dysk) albo główna pętla stoi dłużej niż `DISCOVER_HEARTBEAT_STALL_H` godzin, ping
+niesie status „awaria” i alarm przychodzi od razu. Ping nigdy nie blokuje discovera (limit 4 s) i nie wypisuje adresu w logach (jest
+sekretem). W Statystykach → Serwer jest pozycja „Puls zewnętrzny”. Własny Worker Cloudflare (darmowy plan) i instrukcja wdrożenia
+(po polsku, krok po kroku): `connect/stack/heartbeat/worker/README.md`; alternatywa to Healthchecks.io z tym samym nadawcą.
+
+## Aktualizacje kontenerów
+
+Raz w tygodniu discover porównuje obrazy działających kontenerów z rejestrami (Docker Hub, ghcr.io…) i pokazuje, co ma nowszą wersję
+(w karcie stanu jako informacja, nigdy alarm, oraz w podsumowaniu tygodnia). Niczego nie aktualizuje. Discover nie ma dostępu do
+dockera, więc raport o kontenerach robi na serwerze `ops/containers-report.sh` (cron raz w tygodniu). Samą aktualizację robisz z Maca
+poleceniem `ops/update.sh apply <usługa>`: z kopią wolumenu, testami po aktualizacji i automatycznym cofnięciem (patrz `ops/UPDATES.md`).
+
 ## Budżet miejsca na dysku
 
 Dysk z muzyką (USB) ma ograniczoną pojemność, a przybywają na nim odkrycia, listy przebojów, soundtracki gier i podcasty. `diskbudget.py` pilnuje tego bez Twojej uwagi:
@@ -302,6 +338,29 @@ Dysk z muzyką (USB) ma ograniczoną pojemność, a przybywają na nim odkrycia,
 - **Czego nigdy nie rusza:** utworów z ★, ocenionych na 3+, odsłuchanych co najmniej 2 razy, z playlist założonych przez Ciebie (playlisty Piterfy: miksy, listy, gry, „Odkrywaj” nie chronią niczego), pobranych w ostatnich 7 dniach oraz własnej biblioteki (wszystko, czego nie przyniósł discover). Odcinek dostaje status „deleted”, więc nie pobierze się znowu; odkrycie dostaje werdykt `trash-budget`, który nie wpływa na naukę gustu.
 - **Kosz leży na innym dysku niż muzyka** (zwykle SSD serwera): sprzątanie zatrzymuje się, gdy na dysku kosza zostałoby mniej niż 20 GB.
 - **Podgląd i ręczne sprzątanie:** `--disk-budget` pokazuje prognozę, podział miejsca i plan (nic nie zapisuje); `--need-gb N` udaje potrzebę zwolnienia N GB, a `--yes` wykonuje.
+
+## Upgrade jakości
+
+Biblioteka ma utwory, które lubisz i grasz, a które leżą w kiepskiej jakości: MP3 do 160 kb/s oraz „fałszywe” pliki, które analiza widma
+(`beets/spectrum.py`) rozpoznaje jako FLAC zrobiony z MP3 albo podbite MP3. `quality_upgrade.py` (czysty planer) i `upgrade_run.py` (przebieg)
+szukają dla nich lepszej wersji w Soulseek. **Funkcja jest domyślnie wyłączona** (`DISCOVER_UPGRADE=0`), bo pobiera pliki i podmienia pliki w bibliotece.
+Włączenie: dopisz `DISCOVER_UPGRADE=1` do `.env`, odtwórz kontener (`docker compose up -d --no-deps piterfy-discover`), a wcześniej obejrzyj podgląd
+(`--quality-upgrade`) i ewentualnie uruchom jedną partię na próbę (`--quality-upgrade --yes`).
+
+- **Kogo dotyczy:** utworów z ★, oceną ≥ 4 albo co najmniej `DISCOVER_UPGRADE_MIN_PLAYS` odsłuchaniami, leżących w bibliotece (nie podcastów
+  i nie plików spoza `/music`). Wartość = jak mocno je lubisz × jak słaba jest dzisiejsza kopia; najcenniejsze pierwsze, `DISCOVER_UPGRADE_PER_RUN` na dobę.
+- **Co uchodzi za słabe:** stratne ≤ 160 kb/s; FLAC/MP3 z werdyktem widma „fake” albo „transcoded” (liczą się jako bitrate źródła, np. FLAC z MP3 128);
+  opcjonalnie (`DISCOVER_UPGRADE_LOSSLESS=1`) każde stratne, gdy pierwszy w `DISCOVER_FORMATS` jest FLAC.
+- **Co uznajemy za lepsze:** plik ściśle lepszy od dzisiejszego (stratne ≥ 224 kb/s i co najmniej o 64 kb/s więcej, albo bezstratne), długość w granicach ±3 s,
+  bez wersji live/remix/karaoke (chyba że tytuł je ma), bez użytkowników, którzy już dali złą kopię. Po złej kopii kolejna próba woli wysokie MP3
+  (ten sam fałszywy FLAC krąży u wielu osób). Utwór ma najwyżej 3 próby; po „brak w Soulseek” czeka 30 dni, po błędzie pobrania 14.
+- **Bezpieczna podmiana:** nowy plik trafia przez zwykły potok (slskd → beets → biblioteka). Po skanie discover sprawdza go (jakość, długość, rozmiar),
+  przenosi na niego **gwiazdkę, ocenę i miejsce w Twoich playlistach**, i dopiero wtedy STARY plik idzie do kosza (wraca w ciągu `DISCOVER_TRASH_DAYS`).
+  Nigdy nic nie jest kasowane. Gdy cokolwiek się nie uda, playlisty wracają do poprzedniego układu, NOWY plik idzie do kosza, a stary zostaje.
+- **Czego nie da się przenieść:** licznika odsłuchań (Navidrome liczy go per plik, a jedyna droga do jego zwiększenia, `scrobble`, powielałaby wpisy
+  w Last.fm). Nowy plik zaczyna od 0; stare odsłuchania zapisują się w historii odkrycia (`carried_plays`), więc dla odkryć nic się nie zmienia w ocenie „polubione”.
+- **Podgląd i ręcznie:** `--quality-upgrade` pokazuje kandydatów (powód, dzisiejsza jakość, czego szukamy, zapytania do Soulseek) i niczego nie robi;
+  z `--yes` wykonuje jedną partię (także przy `DISCOVER_UPGRADE=0`). Wyniki w `state.json` (`quality_upgrade`, `quality_upgrade_last`).
 
 ## Podsumowanie tygodnia i „Dlaczego to polecone?”
 
@@ -317,6 +376,58 @@ Dysk z muzyką (USB) ma ograniczoną pojemność, a przybywają na nim odkrycia,
   albo 404 dla utworu spoza odkryć, list, gier, podcastów i miksów. Powód składa się z `state.json` (wzór, tagi wykonawcy, pula
   nowi/znani, wyuczone czynniki, pozycja na liście, kanał podcastu na próbie, miks) — bez sieci. Przyciski w aplikacjach:
   „mniej takich” = ocena 1★ (discover wyrzuca utwór i rzadziej szuka wykonawcy), „więcej takich” = ★ (liczy się jak polubienie).
+
+## Cechy audio dla trybu DJ (tempo, tonacja, energia)
+
+Obok fal dźwięku kontener beets liczy dla każdego utworu cechy potrzebne do płynnych przejść i kolejki „po energii” (`beets/djfeatures.py`,
+numpy z obrazu beets; osobny wątek o niskim priorytecie, najpierw prośby z kolejki, potem powoli cała biblioteka, podcasty tylko na
+prośbę). Wynik to mały plik JSON w `features/` (klucz = ścieżka + rozmiar + czas zmiany pliku, więc podmiana pliku liczy się od nowa).
+
+- **BPM** (złożone do 70–180, na krańcach możliwa pomyłka o oktawę; `null`, gdy brak wyraźnego rytmu), **tonacja** jako kod Camelot
+  (`8B` = C dur, `8A` = A moll; `null`, gdy muzyka nie jest tonalna albo wynik niepewny), **energia** 0–1 *względem Twojej biblioteki*
+  (miejsce w rozkładzie `energy-dist.json`, który odświeża się co ~200 utworów), `intro_s` i `outro_s` (jak długo trwa cichy wstęp i
+  końcówka, do 60 s) oraz `first_beat_s` (czas pierwszego uderzenia po wstępie).
+- **Trasa** `POST /piterfy-api/features` z `{"ids":[…]}` (do 200) i `GET /piterfy-api/features/<id>`: 200 z cechami, `pending` albo 202 dla
+  jeszcze nieobliczonych (trafiają do kolejki), 404 dla nieznanych. Trasa niczego nie liczy, tylko czyta wyniki (kontener discover nie ma
+  numpy; korzysta z `beets/djfeatures_core.py`).
+- **Miksy kontekstowe** układają się teraz po energii zamiast losowo, gdy cechy zna ≥ 70 % wybranych utworów: „Poranek” narasta, „Wieczór”
+  opada, „W drodze” rozkręca się do szczytu i schodzi, „Skupienie” trzyma równy poziom (z preferencją podobnego tempa dla sąsiadów).
+- **Dokładność** (sprawdzona na syntetycznych utworach i na 14 prawdziwych utworach z tagiem BPM): tempo zgadza się z tagiem w ok.
+  2/3 przypadków (w ok. 4/5 dla `bpm_conf` ≥ 0,6); myli się głównie na utworach bez wyraźnego rytmu albo z tempem różnym od tagu.
+  Tonacja z `key_conf` ≥ 0,5 jest zwykle trafna, niżej bywa pomyłką o sąsiednią tonację (±1 na kole Camelot) albo względną. Klienci powinni
+  podejmować decyzje o miksowaniu (dopasowanie tempa, tonacji) tylko przy wystarczającej pewności, a poniżej niej zostać przy zwykłym
+  przejściu.
+- Pierwsze wyniki pojawiają się po restarcie beets w ciągu minut; cała biblioteka (~3000 utworów) po kilkudziesięciu minutach (ok. 0,5 s
+  na utwór przy `nice 15`). `DJ_FEATURES=0` w środowisku `piterfy-beets` wyłącza liczenie.
+## Transkrypcje podcastów
+
+Kanały, które podają transkrypcje w RSS (`<podcast:transcript>`, Podcasting 2.0), dostają je razem z odcinkiem: `transcripts.py` pobiera
+najlepszy dostępny format (kolejno JSON, VTT, SRT, HTML, zwykły tekst; format rozpoznaje po zawartości, bo nagłówek serwera bywa
+fałszywy), skleja krótkie linijki napisów i słowa w czytelne segmenty z czasem i mówcą (`{"s","e","t","who"}`) i zapisuje wynik w
+`DATA_DIR/transcripts/` (plus `index.json`: ścieżka pliku → klucz, tytuł, kanał, język). Odcinki pobrane wcześniej dostają transkrypcję
+wstecznie (do `DISCOVER_TRANSCRIPT_BACKFILL` na przebieg). Transkrypcja znika razem z odcinkiem (sprzątanie podcastów, budżet dysku,
+ręczne kasowanie: sprawdza to każdy przebieg podcastów). Nic nie jest pobierane powyżej 2 MB, a błąd pobrania nie psuje synchronizacji.
+Nie każdy kanał ją podaje: z 70 kanałów z listy robią to m.in. Radio Ambulante, Behind the Bastards, Giant Bombcast, Porozmawiajmy o IT,
+Raport o stanie świata i Slow German (tylko najnowszy odcinek); Easy Languages i Coffee Break trzymają transkrypcje na swoich stronach,
+nie w RSS.
+
+- `GET /piterfy-api/transcript/<id utworu>` (token Navidrome jak w pozostałych trasach): `200 {"v":1,"id","language","source":"rss",
+  "type","timed":true|false,"segments":[{"s":sekundy|null,"e":sekundy|null,"t":"tekst","who":"mówca"|null}]}` albo `404`. Przy
+  `timed:false` (sam tekst) segmenty nie mają czasów.
+- `GET /piterfy-api/transcript/search?q=…&limit=30`: `200 {"v":1,"results":[{"id","title","show","s":sekundy|null,"snippet"}]}`.
+  Wyszukiwanie ignoruje wielkość liter i ogonki, wymaga wszystkich słów w jednym segmencie (albo w dwóch sąsiednich), wyżej stawia całą
+  frazę i trafienia w tytule, a z jednego odcinka zwraca najwyżej trzy trafienia.
+## Audyt biblioteki
+
+Raz na dobę discover przegląda utwory z Navidrome (tylko odczyt) i szuka trzech rzeczy: **duplikatów** (ten sam utwór w kilku plikach, np. FLAC i MP3 albo pobrany dwa razy; wersje live, remix, acoustic i instrumental to osobne utwory), **albumów bez okładki** oraz **błędnych tagów** (ten sam wykonawca lub album zapisany na kilka sposobów, album rozbity na kilka albumów, wpisy „Unknown”). Wynik leży w `audit.json` i jest pod `GET /piterfy-api/audit` dla strony „Audyt biblioteki”.
+
+Naprawa jest zawsze dwuetapowa i odwracalna:
+
+- **Podgląd:** `POST /piterfy-api/audit/preview` `{"id"}` albo `--audit ID` — zdania po polsku o tym, co się stanie; nic nie jest zmieniane. Naprawa wykonuje dokładnie ten sam plan.
+- **Naprawa (tylko administrator Navidrome):** `POST /piterfy-api/audit/fix` `{"id","confirm":true}` albo `--audit ID --yes`. Duplikaty: gwiazdka, ocena i miejsce na Twoich playlistach przechodzą na zostawioną kopię (najlepsza jakość, przy remisie ta z odsłuchami), a pozostałe kopie idą do kosza discovera (wracają przez `DISCOVER_TRASH_DAYS`). Okładka: najpierw z plików, potem iTunes i Deezer, zapisana jako `cover.jpg` w folderze albumu (cudzych plików nie nadpisuje). Tagi: jedno pole w plikach, które nadal mają starą wartość.
+- **Cofnięcie (tylko administrator):** `POST /piterfy-api/audit/undo` `{"undo":"<token>"}` albo `--audit-undo TOKEN` — pliki wracają z kosza, tagi dostają stare wartości (zapisane przed zmianą w `discover/beets/audit/backup/`), okładka dodana przez audyt jest usuwana. Licznika odsłuchów usuwanej kopii nie da się przenieść na zostawioną (Navidrome na to nie pozwala); gwiazdka, ocena i playlisty przechodzą.
+- **Bezpieczniki:** do 5 plików (duplikaty) i 20 plików (tagi) na jedno kliknięcie, ścieżki spoza `/music` są odrzucane, naraz jedna naprawa (zamek), nic nie jest kasowane na stałe. Różnice samego separatora wielu wykonawców („A, B” i „A • B”) są zgłaszane bez automatycznej poprawki.
+- **Tagi i okładki zapisuje kontener beets** (`beets/audit_worker.py`, biblioteka `mediafile`): discover zostawia prośbę w `discover/beets/audit/queue/`, bo kontener beets nie ma gniazda dockera. Po zmianie discover prosi Navidrome o przeskanowanie biblioteki.
 
 ## Przydatne komendy
 
@@ -335,7 +446,15 @@ docker compose run --rm --no-deps piterfy-discover --discovery-stats  # czego di
 docker compose run --rm --no-deps piterfy-discover --disk-budget  # prognoza zapełnienia dysku, podział miejsca i plan sprzątania (podgląd)
 docker compose run --rm --no-deps piterfy-discover --disk-budget --need-gb 30  # podgląd: co trafiłoby do kosza, gdyby trzeba było zwolnić 30 GB
 docker compose run --rm --no-deps piterfy-discover --disk-budget --need-gb 30 --yes  # ręcznie: naprawdę przenieś do kosza
+docker compose run --rm --no-deps piterfy-discover --quality-upgrade  # ulubione utwory o słabej jakości i co by się zmieniło (podgląd)
+docker compose run --rm piterfy-discover --quality-upgrade --yes  # jedna partia: szuka lepszych wersji i podmienia pliki (potrzebuje slskd)
+docker compose run --rm --no-deps piterfy-discover --audit  # audyt biblioteki: duplikaty, albumy bez okładki, błędne tagi (odświeża skan)
+docker compose run --rm --no-deps piterfy-discover --audit d-1a2b3c4d  # podgląd naprawy jednego problemu (nic nie zmienia)
+docker compose run --rm --no-deps piterfy-discover --audit d-1a2b3c4d --yes  # naprawa; na końcu token do --audit-undo
+docker compose run --rm --no-deps piterfy-discover --audit-undo TOKEN  # cofnij naprawę
 docker compose run --rm --no-deps piterfy-discover --weekly            # podsumowanie tygodnia (z --send: wyślij je od razu)
+docker compose run --rm --no-deps piterfy-discover --test-heartbeat     # jeden ping zewnętrznego pulsu i odpowiedź (DISCOVER_HEARTBEAT_URL)
+docker compose run --rm --no-deps piterfy-discover --containers         # czy są nowsze obrazy kontenerów (z raportu ops/containers-report.sh)
 docker compose run --rm piterfy-discover --now                      # przebieg poza harmonogramem
 docker logs -f piterfy-discover                                      # co robi discover
 docker logs -f piterfy-beets                                         # co importuje beets

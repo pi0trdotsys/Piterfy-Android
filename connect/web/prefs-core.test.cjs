@@ -104,3 +104,22 @@ test("tryb Lite jest osobnym kluczem: true / false / brak, niewidocznym w pozost
   assert.equal(core.readLite({ getItem() { throw new Error("zablokowane"); } }), null);
   assert.equal(core.writeLite(null, true), null);
 });
+
+test("płynność inteligentnego odtwarzania (pf-smart-flow): domyślnie włączona, wyłącza ją tylko \"0\"", () => {
+  const map = new Map();
+  const s = { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
+  assert.equal(core.KEYS.flow, "pf-smart-flow");
+  assert.equal(core.readFlow(s), true);
+  assert.equal(core.readFlow(null), true);
+  assert.equal(core.writeFlow(s, false), false);
+  assert.equal(map.get("pf-smart-flow"), "0");
+  assert.equal(core.writeFlow(s, true), true);
+  assert.equal(map.has("pf-smart-flow"), false, "włączone = domyślne, klucz znika");
+  map.set("pf-smart-flow", "1");
+  assert.equal(core.readFlow(s), true);
+  map.set("pf-smart-flow", "cokolwiek");
+  assert.equal(core.readFlow(s), true);
+  assert.equal(core.readFlow({ getItem() { throw new Error("zablokowane"); } }), true);
+  assert.equal(core.writeFlow(null, false), true);
+  assert.deepEqual(core.read(s), core.DEFAULTS, "płynność nie zmienia reszty ustawień");
+});

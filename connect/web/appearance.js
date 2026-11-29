@@ -172,6 +172,11 @@
         announce();
         setTimeout(() => { try { location.reload(); } catch (e) { /* ręczne odświeżenie */ } }, 250);
       });
+    // Płynne dobieranie (dj-flow.js): inteligentne odtwarzanie woli utwory o podobnej energii, tempie i tonacji; w trybie Lite analiza nie działa
+    if (!root.hasAttribute("data-pf-lite")) {
+      toggle(dialog, "Płynne dobieranie utworów", "Inteligentne odtwarzanie preferuje utwory o podobnej energii, tempie i tonacji do ostatnio granego (gdy serwer je policzył)",
+        core.readFlow(localStorage), (on) => { core.writeFlow(localStorage, on); announce(); });
+    }
     segmented(dialog, "Ruch", "Jak w systemie, zawsze pełny albo ograniczony (część widoków zmienia się po odświeżeniu)",
       [["system", "System"], ["full", "Pełny"], ["reduced", "Ograniczony"]], state.motion, (value) => set({ motion: value }));
     const haptics = toggle(dialog, "Wibracje", canVibrate() ? "Delikatne „kliknięcia” przy odtwarzaniu, polubieniu i kolejce" : "Działają na telefonie z Androidem — to urządzenie nie wibruje",

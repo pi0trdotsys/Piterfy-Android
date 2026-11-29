@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="piterfy_dj_energy_queue">By energy</string>
+    <string name="piterfy_dj_energy_nothing">There are no upcoming tracks to arrange.</string>
+    <string name="piterfy_dj_energy_not_ready">The server is still analysing these tracks (tempo, key, energy). Try again in a moment.</string>
+    <string name="piterfy_dj_energy_already">The queue already flows smoothly.</string>
+    <string name="piterfy_dj_energy_done">Queue arranged by energy (average jump %1$s)</string>
+    <string name="piterfy_dj_transitions_title">Smart transitions (tempo and key)</string>
+    <string name="piterfy_dj_transitions_summary">Matches the length of each fade to the tempo and key of the two tracks and skips a quiet intro or outro. Needs the Piterfy server\'s analysis; without it, fades work as usual.</string>
+    <string name="piterfy_dj_energy_title">Smooth energy</string>
+    <string name="piterfy_dj_energy_summary">Smart playback prefers tracks that flow from the last one by energy, tempo and key.</string>
+    <string name="piterfy_dj_wave_title">Energy wave</string>
+    <string name="piterfy_dj_wave_summary">Lets the energy of recommended tracks rise and fall gently instead of staying flat.</string>
+</resources>

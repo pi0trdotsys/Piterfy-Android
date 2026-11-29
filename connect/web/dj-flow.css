@@ -1,0 +1,3 @@
+/* Piterfy — napis „128 BPM · 8A” przy odznace jakości w „Teraz gra” (dj-flow.js); subtelny, bez ruchu. */
+.pf-flow-badge{display:inline-block;margin:0 6px;padding:1px 8px;border-radius:10px;font:600 11px/1.6 system-ui;letter-spacing:.02em;color:#bed9c8;background:rgba(255,255,255,.08);vertical-align:middle;white-space:nowrap}
+.pf-flow-badge:empty{display:none}

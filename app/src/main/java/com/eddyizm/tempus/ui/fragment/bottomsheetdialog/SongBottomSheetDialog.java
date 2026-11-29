@@ -495,6 +495,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         if (!(getActivity() instanceof MainActivity)) return;
         MainActivity activity = (MainActivity) getActivity();
         ListenableFuture<MediaBrowser> browser = activity.getMediaBrowserListenableFuture();
+        if (next) com.eddyizm.tempus.util.PiterfyEnergyQueue.pin(song.getId());   // „Po energii” nie ruszy tego, co przypiąłeś
         String title = song.getTitle() == null ? "" : song.getTitle();
         String message = getString(next ? R.string.piterfy_queue_play_next_done : R.string.piterfy_queue_add_done, title);
         if (com.eddyizm.tempus.lan.LanRemoteSession.isActive() || browser == null) {

@@ -163,6 +163,37 @@ class ChartAndDisk(unittest.TestCase):
         self.assertIsNone(weekly.disk_of({"disk_forecast": {"state": "stable", "days_until_full": None}}, {"free_gb": 1})["forecast_days"])
 
 
+class ContainerUpdates(unittest.TestCase):
+    def build(self, check):
+        return weekly.build_weekly({"containers_check": check} if check is not None else {}, NOW, disk={"free_gb": 100})
+
+    def test_key_is_absent_until_containers_were_checked(self):
+        self.assertNotIn("updates", self.build(None))
+        self.assertNotIn("updates", self.build({}))
+        self.assertNotIn("updates", self.build({"checked": "2026-11-29", "updates": "źle"}))
+
+    def test_up_to_date_is_an_empty_list(self):
+        data = self.build({"checked": "2026-11-29T00:00+00:00", "updates": []})
+        self.assertEqual(data["updates"], [])
+        self.assertIn("Wszystkie kontenery są aktualne.", weekly.render_text(data))
+
+    def test_updates_are_listed_with_the_command_and_garbage_is_dropped(self):
+        rows = [{"name": "navidrome", "current": "0.64.0", "latest": "0.65.1", "kind": "minor", "image": "x"},
+                {"name": "slskd", "current": "0.26.0", "latest": "nowy obraz", "kind": "digest"}, None, {"kind": "patch"}]
+        data = self.build({"checked": "2026-11-29T00:00+00:00", "updates": rows})
+        self.assertEqual(data["updates"], [{"name": "navidrome", "current": "0.64.0", "latest": "0.65.1", "kind": "minor"},
+                                           {"name": "slskd", "current": "0.26.0", "latest": "nowy obraz", "kind": "digest"}])
+        text = weekly.render_text(data)
+        self.assertIn("navidrome: 0.64.0 → 0.65.1", text)
+        self.assertIn("slskd: dostępny nowy obraz", text)
+        self.assertIn("update.sh apply", text)
+        json.dumps(data)
+
+    def test_html_mentions_the_section(self):
+        data = self.build({"checked": "2026-11-29T00:00+00:00", "updates": [{"name": "caddy", "current": "2.11.4", "latest": "2.11.5", "kind": "patch"}]})
+        self.assertIn("Aktualizacje kontenerów", weekly.render_html(data))
+
+
 class Shape(unittest.TestCase):
     def test_contract_keys_and_json(self):
         data = weekly.build_weekly({}, NOW, disk={"free_gb": 100})

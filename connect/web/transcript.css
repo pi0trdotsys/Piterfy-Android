@@ -1,0 +1,52 @@
+/* Piterfy — transkrypcje podcastów (transcript.js): przycisk, okno z segmentami, szukanie w tekście i karta „Szukaj w transkrypcjach”.
+ * Bez zagnieżdżonych reguł i color-mix (Safari 15). W trybie Lite (html[data-pf-lite]) bez przejść i rozmyć. */
+#pf-transcript-button{position:fixed;left:20px;bottom:155px;z-index:1250;background:#181818;color:#fff;border:1px solid #383838;border-radius:24px;padding:12px 18px;min-height:44px;font:600 13px system-ui;cursor:pointer}
+#pf-transcript-button[hidden]{display:none}
+#pf-transcript-button:focus-visible,#pf-transcript-dialog button:focus-visible,#pf-transcript-dialog input:focus-visible,.pf-tr-search button:focus-visible,.pf-tr-search input:focus-visible{outline:2px solid #1ed760;outline-offset:3px}
+#pf-transcript-dialog{box-sizing:border-box;width:min(900px,calc(100vw - 24px));height:86vh;max-height:960px;padding:24px 32px 18px;border:1px solid #426750;border-radius:24px;background:#10281c;color:#fff}
+@supports (height:1dvh){#pf-transcript-dialog{height:86dvh}}
+#pf-transcript-dialog[open]{display:flex;flex-direction:column;gap:12px}
+#pf-transcript-dialog::backdrop{background:#000b}
+html:not([data-pf-lite]) #pf-transcript-dialog::backdrop{backdrop-filter:blur(8px)}
+#pf-transcript-dialog header{display:flex;gap:16px;align-items:center;justify-content:space-between}
+#pf-transcript-dialog h2{font-size:18px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pf-transcript-dialog header button,#pf-transcript-dialog footer button,.pf-tr-nav,.pf-tr-search button{background:#ffffff12;color:inherit;border:1px solid #ffffff30;border-radius:24px;padding:10px 16px;min-height:44px;font:600 13px system-ui;cursor:pointer}
+.pf-tr-source{color:#bed9c8;font-size:13px;margin:0;min-height:20px}
+.pf-tr-search-bar{display:flex;gap:8px;align-items:center}
+.pf-tr-search-bar input,.pf-tr-form input{flex:1;min-width:0;box-sizing:border-box;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid #ffffff30;background:#ffffff0f;color:#fff;font:500 15px system-ui}
+.pf-tr-nav{min-width:44px;padding:10px 12px}
+.pf-tr-count{min-width:70px;color:#bed9c8;font:600 13px system-ui;text-align:right}
+.pf-tr-content{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 0 120px}
+.pf-tr-seg{display:block;width:100%;box-sizing:border-box;background:none;border:none;border-radius:12px;text-align:left;margin:0 0 4px;padding:10px 12px;color:#9fc3ae;font:500 clamp(17px,2.2vw,21px)/1.5 system-ui;cursor:default;overflow-wrap:anywhere}
+button.pf-tr-seg{cursor:pointer}
+button.pf-tr-seg:hover{background:#ffffff0d}
+.pf-tr-seg.pf-tr-active{background:#ffffff14;color:#fff}
+.pf-tr-time{display:inline-block;min-width:48px;margin-right:10px;color:#7fae92;font:600 12px/1 system-ui;font-variant-numeric:tabular-nums}
+.pf-tr-who{display:block;margin-bottom:2px;color:#1ed760;font:700 12px/1.4 system-ui;letter-spacing:.04em;text-transform:uppercase}
+.pf-tr-text{display:inline}
+.pf-tr-hit{background:#ffd54a55;color:inherit;border-radius:4px;padding:0 1px}
+.pf-tr-hit.pf-tr-cur{background:#ffd54a;color:#1a1a1a}
+#pf-transcript-dialog footer{display:flex;gap:8px;flex-wrap:wrap}
+#pf-transcript-dialog footer button[hidden]{display:none}
+html:not([data-pf-lite]) .pf-tr-seg{transition:background .2s,color .2s}
+@media(max-width:600px){
+  #pf-transcript-button{left:12px;bottom:260px}
+  #pf-transcript-dialog{width:100vw;height:100vh;max-height:none;max-width:none;border-radius:0;padding:16px 16px max(14px,env(safe-area-inset-bottom))}
+  .pf-tr-seg{font-size:18px}
+  .pf-tr-count{min-width:56px}
+}
+@supports (height:1dvh){@media(max-width:600px){#pf-transcript-dialog{height:100dvh}}}
+
+/* karta „Szukaj w transkrypcjach” na stronie Podcasty */
+.pf-tr-search{margin:16px 0;padding:16px;border-radius:16px;border:1px solid #ffffff1f;background:#ffffff0a}
+.pf-tr-search h2{margin:0 0 6px;font-size:18px}
+.pf-tr-note{margin:4px 0 10px;color:#b8c9bf;font:500 13px/1.45 system-ui;min-height:18px}
+.pf-tr-form{display:flex;gap:8px;align-items:center}
+.pf-tr-results{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pf-tr-results li{padding:12px;border-radius:12px;background:#ffffff0d}
+.pf-tr-result-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pf-tr-result-head strong{font-size:15px}
+.pf-tr-result-head em{font-size:13px;color:#b8c9bf;font-style:normal}
+.pf-tr-snippet{margin:6px 0 10px;font:500 14px/1.5 system-ui;overflow-wrap:anywhere}
+.pf-tr-play{min-height:44px}
+@media not all{.pf-tr-seg{transition:none}}
