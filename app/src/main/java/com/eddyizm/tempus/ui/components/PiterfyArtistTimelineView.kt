@@ -14,6 +14,8 @@ import com.bumptech.glide.Glide
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.glide.CustomGlideRequest
 import com.eddyizm.tempus.util.PiterfyArtistTimeline
+import com.eddyizm.tempus.util.PiterfyCoverArt
+import com.eddyizm.tempus.util.Preferences
 import com.google.android.material.color.MaterialColors
 
 /**
@@ -90,12 +92,14 @@ class PiterfyArtistTimelineView(context: Context) : HorizontalScrollView(context
             text = entry.title; textSize = 12f; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setTextColor(onSurface)
         }, LinearLayout.LayoutParams(dp(88), LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         // okładka: z biblioteki przez Subsonic, nowość z radaru po adresie https od Deezera
+        // bez okładki: estetyczny zamiennik (gradient i monogram) zamiast szarej ikony; zaokrągla rodzic (frame)
+        val art = PiterfyCoverArtDrawable.create(context, PiterfyCoverArt.Kind.ALBUM, entry.coverId, entry.title, null, 0, Preferences.isDarkThemeBlack())
         if (entry.albumId != null && entry.coverId != null) {
-            CustomGlideRequest.Builder.from(context, entry.coverId, CustomGlideRequest.ResourceType.Album).build().into(image)
+            CustomGlideRequest.Builder.from(context, entry.coverId, CustomGlideRequest.ResourceType.Album).label(entry.title, null).size(88).build().into(image)
         } else if (entry.coverId != null) {
-            Glide.with(context).load(entry.coverId).centerCrop().into(image)
+            Glide.with(context).load(entry.coverId).placeholder(art).error(art).centerCrop().into(image)
         } else {
-            image.setImageResource(R.drawable.ic_placeholder_album)
+            image.setImageDrawable(art)
         }
         return box
     }

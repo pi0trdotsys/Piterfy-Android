@@ -89,6 +89,9 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
+                .label(artist.getName(), null)
+                .size(52)
+                .round()
                 .build()
                 .circleCrop()  // Piterfy: okragle zdjecia wykonawcow jak w Spotify
                 .into(holder.item.artistCoverImageView);

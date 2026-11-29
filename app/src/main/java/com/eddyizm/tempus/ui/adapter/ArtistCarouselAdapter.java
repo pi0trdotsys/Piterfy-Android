@@ -50,6 +50,9 @@ public class ArtistCarouselAdapter extends RecyclerView.Adapter<ArtistCarouselAd
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
+                .label(artist.getName(), null)
+                .size(120)
+                .round()
                 .build()
                 .circleCrop()
                 .into(holder.item.artistCoverImageView);

@@ -100,14 +100,14 @@ public class ContinueListeningAdapter extends RecyclerView.Adapter<ContinueListe
 
             // Artwork via the same CustomGlideRequest path the album/artist adapters use
             // (resolves coverArtId to a server getCoverArt URL), else the placeholder.
-            if (resumePoint.getCoverArtId() != null) {
-                CustomGlideRequest.Builder
-                        .from(itemView.getContext(), resumePoint.getCoverArtId(), CustomGlideRequest.ResourceType.Album)
-                        .build()
-                        .into(binding.continueListeningCoverImageView);
-            } else {
-                binding.continueListeningCoverImageView.setImageResource(R.drawable.ic_placeholder_album);
-            }
+            // Piterfy: bez okładki pokazuje estetyczny zamiennik (gradient i monogram), nie szarą ikonę.
+            CustomGlideRequest.ResourceType coverType = com.eddyizm.tempus.util.Constants.MEDIA_TYPE_PODCAST.equals(resumePoint.getType())
+                    ? CustomGlideRequest.ResourceType.Podcast : CustomGlideRequest.ResourceType.Album;
+            CustomGlideRequest.Builder
+                    .from(itemView.getContext(), resumePoint.getCoverArtId(), coverType)
+                    .label(resumePoint.getTitle(), resumePoint.getArtist())
+                    .build()
+                    .into(binding.continueListeningCoverImageView);
         }
 
         private void resume(Preferences.ResumePoint resumePoint) {

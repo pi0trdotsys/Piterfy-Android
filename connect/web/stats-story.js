@@ -167,6 +167,11 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
           ctx.clip();
           const s = Math.max(size / entry.img.width, size / entry.img.height);
           ctx.drawImage(entry.img, x + (size - entry.img.width * s) / 2, y + (size - entry.img.height * s) / 2, entry.img.width * s, entry.img.height * s);
+        } else if (window.PiterfyCoverCore && (!entry || entry.failed)) {   // brak okładki: gradient z palety Piterfy (ten sam kolor co na stronie)
+          const ph = window.PiterfyCoverCore.paletteFor(id || "");
+          const g = ctx.createLinearGradient(x, y, x + size, y + size);
+          g.addColorStop(0, ph.from); g.addColorStop(1, ph.to);
+          ctx.fillStyle = g; ctx.fill();
         }
         ctx.restore();
       };

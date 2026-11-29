@@ -52,6 +52,8 @@ class PiterfyWaveformTimeBar @JvmOverloads constructor(context: Context, attrs: 
     private var keyCountIncrement = 20
 
     private var peaks: PiterfyPeaksModel.Peaks? = null
+    private var chapterTicks = LongArray(0)
+    private var adBands: List<LongArray> = emptyList()
     private var bars = FloatArray(0)
     private var barsWidth = -1
     private var accent = 0xFFFFFFFF.toInt()
@@ -65,6 +67,8 @@ class PiterfyWaveformTimeBar @JvmOverloads constructor(context: Context, attrs: 
     private val playedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
     private val unplayedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4DFFFFFF }
     private val bufferedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x4DFFFFFF }
+    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xA6FFFFFF.toInt() }
+    private val adPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xCCFFB300.toInt() }
     private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xF0202020.toInt() }
     private val bubbleText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt(); textSize = 11f * sp; textAlign = Paint.Align.CENTER; isFakeBoldText = true
@@ -92,6 +96,19 @@ class PiterfyWaveformTimeBar @JvmOverloads constructor(context: Context, attrs: 
     }
 
     fun hasPeaks() = peaks != null
+
+    /**
+     * Znaczniki podcastu na pasku: początki rozdziałów ([chapterStartsMs], cienkie kreski przy dolnej krawędzi) i przedziały,
+     * które zostaną pominięte jako reklamy ([adBands]: pary początek–koniec w ms, cienki bursztynowy pasek). Puste tablice
+     * czyszczą znaczniki (muzyka, odcinek bez rozdziałów).
+     */
+    fun setMarkers(chapterStartsMs: LongArray, adBands: List<LongArray>) {
+        if (chapterTicks.contentEquals(chapterStartsMs) && this.adBands.size == adBands.size &&
+            this.adBands.indices.all { this.adBands[it].contentEquals(adBands[it]) }) return
+        chapterTicks = chapterStartsMs
+        this.adBands = adBands
+        invalidate()
+    }
 
     /** Kolor odtworzonej części; dobierany tak, żeby był widoczny na ciemnej karcie (kontrast ≥ 3 z tłem odtwarzacza). */
     fun setAccent(color: Int) {
@@ -178,6 +195,7 @@ class PiterfyWaveformTimeBar @JvmOverloads constructor(context: Context, attrs: 
         val dimmed = !isEnabled
         val layer = if (dimmed) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), 128) else -1
         if (peaks != null) { ensureBars(); if (bars.isNotEmpty()) drawBars(canvas) else drawPlain(canvas) } else drawPlain(canvas)
+        drawMarkers(canvas)
         if (scrubbing) drawBubble(canvas)
         if (dimmed) canvas.restoreToCount(layer)
     }
@@ -235,6 +253,27 @@ class PiterfyWaveformTimeBar @JvmOverloads constructor(context: Context, attrs: 
         val stroke = 2f * d
         rect.set(x - stroke / 2f, top - 2f * d, x + stroke / 2f, bottom + 2f * d)
         canvas.drawRoundRect(rect, stroke / 2f, stroke / 2f, playedPaint)
+    }
+
+    /** Rozdziały i reklamy podcastu: kreski i pasek tuż nad dolną krawędzią toru, żeby nie zasłaniały fali ani znacznika pozycji. */
+    private fun drawMarkers(canvas: Canvas) {
+        if (duration <= 0L || (chapterTicks.isEmpty() && adBands.isEmpty())) return
+        val left = areaLeft()
+        val span = areaRight() - left
+        val bottom = areaBottom() + 2f * d
+        for (band in adBands) {
+            val a = left + span * (band[0].toFloat() / duration).coerceIn(0f, 1f)
+            val b = left + span * (band[1].toFloat() / duration).coerceIn(0f, 1f)
+            rect.set(a, bottom - 3f * d, max(b, a + 2f * d), bottom)
+            canvas.drawRoundRect(rect, 1.5f * d, 1.5f * d, adPaint)
+        }
+        val stroke = 1.5f * d
+        for (t in chapterTicks) {
+            if (t <= 0L || t >= duration) continue
+            val x = left + span * (t.toFloat() / duration)
+            rect.set(x - stroke / 2f, bottom - 8f * d, x + stroke / 2f, bottom)
+            canvas.drawRoundRect(rect, stroke / 2f, stroke / 2f, tickPaint)
+        }
     }
 
     private fun drawBubble(canvas: Canvas) {

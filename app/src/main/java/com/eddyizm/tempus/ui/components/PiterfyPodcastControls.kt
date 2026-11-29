@@ -18,9 +18,15 @@ import androidx.media3.session.MediaBrowser
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.service.PiterfyPodcastPlayback
+import com.eddyizm.tempus.ui.dialog.PiterfyChaptersSheet
+import com.eddyizm.tempus.ui.fragment.PlayerControllerFragment
+import com.eddyizm.tempus.ui.fragment.PlayerLyricsFragment
 import com.eddyizm.tempus.ui.dialog.PiterfyListenLaterSheet
 import com.eddyizm.tempus.ui.dialog.PiterfyPodcastSpeedSheet
 import com.eddyizm.tempus.util.Constants
+import com.eddyizm.tempus.util.PiterfyAdSkipHub
+import com.eddyizm.tempus.util.PiterfyAdSkipPlan
+import com.eddyizm.tempus.util.PiterfyAdSkipPrefs
 import com.eddyizm.tempus.util.PiterfyChapterHub
 import com.eddyizm.tempus.util.PiterfyChapters
 import com.eddyizm.tempus.util.PiterfyHaptics
@@ -28,10 +34,12 @@ import com.eddyizm.tempus.util.PiterfyListenLater
 import com.eddyizm.tempus.util.PiterfyMedia
 import com.eddyizm.tempus.util.PiterfyPodcastPlan
 import com.eddyizm.tempus.util.PiterfyPodcastStore
+import com.eddyizm.tempus.util.PiterfySeekBackHub
+import com.eddyizm.tempus.util.PiterfySeekBackPlan
+import com.eddyizm.tempus.util.PiterfyTranscriptJump
 import com.eddyizm.tempus.util.Preferences
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * Piterfy: wiersz sterowania podcastem pod paskiem jakości w pełnym odtwarzaczu: prędkość audycji, pomijanie ciszy, rozdziały
@@ -49,6 +57,10 @@ class PiterfyPodcastControls(
     private var silenceChip: Chip? = null
     private var chaptersChip: Chip? = null
     private var laterChip: Chip? = null
+    private var chapterLine: TextView? = null
+    private var seekBackChip: Chip? = null
+    private var infoRow: LinearLayout? = null
+    private var progressBar: PiterfyWaveformTimeBar? = null
     private var itemId: String? = null
     private var showKey: String? = null
     private var showName: String? = null
@@ -62,6 +74,7 @@ class PiterfyPodcastControls(
     }
     private val onHub = Runnable { refreshChapters() }
     private val onStore = Runnable { refreshLater() }
+    private val onSeekBack = Runnable { refreshSeekBack() }
 
     /** Czy wiersz udało się dołożyć do układu; jeśli nie, zostają dawne przyciski prędkości i ciszy. */
     val installed: Boolean get() = scroll != null
@@ -104,15 +117,21 @@ class PiterfyPodcastControls(
                 addView(row)
             }
             parent.addView(scrollView, ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val line = createChapterLine(parent)   // dodany do układu przed klonowaniem, żeby ConstraintSet znał jego rozmiar i widoczność
             val set = ConstraintSet()
             set.clone(parent)
             set.connect(scrollView.id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, dp(16))
             set.connect(scrollView.id, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, dp(16))
             set.connect(scrollView.id, ConstraintSet.TOP, sector.id, ConstraintSet.BOTTOM)
             set.connect(below.id, ConstraintSet.TOP, scrollView.id, ConstraintSet.BOTTOM)
+            if (line != null) connectChapterLine(parent, set, line)
             set.applyTo(parent)
             scroll = scrollView
+            progressBar = root.findViewById<View>(R.id.exo_progress) as? PiterfyWaveformTimeBar
+            root.findViewById<View>(R.id.exo_next)?.setOnLongClickListener { chapterStep(true) }
+            root.findViewById<View>(R.id.exo_prev)?.setOnLongClickListener { chapterStep(false) }
 
+            PiterfySeekBackHub.addListener(onSeekBack)
             speedChip?.setOnClickListener { openSpeed(it) }
             silenceChip?.setOnClickListener { toggleSilence(it) }
             chaptersChip?.setOnClickListener { openChapters() }
@@ -125,12 +144,16 @@ class PiterfyPodcastControls(
     fun update(player: MediaBrowser?) {
         val row = scroll ?: return
         val item = player?.currentMediaItem
+        refreshSeekBack()
         val podcast = item != null && (item.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_PODCAST ||
             PiterfyMedia.isPodcast(item.mediaMetadata.extras?.getString("genre")))
         if (!podcast || item == null) {
             row.visibility = View.GONE
             stopListening()
             itemId = null
+            chapterLine?.visibility = View.GONE
+            refreshInfoRow()
+            progressBar?.setMarkers(LongArray(0), emptyList())
             return
         }
         itemId = item.mediaId
@@ -152,12 +175,22 @@ class PiterfyPodcastControls(
         silenceChip = null
         chaptersChip = null
         laterChip = null
+        progressBar?.setMarkers(LongArray(0), emptyList())
+        progressBar = null
+        PiterfySeekBackHub.removeListener(onSeekBack)
+        infoRow?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        infoRow = null
+        chapterLine = null
+        seekBackChip = null
+        root.findViewById<View>(R.id.exo_next)?.setOnLongClickListener(null)
+        root.findViewById<View>(R.id.exo_prev)?.setOnLongClickListener(null)
     }
 
     private fun startListening() {
         if (listening) return
         listening = true
         PiterfyChapterHub.addListener(onHub)
+        PiterfyAdSkipHub.addListener(onHub)
         PiterfyPodcastStore.addListener(onStore)
         handler.postDelayed(ticker, 1000)
     }
@@ -166,6 +199,7 @@ class PiterfyPodcastControls(
         if (!listening) return
         listening = false
         PiterfyChapterHub.removeListener(onHub)
+        PiterfyAdSkipHub.removeListener(onHub)
         PiterfyPodcastStore.removeListener(onStore)
         handler.removeCallbacks(ticker)
     }
@@ -187,6 +221,9 @@ class PiterfyPodcastControls(
         val list = PiterfyChapterHub.forEpisode(itemId)
         if (list.size < PiterfyChapters.MIN_CHAPTERS) {
             chip.visibility = View.GONE
+            chapterLine?.visibility = View.GONE
+            refreshInfoRow()
+            refreshMarkers(emptyList())
             return
         }
         chip.visibility = View.VISIBLE
@@ -194,6 +231,52 @@ class PiterfyPodcastControls(
         val title = list.getOrNull(at)?.title
         chip.text = title ?: context().getString(R.string.podcast_chapters)
         chip.contentDescription = if (title != null) context().getString(R.string.podcast_chapters_now, title) else context().getString(R.string.podcast_chapters)
+        chapterLine?.let { line ->
+            if (title == null) line.visibility = View.GONE
+            else {
+                if (line.text != title) line.text = title
+                line.contentDescription = context().getString(R.string.podcast_chapter_line_cd, title)
+                line.visibility = View.VISIBLE
+            }
+            refreshInfoRow()
+        }
+        refreshMarkers(list)
+    }
+
+    /** Wiersz pod nazwą audycji jest widoczny, gdy jest w nim bieżący rozdział albo chip powrotu. */
+    private fun refreshInfoRow() {
+        val row = infoRow ?: return
+        val visible = chapterLine?.visibility == View.VISIBLE || seekBackChip?.visibility == View.VISIBLE
+        row.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    /** „Wróć do 12:03” (albo „Do 45:10” po powrocie) dopóki nowa pozycja nie zagra minuty; dla każdego długiego odcinka, utworu i miksu. */
+    private fun refreshSeekBack() {
+        val chip = seekBackChip ?: return
+        val mark = PiterfySeekBackHub.forEpisode(browser()?.currentMediaItem?.mediaId)
+        if (mark == null) {
+            chip.visibility = View.GONE
+        } else {
+            val text = context().getString(if (mark.swapped) R.string.piterfy_seekback_chip_forward else R.string.piterfy_seekback_chip, PiterfySeekBackPlan.clock(mark.fromMs))
+            if (chip.text != text) chip.text = text
+            chip.visibility = View.VISIBLE
+        }
+        refreshInfoRow()
+    }
+
+    private fun seekBackNow(view: View) {
+        val id = browser()?.currentMediaItem?.mediaId ?: return
+        PiterfyHaptics.confirm(view)
+        PiterfyPodcastPlayback.seekBack(id)
+    }
+
+    /** Kreski rozdziałów i paski reklam na pasku postępu (reklamy tylko gdy pomijanie jest włączone: pokazujemy to, co zostanie pominięte). */
+    private fun refreshMarkers(chapters: List<PiterfyChapters.Chapter>) {
+        val bar = progressBar ?: return
+        val duration = browser()?.duration?.takeIf { it > 0 } ?: 0L
+        val ads = PiterfyAdSkipPlan.eligible(PiterfyAdSkipHub.segmentsFor(itemId), PiterfyAdSkipPrefs.settings(showKey), duration)
+            .map { longArrayOf(it.startMs, it.endMs) }
+        bar.setMarkers(PiterfyChapters.tickTimesMs(chapters), ads)
     }
 
     private fun refreshLater() {
@@ -219,25 +302,102 @@ class PiterfyPodcastControls(
     }
 
     private fun openChapters() {
-        val list = PiterfyChapterHub.forEpisode(itemId)
-        if (list.isEmpty()) return
-        val labels = list.map { "${PiterfyChapters.formatTime(it.startMs)}   ${it.title}" }.toTypedArray<CharSequence>()
-        val current = PiterfyChapters.indexAt(list, browser()?.currentPosition ?: 0L)
-        MaterialAlertDialogBuilder(context())
-            .setTitle(R.string.podcast_chapters)
-            .setSingleChoiceItems(labels, current) { dialog, which ->
-                browser()?.seekTo(list[which].startMs)
-                PiterfyHaptics.confirm(scroll)
-                dialog.dismiss()
+        if (PiterfyChapterHub.forEpisode(itemId).isEmpty()) return
+        PiterfyHaptics.tick(scroll)
+        val id = itemId
+        PiterfyChaptersSheet.show(context(), id, browser) { startMs -> openTranscriptAt(id, startMs) }
+    }
+
+    /**
+     * „Tekst” przy rozdziale: przełącza pełny odtwarzacz na stronę tekstu i prosi ekran transkrypcji o ustawienie się na początku
+     * rozdziału bez przewijania utworu. Prośba idzie dwoma kanałami (argument fragmentu [PiterfyTranscriptJump.ARG_OPEN_AT_MS]
+     * i [PiterfyTranscriptJump.consume]); ekran transkrypcji czyta któryś z nich po swojej stronie.
+     */
+    private fun openTranscriptAt(id: String?, startMs: Long) {
+        if (id == null) return
+        PiterfyTranscriptJump.request(id, startMs)
+        (fragment as? PlayerControllerFragment)?.goToLyricsPage()
+        root.post {
+            runCatching {
+                // ekran tekstu już istnieje: przewiń od razu (argument fragmentu po utworzeniu nie byłby czytany)
+                fragment.childFragmentManager.fragments.filterIsInstance<PlayerLyricsFragment>().forEach { lyrics ->
+                    lyrics.openTranscriptAt(startMs)
+                }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        }
+    }
+
+    /** Przytrzymanie „następny” / „poprzedni” w odtwarzaczu przewija o rozdział; false, gdy odcinek nie ma rozdziałów (zostaje zwykłe zachowanie przycisku). */
+    private fun chapterStep(forward: Boolean): Boolean {
+        val list = PiterfyChapterHub.forEpisode(itemId)
+        val player = browser() ?: return false
+        if (scroll?.visibility != View.VISIBLE || list.size < PiterfyChapters.MIN_CHAPTERS) return false
+        val position = player.currentPosition
+        val target = if (forward) PiterfyChapters.nextStartMs(list, position) else PiterfyChapters.previousStartMs(list, position)
+        if (target == null) { PiterfyHaptics.reject(root); return true }
+        player.seekTo(target)
+        PiterfyHaptics.confirm(root)
+        list.getOrNull(PiterfyChapters.indexAt(list, target))?.title?.let { PiterfyUndo.info(root, it) }
+        return true
+    }
+
+    /**
+     * Wiersz pod nazwą audycji: po lewej bieżący rozdział (stuknięcie otwiera Spis treści), po prawej chip „Wróć do 12:03” po przewinięciu.
+     * Dokładany w kodzie do układu ConstraintLayout; wiersz jest ukryty, dopóki nie ma w nim nic do pokazania.
+     */
+    private fun createChapterLine(parent: ConstraintLayout): LinearLayout? {
+        if (parent.findViewById<View>(R.id.player_artist_name_label) == null || parent.findViewById<View>(R.id.exo_progress) == null) return null
+        val ctx = context()
+        val line = TextView(ctx).apply {
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(0xFFE0E0E0.toInt())
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(2), 0, dp(2))
+            minHeight = dp(24)
+            isFocusable = true
+            isClickable = true
+            visibility = View.GONE
+            setOnClickListener { openChapters() }
+        }
+        val back = Chip(ctx).apply {
+            isFocusable = true
+            minimumHeight = dp(40)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            visibility = View.GONE
+            setOnClickListener { seekBackNow(it) }
+        }
+        val row = LinearLayout(ctx).apply {
+            id = View.generateViewId()
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.END
+            visibility = View.GONE
+            addView(line, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(back, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+        }
+        parent.addView(row, ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT))
+        chapterLine = line
+        seekBackChip = back
+        infoRow = row
+        return row
+    }
+
+    private fun connectChapterLine(parent: ConstraintLayout, set: ConstraintSet, row: LinearLayout) {
+        val artist = parent.findViewById<View>(R.id.player_artist_name_label)
+        val bar = parent.findViewById<View>(R.id.exo_progress)
+        val favorite = parent.findViewById<View>(R.id.button_favorite)
+        set.connect(row.id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, dp(24))
+        if (favorite != null) set.connect(row.id, ConstraintSet.END, favorite.id, ConstraintSet.START, dp(8))
+        else set.connect(row.id, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, dp(24))
+        set.connect(row.id, ConstraintSet.TOP, artist.id, ConstraintSet.BOTTOM)
+        set.connect(bar.id, ConstraintSet.TOP, row.id, ConstraintSet.BOTTOM)
     }
 
     companion object {
         private const val MENU_ADD = 0x70D0001
         private const val MENU_ADD_NEXT = 0x70D0002
         private const val MENU_OPEN = 0x70D0003
+        private const val MENU_ADS = 0x70D0004
 
         /** Dopisuje odcinek do „Do posłuchania” i pokazuje wynik (dodano, już jest, lista pełna). */
         @JvmStatic
@@ -256,12 +416,17 @@ class PiterfyPodcastControls(
             PiterfyUndo.info(host, host.context.getString(message))
         }
 
-        /** Pozycje menu odtwarzacza (przy odcinku podcastu). */
+        /** Pozycje menu odtwarzacza (przy odcinku podcastu), w tym „Nie pomijaj reklam w tym podcaście” / „Pomijaj reklamy w tym podcaście”. */
         @JvmStatic
-        fun addMenuItems(menu: Menu) {
+        fun addMenuItems(menu: Menu, current: Child?) {
             menu.add(Menu.NONE, MENU_ADD, Menu.NONE, R.string.podcast_listen_later_add)
             menu.add(Menu.NONE, MENU_ADD_NEXT, Menu.NONE, R.string.podcast_listen_later_add_next)
             menu.add(Menu.NONE, MENU_OPEN, Menu.NONE, R.string.podcast_listen_later)
+            val key = PiterfyPodcastStore.keyFor(current)
+            if (key != null) {
+                val skipping = PiterfyPodcastStore.adSkipEnabled(key)
+                menu.add(Menu.NONE, MENU_ADS, Menu.NONE, if (skipping) R.string.piterfy_adskip_show_off else R.string.piterfy_adskip_show_on)
+            }
         }
 
         /** Obsługa pozycji z [addMenuItems]; zwraca true, gdy kliknięcie było nasze. [current] to odcinek, który teraz gra. */
@@ -271,9 +436,20 @@ class PiterfyPodcastControls(
                 MENU_ADD -> if (current != null) addToList(host, current, false)
                 MENU_ADD_NEXT -> if (current != null) addToList(host, current, true)
                 MENU_OPEN -> PiterfyListenLaterSheet.show(fragment.parentFragmentManager)
+                MENU_ADS -> toggleShowAdSkip(host, current)
                 else -> return false
             }
             return true
+        }
+
+        /** Przełącza pomijanie reklam dla audycji bieżącego odcinka i mówi, co się zmieniło. */
+        private fun toggleShowAdSkip(host: View, current: Child?) {
+            val key = PiterfyPodcastStore.keyFor(current) ?: return
+            val on = !PiterfyPodcastStore.adSkipEnabled(key)
+            PiterfyPodcastStore.setAdSkipEnabled(key, on)
+            val show = current?.album ?: current?.artist ?: ""
+            PiterfyHaptics.confirm(host)
+            PiterfyUndo.info(host, host.context.getString(if (on) R.string.piterfy_adskip_show_on_done else R.string.piterfy_adskip_show_off_done, show))
         }
 
         /**

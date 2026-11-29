@@ -68,6 +68,8 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
 
         CustomGlideRequest.Builder
                 .from(view.getContext(), playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist)
+                .label(playlist.getName(), null)
+                .size(54)
                 .build()
                 .into(coverPlaylist);
 

@@ -56,6 +56,29 @@ Radio Ambulante | https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610
 Futura Podcast | https://rss.buzzsprout.com/1412281.rss | last=8
 O przyszłości teraz | https://anchor.fm/s/daf139f4/podcast/rss | last=8
 
+# Technologia po polsku: najwyżej oceniane w kategorii Technologia (Apple Podcasts Polska, 2026-11-29; adresy RSS sprawdzone tego dnia: HTTP 200, język pl, odcinki z audio, świeże).
+Nadgryzieni - Rozmowy (nie tylko) o tech | https://retrorocketnetwork.pl/category/nadgryzieni-rss/feed/ | last=4
+Techstorie (TOK FM) | https://anchor.fm/s/11a198398/podcast/rss | last=5
+MacGadka (MyApple) | https://www.mactutorial.pl/audio/szarlotka_na_goraco.xml | last=4
+Kanał o technologii | https://anchor.fm/s/eb4e9d28/podcast/rss | last=5
+AI Codziennie | https://www.spreaker.com/show/6013772/episodes/feed | last=5
+Technologicznie (Voice House) | https://anchor.fm/s/437db430/podcast/rss | last=5
+Techlove | https://podcast.techlove.pl/feed/podcast/ | last=4
+Opanuj.AI | https://anchor.fm/s/e2cb03d0/podcast/rss | last=4
+Patoarchitekci | https://www.spreaker.com/show/4215515/episodes/feed | last=4
+Przerwa Techniczna | https://podcast.przerwatechniczna.pl/feed.rss | last=4
+
+# Technologia po polsku, część druga: bezpieczeństwo, telefony, Komputer Świat i ogólne (tylko kanały po polsku; RSS sprawdzone 2026-11-29, ostatni odcinek najwyżej ~100 dni temu).
+Cyberprzezorny (Radio Zachód) | https://www.spreaker.com/show/5828844/episodes/feed | last=4
+Cyberbezpieczeństwo po ludzku | https://anchor.fm/s/fd3d5fec/podcast/rss | last=3
+Bezpieczeństwo do kwadratu | https://anchor.fm/s/fbd9b970/podcast/rss | last=3
+TyfloPodcast (telefony, Android, technologia dostępna) | https://new.tyflopodcast.pl/feed/podcast/ | last=4
+Gram/OFF/ON (Komputer Świat) | https://rss.audio.ringpublishing.com/e7a1b755-f9ce-4a74-b69f-daf05e9a42c8.c2d7dc9762f3b1019e6d7054241800a1.xml | last=3
+Bo czemu nie? | https://boczemunie.pl/feed/podcast/ | last=4
+O technologii na głos (Łukasiewicz PIT) | https://anchor.fm/s/16d229c0/podcast/rss | last=4
+What the Fox says | https://wtfs.stream/@what_the_fox_says/feed.xml | last=4
+Pierwsze kroki w IT | https://rss.buzzsprout.com/1821946.rss | last=4
+
 # Zbrodnie i śledztwa (po polsku i angielsku). (adresy RSS sprawdzone 2026-11-28)
 Kryminatorium | https://anchor.fm/s/ff12104c/podcast/rss | last=5
 Motywy Zbrodni | https://www.motywyzbrodni.com/podcast/index.xml | last=3

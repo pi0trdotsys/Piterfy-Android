@@ -55,6 +55,8 @@ public class AlbumAdapter extends RecyclerView.Adapter<AlbumAdapter.ViewHolder> 
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album)
+                .label(album.getName(), album.getArtist())
+                .size(172)
                 .build()
                 .into(holder.item.albumCoverImageView);
     }

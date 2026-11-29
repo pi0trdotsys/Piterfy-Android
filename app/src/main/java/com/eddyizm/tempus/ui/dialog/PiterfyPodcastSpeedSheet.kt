@@ -99,6 +99,14 @@ object PiterfyPodcastSpeedSheet {
         }
         column.addView(silence, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
+        val adSkip = MaterialSwitch(context).apply {
+            text = context.getString(R.string.piterfy_adskip_show_switch)
+            minimumHeight = dp(56)
+            isChecked = PiterfyPodcastStore.adSkipEnabled(key)
+            visibility = if (key == null) View.GONE else View.VISIBLE
+        }
+        column.addView(adSkip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
         fun render() {
             value.text = PiterfyPodcastPlan.label(speed)
             chips.forEach { chip -> chip.isChecked = Math.round((chip.tag as Float) * 100f) == Math.round(speed * 100f) }
@@ -121,6 +129,12 @@ object PiterfyPodcastSpeedSheet {
         silence.setOnCheckedChangeListener { button, checked ->
             PiterfyPodcastStore.setSkipSilence(key, checked)
             PiterfyPodcastPlayback.setSkipSilence(checked)
+            PiterfyHaptics.tick(button)
+            onChanged.run()
+        }
+
+        adSkip.setOnCheckedChangeListener { button, checked ->
+            PiterfyPodcastStore.setAdSkipEnabled(key, checked)
             PiterfyHaptics.tick(button)
             onChanged.run()
         }

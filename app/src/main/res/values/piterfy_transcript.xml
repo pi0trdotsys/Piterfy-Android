@@ -27,4 +27,13 @@
     <string name="transcript_hit_cd">%1$s, %2$s, %3$s</string>
     <string name="transcript_playing_from">Playing from %s</string>
     <string name="transcript_open_failed">Could not open the episode.</string>
+    <!-- czytanie: rozmiar, tłumaczenie obok oryginału -->
+    <string name="transcript_size_smaller_cd">Smaller transcript text</string>
+    <string name="transcript_size_larger_cd">Larger transcript text</string>
+    <string name="transcript_translate">Translation</string>
+    <string name="transcript_translate_cd">Show a Polish translation under each passage</string>
+    <string name="transcript_translate_busy">Translating… I will refresh shortly</string>
+    <string name="transcript_translate_stalled">The translation is not ready yet.</string>
+    <string name="transcript_translate_refresh">Refresh</string>
+    <string name="transcript_translation_cd">Translation: %s</string>
 </resources>

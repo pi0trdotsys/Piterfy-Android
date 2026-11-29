@@ -1,0 +1,39 @@
+/* Piterfy — okładki: jedna spójna oprawa (zaokrąglenia, cień, proporcje) i zamiennik, gdy okładki brak (cover.js). Bez zagnieżdżeń CSS i bez
+ * color-mix (Safari 15). W trybie Lite cienie i tak są wyłączone przez lite.css; tu nie ma żadnych rozmyć ani filtrów. */
+
+/* ── oprawa ── */
+.pf-card-art { border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 8px 20px rgba(0, 0, 0, 0.34); }
+.pf-card.pf-round .pf-card-art { border-radius: 50%; }
+.pf-tl-art { border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 16px rgba(0, 0, 0, 0.32); }
+.pf-song-main img { border-radius: 6px; }
+.pf-ap-row img { border-radius: 6px; }
+.pf-card-art img, .pf-tl-art img, .pf-tile-art img { aspect-ratio: 1; object-fit: cover; }
+
+/* ── zamiennik ── */
+.pf-cv { position: relative; }
+.pf-cv:not(.pf-ph) {
+  background-image: var(--pf-cv) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+/* cienka ramka od środka na wszystkich okładkach: odcina je od tła strony (zarówno w ciemnym, jak i w jasnym motywie) */
+.pf-card-art:not([data-pf-art])::before, .pf-tl-art::before {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+html[data-pf-light] .pf-card-art:not([data-pf-art])::before, html[data-pf-light] .pf-tl-art::before { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.pf-card-art.pf-skeleton::before, .pf-tl-new .pf-tl-art::before { display: none; }
+.pf-cv .pf-play, .pf-cv .pf-card-label, .pf-cv .pf-radar-badge, .pf-cv .pf-tl-badge, .pf-cv .pf-ct-kicker, .pf-cv .pf-ct-ring { z-index: 2; }
+
+/* miniatura w wierszu: zamiennik w tym samym rozmiarze co obrazek */
+.pf-cv-fill {
+  flex: none; display: block; width: 40px; height: 40px; border-radius: 6px;
+  background-color: #282828; background-image: var(--pf-cv); background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+.pf-ap-row .pf-cv-fill { width: 44px; height: 44px; }
+:root[data-pf-density="compact"] .pf-song-main .pf-cv-fill { width: 32px; height: 32px; }
+
+/* Lite: płasko i lekko (zamiennik jest tam jednokolorowy, a ramka zbędna) */
+html[data-pf-lite] .pf-card-art::before, html[data-pf-lite] .pf-tl-art::before { display: none; }
+html[data-pf-lite] .pf-card-art, html[data-pf-lite] .pf-tl-art { box-shadow: none; }

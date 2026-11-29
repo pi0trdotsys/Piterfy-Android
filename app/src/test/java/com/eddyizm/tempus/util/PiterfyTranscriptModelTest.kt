@@ -29,7 +29,7 @@ class PiterfyTranscriptModelTest {
         assertTrue(t.timed)
         assertEquals("es", t.language)
         assertEquals(3, t.size)
-        assertEquals(Segment(0L, 4200L, "Hola a todos", "Pau"), t.segments[0])
+        assertEquals(Segment(0L, 4200L, "Hola a todos", "Pau", 0), t.segments[0])   // src = numer w odpowiedzi serwera
         assertEquals("Bienvenidos al podcast", t.segments[1].text)     // białe znaki zlane w jedną spację
         assertNull(t.segments[2].endMs)
         assertEquals(9500L, t.segments[2].startMs)

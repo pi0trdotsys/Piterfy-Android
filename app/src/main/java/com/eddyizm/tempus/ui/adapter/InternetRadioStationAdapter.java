@@ -65,7 +65,7 @@ public class InternetRadioStationAdapter extends RecyclerView.Adapter<InternetRa
             if (localCover.exists()) {
                 Glide.with(holder.itemView.getContext())
                         .load(localCover)
-                        .apply(CustomGlideRequest.createRequestOptions(holder.itemView.getContext(), station.getId(), CustomGlideRequest.ResourceType.Radio))
+                        .apply(CustomGlideRequest.createRequestOptions(holder.itemView.getContext(), station.getId(), CustomGlideRequest.ResourceType.Radio, station.getName(), null))
                         // Cache-bust by file mtime so an edited cover (same path) refreshes.
                         .signature(new ObjectKey(localCover.lastModified()))
                         .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade())
@@ -77,6 +77,7 @@ public class InternetRadioStationAdapter extends RecyclerView.Adapter<InternetRa
         if (station.getCoverArt() != null && !station.getCoverArt().isEmpty()) {
             CustomGlideRequest.Builder
                     .from(holder.itemView.getContext(), station.getCoverArt(), CustomGlideRequest.ResourceType.Radio)
+                    .label(station.getName(), null)
                     .build()
                     .into(holder.item.internetRadioStationCoverImageView);
             return;
@@ -86,7 +87,7 @@ public class InternetRadioStationAdapter extends RecyclerView.Adapter<InternetRa
         if (homePageUrl != null && !homePageUrl.isEmpty() && MusicUtil.isImageUrl(homePageUrl)) {
             Glide.with(holder.itemView.getContext())
                     .load(homePageUrl)
-                    .apply(CustomGlideRequest.createRequestOptions(holder.itemView.getContext(), homePageUrl, CustomGlideRequest.ResourceType.Radio))
+                    .apply(CustomGlideRequest.createRequestOptions(holder.itemView.getContext(), homePageUrl, CustomGlideRequest.ResourceType.Radio, station.getName(), null))
                     .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade())
                     .into(holder.item.internetRadioStationCoverImageView);
             return;
@@ -94,7 +95,7 @@ public class InternetRadioStationAdapter extends RecyclerView.Adapter<InternetRa
 
         Glide.with(holder.itemView.getContext())
                 .load((String) null)
-                .apply(CustomGlideRequest.createRequestOptions(holder.itemView.getContext(), null, CustomGlideRequest.ResourceType.Radio))
+                .apply(CustomGlideRequest.createRequestOptions(holder.itemView.getContext(), null, CustomGlideRequest.ResourceType.Radio, station.getName(), null))
                 .into(holder.item.internetRadioStationCoverImageView);
     }
 

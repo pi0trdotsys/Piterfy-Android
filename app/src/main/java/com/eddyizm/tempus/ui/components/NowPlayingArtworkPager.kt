@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.bumptech.glide.Glide
@@ -65,6 +64,8 @@ import com.bumptech.glide.request.transition.Transition
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.glide.CustomGlideRequest
 import com.eddyizm.tempus.subsonic.models.Child
+import com.eddyizm.tempus.util.PiterfyCoverArt
+import com.eddyizm.tempus.util.PiterfyCoverColors
 import com.eddyizm.tempus.util.Preferences
 import com.eddyizm.tempus.util.RadioCoverArtDownloader
 import kotlin.math.absoluteValue
@@ -237,7 +238,12 @@ fun NowPlayingArtworkPager(
                 RadioArtwork(artworkUri = radioArtworkUri, coverArtId = radioCoverArtId)
             } else {
                 val song = queue.getOrNull(page)
-                SongArtwork(coverArtId = song?.coverArtId, title = song?.title)
+                SongArtwork(
+                    coverArtId = song?.coverArtId,
+                    title = song?.title,
+                    subtitle = song?.artist,
+                    podcast = song != null && com.eddyizm.tempus.util.PiterfyMedia.isPodcast(song)
+                )
             }
         }
     }
@@ -273,10 +279,13 @@ private data class SeekFlash(val zone: PiterfyGesturePlan.Zone, val id: Int)
 @Composable
 private fun SongArtwork(
     coverArtId: String?,
-    title: String?
+    title: String?,
+    subtitle: String? = null,
+    podcast: Boolean = false
 ) {
     val appContext = LocalContext.current.applicationContext
     var bitmap by remember(coverArtId) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(coverArtId) { mutableStateOf(false) }
 
     DisposableEffect(coverArtId) {
         if (coverArtId.isNullOrEmpty()) {
@@ -288,6 +297,10 @@ private fun SongArtwork(
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                 bitmap = resource
+            }
+
+            override fun onLoadFailed(errorDrawable: Drawable?) {
+                failed = true
             }
 
             override fun onLoadCleared(placeholder: Drawable?) {
@@ -314,13 +327,18 @@ private fun SongArtwork(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
-    } else {
-        Image(
-            painter = painterResource(id = R.drawable.ic_placeholder_song),
-            contentDescription = title,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+    } else if (coverArtId.isNullOrEmpty() || failed) {
+        // Piterfy: brak okładki (albo serwer jej nie zwrócił) — estetyczny zamiennik zamiast szarej ikony
+        PiterfyCoverArtFill(
+            kind = if (podcast) PiterfyCoverArt.Kind.PODCAST else PiterfyCoverArt.Kind.SONG,
+            id = coverArtId,
+            title = title,
+            subtitle = subtitle
         )
+    } else {
+        // Okładka jeszcze się ładuje: spokojny kafel w jej kolorze (znamy go z poprzedniej wizyty), żeby nic nie migało
+        val tint = PiterfyCoverColors.get(appContext, coverArtId)?.let { PiterfyCoverColors.tint(it, 0xFF1A1A1A.toInt()) } ?: 0xFF2A2A2A.toInt()
+        Box(modifier = Modifier.fillMaxSize().background(Color(tint)))
     }
 }
 
@@ -365,11 +383,6 @@ private fun RadioArtwork(
             contentScale = ContentScale.Crop
         )
     } else {
-        Image(
-            painter = painterResource(id = R.drawable.ic_placeholder_radio),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        PiterfyCoverArtFill(kind = PiterfyCoverArt.Kind.RADIO, id = coverArtId, title = null)
     }
 }

@@ -43,6 +43,8 @@ public class PodcastChannelHorizontalAdapter extends RecyclerView.Adapter<Podcas
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), podcastChannel.getCoverArtId(), CustomGlideRequest.ResourceType.Podcast)
+                .label(podcastChannel.getTitle(), null)
+                .size(52)
                 .build()
                 .into(holder.item.podcastChannelCoverImageView);
     }

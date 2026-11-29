@@ -59,6 +59,7 @@ public class DiscoverSongAdapter extends RecyclerView.Adapter<DiscoverSongAdapte
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(song.getTitle(), song.getArtist())
                 .build()
                 .into(holder.item.discoverSongCoverImageView);
     }

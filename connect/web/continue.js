@@ -140,7 +140,7 @@
       "</svg>" + PLAY + "</span>";
     const kicker = { episode: "Odcinek", album: "Album", queue: entry.source === "queue" ? "Z innego urządzenia" : "Kolejka" }[entry.kind] || "";
     return '<div class="pf-card pf-ct-card" role="button" tabindex="0" data-ct-key="' + esc(entry.key) + '" aria-label="Kontynuuj: ' + esc(entry.title) + '">' +
-      '<span class="pf-card-art"><img src="' + esc(cover(entry.coverId)) + '" alt="" loading="lazy" onerror="this.remove()">' + badge +
+      '<span class="pf-card-art"' + (entry.kind === "episode" ? ' data-pf-kind="podcast"' : "") + '><img src="' + esc(cover(entry.coverId)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' + badge +
       '<span class="pf-ct-kicker">' + esc(kicker) + "</span>" +
       '<button type="button" class="pf-ct-remove" data-ct-remove="' + esc(entry.key) + '" aria-label="Ukryj: ' + esc(entry.title) + '" title="Ukryj z tej listy">×</button></span>' +
       '<span class="pf-card-title">' + esc(entry.title) + '</span><span class="pf-card-sub">' + esc(sub) + "</span></div>";

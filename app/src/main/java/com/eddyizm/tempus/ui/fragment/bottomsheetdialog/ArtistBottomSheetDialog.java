@@ -87,6 +87,8 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         ImageView coverArtist = view.findViewById(R.id.artist_cover_image_view);
         CustomGlideRequest.Builder
                 .from(requireContext(), artistBottomSheetViewModel.getArtist().getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
+                .label(artistBottomSheetViewModel.getArtist().getName(), null)
+                .size(54)
                 .build()
                 .into(coverArtist);
 

@@ -316,8 +316,17 @@ public class PlayerBottomSheetFragment extends Fragment {
             playerBottomSheetViewModel.setLiveDescription(mediaMetadata.extras.getString("description", null));
 
             String type = mediaMetadata.extras.getString("type");
-            com.eddyizm.tempus.util.PiterfyAmbient.update(requireContext(),
-                    Objects.equals(type, Constants.MEDIA_TYPE_RADIO) ? null : mediaMetadata.extras.getString("coverArtId"));
+            String ambientCover = Objects.equals(type, Constants.MEDIA_TYPE_RADIO) ? null : mediaMetadata.extras.getString("coverArtId");
+            // Piterfy: bez okładki tło odtwarzacza bierze barwę zastępczej okładki (ten sam odcień co kafel)
+            boolean ambientPodcast = Objects.equals(type, Constants.MEDIA_TYPE_PODCAST)
+                    || com.eddyizm.tempus.util.PiterfyMedia.isPodcast(mediaMetadata.extras.getString("genre"));
+            Integer ambientFallback = (ambientCover == null && !Objects.equals(type, Constants.MEDIA_TYPE_RADIO))
+                    ? com.eddyizm.tempus.util.PiterfyCoverArt.ambientColor(
+                            ambientPodcast ? com.eddyizm.tempus.util.PiterfyCoverArt.Kind.PODCAST : com.eddyizm.tempus.util.PiterfyCoverArt.Kind.SONG,
+                            null, mediaMetadata.extras.getString("title"), mediaMetadata.extras.getString("artist"),
+                            com.eddyizm.tempus.util.PiterfyCoverArt.Mode.DARK)
+                    : null;
+            com.eddyizm.tempus.util.PiterfyAmbient.update(requireContext(), ambientCover, ambientFallback);
             boolean noCanvas = Objects.equals(type, Constants.MEDIA_TYPE_RADIO) || Objects.equals(type, Constants.MEDIA_TYPE_PODCAST)
                     || com.eddyizm.tempus.util.PiterfyMedia.isPodcast(mediaMetadata.extras.getString("genre"));
             canvasSongId = noCanvas ? null : mediaMetadata.extras.getString("id");
@@ -374,8 +383,13 @@ public class PlayerBottomSheetFragment extends Fragment {
                 request.into(bind.playerHeaderLayout.playerHeaderMediaCoverImage);
                 if (glassBackdrop) com.eddyizm.tempus.ui.components.PiterfyGlassPlayer.loadBackdrop(bind.playerGlassBackdrop, mediaMetadata.artworkUri);
             } else {
+                // Piterfy: podcasty i muzyka mają osobne zastępcze okładki (gdy brak okładki: gradient, wzór, monogram)
+                boolean coverPodcast = Objects.equals(mediaMetadata.extras.getString("type"), Constants.MEDIA_TYPE_PODCAST)
+                        || com.eddyizm.tempus.util.PiterfyMedia.isPodcast(mediaMetadata.extras.getString("genre"));
                 CustomGlideRequest.Builder
-                        .from(requireContext(), mediaMetadata.extras.getString("coverArtId"), CustomGlideRequest.ResourceType.Song)
+                        .from(requireContext(), mediaMetadata.extras.getString("coverArtId"),
+                                coverPodcast ? CustomGlideRequest.ResourceType.Podcast : CustomGlideRequest.ResourceType.Song)
+                        .label(mediaMetadata.extras.getString("title"), mediaMetadata.extras.getString("artist"))
                         .build()
                         .into(bind.playerHeaderLayout.playerHeaderMediaCoverImage);
                 if (glassBackdrop) {
@@ -495,7 +509,7 @@ public class PlayerBottomSheetFragment extends Fragment {
             if (!Objects.equals(remoteCover, state.getCoverId())) {
                 remoteCover = state.getCoverId();
                 CustomGlideRequest.Builder.from(requireContext(), remoteCover.isEmpty() ? null : remoteCover,
-                        CustomGlideRequest.ResourceType.Song).build().into(bind.playerHeaderLayout.playerHeaderMediaCoverImage);
+                        CustomGlideRequest.ResourceType.Song).label(state.getTitle().isEmpty() ? null : state.getTitle(), null).build().into(bind.playerHeaderLayout.playerHeaderMediaCoverImage);
             }
         } else if (wasRemote) {
             remoteCover = null;

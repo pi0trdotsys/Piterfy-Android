@@ -5,13 +5,19 @@ package com.eddyizm.tempus.util
  * listę rozdziałów i wskazuje bieżący rozdział dla pozycji odtwarzania.
  */
 object PiterfyChapters {
-    data class Chapter(val startMs: Long, val endMs: Long, val title: String)
+    /** [auto]: rozdział wyznaczony automatycznie (znaczniki czasu z opisu odcinka albo segmentacja transkrypcji), nie przez autora audycji. */
+    data class Chapter(val startMs: Long, val endMs: Long, val title: String, val auto: Boolean = false)
 
-    /** Rozdział tak, jak przychodzi z pliku: tytuł może być pusty, koniec może być nieznany (-1) albo niespójny. */
-    data class Raw(val startMs: Long, val endMs: Long, val title: String?)
+    /**
+     * Rozdział tak, jak przychodzi z pliku albo serwera: tytuł może być pusty, koniec może być nieznany (-1) albo niespójny.
+     * [source] (tylko serwer): `id3`, `rss`, `notes` (znaczniki czasu z opisu) albo `transcript` (segmentacja transkrypcji).
+     */
+    data class Raw(val startMs: Long, val endMs: Long, val title: String?, val source: String? = null) {
+        val auto: Boolean get() = source == "notes" || source == "transcript"
+    }
 
-    /** Odcinek ma sens dzielić na rozdziały dopiero od dwóch. */
-    const val MIN_CHAPTERS = 2
+    /** „Spis treści” pokazujemy już od jednego rozdziału; odcinek bez rozdziałów go nie ma (bez pustych ekranów). */
+    const val MIN_CHAPTERS = 1
 
     /**
      * @param durationMs długość odcinka (0 = nieznana), potrzebna do końca ostatniego rozdziału
@@ -39,7 +45,7 @@ object PiterfyChapters {
                 r.endMs > r.startMs -> r.endMs
                 else -> r.startMs
             }
-            Chapter(r.startMs, end, r.title?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackTitle(i + 1))
+            Chapter(r.startMs, end, r.title?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackTitle(i + 1), r.auto)
         }
     }
 
@@ -52,6 +58,24 @@ object PiterfyChapters {
         }
         return found
     }
+
+    /** Poprzedni rozdział w ciągu pierwszych tylu ms bieżącego; później „poprzedni” wraca na początek bieżącego (jak w odtwarzaczach audio). */
+    const val RESTART_THRESHOLD_MS = 3_000L
+
+    /** Dokąd przewinąć po „poprzedni rozdział”: początek bieżącego (gdy trwa dłużej niż próg) albo poprzedniego; null, gdy nie ma rozdziałów. */
+    @JvmStatic
+    fun previousStartMs(chapters: List<Chapter>, positionMs: Long): Long? {
+        if (chapters.isEmpty()) return null
+        val i = indexAt(chapters, positionMs)
+        if (i < 0) return chapters[0].startMs
+        val current = chapters[i]
+        return if (i == 0 || positionMs - current.startMs > RESTART_THRESHOLD_MS) current.startMs else chapters[i - 1].startMs
+    }
+
+    /** Dokąd przewinąć po „następny rozdział”: początek następnego; null, gdy bieżący jest ostatnim. */
+    @JvmStatic
+    fun nextStartMs(chapters: List<Chapter>, positionMs: Long): Long? =
+        chapters.firstOrNull { it.startMs > positionMs + 500L }?.startMs
 
     /** Czas rozdziału: m:ss albo h:mm:ss. */
     @JvmStatic

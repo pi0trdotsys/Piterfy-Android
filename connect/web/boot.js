@@ -94,6 +94,9 @@
     }
   } catch (e) { /* piterfy.js dołączy speed.js później */ }
 
+  // Rdzeń okładek (cover-core.js, ~10 KB, czysta logika): rozmiar getCoverArt dla pierwszych kart i zamiennik bez okładki; także w trybie Lite.
+  try { document.write('<script src="/piterfy-ui/cover-core.js?v=' + bootVersion + '"><\/script>'); } catch (e) { /* piterfy.js dołączy go później */ }
+
   var MIN_MS = lite ? 0 : 1500, MAX_MS = 4000, OUT_MS = lite ? 0 : 800; // MIN_MS = długość intro (gra raz, nic się nie zapętla); Lite: bez intro
   var t0 = performance.now();
   // Navidrome po pierwszym uruchomieniu (nowy service worker) przeładowuje stronę sam. Drugie wejście w ciągu kilku sekund

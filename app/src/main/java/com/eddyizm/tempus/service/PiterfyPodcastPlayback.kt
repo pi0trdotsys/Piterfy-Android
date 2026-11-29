@@ -23,7 +23,7 @@ import com.eddyizm.tempus.util.PiterfyPodcastStore
  * Piterfy: odtwarzacz podcastów po stronie usługi mediów.
  *  - prędkość i pomijanie ciszy zapamiętane dla audycji stosują się same przy starcie jej odcinka, a dla muzyki wracają ustawienia
  *    globalne i brak pomijania ciszy;
- *  - rozdziały odcinka (ramki ID3 CHAP) trafiają do [PiterfyChapterHub];
+ *  - rozdziały odcinka (ramki ID3 CHAP i z serwera) trafiają do [PiterfyChapterHub], a reklamy z serwera pomija [PiterfyAdSkipper];
  *  - kolejka „Do posłuchania”: odsłuchany odcinek znika z listy, a gdy odcinek z listy skończy się na końcu kolejki, gra następny z listy.
  * [active] mówi, czy ten odtwarzacz jest teraz tym, który gra (nie Chromecast i nie zdalne sterowanie).
  */
@@ -42,10 +42,20 @@ class PiterfyPodcastPlayback(
 
         /** Wywoływane z interfejsu po zmianie prędkości audycji. */
         @JvmStatic fun setSpeed(speed: Float) { instance?.applySpeed(speed) }
+
+        /** „Cofnij” po pominięciu reklamy: wraca na początek przedziału i nie pomija go więcej w tym odcinku. */
+        @JvmStatic fun undoAdSkip(episodeId: String, segmentStartMs: Long) { instance?.skipper?.undo(episodeId, segmentStartMs) }
+
+        /** „Wróć do 12:03” po przewinięciu (pasek albo chip): przewija do zapamiętanej pozycji i odwraca znacznik. */
+        @JvmStatic fun seekBack(episodeId: String) { instance?.seekBackTracker?.seekBack(episodeId) }
     }
 
     private var closed = false
     private var currentItemInList = false
+    private val skipper: PiterfyAdSkipper = PiterfyAdSkipper(player, active) { seekBackTracker.expectProgrammaticSeek() }
+    private val seekBackTracker: PiterfySeekBackTracker = PiterfySeekBackTracker(player, active) { position ->
+        skipper.suppressAt(position, player.duration.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0 } ?: 0L)
+    }
 
     init {
         instance = this
@@ -87,7 +97,15 @@ class PiterfyPodcastPlayback(
         currentItemInList = isPodcast(mediaItem) && PiterfyPodcastStore.contains(mediaItem?.mediaId)
         applyFor(mediaItem)
         PiterfyChapterHub.clear()
+        skipper.onEpisode(mediaItem, isPodcast(mediaItem))   // rozdziały z serwera i przedziały do pominięcia
+        seekBackTracker.onItem(mediaItem)                    // zapamiętany powrót po przewinięciu (też długie utwory i miksy)
         publishChapters(player.currentTracks)
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (closed) return
+        skipper.onPlayingChanged(isPlaying)
+        seekBackTracker.onPlayingChanged(isPlaying)
     }
 
     override fun onTracksChanged(tracks: Tracks) {
@@ -102,6 +120,8 @@ class PiterfyPodcastPlayback(
 
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
         if (closed) return
+        if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) skipper.onSeek()
+        seekBackTracker.onDiscontinuity(oldPosition, newPosition, reason)
         if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) finished(oldPosition.mediaItem, queueEnded = false)
     }
 
@@ -160,6 +180,8 @@ class PiterfyPodcastPlayback(
 
     fun close() {
         closed = true
+        skipper.close()
+        seekBackTracker.close()
         if (instance === this) instance = null
         player.removeListener(this)
     }

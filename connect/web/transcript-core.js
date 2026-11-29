@@ -23,18 +23,20 @@
   function normalize(body) {
     if (!body || typeof body !== 'object' || !Array.isArray(body.segments)) return null;
     let segments = [];
-    for (const raw of body.segments) {
+    for (let at = 0; at < body.segments.length; at++) {
+      const raw = body.segments[at];
       if (!raw || typeof raw !== 'object') continue;
       const t = String(raw.t == null ? '' : raw.t).replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
       if (!t) continue;
       const s = finite(raw.s), e = finite(raw.e);
-      segments.push({ s: s !== null && s >= 0 ? s : null, e: e !== null && e >= 0 ? e : null, t, who: raw.who ? String(raw.who).slice(0, 60) : null });
+      // `i` to indeks segmentu w odpowiedzi serwera (przed odrzuceniem pustych i sortowaniem): po nim przychodzi tłumaczenie
+      segments.push({ s: s !== null && s >= 0 ? s : null, e: e !== null && e >= 0 ? e : null, t, who: raw.who ? String(raw.who).slice(0, 60) : null, i: at });
       if (segments.length >= MAX_SEGMENTS) break;
     }
     if (!segments.length) return null;
     const timed = body.timed !== false && segments.every((x) => x.s !== null) ? true : false;
     if (timed) segments.sort((a, b) => a.s - b.s);
-    else segments = segments.map((x) => ({ s: null, e: null, t: x.t, who: x.who }));
+    else segments = segments.map((x) => ({ s: null, e: null, t: x.t, who: x.who, i: x.i }));
     return { timed, language: body.language ? String(body.language).slice(0, 12) : '', type: body.type ? String(body.type).slice(0, 40) : '', segments };
   }
 
@@ -175,6 +177,82 @@
     return '/piterfy-api/transcript/search?q=' + encodeURIComponent(String(q || '').trim()) + '&limit=' + n;
   }
 
-  return { MAX_SEGMENTS, MIN_QUERY, normalize, activeIndex, foldMap, fold, validQuery, findInText, findMatches, flatten, stepMatch, firstFrom,
+
+  // ── czytelny układ: akapity, rozmiar tekstu, tłumaczenie ──────────────────────────────────────────────────────
+
+  const PARA_GAP = 2.5, PARA_CHARS = 640, PARA_SEGMENTS = 8, PARA_SILENCE = 12;
+
+  /**
+   * Segmenty → akapity [{from, to, s, who}] (indeksy włącznie). Nowy akapit zaczyna zmiana mówcy, pauza dłuższa niż PARA_GAP s
+   * (gdy segment ma koniec; bez końca — odstęp między początkami dłuższy niż PARA_SILENCE s), akapit dłuższy niż PARA_CHARS znaków
+   * albo PARA_SEGMENTS segmentów. Tekst bez czasów to już akapity: każdy segment osobno.
+   */
+  function paragraphs(segments, options = {}) {
+    const list = segments || [];
+    const gap = options.gap === undefined ? PARA_GAP : options.gap;
+    const maxChars = options.maxChars || PARA_CHARS, maxSegs = options.maxSegments || PARA_SEGMENTS;
+    const out = [];
+    let chars = 0;
+    list.forEach((seg, i) => {
+      const last = out[out.length - 1], prev = list[i - 1];
+      let split = !last;
+      if (!split) {
+        if (seg.s === null || prev.s === null) split = true;
+        else if ((prev.who || '') !== (seg.who || '')) split = true;
+        else if (prev.e !== null && seg.s - prev.e > gap) split = true;
+        else if (prev.e === null && seg.s - prev.s > PARA_SILENCE) split = true;
+        else if (chars + seg.t.length > maxChars || i - last.from >= maxSegs) split = true;
+      }
+      if (split) { out.push({ from: i, to: i, s: seg.s, who: seg.who || null }); chars = seg.t.length; }
+      else { last.to = i; chars += seg.t.length + 1; }
+    });
+    return out;
+  }
+
+  const SIZE_STEPS = [0.85, 1, 1.15, 1.3, 1.5], DEFAULT_SIZE = 1;
+  /** Poziom rozmiaru tekstu 0–4 (domyślnie 1 = zwykły); śmieci z pamięci wracają do domyślnego. */
+  function clampSize(value) {
+    const n = Math.round(Number(value));
+    return value !== null && value !== undefined && Number.isFinite(n) && String(value).trim() !== '' ?Math.max(0, Math.min(SIZE_STEPS.length - 1, n)) : DEFAULT_SIZE;
+  }
+  const sizeScale = (level) => SIZE_STEPS[clampSize(level)];
+
+  /** Czy ma sens proponować tłumaczenie na `target`: nie, gdy transkrypcja jest już w tym języku (nieznany język → pytamy serwer). */
+  function needsTranslation(language, target = 'pl') {
+    const lang = String(language || '').trim().toLowerCase();
+    return !(lang && (lang === target || lang.startsWith(target + '-') || lang.startsWith(target + '_')));
+  }
+
+  /** Adres tłumaczenia transkrypcji (język tylko jako 2–3 litery, inaczej „pl”). */
+  function translateUrl(id, lang = 'pl') {
+    const code = /^[a-z]{2,3}$/.test(String(lang)) ? lang : 'pl';
+    return '/piterfy-api/transcript/' + encodeURIComponent(String(id || '')) + '/translate?lang=' + code;
+  }
+
+  /**
+   * Odpowiedź tłumaczenia → {lang, status: ready|pending|unavailable, map: {indeks segmentu → tekst}, count} albo null (nie obiekt).
+   * Nieznany status to „unavailable”; „ready” bez ani jednej linii też. Linie spoza zakresu, bez tekstu albo z błędnym indeksem odpadają.
+   */
+  function normalizeTranslation(body, segmentCount) {
+    if (!body || typeof body !== 'object') return null;
+    const status = body.status === 'ready' || body.status === 'pending' ? body.status : 'unavailable';
+    const map = {};
+    let count = 0;
+    for (const raw of Array.isArray(body.lines) ? body.lines : []) {
+      if (!raw || typeof raw !== 'object') continue;
+      const i = Number(raw.i);
+      const text = String(raw.text == null ? '' : raw.text).replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+      if (!Number.isInteger(i) || i < 0 || (Number.isFinite(segmentCount) && i >= segmentCount) || !text) continue;
+      if (map[i] === undefined) count++;
+      map[i] = text;
+    }
+    return { lang: String(body.lang || 'pl').slice(0, 12), status: status === 'ready' && !count ? 'unavailable' : status, map, count };
+  }
+
+  const POLL = [4000, 6000, 8000, 12000, 15000, 20000, 30000, 30000, 60000, 60000];
+  /** Po ilu ms znowu zapytać o tłumaczenie, które jeszcze się liczy (`attempt` od 0); null = dość czekania. */
+  const nextPollMs = (attempt) => (attempt >= 0 && attempt < POLL.length ? POLL[attempt] : null);
+
+  return { MAX_SEGMENTS, MIN_QUERY, SIZE_STEPS, paragraphs, clampSize, sizeScale, needsTranslation, translateUrl, normalizeTranslation, nextPollMs, normalize, activeIndex, foldMap, fold, validQuery, findInText, findMatches, flatten, stepMatch, firstFrom,
     parts, clock, showSpeaker, normalizeResults, playArgs, searchUrl };
 });

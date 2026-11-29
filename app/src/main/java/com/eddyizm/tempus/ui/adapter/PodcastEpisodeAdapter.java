@@ -73,6 +73,8 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), podcastEpisode.getCoverArtId(), CustomGlideRequest.ResourceType.Podcast)
+                .label(podcastEpisode.getTitle(), null)
+                .size(96)
                 .build()
                 .into(holder.item.podcastCoverImageView);
 

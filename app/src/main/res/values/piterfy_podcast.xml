@@ -9,7 +9,7 @@
     <string name="podcast_speed_faster">Faster</string>
     <string name="podcast_speed_value">%1$s</string>
     <string name="podcast_skip_silence">Skip silence</string>
-    <string name="podcast_chapters">Chapters</string>
+    <string name="podcast_chapters">Contents</string>
     <string name="podcast_chapters_now">Chapter: %1$s</string>
     <string name="podcast_chapter_fallback">Chapter %1$d</string>
     <string name="podcast_listen_later">Listen later</string>

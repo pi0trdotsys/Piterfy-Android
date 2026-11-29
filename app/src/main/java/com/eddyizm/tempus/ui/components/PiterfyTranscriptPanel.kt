@@ -6,8 +6,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.Editable
 import android.text.SpannableString
 import android.text.Spanned
@@ -16,6 +18,7 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -36,11 +39,19 @@ import androidx.recyclerview.widget.RecyclerView
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.appearance.PiterfyAppearance
 import com.eddyizm.tempus.subsonic.models.Child
+import com.eddyizm.tempus.subsonic.utils.CacheUtil
+import com.eddyizm.tempus.util.PiterfyAmbient
+import com.eddyizm.tempus.util.PiterfyErrorExplainer
 import com.eddyizm.tempus.util.PiterfyHaptics
+import com.eddyizm.tempus.util.PiterfyLyricsPrefs
+import com.eddyizm.tempus.util.PiterfyLyricsSync
 import com.eddyizm.tempus.util.PiterfyMedia
 import com.eddyizm.tempus.util.PiterfyMotion
 import com.eddyizm.tempus.util.PiterfyTranscriptClient
 import com.eddyizm.tempus.util.PiterfyTranscriptModel
+import com.eddyizm.tempus.util.PiterfyTranscriptReader
+import com.eddyizm.tempus.util.PiterfyTranscriptTranslate
+import com.eddyizm.tempus.util.PiterfyTranscriptTranslateClient
 import com.eddyizm.tempus.util.PiterfyTv
 import com.google.android.material.button.MaterialButton
 import java.util.function.LongConsumer
@@ -53,11 +64,15 @@ import kotlin.math.min
  * [com.eddyizm.tempus.ui.fragment.PlayerLyricsFragment]).
  *
  * Gdy gra odcinek, który ma transkrypcję na serwerze (`GET /piterfy-api/transcript/{id}`, [PiterfyTranscriptClient]), nakładka
- * zasłania zwykły widok tekstu, a bez transkrypcji w ogóle się nie pokazuje. Zsynchronizowaną transkrypcję czyta się jak tekst
- * piosenki: segment, który teraz brzmi, jest podświetlony i przewija się sam (przewijanie palcem wyłącza śledzenie, a „Wróć do
- * bieżącego” je przywraca), stuknięcie w segment przewija odtwarzanie do jego początku, a długie przytrzymanie kopiuje fragment.
- * Transkrypcja bez znaczników czasu to zwykły, przewijany tekst. Pole szukania przeskakuje między trafieniami (bez względu na wielkość
- * liter i znaki diakrytyczne) i zaznacza je w tekście. Logika (parsowanie, aktywny segment, trafienia): [PiterfyTranscriptModel].
+ * zasłania zwykły widok tekstu, a bez transkrypcji w ogóle się nie pokazuje. Krótkie segmenty są składane w akapity (zmiana mówcy,
+ * pauza, długość: [PiterfyTranscriptReader.paragraphs]) z podpisem „MÓWCA · 3:07”. Zsynchronizowaną transkrypcję czyta się jak tekst
+ * piosenki: akapit, który teraz brzmi, jest w pełnej jasności, a w nim podświetlona jest bieżąca wypowiedź; widok przewija się sam.
+ * Przewijanie palcem wyłącza śledzenie, które wraca samo po kilku sekundach bez ruchu (4 s, na telewizorze 9 s) albo przyciskiem
+ * „Wróć do bieżącego”. Stuknięcie w wypowiedź przewija odtwarzanie do jej początku, a długie przytrzymanie kopiuje akapit.
+ * Przyciski A−/A+ zmieniają rozmiar tak jak w tekstach piosenek (to samo ustawienie). Przełącznik „Tłumaczenie” pokazuje pod
+ * oryginałem polski przekład (mniejszy i przygaszony), który serwer przygotowuje w tle ([PiterfyTranscriptTranslateClient]); gdy
+ * tłumaczenie jeszcze się robi, widok pyta ponownie z rosnącym odstępem. Pole szukania przeskakuje między trafieniami (bez względu na
+ * wielkość liter i znaki diakrytyczne) i zaznacza je w tekście. Logika: [PiterfyTranscriptModel], [PiterfyTranscriptReader].
  */
 class PiterfyTranscriptPanel private constructor(
     private val fragment: Fragment,
@@ -73,54 +88,91 @@ class PiterfyTranscriptPanel private constructor(
     private var request: PiterfyTranscriptClient.Request? = null
     private var currentId: String? = null
     private var transcript: PiterfyTranscriptModel.Transcript? = null
-    private var active = -1
+    private var paragraphs: List<PiterfyTranscriptReader.Paragraph> = emptyList()
+    private var origBlocks: Array<PiterfyTranscriptReader.Block?> = emptyArray()
+    private var transBlocks: Array<PiterfyTranscriptReader.Block?> = emptyArray()
+    private var activeSegment = -1
+    private var activePara = -1
+    // otwarcie w zadanym momencie (rozdział): wypowiedź pokazana bez ruszania odtwarzania; znika, gdy śledzenie wraca
+    private var focusSegment = -1
+    private var focusPara = -1
+    private var pendingOpenAtMs = -1L
     private var follow = true
+    private var touching = false
+    private var lastActivityAt = 0L
     private var resumed = false
     private var query = ""
     private var matches: List<Int> = emptyList()
     private var matchPos = -1
+    private var sizeStep = PiterfyLyricsPrefs.sizeStep()
+    private var accent = DEFAULT_ACCENT
+
+    // tłumaczenie obok oryginału
+    private enum class TState { OFF, LOADING, PENDING, STALLED, READY, FAILED, UNAVAILABLE }
+    private var tState = TState.OFF
+    private var tAttempt = 0
+    private var tRequest: PiterfyTranscriptClient.Request? = null
+    private var tLines: List<String?>? = null
+    private var tFailure: String? = null
 
     // widoki powstają przy pierwszym pokazaniu
     private var built = false
     private lateinit var list: RecyclerView
     private lateinit var manager: LinearLayoutManager
+    private lateinit var title: TextView
     private lateinit var untimedHint: TextView
     private lateinit var searchRow: LinearLayout
     private lateinit var searchField: EditText
     private lateinit var searchCount: TextView
     private lateinit var searchToggle: MaterialButton
+    private lateinit var sizeDown: MaterialButton
+    private lateinit var sizeUp: MaterialButton
+    private lateinit var translateButton: MaterialButton
+    private lateinit var statusRow: LinearLayout
+    private lateinit var statusText: TextView
+    private lateinit var statusButton: MaterialButton
     private lateinit var backButton: MaterialButton
     private val adapter = Adapter()
 
     private val tick = object : Runnable {
         override fun run() {
             if (!resumed || transcript == null) return
+            resumeIfIdle()
             followPlayback()
             main.postDelayed(this, TICK_MS)
         }
     }
 
     private val applyQuery = Runnable { runSearch(searchField.text?.toString().orEmpty()) }
+    private val pollTranslation = Runnable { requestTranslation(reset = false) }
 
     private fun dp(value: Int) = (value * density).toInt()
+    private fun now() = SystemClock.elapsedRealtime()
 
     // ── życie panelu ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
     private fun start(media: LiveData<Child>) {
         fragment.viewLifecycleOwner.lifecycle.addObserver(LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> { resumed = true; main.removeCallbacks(tick); main.post(tick) }
+                Lifecycle.Event.ON_RESUME -> {
+                    resumed = true; main.removeCallbacks(tick); main.post(tick)
+                    if (built && PiterfyLyricsPrefs.sizeStep() != sizeStep) applySize()   // zmiana w Ustawieniach albo w tekście piosenki
+                }
                 Lifecycle.Event.ON_PAUSE -> { resumed = false; main.removeCallbacks(tick) }
                 else -> {}
             }
         })
+        // kolory strony odtwarzacza (z okładki) wpływają na podpisy akapitów; w trakcie przejścia przychodzi wiele kroków,
+        // więc przemalowujemy tylko to, co widać
+        PiterfyAmbient.observe(fragment.viewLifecycleOwner) { color -> onAmbient(color) }
         media.observe(fragment.viewLifecycleOwner) { song -> onMedia(song) }
     }
 
     fun detach() {
         request?.cancel(); request = null
+        stopTranslation()
         main.removeCallbacks(tick); main.removeCallbacks(applyQuery)
-        transcript = null; currentId = null
+        transcript = null; currentId = null; paragraphs = emptyList()
         host.removeAllViews()
         host.visibility = View.GONE
         built = false
@@ -129,6 +181,7 @@ class PiterfyTranscriptPanel private constructor(
     private fun onMedia(song: Child?) {
         val id = song?.id
         if (id == currentId) return
+        if (currentId != null) pendingOpenAtMs = -1L      // prośba dotyczyła poprzedniego odcinka
         currentId = id
         request?.cancel(); request = null
         hide()
@@ -137,15 +190,19 @@ class PiterfyTranscriptPanel private constructor(
     }
 
     private fun hide() {
-        transcript = null
-        active = -1; follow = true
+        transcript = null; paragraphs = emptyList()
+        origBlocks = emptyArray(); transBlocks = emptyArray()
+        activeSegment = -1; activePara = -1; follow = true
+        focusSegment = -1; focusPara = -1
         query = ""; matches = emptyList(); matchPos = -1
+        stopTranslation(); tLines = null; tState = TState.OFF
         main.removeCallbacks(tick); main.removeCallbacks(applyQuery)
         host.visibility = View.GONE
         if (built) {
             searchRow.visibility = View.GONE
             searchField.setText("")
             backButton.visibility = View.GONE
+            statusRow.visibility = View.GONE
             adapter.notifyDataSetChanged()
         }
     }
@@ -153,15 +210,29 @@ class PiterfyTranscriptPanel private constructor(
     private fun show(loaded: PiterfyTranscriptModel.Transcript) {
         if (!built) build()
         transcript = loaded
-        active = if (loaded.timed) PiterfyTranscriptModel.activeIndex(loaded, position.asLong) else -1
-        follow = true
+        paragraphs = PiterfyTranscriptReader.paragraphs(loaded)
+        origBlocks = arrayOfNulls(paragraphs.size)
+        transBlocks = arrayOfNulls(paragraphs.size)
+        activeSegment = if (loaded.timed) PiterfyTranscriptModel.activeIndex(loaded, position.asLong) else -1
+        activePara = PiterfyTranscriptReader.paragraphOf(paragraphs, activeSegment)
+        follow = true; touching = false; lastActivityAt = 0L
+        focusSegment = -1; focusPara = -1
+        if (pendingOpenAtMs >= 0) applyOpenAt(scroll = false)
         untimedHint.visibility = if (loaded.timed) View.GONE else View.VISIBLE
         backButton.visibility = View.GONE
+        updateBackButton()                                  // po otwarciu w zadanym momencie śledzenie jest wstrzymane
+        applySize(notify = false)
+        updateTranslateUi()
         adapter.notifyDataSetChanged()
         host.visibility = View.VISIBLE
-        list.post { if (transcript === loaded && active >= 0) scrollTo(active, smooth = false) }
+        list.post {
+            if (transcript !== loaded) return@post
+            val target = if (focusPara >= 0) focusPara else activePara
+            if (target >= 0) scrollTo(target, smooth = false)
+        }
         main.removeCallbacks(tick)
         if (resumed) main.post(tick)
+        if (translationWanted()) requestTranslation(reset = true)
     }
 
     // ── śledzenie odtwarzania ────────────────────────────────────────────────────────────────────────────────────────────
@@ -170,17 +241,78 @@ class PiterfyTranscriptPanel private constructor(
         val t = transcript ?: return
         if (!t.timed) return
         val next = PiterfyTranscriptModel.activeIndex(t, position.asLong)
-        if (next == active) return
-        val old = active
-        active = next
-        if (old >= 0) adapter.notifyItemChanged(old)
-        if (next >= 0) adapter.notifyItemChanged(next)
-        if (follow && next >= 0) scrollTo(next, smooth = true)
+        if (next == activeSegment) return
+        setActive(next)
+        if (follow && activePara >= 0 && activePara != lastScrolledPara) scrollTo(activePara, smooth = true)
     }
 
-    /** Ustawia segment [index] w okolicy 30% wysokości listy: płynnie (gdy animacje włączone) albo od razu. */
+    /** Zmienia bieżącą wypowiedź i odświeża tylko akapity, których wygląd się zmienia (poprzedni i nowy). */
+    private fun setActive(segment: Int) {
+        val oldPara = activePara
+        activeSegment = segment
+        activePara = PiterfyTranscriptReader.paragraphOf(paragraphs, segment)
+        if (oldPara >= 0) adapter.notifyItemChanged(oldPara)
+        if (activePara >= 0 && activePara != oldPara) adapter.notifyItemChanged(activePara)
+    }
+
+    private var lastScrolledPara = -1
+
+    /** Po kilku sekundach bez ruchu palca wracamy do śledzenia (jak w tekście piosenki; nie w trakcie szukania). */
+    private fun resumeIfIdle() {
+        val t = transcript ?: return
+        if (!t.timed || follow) return
+        val searching = PiterfyTranscriptModel.foldQuery(query).isNotEmpty()
+        if (!PiterfyTranscriptReader.shouldResume(follow, touching, searching, lastActivityAt, now(), tv)) return
+        clearFocus()
+        follow = true; updateBackButton()
+        if (activePara >= 0) scrollTo(activePara, smooth = true)
+    }
+
+    // ── otwarcie w zadanym momencie ──────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Przewija widok do wypowiedzi z momentu [ms] (od początku odcinka) i ją podświetla, BEZ przewijania odtwarzanego odcinka; śledzenie
+     * wstrzymuje na kilka sekund, jak po ręcznym przewinięciu. Jeśli transkrypcja jeszcze się ładuje, prośba czeka na nią; dla tekstu
+     * bez znaczników czasu nic nie robi. To samo przyjmuje argument `pf_open_at_ms` ([PiterfyTranscriptReader.ARG_OPEN_AT_MS]).
+     */
+    fun openAt(ms: Long) {
+        if (ms < 0) return
+        pendingOpenAtMs = ms
+        if (built && transcript != null) applyOpenAt(scroll = true)
+    }
+
+    private fun applyOpenAt(scroll: Boolean) {
+        val t = transcript ?: return
+        val ms = pendingOpenAtMs
+        pendingOpenAtMs = -1L
+        val segment = PiterfyTranscriptReader.segmentForTime(t, ms)
+        if (segment < 0) return
+        val oldPara = focusPara
+        focusSegment = segment
+        focusPara = PiterfyTranscriptReader.paragraphOf(paragraphs, segment)
+        follow = false; touching = false; lastActivityAt = now()
+        updateBackButton()
+        if (oldPara >= 0 && oldPara != focusPara) adapter.notifyItemChanged(oldPara)
+        if (focusPara >= 0) adapter.notifyItemChanged(focusPara)
+        if (scroll && focusPara >= 0) scrollTo(focusPara, smooth = false)
+    }
+
+    /** Zdejmuje podświetlenie z otwarcia w zadanym momencie; wygląd wraca do bieżącej wypowiedzi. */
+    private fun clearFocus() {
+        if (focusSegment < 0) return
+        val old = focusPara
+        focusSegment = -1; focusPara = -1
+        if (old >= 0) adapter.notifyItemChanged(old)
+        if (activePara >= 0) adapter.notifyItemChanged(activePara)
+    }
+
+    private fun shownSegment() = if (focusSegment >= 0) focusSegment else activeSegment
+    private fun shownPara() = if (focusPara >= 0) focusPara else activePara
+
+    /** Ustawia akapit [index] w okolicy 30% wysokości listy: płynnie (gdy animacje włączone) albo od razu. */
     private fun scrollTo(index: Int, smooth: Boolean) {
         if (!built || index < 0 || index >= adapter.itemCount) return
+        lastScrolledPara = index
         val offset = (list.height * 0.3f).toInt()
         if (!smooth || !PiterfyMotion.enabled()) {
             manager.scrollToPositionWithOffset(index, offset)
@@ -193,6 +325,36 @@ class PiterfyTranscriptPanel private constructor(
         }
         scroller.targetPosition = index
         manager.startSmoothScroll(scroller)
+    }
+
+    // ── kolory i rozmiar ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private fun onAmbient(color: Int) {
+        // tło strony jest ciemne (kontrast białego tekstu pilnuje PiterfyAmbient), więc podpisy to rozjaśniony kolor okładki
+        accent = ColorUtils.blendARGB(color, Color.WHITE, 0.72f)
+        if (!built) return
+        title.setTextColor(accent)
+        for (i in 0 until list.childCount) (list.getChildViewHolder(list.getChildAt(i)) as? Holder)?.caption?.setTextColor(accent)
+    }
+
+    private fun applySize(notify: Boolean = true) {
+        sizeStep = PiterfyLyricsPrefs.sizeStep()
+        if (!built) return
+        sizeDown.isEnabled = sizeStep > 0
+        sizeUp.isEnabled = sizeStep < PiterfyLyricsSync.maxStep()
+        if (notify) {
+            adapter.notifyDataSetChanged()
+            // po zmianie rozmiaru zostajemy przy bieżącej wypowiedzi, o ile czytelnik za nią podąża
+            if (follow && activePara >= 0) list.post { scrollTo(activePara, smooth = false) }
+        }
+    }
+
+    private fun changeSize(delta: Int) {
+        val next = PiterfyLyricsSync.stepBy(sizeStep, delta)
+        if (next == sizeStep) return
+        PiterfyLyricsPrefs.setSizeStep(next)
+        PiterfyHaptics.tick(list)
+        applySize()
     }
 
     // ── budowa widoków ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -213,16 +375,48 @@ class PiterfyTranscriptPanel private constructor(
         }
         // nagłówek: tytuł i przycisk szukania
         val header = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(context).apply {
+        title = TextView(context).apply {
             setText(R.string.transcript_title)
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
-            setTextColor(0xFFB8D9C3.toInt())
+            setTextColor(accent)
             minHeight = dp(48); gravity = Gravity.CENTER_VERTICAL
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         searchToggle = textButton(context.getString(R.string.transcript_search), context.getString(R.string.transcript_search_cd))
         searchToggle.setOnClickListener { toggleSearch() }
         header.addView(searchToggle)
         content.addView(header)
+
+        // narzędzia: rozmiar tekstu (A−/A+, to samo ustawienie co w tekstach piosenek) i przełącznik tłumaczenia
+        val tools = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        sizeDown = textButton(context.getString(R.string.lyrics_size_smaller_label), context.getString(R.string.transcript_size_smaller_cd))
+            .apply { setOnClickListener { changeSize(-1) } }
+        sizeUp = textButton(context.getString(R.string.lyrics_size_larger_label), context.getString(R.string.transcript_size_larger_cd))
+            .apply { setOnClickListener { changeSize(1) } }
+        tools.addView(sizeDown); tools.addView(sizeUp)
+        tools.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        translateButton = textButton(context.getString(R.string.transcript_translate), context.getString(R.string.transcript_translate_cd)).apply {
+            isCheckable = true
+            visibility = View.GONE
+            setOnClickListener { toggleTranslation() }
+        }
+        tools.addView(translateButton)
+        content.addView(tools)
+
+        // stan tłumaczenia: „Tłumaczę…”, „jeszcze nie gotowe”, błąd — z przyciskiem odświeżenia tam, gdzie ma sens
+        statusRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
+        statusText = TextView(context).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+            setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 200))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        statusRow.addView(statusText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        statusButton = textButton(context.getString(R.string.transcript_translate_refresh)).apply {
+            visibility = View.GONE
+            setOnClickListener { requestTranslation(reset = true, show = true) }
+        }
+        statusRow.addView(statusButton)
+        content.addView(statusRow)
 
         untimedHint = TextView(context).apply {
             setText(R.string.transcript_untimed_hint)
@@ -262,7 +456,7 @@ class PiterfyTranscriptPanel private constructor(
         searchRow.addView(textButton("✕", context.getString(R.string.transcript_search_close)).apply { setOnClickListener { closeSearch() } })
         content.addView(searchRow)
 
-        // lista segmentów
+        // lista akapitów
         manager = LinearLayoutManager(context)
         list = RecyclerView(context).apply {
             layoutManager = manager
@@ -272,9 +466,13 @@ class PiterfyTranscriptPanel private constructor(
             itemAnimator = null
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                    // palec na liście = czytelnik sam decyduje, gdzie jest; śledzenie wraca przez „Wróć do bieżącego”
-                    if (newState == RecyclerView.SCROLL_STATE_DRAGGING && transcript?.timed == true && follow) {
-                        follow = false; updateBackButton()
+                    when (newState) {
+                        // palec na liście = czytelnik sam decyduje, gdzie jest; śledzenie wraca po kilku sekundach albo przez „Wróć do bieżącego”
+                        RecyclerView.SCROLL_STATE_DRAGGING -> {
+                            touching = true; lastActivityAt = now()
+                            if (transcript?.timed == true && follow) { follow = false; updateBackButton() }
+                        }
+                        RecyclerView.SCROLL_STATE_SETTLING, RecyclerView.SCROLL_STATE_IDLE -> { touching = false; lastActivityAt = now() }
                     }
                 }
             })
@@ -288,18 +486,103 @@ class PiterfyTranscriptPanel private constructor(
             visibility = View.GONE
             isFocusable = true
             setOnClickListener {
+                clearFocus()
                 follow = true; updateBackButton()
                 PiterfyHaptics.tick(this)
-                if (active >= 0) scrollTo(active, smooth = true)
+                if (activePara >= 0) scrollTo(activePara, smooth = true)
             }
         }
         host.addView(backButton, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(28) })
+        applySize(notify = false)
     }
 
     private fun updateBackButton() {
         if (!built) return
-        backButton.visibility = if (!follow && transcript?.timed == true && active >= 0) View.VISIBLE else View.GONE
+        backButton.visibility = if (!follow && transcript?.timed == true && (activePara >= 0 || focusPara >= 0)) View.VISIBLE else View.GONE
+    }
+
+    // ── tłumaczenie ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private fun prefs() = context.getSharedPreferences(PREFS, 0)
+    private fun translateOn() = runCatching { prefs().getBoolean(KEY_TRANSLATE, false) }.getOrDefault(false)
+
+    /** Przełącznik ma sens tylko dla odcinka w innym języku niż polski i dopóki serwer nie powiedział „niedostępne”. */
+    private fun translationAvailable(): Boolean =
+        transcript?.let { PiterfyTranscriptReader.needsTranslation(it.language) } == true && tState != TState.UNAVAILABLE
+
+    private fun translationWanted() = built && translateOn() && translationAvailable()
+
+    private fun updateTranslateUi() {
+        if (!built) return
+        translateButton.visibility = if (translationAvailable()) View.VISIBLE else View.GONE
+        translateButton.isChecked = translateOn()
+        val show = translationWanted() && tState in setOf(TState.LOADING, TState.PENDING, TState.STALLED, TState.FAILED)
+        statusRow.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) return
+        statusText.text = when (tState) {
+            TState.STALLED -> context.getString(R.string.transcript_translate_stalled)
+            TState.FAILED -> tFailure ?: context.getString(R.string.transcript_translate_stalled)
+            else -> context.getString(R.string.transcript_translate_busy)
+        }
+        statusButton.visibility = if (tState == TState.STALLED || tState == TState.FAILED) View.VISIBLE else View.GONE
+    }
+
+    private fun toggleTranslation() {
+        val on = !translateOn()
+        runCatching { prefs().edit().putBoolean(KEY_TRANSLATE, on).apply() }
+        PiterfyHaptics.tick(translateButton)
+        if (on) {
+            if (tLines != null) tState = TState.READY else requestTranslation(reset = true)
+        } else {
+            stopTranslation()
+            if (tState != TState.UNAVAILABLE) tState = if (tLines != null) TState.READY else TState.OFF
+        }
+        updateTranslateUi()
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun stopTranslation() {
+        tRequest?.cancel(); tRequest = null
+        main.removeCallbacks(pollTranslation)
+    }
+
+    /** Prosi serwer o tłumaczenie; przy „jeszcze się robi” planuje kolejne pytanie ([PiterfyTranscriptReader.pollDelayMs]). */
+    private fun requestTranslation(reset: Boolean, show: Boolean = false) {
+        val t = transcript ?: return
+        val id = currentId ?: return
+        if (!translationWanted()) return
+        stopTranslation()
+        if (reset) tAttempt = 0
+        if (reset || show) tState = TState.LOADING
+        updateTranslateUi()
+        tRequest = PiterfyTranscriptTranslateClient.load(id) { result -> if (currentId == id && transcript === t) onTranslation(t, result) }
+    }
+
+    private fun onTranslation(t: PiterfyTranscriptModel.Transcript, result: PiterfyTranscriptTranslate.Result) {
+        when (result) {
+            is PiterfyTranscriptTranslate.Result.Ready -> {
+                tLines = PiterfyTranscriptReader.alignTranslation(t, result.lines)
+                transBlocks = arrayOfNulls(paragraphs.size)
+                tAttempt = 0
+                tState = TState.READY
+                adapter.notifyDataSetChanged()
+            }
+            PiterfyTranscriptTranslate.Result.Pending -> {
+                tAttempt++
+                val delay = PiterfyTranscriptReader.pollDelayMs(tAttempt)
+                if (delay == null) tState = TState.STALLED
+                else { tState = TState.PENDING; main.postDelayed(pollTranslation, delay) }
+            }
+            PiterfyTranscriptTranslate.Result.Unavailable -> tState = TState.UNAVAILABLE
+            is PiterfyTranscriptTranslate.Result.Failed -> {
+                val explanation = PiterfyErrorExplainer.explain(PiterfyErrorExplainer.Failure(
+                    PiterfyErrorExplainer.Source.LIST, result.error, result.httpStatus, online = CacheUtil.isConnected()))
+                tFailure = PiterfyErrorSnackbar.message(context, explanation)
+                tState = TState.FAILED
+            }
+        }
+        updateTranslateUi()
     }
 
     // ── szukanie w tekście ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -316,6 +599,7 @@ class PiterfyTranscriptPanel private constructor(
         main.removeCallbacks(applyQuery)
         searchField.setText("")
         runSearch("")
+        lastActivityAt = now()          // po zamknięciu szukania śledzenie wraca po zwykłej chwili
         hideKeyboard()
     }
 
@@ -327,10 +611,10 @@ class PiterfyTranscriptPanel private constructor(
         val t = transcript ?: return
         query = text
         matches = PiterfyTranscriptModel.matchingSegments(t, text)
-        matchPos = PiterfyTranscriptModel.firstMatchFrom(matches, active)
+        matchPos = PiterfyTranscriptModel.firstMatchFrom(matches, activeSegment)
         updateCount(text)
         adapter.notifyDataSetChanged()
-        if (matchPos >= 0) { follow = false; updateBackButton(); scrollTo(matches[matchPos], smooth = false) }
+        if (matchPos >= 0) { follow = false; updateBackButton(); scrollTo(PiterfyTranscriptReader.paragraphOf(paragraphs, matches[matchPos]), smooth = false) }
     }
 
     private fun step(forward: Boolean) {
@@ -339,7 +623,7 @@ class PiterfyTranscriptPanel private constructor(
         updateCount(query)
         adapter.notifyDataSetChanged()
         follow = false; updateBackButton()
-        if (matchPos >= 0) scrollTo(matches[matchPos], smooth = false)
+        if (matchPos >= 0) scrollTo(PiterfyTranscriptReader.paragraphOf(paragraphs, matches[matchPos]), smooth = false)
         PiterfyHaptics.tick(list)
     }
 
@@ -353,103 +637,191 @@ class PiterfyTranscriptPanel private constructor(
 
     // ── lista ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    private fun onSegmentClick(view: View, index: Int) {
-        val t = transcript ?: return
-        val target = PiterfyTranscriptModel.seekTarget(t, index) ?: return
-        PiterfyHaptics.tick(view)
-        seek.accept(target)
-        follow = true; updateBackButton()
-        val old = active
-        active = index
-        if (old >= 0) adapter.notifyItemChanged(old)
-        adapter.notifyItemChanged(index)
+    private fun originalBlock(index: Int): PiterfyTranscriptReader.Block {
+        val t = transcript!!
+        return origBlocks[index] ?: PiterfyTranscriptReader.block(paragraphs[index]) { t.segments[it].text }.also { origBlocks[index] = it }
     }
 
-    private fun onSegmentLongClick(view: View, index: Int): Boolean {
-        val text = transcript?.segments?.getOrNull(index)?.text ?: return false
+    /** Tłumaczenie akapitu albo null, gdy nie ma co pokazać (wyłączone, jeszcze niegotowe, brak przekładu w tym akapicie). */
+    private fun translationBlock(index: Int): PiterfyTranscriptReader.Block? {
+        val lines = tLines ?: return null
+        if (!translateOn() || index >= transBlocks.size) return null
+        val block = transBlocks[index] ?: PiterfyTranscriptReader.block(paragraphs[index]) { lines.getOrNull(it) }.also { transBlocks[index] = it }
+        return block.takeIf { it.text.isNotEmpty() }
+    }
+
+    /** Stuknięcie: przewija do wypowiedzi, w którą trafił palec (bez współrzędnych, np. pilot, do bieżącej albo pierwszej w akapicie). */
+    private fun onParagraphClick(holder: Holder) {
+        val t = transcript ?: return
+        val index = holder.bindingAdapterPosition.takeIf { it in paragraphs.indices } ?: return
+        val p = paragraphs[index]
+        var segment = if (activeSegment in p.first..p.last) activeSegment else p.first
+        if (holder.touchX >= 0f) {
+            val inTranslation = holder.translation.visibility == View.VISIBLE && holder.touchY >= holder.translation.top
+            val view = if (inTranslation) holder.translation else holder.text
+            val block = if (inTranslation) translationBlock(index) else originalBlock(index)
+            if (block != null) {
+                val offset = view.getOffsetForPosition(holder.touchX - view.left, holder.touchY - view.top)
+                val k = PiterfyTranscriptReader.segmentAt(block, offset)
+                if (k >= 0) segment = p.first + k
+            }
+        }
+        holder.touchX = -1f
+        val target = PiterfyTranscriptModel.seekTarget(t, segment) ?: return
+        PiterfyHaptics.tick(holder.row)
+        seek.accept(target)
+        clearFocus()
+        follow = true; updateBackButton()
+        setActive(segment)
+    }
+
+    private fun onParagraphLongClick(holder: Holder): Boolean {
+        val index = holder.bindingAdapterPosition.takeIf { it in paragraphs.indices } ?: return false
+        val text = originalBlock(index).text.takeIf { it.isNotEmpty() } ?: return false
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
             ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.transcript_title), text))
-        PiterfyHaptics.confirm(view)
+        PiterfyHaptics.confirm(holder.row)
         Toast.makeText(context, R.string.transcript_copied, Toast.LENGTH_SHORT).show()
         return true
     }
 
-    private inner class Holder(val row: LinearLayout, val who: TextView, val text: TextView) : RecyclerView.ViewHolder(row)
+    private inner class Holder(val row: LinearLayout, val caption: TextView, val text: TextView, val translation: TextView) : RecyclerView.ViewHolder(row) {
+        var touchX = -1f
+        var touchY = -1f
+        var boundIndex = -1
+    }
+
+    private fun weight(value: Int): Typeface =
+        if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, value, false) else if (value >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
 
     private inner class Adapter : RecyclerView.Adapter<Holder>() {
-        override fun getItemCount() = transcript?.size ?: 0
+        override fun getItemCount() = paragraphs.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(14), dp(10), dp(14), dp(10))
                 isClickable = true
-                isFocusable = true                       // pilot na telewizorze: D-pad przechodzi po segmentach
+                isFocusable = true                       // pilot na telewizorze: D-pad przechodzi po akapitach
                 val attrs = context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
                 foreground = attrs.getDrawable(0)
                 attrs.recycle()
             }
-            val who = TextView(context).apply {
+            val caption = TextView(context).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFFB8D9C3.toInt())
+                typeface = weight(700)
+                letterSpacing = 0.04f
+                setTextColor(accent)
                 isAllCaps = true
+                setPadding(0, 0, 0, dp(4))
                 visibility = View.GONE
             }
             val text = TextView(context).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (tv) 26f else 22f)
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = weight(500)
                 setTextColor(Color.WHITE)
-                setLineSpacing(dp(4).toFloat(), 1f)
+                setLineSpacing(dp(5).toFloat(), 1f)
             }
-            row.addView(who); row.addView(text)
-            val holder = Holder(row, who, text)
-            row.setOnClickListener { holder.bindingAdapterPosition.takeIf { it >= 0 }?.let { onSegmentClick(row, it) } }
-            row.setOnLongClickListener { holder.bindingAdapterPosition.takeIf { it >= 0 }?.let { onSegmentLongClick(row, it) } ?: false }
+            val translation = TextView(context).apply {
+                typeface = weight(400)
+                setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, TRANSLATION_ALPHA))
+                setLineSpacing(dp(3).toFloat(), 1f)
+                setPadding(0, dp(6), 0, 0)
+                visibility = View.GONE
+            }
+            row.addView(caption); row.addView(text); row.addView(translation)
+            val holder = Holder(row, caption, text, translation)
+            row.setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) { holder.touchX = event.x; holder.touchY = event.y }
+                false
+            }
+            row.setOnClickListener { onParagraphClick(holder) }
+            row.setOnLongClickListener { onParagraphLongClick(holder) }
             return holder
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val t = transcript ?: return
-            val segment = t.segments[position]
-            val isActive = t.timed && position == active
-            val currentMatch = matchPos in matches.indices && matches[matchPos] == position
-            holder.text.text = highlighted(segment.text, currentMatch)
-            val showWho = PiterfyTranscriptModel.showSpeaker(t.segments, position)
-            holder.who.visibility = if (showWho) View.VISIBLE else View.GONE
-            if (showWho) holder.who.text = segment.who
-            // aktywny segment w pełnej jasności, pozostałe przygaszone (jak w tekście piosenki); bez znaczników czasu wszystkie czytelne
-            holder.row.alpha = if (!t.timed || isActive || currentMatch) 1f else 0.55f
+            val p = paragraphs[position]
+            val isActive = t.timed && position == shownPara()
+            val currentSegment = matches.getOrNull(matchPos) ?: -1
+            val currentMatch = currentSegment in p.first..p.last
+            val original = originalBlock(position)
+            val translated = translationBlock(position)
+
+            val caption = PiterfyTranscriptReader.caption(p, PiterfyTranscriptReader.showWho(paragraphs, position))
+            holder.caption.visibility = if (caption != null) View.VISIBLE else View.GONE
+            if (caption != null) { holder.caption.text = caption; holder.caption.setTextColor(accent) }
+
+            holder.text.setTextSize(TypedValue.COMPLEX_UNIT_SP, PiterfyTranscriptReader.textSizeSp(sizeStep, tv))
+            holder.text.text = styledOriginal(p, original, isActive, currentSegment)
+            if (translated != null) {
+                holder.translation.visibility = View.VISIBLE
+                holder.translation.setTextSize(TypedValue.COMPLEX_UNIT_SP, PiterfyTranscriptReader.translationSizeSp(sizeStep, tv))
+                holder.translation.text = styledTranslation(p, translated, isActive)
+            } else holder.translation.visibility = View.GONE
+
+            // aktywny akapit w pełnej jasności, pozostałe przygaszone (jak w tekście piosenki); bez znaczników czasu wszystkie czytelne
+            val target = if (!t.timed || isActive || currentMatch) 1f else 0.55f
+            if (holder.boundIndex == position && holder.row.alpha != target && PiterfyMotion.enabled()) {
+                holder.row.animate().cancel()
+                holder.row.animate().alpha(target).setDuration(FADE_MS).start()    // płynne przejście bieżącego akapitu
+            } else {
+                holder.row.animate().cancel()
+                holder.row.alpha = target
+            }
+            holder.boundIndex = position
             holder.row.background = if (isActive) pill() else null
-            holder.row.contentDescription = description(t, position)
+            holder.row.contentDescription = description(t, p, position, translated)
         }
 
-        private fun description(t: PiterfyTranscriptModel.Transcript, position: Int): String {
-            val segment = t.segments[position]
-            val said = if (PiterfyTranscriptModel.showSpeaker(t.segments, position))
-                context.getString(R.string.transcript_speaker_cd, segment.who, segment.text) else segment.text
-            return if (t.timed) context.getString(R.string.transcript_segment_timed_cd, said, PiterfyTranscriptModel.formatTime(segment.startMs)) else said
+        private fun description(t: PiterfyTranscriptModel.Transcript, p: PiterfyTranscriptReader.Paragraph, position: Int,
+                                translated: PiterfyTranscriptReader.Block?): String {
+            val body = originalBlock(position).text
+            val said = if (PiterfyTranscriptReader.showWho(paragraphs, position) && p.who != null)
+                context.getString(R.string.transcript_speaker_cd, p.who, body) else body
+            val withTime = if (t.timed) context.getString(R.string.transcript_segment_timed_cd, said, PiterfyTranscriptModel.formatTime(p.startMs ?: 0L)) else said
+            return if (translated != null) withTime + ". " + context.getString(R.string.transcript_translation_cd, translated.text) else withTime
         }
     }
 
-    /** Tekst segmentu z zaznaczonymi trafieniami szukanego tekstu (bieżące trafienie mocniej). */
-    private fun highlighted(text: String, current: Boolean): CharSequence {
-        if (query.isEmpty()) return text
-        val ranges = PiterfyTranscriptModel.matchRanges(text, query)
-        if (ranges.isEmpty()) return text
-        val out = SpannableString(text)
-        val background = if (current) 0xFFFFC107.toInt() else 0x80FFD54F.toInt()
-        for (range in ranges) {
-            val end = min(text.length, range.last + 1)
-            if (range.first >= end) continue
-            out.setSpan(BackgroundColorSpan(background), range.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (current) out.setSpan(ForegroundColorSpan(Color.BLACK), range.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    /**
+     * Tekst akapitu: w aktywnym akapicie bieżąca wypowiedź jest w pełnej jasności, a pozostałe lekko przygaszone; trafienia szukanego
+     * tekstu są zaznaczone (bieżące trafienie mocniej).
+     */
+    private fun styledOriginal(p: PiterfyTranscriptReader.Paragraph, block: PiterfyTranscriptReader.Block, isActive: Boolean, currentSegment: Int): CharSequence {
+        val dimSegments = isActive && p.count > 1
+        if (!dimSegments && query.isEmpty()) return block.text
+        val out = SpannableString(block.text)
+        if (dimSegments) {
+            val dim = ColorUtils.setAlphaComponent(Color.WHITE, 150)
+            for (k in 0 until block.size) {
+                if (p.first + k == shownSegment() || block.ends[k] <= block.starts[k]) continue
+                out.setSpan(ForegroundColorSpan(dim), block.starts[k], block.ends[k], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        if (query.isNotEmpty()) {
+            for (range in PiterfyTranscriptModel.matchRanges(block.text, query)) {
+                val end = min(block.text.length, range.last + 1)
+                if (range.first >= end) continue
+                val current = p.first + max(0, PiterfyTranscriptReader.segmentAt(block, range.first)) == currentSegment
+                out.setSpan(BackgroundColorSpan(if (current) 0xFFFFC107.toInt() else 0x80FFD54F.toInt()), range.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (current) out.setSpan(ForegroundColorSpan(Color.BLACK), range.first, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
         }
         return out
     }
 
-    /** Szklana pigułka pod aktywnym segmentem (Liquid Glass) — te same wartości co pod linijką tekstu piosenki. */
+    /** Tłumaczenie jest przygaszone; w aktywnym akapicie tłumaczenie bieżącej wypowiedzi jest wyraźniejsze. */
+    private fun styledTranslation(p: PiterfyTranscriptReader.Paragraph, block: PiterfyTranscriptReader.Block, isActive: Boolean): CharSequence {
+        val k = shownSegment() - p.first
+        if (!isActive || p.count < 2 || k !in 0 until block.size || block.ends[k] <= block.starts[k]) return block.text
+        val out = SpannableString(block.text)
+        out.setSpan(ForegroundColorSpan(ColorUtils.setAlphaComponent(Color.WHITE, 235)), block.starts[k], block.ends[k], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return out
+    }
+
+    /** Szklana pigułka pod aktywnym akapitem (Liquid Glass) — te same wartości co pod linijką tekstu piosenki. */
     private fun pill(): GradientDrawable? {
         if (!PiterfyAppearance.glassEnabled()) return null
         val glass = PiterfyGlass.plan(context)
@@ -464,6 +836,14 @@ class PiterfyTranscriptPanel private constructor(
     companion object {
         private const val TICK_MS = 250L
         private const val SEARCH_DEBOUNCE_MS = 200L
+        private const val FADE_MS = 180L
+        private const val TRANSLATION_ALPHA = 165
+        private const val PREFS = "piterfy_lyrics"
+        private const val KEY_TRANSLATE = "transcript_translate"
+        private const val DEFAULT_ACCENT = 0xFFB8D9C3.toInt()
+
+        /** Argument ekranu (fragmentu tekstu): moment odcinka w ms, do którego ma przewinąć się widok ([openAt]). */
+        const val ARG_OPEN_AT_MS = PiterfyTranscriptReader.ARG_OPEN_AT_MS
 
         /**
          * Podpina nakładkę transkrypcji do strony tekstu: [host] to pusty `FrameLayout` nad całym widokiem tekstu, [media] to grający

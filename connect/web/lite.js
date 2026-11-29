@@ -259,7 +259,11 @@
   }
 
   function paintCover(node, size) {
-    const url = coverUrl(size);
+    let url = coverUrl(size);
+    if (!url && window.PiterfyCoverCore) {   // brak okładki: płaski zamiennik (kolor + monogram) zamiast pustego pola
+      const c = current(), s = c && c.song;
+      url = window.PiterfyCoverCore.dataUri({ title: (s && (s.album || s.title)) || (c && c.name) || "", kind: window.PiterfyMediaKinds && s && window.PiterfyMediaKinds.isPodcast(s) ? "podcast" : "music", flat: true });
+    }
     const value = url ? 'url("' + url.replace(/"/g, "%22") + '")' : "";
     if (node.dataset.src !== value) { node.dataset.src = value; node.style.backgroundImage = value; }
   }

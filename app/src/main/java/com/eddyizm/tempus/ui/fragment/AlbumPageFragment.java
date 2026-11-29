@@ -382,7 +382,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     private void initBackCover() {
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (bind != null && album != null) {
-                CustomGlideRequest.Builder.from(requireContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album).build().into(bind.albumCoverImageView);
+                CustomGlideRequest.Builder.from(requireContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album).label(album.getName(), album.getArtist()).build().into(bind.albumCoverImageView);
                 // Piterfy: tlo strony w kolorze okladki jak w Spotify
                 if (com.eddyizm.tempus.appearance.PiterfyAppearance.coverColorsEnabled()) {  // ustawienie Wyglądu: kolory z okładek
                     com.eddyizm.tempus.util.PiterfyAmbient.forCover(requireContext(), album.getCoverArtId(), color -> {

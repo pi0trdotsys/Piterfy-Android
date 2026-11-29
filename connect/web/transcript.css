@@ -17,23 +17,41 @@ html:not([data-pf-lite]) #pf-transcript-dialog::backdrop{backdrop-filter:blur(8p
 .pf-tr-nav{min-width:44px;padding:10px 12px}
 .pf-tr-count{min-width:70px;color:#bed9c8;font:600 13px system-ui;text-align:right}
 .pf-tr-content{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 0 120px}
-.pf-tr-seg{display:block;width:100%;box-sizing:border-box;background:none;border:none;border-radius:12px;text-align:left;margin:0 0 4px;padding:10px 12px;color:#9fc3ae;font:500 clamp(17px,2.2vw,21px)/1.5 system-ui;cursor:default;overflow-wrap:anywhere}
-button.pf-tr-seg{cursor:pointer}
-button.pf-tr-seg:hover{background:#ffffff0d}
-.pf-tr-seg.pf-tr-active{background:#ffffff14;color:#fff}
-.pf-tr-time{display:inline-block;min-width:48px;margin-right:10px;color:#7fae92;font:600 12px/1 system-ui;font-variant-numeric:tabular-nums}
-.pf-tr-who{display:block;margin-bottom:2px;color:#1ed760;font:700 12px/1.4 system-ui;letter-spacing:.04em;text-transform:uppercase}
+/* akapity: czytelna szerokość wiersza, nagłówek z mówcą i czasem, zdania płyną w akapicie (każde można stuknąć) */
+.pf-tr-para{max-width:68ch;margin:0 auto 22px;padding:0 4px;color:#9fc3ae;font:500 calc(clamp(17px,2.2vw,21px) * var(--pf-tr-scale,1))/1.7 system-ui;overflow-wrap:anywhere}
+.pf-tr-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 6px}
+.pf-tr-who{color:#1ed760;font:700 12px/1.4 system-ui;letter-spacing:.04em;text-transform:uppercase}
+.pf-tr-time{display:inline-block;min-width:48px;margin:0;padding:4px 10px;min-height:28px;border:1px solid #ffffff1f;border-radius:999px;background:#ffffff0d;color:#9cc7ae;font:600 12px/1 system-ui;font-variant-numeric:tabular-nums;cursor:pointer}
+.pf-tr-time:hover{background:#ffffff1c}
+.pf-tr-seg{border-radius:6px;padding:2px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pf-tr-seg[role="button"]{cursor:pointer}
+.pf-tr-seg[role="button"]:hover{background:#ffffff0d}
+.pf-tr-seg:focus-visible{outline:2px solid #1ed760;outline-offset:1px}
+.pf-tr-seg.pf-tr-active{background:#ffffff1a;color:#fff}
+.pf-tr-seg.pf-tr-flash{background:#1ed76033;color:#fff;box-shadow:0 0 0 2px #1ed76088}
 .pf-tr-text{display:inline}
+/* z tłumaczeniem: każde zdanie w osobnej linii, pod nim przygaszona linia po polsku (jak w tekstach piosenek) */
+.pf-tr-bi .pf-tr-seg{display:block;margin:0 0 12px;padding:6px 10px}
+.pf-tr-pl{display:block;margin-top:3px;color:#9cc7ae;opacity:.78;font-size:.88em;line-height:1.45}
+.pf-tr-seg.pf-tr-active .pf-tr-pl{color:#dff3e6;opacity:.95}
+.pf-tr-sizes{display:inline-flex;gap:6px;margin-left:auto}
+#pf-transcript-dialog footer button.pf-tr-size{min-width:44px;padding:10px 12px}
+#pf-transcript-dialog footer button:disabled{opacity:.45;cursor:default}
+#pf-transcript-dialog footer button[aria-pressed="true"]{background:#1ed760;border-color:transparent;color:#04170c}
 .pf-tr-hit{background:#ffd54a55;color:inherit;border-radius:4px;padding:0 1px}
 .pf-tr-hit.pf-tr-cur{background:#ffd54a;color:#1a1a1a}
 #pf-transcript-dialog footer{display:flex;gap:8px;flex-wrap:wrap}
 #pf-transcript-dialog footer button[hidden]{display:none}
 html:not([data-pf-lite]) .pf-tr-seg{transition:background .2s,color .2s}
+html[data-pf-lite] .pf-tr-time,html[data-pf-lite] #pf-transcript-dialog footer button{min-height:48px}
+html[data-pf-lite] .pf-tr-seg{transition:none}
+html[data-pf-motion="reduced"] .pf-tr-seg{transition:none}
 @media(max-width:600px){
   #pf-transcript-button{left:12px;bottom:260px}
   #pf-transcript-dialog{width:100vw;height:100vh;max-height:none;max-width:none;border-radius:0;padding:16px 16px max(14px,env(safe-area-inset-bottom))}
-  .pf-tr-seg{font-size:18px}
+  .pf-tr-para{font-size:calc(18px * var(--pf-tr-scale,1))}
   .pf-tr-count{min-width:56px}
+  .pf-tr-sizes{margin-left:0}
 }
 @supports (height:1dvh){@media(max-width:600px){#pf-transcript-dialog{height:100dvh}}}
 

@@ -173,6 +173,26 @@ public class PlayerLyricsFragment extends Fragment {
             if (synced && !model.getSyncLyricsState()) lastActivityAt = SystemClock.elapsedRealtime();
         });
         transcript = PiterfyTranscriptPanel.attach(this, bind.transcriptHost, model.getLiveMedia(), this::position, this::seekTo);
+        // Piterfy: spis treści (rozdziały) otwiera transkrypcję w zadanym momencie: argument „pf_open_at_ms” (ms od początku odcinka)
+        Bundle args = getArguments();
+        if (args != null && args.containsKey(PiterfyTranscriptPanel.ARG_OPEN_AT_MS)) {
+            long openAt = args.getLong(PiterfyTranscriptPanel.ARG_OPEN_AT_MS, -1L);
+            args.remove(PiterfyTranscriptPanel.ARG_OPEN_AT_MS);      // jednorazowo: po odtworzeniu widoku nie skacze ponownie
+            if (openAt >= 0) transcript.openAt(openAt);
+        }
+        consumeTranscriptJump();
+    }
+    /** Piterfy: prośba „Tekst” przy rozdziale, złożona tuż przed utworzeniem tego ekranu (argument fragmentu mógłby dojść za późno). */
+    private void consumeTranscriptJump() {
+        if (transcript == null) return;
+        Child current = model.getLiveMedia().getValue();
+        if (current == null) return;
+        Long ms = com.eddyizm.tempus.util.PiterfyTranscriptJump.consume(current.getId());
+        if (ms != null) transcript.openAt(ms);
+    }
+    /** Piterfy: przewija transkrypcję do momentu [ms] odcinka bez ruszania odtwarzania (z rozdziałów, gdy ekran tekstu już istnieje). */
+    public void openTranscriptAt(long ms) {
+        if (transcript != null) transcript.openAt(ms);
     }
     private void seekTo(long ms) {
         if (LanRemoteSession.isActive()) LanRemoteSession.command("seek", ms);
@@ -184,7 +204,7 @@ public class PlayerLyricsFragment extends Fragment {
         final var pending = future;
         future.addListener(() -> { if (future == pending && bind != null) try { browser = pending.get(); } catch (Exception ignored) {} }, main::post);
     }
-    @Override public void onResume() { super.onResume(); resumed = true; refreshPrefs(); main.removeCallbacks(tick); main.post(tick); main.removeCallbacks(frame); main.post(frame); requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
+    @Override public void onResume() { super.onResume(); resumed = true; consumeTranscriptJump(); refreshPrefs(); main.removeCallbacks(tick); main.post(tick); main.removeCallbacks(frame); main.post(frame); requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
     @Override public void onPause() { resumed = false; main.removeCallbacks(tick); main.removeCallbacks(frame); if (!Preferences.isDisplayAlwaysOn()) requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
     @Override public void onStop() { browser = null; if (future != null) MediaBrowser.releaseFuture(future); future = null; super.onStop(); }
     @Override public void onDestroyView() { if (transcript != null) { transcript.detach(); transcript = null; } main.removeCallbacks(tick); main.removeCallbacks(frame); if (scrollSpring != null) scrollSpring.cancel(); scrollSpring = null; lineViews.clear(); builtLines = null; translateRequest++; translateBusy = false; translationSig = ""; translation = null; bind = null; lines = Collections.emptyList(); plain = null; description = null; super.onDestroyView(); }

@@ -418,6 +418,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             // Loads the custom cover image with rounded corners on all four sides using Glide
             CustomGlideRequest.Builder
                     .from(requireContext(), playlistCoverId, CustomGlideRequest.ResourceType.Playlist)
+                    .label(playlist.getName(), null)
                     .build()
                     .transform(new GranularRoundedCorners(
                             CustomGlideRequest.CORNER_RADIUS,

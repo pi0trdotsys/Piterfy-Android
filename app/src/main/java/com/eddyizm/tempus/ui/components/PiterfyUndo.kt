@@ -35,6 +35,24 @@ object PiterfyUndo {
     }
 
     /**
+     * Jak [show], ale z własnym podpisem akcji i czasem widoczności w milisekundach (np. „Wróć do 12:03” przez 10 s po przewinięciu).
+     * Na telewizorze obowiązuje zwykła, dłuższa zasada dla pilota.
+     */
+    @JvmStatic
+    fun showTimed(host: View, message: CharSequence, actionLabel: CharSequence, durationMs: Int, onAction: Runnable) {
+        val tv = PiterfyTv.isTelevision()
+        val snackbar = Snackbar.make(host, message, if (tv) Snackbar.LENGTH_INDEFINITE else durationMs)
+        activityOf(host.context)?.getSnackbarAnchor()?.let { snackbar.setAnchorView(it) }
+        snackbar.setAction(actionLabel) {
+            PiterfyHaptics.confirm(it)
+            onAction.run()
+        }
+        PiterfyHaptics.tick(host)
+        if (tv) showForRemote(snackbar, host)
+        snackbar.show()
+    }
+
+    /**
      * Na telewizorze „Cofnij” musi być osiągalne pilotem: przycisk dostaje fokus (strzałki nie dochodzą do Snackbara same),
      * pasek znika po [PiterfyTvPlan.undoDurationMs], a po zamknięciu fokus wraca tam, gdzie był, zamiast skakać na początek listy.
      */

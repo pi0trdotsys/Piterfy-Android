@@ -407,8 +407,8 @@ fałszywy), skleja krótkie linijki napisów i słowa w czytelne segmenty z czas
 `DATA_DIR/transcripts/` (plus `index.json`: ścieżka pliku → klucz, tytuł, kanał, język). Odcinki pobrane wcześniej dostają transkrypcję
 wstecznie (do `DISCOVER_TRANSCRIPT_BACKFILL` na przebieg). Transkrypcja znika razem z odcinkiem (sprzątanie podcastów, budżet dysku,
 ręczne kasowanie: sprawdza to każdy przebieg podcastów). Nic nie jest pobierane powyżej 2 MB, a błąd pobrania nie psuje synchronizacji.
-Nie każdy kanał ją podaje: z 70 kanałów z listy robią to m.in. Radio Ambulante, Behind the Bastards, Giant Bombcast, Porozmawiajmy o IT,
-Raport o stanie świata i Slow German (tylko najnowszy odcinek); Easy Languages i Coffee Break trzymają transkrypcje na swoich stronach,
+Nie każdy kanał ją podaje: z 89 kanałów z listy robią to m.in. Radio Ambulante, Behind the Bastards, Giant Bombcast, Porozmawiajmy o IT,
+Techlove, Nadgryzieni, What the Fox says, Raport o stanie świata i Slow German (tylko najnowszy odcinek); Easy Languages i Coffee Break trzymają transkrypcje na swoich stronach,
 nie w RSS.
 
 - `GET /piterfy-api/transcript/<id utworu>` (token Navidrome jak w pozostałych trasach): `200 {"v":1,"id","language","source":"rss",
@@ -417,6 +417,49 @@ nie w RSS.
 - `GET /piterfy-api/transcript/search?q=…&limit=30`: `200 {"v":1,"results":[{"id","title","show","s":sekundy|null,"snippet"}]}`.
   Wyszukiwanie ignoruje wielkość liter i ogonki, wymaga wszystkich słów w jednym segmencie (albo w dwóch sąsiednich), wyżej stawia całą
   frazę i trafienia w tytule, a z jednego odcinka zwraca najwyżej trzy trafienia.
+
+### Odtwarzacz podcastów: tłumaczenie, rozdziały i pomijanie reklam
+
+Trzy dalsze trasy (token Navidrome jak wyżej; `<id>` to id utworu; nieznany utwór to `404`, odcinek bez danych to `200` z pustą listą):
+
+- `GET /piterfy-api/transcript/<id>/translate?lang=pl` → `{"lang","status":"ready"|"pending"|"unavailable","lines":[{"i","text"}]}`; `i` to
+  indeks segmentu w `segments` z `GET transcript/<id>` (segmenty bez tekstu są pomijane). `pending` — tłumaczenie trwa w tle, w `lines` są już
+  gotowe segmenty (klient dopytuje co kilka–kilkanaście sekund); `unavailable` — odcinek jest już w tym języku, nie ma transkrypcji, brak
+  silnika, tekst za długi albo silnik od kilku prób nic nie zwraca (ponowna próba po 6 h). Zły `lang` to `400`. Silniki te same co przy
+  piosenkach (`translate.py`: LibreTranslate → MyMemory → Ollama), cache w `DATA_DIR/transcript-translations/`, jeden odcinek naraz w wątku w tle.
+- `GET /piterfy-api/podcast/<id>/chapters` → `{"chapters":[{"start","title","end","source"}]}` (sekundy; `end` to początek następnego rozdziału, przy
+  ostatnim czas trwania odcinka z Navidrome albo `null`; `source` jest opcjonalne: `id3|rss|notes|transcript`). Źródła w tej kolejności, pierwsze
+  z wynikiem wygrywa: (a) `id3` — ramki `CHAP` pliku mp3 (zachowywane przy zapisie odcinka, CTOC niepotrzebny, kolejność wynika z czasów);
+  (b) `rss` — `<podcast:chapters>` (JSON); (c) `notes` — znaczniki czasu w opisie odcinka z RSS (`description`, `content:encoded`,
+  `itunes:summary`): linie „00:00 Wstęp”, „12:30 – Temat”, „1:02:15 Podsumowanie”, „Temat (12:30)”, także w HTML (`<li>`, `<p>`, `<br>`, linki);
+  walidacja: czasy rosną, co najmniej 3 punkty, pierwszy w pierwszych 90 s, mediana i średnia odstępu ≥ 20 s (odrzuca wklejone transkrypty
+  dialogów, np. Easy Languages), ostatni przed końcem odcinka; (d) `transcript` — tylko gdy odcinek ma transkrypcję z czasami: automatyczny
+  podział tematyczny w stylu TextTiling (zmiana słownictwa + przerwy w mowie, 4–12 rozdziałów, odcinki krótsze niż 5 min bez podziału), tytuł to
+  2–3 najważniejsze słowa rozdziału w języku odcinka (reklamy i prośby o wsparcie są pomijane). Źródła (b) i (c) zapisujemy przy pobraniu odcinka
+  w `DATA_DIR/podcast-chapters/` i dociągamy wstecznie (do 20 odcinków na przebieg, ponowna próba po 14 dniach); (d) jest liczone przy pierwszym
+  pytaniu i trzymane w `<klucz>-auto.json`, przeliczane, gdy zmieni się transkrypcja. Rozdziałów w plikach m4a nie czytamy.
+- `GET /piterfy-api/podcast/<id>/skips` → `{"status":"ready"|"pending"|"none","segments":[{"start","end","kind":"sponsor"|"promo"|"intro"|"outro",
+  "confidence","source":"chapter"|"transcript"}]}`. `none` — odcinek nie ma ani rozdziałów, ani transkrypcji z czasami, więc nie ma skąd wziąć
+  wiedzy o reklamach; `ready` z pustą listą — dane były, reklam nie znaleziono; `pending` — ten sam odcinek jest właśnie liczony. Rozdziały o
+  tytułach typu „Reklama”, „Sponsor”, „Ad break”, „Patronite” dają pewność 0,9 (`intro`/`outro` 0,7; automatyczne rozdziały z transkrypcji
+  nigdy nie są reklamami); w transkrypcji szukamy zapowiedzi sponsora, kodów rabatowych, próśb o wsparcie i podziękowań dla patronów (PL i EN),
+  konserwatywnie: co najmniej jedna mocna fraza i 1,5 punktu łącznie, 8–180 s, pewność ≥ 0,7. Blok z listą firm („Najhojniejsi patroni to: …”,
+  nazwa, opis, adres strony; co najmniej 6 segmentów z adresami) może trwać do 10 min i kończy się na puencie „Dziękuję bardzo. To dzięki
+  Państwu…”. Wewnątrz pierwszego i ostatniego segmentu granice docinamy do zdań z frazą (czas interpolowany po znakach). Heurystyka jest
+  dopasowana do prawdziwych odcinków „Raportu o stanie świata” (fixtura `testdata/raport_ads.json`). Wynik jest w `DATA_DIR/skips/` i
+  przelicza się, gdy zmieni się transkrypcja lub rozdziały.
+
+Zmienne środowiskowe tłumaczenia transkrypcji (poza ustawieniami silników z `translate.py`):
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `TRANSLATE_PODCASTS` | `1` | `0` wyłącza tłumaczenie transkrypcji (odpowiedź zawsze `unavailable`) |
+| `TRANSLATE_PODCAST_MAX_CHARS` | `120000` | najwięcej znaków w jednym odcinku; dłuższe nie są tłumaczone |
+| `TRANSLATE_PODCAST_DAILY_CHARS` | `200000` | dzienny budżet znaków wysyłanych do silników (`0` = bez limitu); po wyczerpaniu tłumaczenie czeka do następnej doby |
+| `TRANSLATE_PODCAST_PACE` | `0.5` | przerwa w sekundach między paczkami |
+
+Uwaga: samo MyMemory (domyślny silnik) ma limit ok. 5 tys. znaków dziennie (z `MYMEMORY_EMAIL` ok. 50 tys.), a transkrypcja godzinnego odcinka to
+50–70 tys. znaków; do podcastów potrzebna jest własna instancja LibreTranslate (`LIBRETRANSLATE_URL`) albo Ollama (`OLLAMA_URL`, `OLLAMA_MODEL`).
 ## Audyt biblioteki
 
 Raz na dobę discover przegląda utwory z Navidrome (tylko odczyt) i szuka trzech rzeczy: **duplikatów** (ten sam utwór w kilku plikach, np. FLAC i MP3 albo pobrany dwa razy; wersje live, remix, acoustic i instrumental to osobne utwory), **albumów bez okładki** oraz **błędnych tagów** (ten sam wykonawca lub album zapisany na kilka sposobów, album rozbity na kilka albumów, wpisy „Unknown”). Wynik leży w `audit.json` i jest pod `GET /piterfy-api/audit` dla strony „Audyt biblioteki”.

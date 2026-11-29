@@ -27,7 +27,8 @@ object PiterfyTranscriptModel {
     const val MAX_HITS = 50
     const val MIN_QUERY_CHARS = 2
 
-    data class Segment(val startMs: Long, val endMs: Long?, val text: String, val who: String?)
+    /** [src]: numer segmentu w odpowiedzi serwera (tłumaczenie odwołuje się do niego, a puste segmenty i sortowanie przesuwają indeksy); -1 = nieznany. */
+    data class Segment(val startMs: Long, val endMs: Long?, val text: String, val who: String?, val src: Int = -1)
 
     class Transcript(val language: String?, val timed: Boolean, val segments: List<Segment>) {
         val size: Int get() = segments.size
@@ -76,7 +77,7 @@ object PiterfyTranscriptModel {
             val end = seconds(s, "e")?.let { ms(it) }
             val who = string(s, "who")?.replace(spaces, " ")?.trim()?.take(MAX_WHO_CHARS)?.takeIf { it.isNotEmpty() }
             val startMs = start?.let { ms(it) } ?: 0L
-            raw.add(Triple(Segment(startMs, end?.takeIf { it >= startMs }, text, who), start != null, index))
+            raw.add(Triple(Segment(startMs, end?.takeIf { it >= startMs }, text, who, index), start != null, index))
         }
         if (raw.isEmpty()) return Outcome.Missing
         // `timed`: serwer mówi wprost; bez pola uznajemy tekst za zsynchronizowany, gdy KAŻDY segment ma znacznik czasu

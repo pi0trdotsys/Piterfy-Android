@@ -84,6 +84,8 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist)
+                .label(playlist.getName(), null)
+                .size(52)
                 .build()
                 .into(holder.item.playlistCoverImageView);
     }

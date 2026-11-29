@@ -22,9 +22,16 @@ class PiterfyChaptersTest {
         assertEquals(5000L, PiterfyChapters.build(raw, 0, fallback).last().endMs)
     }
 
-    @Test fun needsAtLeastTwoChapters() {
+    @Test fun aSingleChapterIsEnoughForATableOfContentsButNoneMeansNone() {
         assertTrue(PiterfyChapters.build(emptyList(), 1000, fallback).isEmpty())
-        assertTrue(PiterfyChapters.build(listOf(Raw(0, 1000, "Cały odcinek")), 1000, fallback).isEmpty())
+        assertEquals(listOf(Chapter(0, 1000, "Cały odcinek")), PiterfyChapters.build(listOf(Raw(0, 1000, "Cały odcinek")), 1000, fallback))
+    }
+
+    @Test fun autoSourcesAreMarkedAutomatic() {
+        val list = PiterfyChapters.build(
+            listOf(Raw(0, 10_000, "A", "id3"), Raw(10_000, 20_000, "B", "notes"), Raw(20_000, 30_000, "C", "transcript"), Raw(30_000, 40_000, "D", "rss"), Raw(40_000, 50_000, "E")),
+            50_000, fallback)
+        assertEquals(listOf(false, true, true, false, false), list.map { it.auto })
     }
 
     @Test fun dropsInvalidStartsAndMergesDuplicates() {
@@ -62,5 +69,23 @@ class PiterfyChaptersTest {
     @Test fun tickTimesSkipTheFirstChapterStart() {
         val list = PiterfyChapters.build(listOf(Raw(0, 10, "A"), Raw(10_000, 20_000, "B"), Raw(20_000, 30_000, "C")), 30_000, fallback)
         assertEquals(listOf(10_000L, 20_000L), PiterfyChapters.tickTimesMs(list).toList())
+    }
+
+    private val nav = listOf(Chapter(0, 60_000, "A"), Chapter(60_000, 120_000, "B"), Chapter(120_000, 180_000, "C"))
+
+    @Test fun previousChapterRestartsTheCurrentOneAfterAFewSeconds() {
+        assertEquals(60_000L, PiterfyChapters.previousStartMs(nav, 100_000))            // w środku B: początek B
+        assertEquals(60_000L, PiterfyChapters.previousStartMs(nav, 63_500))             // tuż po 3 s: nadal początek B
+        assertEquals(0L, PiterfyChapters.previousStartMs(nav, 62_000))                  // do 3 s od początku B: poprzedni, A
+        assertEquals(0L, PiterfyChapters.previousStartMs(nav, 10_000))                  // w pierwszym: początek odcinka
+    }
+
+    @Test fun nextChapterJumpsToTheFollowingStart() {
+        assertEquals(60_000L, PiterfyChapters.nextStartMs(nav, 10_000))
+        assertEquals(120_000L, PiterfyChapters.nextStartMs(nav, 60_000))
+        assertEquals(120_000L, PiterfyChapters.nextStartMs(nav, 59_800))               // tuż przed początkiem B liczy się już B
+        assertEquals(null, PiterfyChapters.nextStartMs(nav, 150_000))                   // ostatni rozdział
+        assertEquals(null, PiterfyChapters.nextStartMs(emptyList(), 0))
+        assertEquals(null, PiterfyChapters.previousStartMs(emptyList(), 0))
     }
 }

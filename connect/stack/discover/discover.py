@@ -2660,6 +2660,8 @@ def main():
     why.register_routes(profile_api, DATA_DIR, track_key, lambda artist: origins.artist_key({"artist": artist}), log)
     import transcripts  # transkrypcje podcastów: GET /piterfy-api/transcript/<id> i /piterfy-api/transcript/search?q=
     transcripts.register_routes(profile_api, MUSIC_DIR, DATA_DIR, log)
+    import podcast_api  # odtwarzacz podcastów: …/transcript/<id>/translate, …/podcast/<id>/chapters, …/podcast/<id>/skips
+    podcast_api.register_routes(profile_api, MUSIC_DIR, DATA_DIR, log)
     import audit_api  # audyt biblioteki: GET /piterfy-api/audit, POST …/audit/preview|fix|undo (tagi i okładki zapisuje kontener beets)
     audit_api.register_routes(profile_api, log)
     import heartbeat  # zewnętrzny puls: wątek tła pinguje usługę poza serwerem, która alarmuje, gdy pingi znikną (DISCOVER_HEARTBEAT_URL)

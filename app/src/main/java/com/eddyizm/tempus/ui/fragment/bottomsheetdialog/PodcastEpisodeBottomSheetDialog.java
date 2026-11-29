@@ -73,6 +73,8 @@ public class PodcastEpisodeBottomSheetDialog extends BottomSheetDialogFragment i
 
         CustomGlideRequest.Builder
                 .from(requireContext(), podcastEpisodeBottomSheetViewModel.getPodcastEpisode().getCoverArtId(), CustomGlideRequest.ResourceType.Podcast)
+                .label(podcastEpisodeBottomSheetViewModel.getPodcastEpisode().getTitle(), null)
+                .size(54)
                 .build()
                 .into(coverPodcast);
 

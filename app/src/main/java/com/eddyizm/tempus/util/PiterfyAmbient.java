@@ -43,11 +43,19 @@ public final class PiterfyAmbient {
 
     /** Wywolaj przy zmianie utworu; ten sam utwor nie pobiera okladki drugi raz, a znane okladki wracaja z pamieci. */
     public static void update(Context context, @Nullable String coverId) {
+        update(context, coverId, null);
+    }
+
+    /**
+     * Wariant z kolorem zastępczej okładki: gdy utwór nie ma okładki, tło odtwarzacza ma odcień wygenerowanego kafla
+     * (PiterfyCoverArt), a nie neutralny szary, więc cała karta jest spójna.
+     */
+    public static void update(Context context, @Nullable String coverId, @Nullable Integer fallbackColor) {
         boolean enabled = enabled();
         if (coverId == null || !enabled) {
             lastCover = coverId;
             lastEnabled = enabled;
-            COLOR.postValue(DEFAULT);
+            COLOR.postValue(enabled && fallbackColor != null ? fallbackColor : DEFAULT);
             return;
         }
         if (coverId.equals(lastCover) && lastEnabled) return;

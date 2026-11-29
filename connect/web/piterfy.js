@@ -1188,7 +1188,10 @@
 
   function cover(id, size) {
     // tryb Lite: mniejsze okładki (mniej pikseli do pobrania i zdekodowania na słabym urządzeniu)
-    const wanted = root.hasAttribute("data-pf-lite") ? Math.min(size || 300, 160) : size || 300;
+    // bez jawnego rozmiaru: tyle, ile potrzeba karcie (~190 px) na ekranie tej gęstości (cover-core.js), a nie zawsze 300
+    const lite = root.hasAttribute("data-pf-lite");
+    const auto = window.PiterfyCoverCore ? window.PiterfyCoverCore.snapSize(190, window.devicePixelRatio, { max: lite ? 160 : 480 }) : 300;
+    const wanted = lite ? Math.min(size || auto, 160) : size || auto;
     return id ? "/rest/getCoverArt?" + subsonicParams({ id: id, size: wanted }) : "";
   }
 
@@ -1345,8 +1348,8 @@
   function card(href, title, sub, img, opts) {
     opts = opts || {};
     return '<a class="pf-card' + (opts.round ? " pf-round" : "") + '" href="' + esc(href) + '"><span class="pf-card-art"' +
-      (opts.art ? ' data-pf-art="' + esc(opts.art) + '"' : "") + ">" +
-      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
+      (opts.art ? ' data-pf-art="' + esc(opts.art) + '"' : "") + (opts.kind ? ' data-pf-kind="' + esc(opts.kind) + '"' : "") + ">" +
+      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : "") +
       (opts.label ? '<span class="pf-card-label">' + esc(opts.label) + "</span>" : "") +
       (opts.round || opts.noPlay ? "" : playButton(title)) +
       '</span><span class="pf-card-title">' + esc(title) + '</span><span class="pf-card-sub">' + esc(sub) + "</span></a>";
@@ -1374,7 +1377,7 @@
     if (d.mix) tiles.push(tile("#/playlist/" + d.mix.id + "/show", "Odkrywaj", '<span class="pf-tile-art pf-tile-mix">' + SPARKLE + "</span>"));
     tiles.push(tile("#/ulubione", "Ulubione", '<span class="pf-tile-art pf-tile-liked">' + HEART + "</span>", false));
     d.recent.slice(0, 8 - tiles.length).forEach((a) => tiles.push(tile("#/album/" + a.id + "/show", a.name,
-      '<span class="pf-tile-art"><img src="' + esc(cover(a.coverArt, 120)) + '" alt="" onerror="this.remove()"></span>')));
+      '<span class="pf-tile-art"><img src="' + esc(cover(a.coverArt, 120)) + '" alt="" decoding="async" onerror="this.remove()"></span>')));
 
     const chips = [["Muzyka", HOME, true], ["Utwory", "#/utwory"], ["Podcasty", "#/podcasty"], ["Radia", "#/radio"], ["Albumy", sidebarLink("album/all", "#/album")],
       ["Wykonawcy", "#/artist"], ["Playlisty", "#/playlist"], ["Ulubione", "#/ulubione"]];
@@ -1471,7 +1474,7 @@
     const visible=root.dataset.pfRoute==="utwory"?songs.slice(0,musicTracks.visible):songs;
     return visible.map((s, i) => '<div class="pf-song" data-pf-song="' + esc(s.id) + '" tabindex="0" role="button" aria-label="Odtwórz: ' + esc(s.title) + '">' +
       '<span class="pf-song-n"><b>' + (i + 1) + "</b>" + PLAY + "</span>" +
-      '<span class="pf-song-main"><img src="' + esc(cover(s.coverArt || (s.albumId ? "al-" + s.albumId : s.id), 80)) + '" alt="" loading="lazy" onerror="this.remove()">' +
+      '<span class="pf-song-main"><img src="' + esc(cover(s.coverArt || (s.albumId ? "al-" + s.albumId : s.id), 80)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' +
       '<span class="pf-song-text"><span class="pf-song-title">' + esc(s.title) + '</span><span class="pf-song-artist">' + esc(s.artist) + "</span></span></span>" +
       '<span class="pf-song-album">' + esc(s.album) + '</span><span class="pf-song-time">' + (s.duration ? clock(s.duration) : "") + "</span></div>").join("")+(root.dataset.pfRoute==="utwory"&&songs.length>visible.length?'<button type="button" class="pf-btn-ghost" data-pf-act="music-more">Pokaż kolejne 100</button>':"");
   }
@@ -1523,7 +1526,7 @@
       '<span class="pf-page-meta">Audycje osobno od muzyki — nie trafiają do Ulubionych, Odkrywaj ani poleceń</span></header>' +
       '<div class="pf-listen-slot"></div>' +
       (d.shows.length ? '<div class="pf-grid">' + d.shows.map((a) => card("#/album/" + a.id + "/show", a.name,
-        plural(a.songCount || 0, "odcinek", "odcinki", "odcinków"), cover(a.coverArt), { noPlay: true })).join("") + "</div>" :
+        plural(a.songCount || 0, "odcinek", "odcinki", "odcinków"), cover(a.coverArt), { noPlay: true, kind: "podcast" })).join("") + "</div>" :
         '<p class="pf-empty">Brak podcastów. Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.</p>');
   }
 
@@ -1860,6 +1863,17 @@
   else document.addEventListener("DOMContentLoaded", init);
 })();
 
+// piterfy-cover-loader
+;(() => {
+  // Okładki: estetyczny zamiennik zamiast pustego, szarego kafla (cover-core.js + cover.js + cover.css); także w trybie Lite (tam płaski, bez gradientu).
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  if (!document.getElementById("pf-cover-css")) { const link = document.createElement("link"); link.rel = "stylesheet"; link.id = "pf-cover-css"; link.href = "/piterfy-ui/cover.css" + v; document.head.appendChild(link); }
+  const load = (name) => new Promise((resolve) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; el.onload = el.onerror = resolve; document.head.appendChild(el); });
+  (window.PiterfyCoverCore ? Promise.resolve() : load("cover-core.js")).then(() => load("cover.js"));  // boot.js zwykle załadował już rdzeń
+})();
+// piterfy-cover-loader-end
+
 // piterfy-status-loader
 ;(() => {
   // Belka „brak połączenia”, błędy po ludzku i zapamiętane dane paneli (status-core.js + status.js); także w trybie Lite — tam jest najbardziej potrzebna.
@@ -2009,7 +2023,8 @@
   const v = "?v=" + (m ? m[1] : "1");
   ["why.css", "podcast.css"].forEach((name) => { const id = "pf-" + name.replace(".", "-"); if (document.getElementById(id)) return; const link = document.createElement("link"); link.rel = "stylesheet"; link.id = id; link.href = "/piterfy-ui/" + name + v; document.head.appendChild(link); });
   const load = (name) => new Promise((resolve) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; el.onload = el.onerror = resolve; document.head.appendChild(el); });
-  Promise.all(["why-core.js", "podcast-core.js"].map(load)).then(() => ["why.js", "podcast.js"].forEach(load));
+  // podcast-ux.js (rozdziały i pomijanie reklam) dokłada przyciski do paska, który buduje podcast.js; jego CSS dołącza sam
+  Promise.all(["why-core.js", "podcast-core.js", "podcast-ux-core.js"].map(load)).then(() => ["why.js", "podcast.js", "podcast-ux.js"].forEach(load));
 })();
 // piterfy-why-loader-end
 

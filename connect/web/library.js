@@ -472,8 +472,10 @@
     open.querySelector('strong').textContent=song.title||'Wybierz utwór';
     open.querySelector('small').textContent=(song.artist||'')+(remote?.remote?' · '+remote.output:'');
     const cover=!remote?.remote&&item?.cover;
-    const art=open.querySelector('img');art.hidden=!cover;
-    if(cover&&art.getAttribute('src')!==cover)art.src=cover;
+    const art=open.querySelector('img');
+    const holder=!cover&&window.PiterfyCoverCore?window.PiterfyCoverCore.dataUri({title:song.album||song.title||'',kind:window.PiterfyMediaKinds&&window.PiterfyMediaKinds.isPodcast(song)?'podcast':'music'}):'';  // brak okładki: zamiennik zamiast pustego miejsca
+    const shown=cover||holder;art.hidden=!shown;
+    if(shown&&art.getAttribute('src')!==shown)art.src=shown;
     const playing=remote?.remote?remote.playing:!!audio()&&!audio().paused;
     const control=bar.querySelector('.pf-mobile-play');control.textContent=playing?'❚❚':'▶';
     control.setAttribute('aria-label',playing?'Wstrzymaj':'Odtwarzaj');

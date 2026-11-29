@@ -14,6 +14,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+import episode_chapters
 import transcripts
 
 FOLDER = "Podcasty"
@@ -96,6 +97,8 @@ def parse_feed(data):
             "length": int(enclosure.get("length") or 0) if (enclosure.get("length") or "0").isdigit() else 0,
             "description": strip_html(item.findtext("description") or item.findtext(ITUNES + "summary") or ""),
             "transcripts": transcripts.feed_transcripts(item),   # <podcast:transcript> (Podcasting 2.0), może być puste
+            "chapters": episode_chapters.feed_chapters(item),    # <podcast:chapters> (JSON z rozdziałami) albo None
+            "notes": episode_chapters.feed_notes(item),          # surowy opis (description, content:encoded, itunes:summary): znaczniki czasu
         })
     episodes.sort(key=lambda e: e["date"], reverse=True)
     for rank, episode in enumerate(reversed(episodes), 1):
@@ -432,8 +435,10 @@ def sync_show(show, music_dir, state, log, free_ok=lambda: True, episodes=None):
         key = transcripts.after_download(episode, relative, music_dir, show["name"], language, log)   # transkrypcja, jeśli kanał ją podaje
         if key:
             seen[episode["guid"]]["transcript"] = key
+        episode_chapters.after_download(episode, relative, music_dir, None, log)   # rozdziały z RSS, jeśli plik nie ma własnych
         got += 1
     transcripts.backfill(feed["episodes"], seen, show["name"], music_dir, (show_state.get("meta") or {}).get("language", ""), log)
+    episode_chapters.backfill(feed["episodes"], seen, music_dir, None, log)   # rozdziały z RSS dla odcinków pobranych wcześniej
     if got:
         save_cover(feed["cover"], Path(music_dir) / FOLDER / safe_name(show["name"]), log)
     return got

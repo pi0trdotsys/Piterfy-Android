@@ -89,11 +89,15 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
         RequestBuilder<Drawable> thumbnail = CustomGlideRequest.Builder
                         .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                        .label(song.getTitle(), song.getArtist())
+                        .size(52)
                         .build()
                         .sizeMultiplier(0.1f);
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(song.getTitle(), song.getArtist())
+                .size(52)
                 .build()
                 .thumbnail(thumbnail)
                 .into(holder.item.queueSongCoverImageView);

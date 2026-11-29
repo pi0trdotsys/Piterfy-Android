@@ -122,6 +122,8 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         ImageView coverSong = view.findViewById(R.id.song_cover_image_view);
         CustomGlideRequest.Builder
                 .from(requireContext(), songBottomSheetViewModel.getSong().getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(songBottomSheetViewModel.getSong().getTitle(), songBottomSheetViewModel.getSong().getArtist())
+                .size(54)
                 .build()
                 .into(coverSong);
 

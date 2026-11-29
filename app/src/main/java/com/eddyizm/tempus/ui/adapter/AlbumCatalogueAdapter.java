@@ -88,6 +88,7 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album)
+                .label(album.getName(), album.getArtist())
                 .build()
                 .into(holder.item.albumCatalogueCoverImageView);
     }

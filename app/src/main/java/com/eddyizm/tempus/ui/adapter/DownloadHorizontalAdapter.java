@@ -212,6 +212,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(song.getTitle(), song.getArtist())
+                .size(52)
                 .build()
                 .into(holder.item.itemCoverImageView);
 
@@ -266,6 +268,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(song.getTitle(), song.getArtist())
+                .size(52)
                 .build()
                 .into(holder.item.itemCoverImageView);
 
@@ -288,6 +292,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(song.getTitle(), song.getArtist())
+                .size(52)
                 .build()
                 .into(holder.item.itemCoverImageView);
 

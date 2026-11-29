@@ -187,6 +187,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
         if (showCoverArt) CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .label(song.getTitle(), song.getArtist())
+                .size(52)
                 .build()
                 .into(holder.item.songCoverImageView);
 

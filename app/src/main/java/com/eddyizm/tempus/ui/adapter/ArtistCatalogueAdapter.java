@@ -78,6 +78,8 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
+                .label(artist.getName(), null)
+                .round()
                 .build()
                 .circleCrop()
                 .into(holder.item.artistCatalogueCoverImageView);

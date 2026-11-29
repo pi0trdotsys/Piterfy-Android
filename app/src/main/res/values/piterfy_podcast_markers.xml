@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: rozdziały z serwera i pomijanie reklam w podcastach -->
+    <string name="piterfy_adskip_snack_ad">Skipped an ad (%1$s)</string>
+    <string name="piterfy_adskip_snack_intro">Skipped the intro (%1$s)</string>
+    <string name="piterfy_adskip_snack_outro">Skipped the outro (%1$s)</string>
+    <string name="piterfy_adskip_title">Skip ads in podcasts</string>
+    <string name="piterfy_adskip_summary">Piterfy skips sponsor reads and promos the server has recognised. “Undo” brings the ad back.</string>
+    <string name="piterfy_adskip_intro_title">Skip intros and outros too</string>
+    <string name="piterfy_adskip_intro_summary">Also skips the show’s intro and outro when the server finds them.</string>
+    <string name="podcast_chapters_sheet_count">%1$d chapters</string>
+    <string name="podcast_chapters_prev">Previous chapter</string>
+    <string name="podcast_chapters_next">Next chapter</string>
+    <string name="podcast_chapters_ad_tag">Ad</string>
+    <string name="podcast_chapters_intro_tag">Intro/outro</string>
+    <string name="podcast_chapters_row_cd">%1$s, %2$s</string>
+    <string name="podcast_chapters_row_current_cd">%1$s, %2$s, playing now</string>
+    <string name="podcast_chapter_line_cd">Current chapter: %1$s</string>
+    <string name="podcast_chapters_auto_tag">automatic</string>
+    <string name="podcast_chapters_text">Text</string>
+    <string name="podcast_chapters_text_cd">Open the transcript at %1$s</string>
+    <string name="piterfy_adskip_show_off">Don’t skip ads in this podcast</string>
+    <string name="piterfy_adskip_show_on">Skip ads in this podcast</string>
+    <string name="piterfy_adskip_show_switch">Skip ads in this show</string>
+    <string name="piterfy_adskip_show_off_done">Ads in “%1$s” will no longer be skipped</string>
+    <string name="piterfy_adskip_show_on_done">Ads in “%1$s” will be skipped</string>
+    <string name="piterfy_adskip_total_title">Skipped so far</string>
+    <string name="piterfy_adskip_total_none">Nothing skipped yet</string>
+    <string name="piterfy_adskip_total_minutes">Skipped %1$d min in total</string>
+    <string name="piterfy_adskip_total_hours">Skipped %1$d h %2$d min in total</string>
+    <string name="piterfy_seekback_title">Hint to go back after seeking</string>
+    <string name="piterfy_seekback_summary">After a big jump in a long episode, track or mix, Piterfy offers a way back to where you were.</string>
+    <string name="piterfy_seekback_snack">Jumped to %1$s</string>
+    <string name="piterfy_seekback_action">Back to %1$s</string>
+    <string name="piterfy_seekback_action_forward">To %1$s</string>
+    <string name="piterfy_seekback_chip">Back to %1$s</string>
+    <string name="piterfy_seekback_chip_forward">To %1$s</string>
+</resources>

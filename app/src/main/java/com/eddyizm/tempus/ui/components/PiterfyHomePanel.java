@@ -300,12 +300,22 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     }
 
     private void art(ImageView target, String coverId, int px) {
-        if (coverId == null) {  // bez okladki - zwykly zastepnik, bez zapytania "id=null" do serwera
-            target.setImageResource(R.drawable.ic_placeholder_album);
+        art(target, coverId, px, null, com.eddyizm.tempus.util.PiterfyCoverArt.Kind.ALBUM);
+    }
+
+    /**
+     * Zastepcza okladka (gradient, wzor, monogram) zamiast szarej ikony. Zaokraglenia zostawia rodzicowi (clipRounded),
+     * wiec kafelek wyglada jak reszta strony glownej.
+     */
+    private void art(ImageView target, String coverId, int px, String title, com.eddyizm.tempus.util.PiterfyCoverArt.Kind kind) {
+        android.graphics.drawable.Drawable fallback = com.eddyizm.tempus.ui.components.PiterfyCoverArtDrawable.create(
+                getContext(), kind, coverId, title, null, 0, com.eddyizm.tempus.util.Preferences.isDarkThemeBlack());
+        if (coverId == null) {  // bez okladki - zastepnik, bez zapytania "id=null" do serwera
+            target.setImageDrawable(fallback);
             return;
         }
         Glide.with(host).load(CustomGlideRequest.createUrl(coverId, px))
-                .placeholder(R.drawable.ic_placeholder_playlist).centerCrop().into(target);
+                .placeholder(fallback).error(fallback).centerCrop().into(target);
     }
 
     private View playButton(int sizeDp, View.OnClickListener click) {
@@ -534,8 +544,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         clipRounded(frame);
         ImageView image = new ImageView(getContext());
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        if (album.getCover() == null) image.setImageResource(R.drawable.ic_placeholder_album);
-        else Glide.with(host).load(album.getCover()).placeholder(R.drawable.ic_placeholder_album).centerCrop().into(image);
+        android.graphics.drawable.Drawable radarArt = com.eddyizm.tempus.ui.components.PiterfyCoverArtDrawable.create(
+                getContext(), com.eddyizm.tempus.util.PiterfyCoverArt.Kind.ALBUM, album.getCover(), album.getTitle(), album.getArtist(),
+                0, com.eddyizm.tempus.util.Preferences.isDarkThemeBlack());
+        if (album.getCover() == null) image.setImageDrawable(radarArt);
+        else Glide.with(host).load(album.getCover()).placeholder(radarArt).error(radarArt).centerCrop().into(image);
         frame.addView(image, new FrameLayout.LayoutParams(-1, -1));
         card.addView(frame, new LayoutParams(dp(148), dp(148)));
 
@@ -705,7 +718,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         ImageView image = new ImageView(getContext());
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         if (plainColor == null) {
-            art(image, coverId, 160);
+            art(image, coverId, 160, title, com.eddyizm.tempus.util.PiterfyCoverArt.Kind.ALBUM);
         } else {
             image.setBackgroundColor(plainColor);
             image.setImageResource(R.drawable.ic_favorite);
@@ -764,7 +777,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         } else {
             ImageView image = new ImageView(getContext());
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art(image, p.getCoverArtId(), 320);
+            art(image, p.getCoverArtId(), 320, p.getName(), com.eddyizm.tempus.util.PiterfyCoverArt.Kind.PLAYLIST);
             frame.addView(image, new FrameLayout.LayoutParams(-1, -1));
         }
         card.addView(frame, new LayoutParams(dp(148), dp(148)));

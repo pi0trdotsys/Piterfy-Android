@@ -288,6 +288,8 @@ public class MainActivity extends BaseActivity {
         openUpdateFromIntent(getIntent());
         setupLoginActivity();
         observePiterfyErrors();
+        observePiterfyAdSkips();
+        observePiterfySeekBack();
     }
 
     @Override
@@ -1017,6 +1019,41 @@ public class MainActivity extends BaseActivity {
             if (!isUserAuthenticated()) return;
             com.eddyizm.tempus.ui.components.PiterfyErrorSnackbar.show(
                     bind.playerBottomSheet, event.getExplanation(), () -> runPiterfyErrorAction(event));
+        });
+    }
+
+    // Piterfy: po pominięciu reklamy w podcaście pasek „Pominięto reklamę (0:45) [Cofnij]” (wraca na początek reklamy i nie pomija jej więcej).
+    private void observePiterfyAdSkips() {
+        com.eddyizm.tempus.util.PiterfyAdSkipHub.getEvents().observe(this, event -> {
+            if (event == null || bind == null) return;
+            if (android.os.SystemClock.elapsedRealtime() - event.getCreatedAtMs() > com.eddyizm.tempus.util.PiterfyAdSkipHub.MAX_AGE_MS) return;
+            if (!event.claim()) return;
+            if (!isUserAuthenticated() || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
+            final int text;
+            switch (event.getKind()) {
+                case INTRO: text = R.string.piterfy_adskip_snack_intro; break;
+                case OUTRO: text = R.string.piterfy_adskip_snack_outro; break;
+                default: text = R.string.piterfy_adskip_snack_ad; break;
+            }
+            com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(),
+                    getString(text, com.eddyizm.tempus.util.PiterfyAdSkipPlan.formatLength(event.getSkippedMs())),
+                    () -> com.eddyizm.tempus.service.PiterfyPodcastPlayback.undoAdSkip(event.getEpisodeId(), event.getSegmentStartMs()));
+        });
+    }
+
+    // Piterfy: po dużym przewinięciu w długim odcinku, utworze albo miksie pasek „Przewinięto do 45:10 · [Wróć do 12:03]” na ok. 10 s.
+    private void observePiterfySeekBack() {
+        com.eddyizm.tempus.util.PiterfySeekBackHub.getEvents().observe(this, event -> {
+            if (event == null || bind == null) return;
+            if (android.os.SystemClock.elapsedRealtime() - event.getCreatedAtMs() > com.eddyizm.tempus.util.PiterfySeekBackHub.MAX_AGE_MS) return;
+            if (!event.claim()) return;
+            if (!isUserAuthenticated() || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
+            final com.eddyizm.tempus.util.PiterfySeekBackPlan.Mark mark = event.getMark();
+            com.eddyizm.tempus.ui.components.PiterfyUndo.showTimed(bind.getRoot(),
+                    getString(R.string.piterfy_seekback_snack, com.eddyizm.tempus.util.PiterfySeekBackPlan.clock(mark.getToMs())),
+                    getString(R.string.piterfy_seekback_action, com.eddyizm.tempus.util.PiterfySeekBackPlan.clock(mark.getFromMs())),
+                    (int) com.eddyizm.tempus.util.PiterfySeekBackPlan.SNACK_MS,
+                    () -> com.eddyizm.tempus.service.PiterfyPodcastPlayback.seekBack(mark.getEpisodeId()));
         });
     }
 

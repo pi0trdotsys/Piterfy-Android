@@ -66,6 +66,23 @@ object PiterfyPodcastStore {
         }
     }
 
+    // ── pomijanie reklam: wyjątki per audycja ──
+
+    private fun noAds(): Set<String> = prefs().getStringSet("noads:" + account(), emptySet()) ?: emptySet()
+
+    /** Czy reklamy w audycji [key] mają być pomijane (domyślnie tak; „Nie pomijaj reklam w tym podcaście” to wyłącza). Bez klucza: tak. */
+    @JvmStatic fun adSkipEnabled(key: String?): Boolean = key == null || key !in synchronized(lock) { noAds() }
+
+    @JvmStatic fun setAdSkipEnabled(key: String?, on: Boolean) {
+        if (key == null) return
+        synchronized(lock) {
+            val next = noAds().toMutableSet()
+            if (on) next.remove(key) else next.add(key)
+            prefs().edit().putStringSet("noads:" + account(), next).apply()
+        }
+        notifyChanged()
+    }
+
     // ── Do posłuchania ──
 
     @JvmStatic fun listenLater(): List<Entry> =

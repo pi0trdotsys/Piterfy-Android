@@ -160,3 +160,8 @@ The TV tabs for lyrics, queue and playlists require the updated Android sender. 
   zmiana zdjęcia profilowego). Strona startowa i Ulubione przy braku serwera pokazują wyjaśnienie z przyciskiem zamiast „Pusto”.
 - **Tryb Lite** nie pogarsza się: moduł jest mały (dwa pliki, `status.css`), belka i przyciski mają w Lite duże cele dotykowe (48 px), bez cieni i animacji,
   a serializacja do pamięci dzieje się po narysowaniu strony. Kod trzyma się Safari 15 (test `safari15-compat.test.cjs`).
+
+
+## Podcast player: transcript, chapters, ad skipping, covers
+
+The web layer adds, for podcast episodes: a readable transcript (paragraphs by speaker and pauses, highlight of the current sentence, text size, search), an optional Polish translation under each sentence, a **Spis treści** (chapters from the file, RSS, show-notes timestamps or an automatic topic split of the transcript; click to seek and play, **Tekst** opens the transcript at the chapter), automatic skipping of ads and sponsor/patron blocks (default on, per-show exception, intro/outro off by default, undo toast), and a "Wróć do 12:03" chip after an accidental long seek. Cover art gets one consistent look and a deterministic generated placeholder (gradient, pattern, monogram or note/microphone icon) when an image is missing; the placeholder is flat in Lite mode. Server routes: `/piterfy-api/transcript/{id}/translate`, `/piterfy-api/podcast/{id}/chapters`, `/piterfy-api/podcast/{id}/skips` (see `stack/discover/README.md`). Safari 15 and Lite mode are covered by the same tests as before.

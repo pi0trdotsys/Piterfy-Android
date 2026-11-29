@@ -6,7 +6,14 @@
  * Tekst bez czasów (zwykły) pokazuje się jako akapity bez śledzenia. Szukanie w tekście ignoruje wielkość liter i znaki diakrytyczne,
  * ma podświetlenia i przyciski „poprzednie / następne”. Globalna wyszukiwarka: GET /piterfy-api/transcript/search?q=…&limit=30 →
  * {results:[{id, title, show, s, snippet}]}; wynik otwiera odcinek w zaznaczonym miejscu przez PiterfyLibrary.play(songs, index, sekundy).
- * Logika bez DOM: transcript-core.js (testy: transcript-core.test.cjs). W trybie Lite wszystko jest prostsze (bez płynnego przewijania). */
+ *
+ * Układ: wypowiedzi są zebrane w akapity (zmiana mówcy albo pauza zaczyna nowy), każdy ze znacznikiem czasu; stuknięcie zdania przewija
+ * odtwarzanie. A− / A+ zmieniają rozmiar tekstu (zapamiętany: `pf-transcript-size`). „Tłumaczenie PL” (zapamiętane: `pf-transcript-translate`)
+ * pokazuje pod każdym zdaniem przygaszoną linię po polsku — tak jak w tekstach piosenek. Tłumaczenie liczy serwer:
+ * GET /piterfy-api/transcript/{id}/translate?lang=pl → {lang, status: ready|pending|unavailable, lines:[{i, text}]} (`i` to indeks segmentu
+ * z odpowiedzi transcript/{id}); gdy jeszcze się liczy (pending), okno dopytuje samo z rosnącym odstępem.
+ * Logika bez DOM: transcript-core.js (testy: transcript-core.test.cjs, transcript-layout.test.cjs). W trybie Lite wszystko jest prostsze
+ * (bez płynnego przewijania i przejść, większe przyciski). */
 (() => {
   'use strict';
   if (window.PiterfyTranscript) return;
@@ -17,6 +24,8 @@
   const VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1];
 
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) { /* bez zapisu działa do zamknięcia okna */ } };
+  const timeoutSignal = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };   // AbortSignal.timeout dopiero od Safari 16
   const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
   const reduced = () => lite || read('pf-calm') === '1' || root.getAttribute('data-pf-motion') === 'reduced';
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
@@ -70,7 +79,7 @@
     remember(id, { state: 'loading' });
     try {
       const response = await fetch('/piterfy-api/transcript/' + encodeURIComponent(id), {
-        cache: 'no-store', signal: AbortSignal.timeout(12000), headers: { 'X-ND-Authorization': 'Bearer ' + token() },
+        cache: 'no-store', signal: timeoutSignal(12000), headers: { 'X-ND-Authorization': 'Bearer ' + token() },
       });
       if (response.status === 202 && again) {
         cache.delete(id);
@@ -92,8 +101,14 @@
   }
 
   // ── okno „Transkrypcja” ──
-  let dialog, titleNode, statusNode, content, followButton, searchInput, countNode, launcher;
+  let dialog, titleNode, statusNode, content, followButton, searchInput, countNode, launcher, trButton, sizeDown, sizeUp;
   let shown = { id: '', data: null }, rows = [], active = -2, follow = true, flat = [], cur = -1, marked = new Set(), timer = 0, searchTimer = 0;
+  let baseStatus = '', sizeLevel = core.clampSize(read('pf-transcript-size') || null);
+  // tłumaczenie bieżącego odcinka: idle | loading | pending | ready | unavailable | stalled | error
+  let tr = { id: '', state: 'idle', map: null, note: '', timer: 0, req: 0, abort: null };
+  const trCache = new Map();           // id → { id segmentu → tekst PL } (gotowe tłumaczenia; kilka ostatnich odcinków)
+  const translateOn = () => read('pf-transcript-translate') === '1';
+  let pendingFocus = null;             // { id, at } — „Tekst” przy rozdziale w Spisie treści: otwórz transkrypt przewinięty do tego miejsca
 
   function paintText(i) {                                  // tekst segmentu z podświetleniami szukanego tekstu
     const row = rows[i], seg = shown.data.segments[i];
@@ -146,6 +161,103 @@
   function controls() {
     followButton.hidden = !shown.data || !shown.data.timed || follow;
   }
+  function setStatus() { statusNode.textContent = baseStatus + (tr.note ? ' · ' + tr.note : ''); }
+
+  // ── rozmiar tekstu ──
+  function applySize() {
+    dialog.style.setProperty('--pf-tr-scale', String(core.sizeScale(sizeLevel)));
+    sizeDown.disabled = sizeLevel <= 0;
+    sizeUp.disabled = sizeLevel >= core.SIZE_STEPS.length - 1;
+  }
+  function changeSize(delta) {
+    const next = core.clampSize(sizeLevel + delta);
+    if (next === sizeLevel) return;
+    sizeLevel = next; write('pf-transcript-size', String(next));
+    applySize();
+    if (follow) paintActive(true);
+  }
+
+  // ── tłumaczenie obok oryginału ──
+  function cancelTranslation() {
+    clearTimeout(tr.timer); tr.timer = 0; tr.req++;
+    if (tr.abort) { try { tr.abort.abort(); } catch (_) { /* już przerwane */ } tr.abort = null; }
+    if (tr.state === 'loading' || tr.state === 'pending') tr.state = 'stalled';
+  }
+  function translationControls() {
+    const can = !!shown.data && core.needsTranslation(shown.data.language);
+    trButton.hidden = !can;
+    trButton.setAttribute('aria-pressed', translateOn() ? 'true' : 'false');
+    trButton.textContent = translateOn() && tr.state === 'loading' ? 'Tłumaczę…' : 'Tłumaczenie PL';
+    trButton.disabled = tr.state === 'unavailable';
+    trButton.title = tr.state === 'unavailable' ? tr.note : '';
+  }
+  function applyTranslation() {
+    if (!shown.data) return;
+    const on = translateOn() && tr.id === shown.id && !!tr.map;
+    let any = false;
+    rows.forEach((row, index) => {
+      const old = row.querySelector('.pf-tr-pl');
+      if (old) old.remove();
+      const value = on && tr.map[shown.data.segments[index].i];
+      if (value) { any = true; el('span', value, row, 'pf-tr-pl'); }
+    });
+    content.classList.toggle('pf-tr-bi', any);       // z tłumaczeniem każde zdanie w osobnej linii, bez: płynny akapit
+    if (any && follow) paintActive(true);
+  }
+  function scheduleTranslation(id, attempt) {
+    const ms = core.nextPollMs(attempt);
+    if (ms === null) {
+      tr.state = 'stalled'; tr.note = 'Tłumaczenie jeszcze się nie skończyło — spróbuj ponownie później';
+      setStatus(); translationControls(); return;
+    }
+    tr.timer = setTimeout(() => { tr.timer = 0; if (dialog && dialog.open && shown.id === id && translateOn()) fetchTranslation(id, attempt + 1); }, ms);
+  }
+  async function fetchTranslation(id, attempt) {
+    cancelTranslation();
+    const mine = tr.req, controller = new AbortController();
+    tr.abort = controller; tr.id = id; tr.state = 'loading';
+    if (!attempt) tr.note = 'Tłumaczę na polski…';
+    setStatus(); translationControls();
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
+    const stale = () => mine !== tr.req || tr.id !== id || shown.id !== id;
+    const finish = (state, note) => { tr.state = state; tr.note = note; setStatus(); translationControls(); };
+    try {
+      const response = await fetch(core.translateUrl(id, 'pl'), { cache: 'no-store', signal: controller.signal, headers: { 'X-ND-Authorization': 'Bearer ' + token() } });
+      if (stale()) return;
+      if (response.status === 404 || response.status === 501) { finish('unavailable', 'Tłumaczenie nie jest jeszcze dostępne na serwerze'); return; }
+      if (response.status === 503) { finish('unavailable', 'Tłumaczenia nie są skonfigurowane na serwerze'); return; }
+      if (!response.ok) { const err = new Error('http'); err.status = response.status; throw err; }
+      const result = core.normalizeTranslation(await response.json().catch(() => null));
+      if (stale()) return;
+      if (!result) throw new Error('format');
+      if (result.status === 'ready') {
+        tr.map = result.map;
+        trCache.delete(id); trCache.set(id, result.map); while (trCache.size > 6) trCache.delete(trCache.keys().next().value);
+        finish('ready', ''); applyTranslation();
+      } else if (result.status === 'pending') {
+        finish('pending', 'Tłumaczenie się przygotowuje — to może potrwać kilka minut, sprawdzę sam');
+        scheduleTranslation(id, attempt);
+      } else finish('unavailable', 'Tłumaczenie niedostępne dla tego odcinka');
+    } catch (e) {
+      if (stale() || (e && e.name === 'AbortError' && !timedOut)) return;
+      finish('error', timedOut ? 'Tłumaczenie trwa za długo — spróbuj ponownie' : failText(e, 'Nie udało się pobrać tłumaczenia', false));
+    } finally { clearTimeout(timeout); }
+  }
+  /** Dopasowuje tłumaczenie do przełącznika i bieżącego odcinka (po otwarciu okna, zmianie odcinka i kliknięciu przełącznika). */
+  function ensureTranslation() {
+    const data = shown.data;
+    if (!data || !core.needsTranslation(data.language)) { cancelTranslation(); tr = Object.assign(tr, { id: shown.id, state: 'idle', map: null, note: '' }); setStatus(); translationControls(); applyTranslation(); return; }
+    if (tr.id !== shown.id) {                         // inny odcinek: zaczynamy od zera (gotowe tłumaczenie z pamięci wraca od razu)
+      cancelTranslation();
+      const known = trCache.get(shown.id);
+      tr = Object.assign(tr, { id: shown.id, state: known ? 'ready' : 'idle', map: known || null, note: '' });
+    }
+    if (!translateOn()) { cancelTranslation(); if (tr.state !== 'ready') tr.state = tr.state === 'unavailable' ? 'unavailable' : 'idle'; tr.note = tr.state === 'unavailable' ? tr.note : ''; setStatus(); translationControls(); applyTranslation(); return; }
+    if (tr.state === 'ready') { tr.note = ''; setStatus(); translationControls(); applyTranslation(); return; }
+    if (tr.state === 'loading' || tr.state === 'pending' || tr.state === 'unavailable') { setStatus(); translationControls(); return; }
+    fetchTranslation(shown.id, 0);
+  }
   function paintActive(force) {
     if (!shown.data || !shown.data.timed) return;
     const playing = now();
@@ -162,23 +274,56 @@
   function render(id, data, title) {
     shown = { id, data };
     active = -2; follow = true; flat = []; cur = -1; marked = new Set(); rows = [];
-    content.replaceChildren();
+    const focus = pendingFocus && pendingFocus.id === id && data.timed ? pendingFocus : null;
+    pendingFocus = null;
+    if (focus) follow = false;                                      // okno ma stać w miejscu rozdziału, nie uciekać za odtwarzaniem
+    content.replaceChildren(); content.classList.remove('pf-tr-bi');
     titleNode.textContent = title || 'Transkrypcja';
     const lang = data.language ? data.language.toUpperCase() + ' · ' : '';
-    statusNode.textContent = lang + (data.timed ? 'Transkrypcja z kanału RSS — stuknij fragment, aby przewinąć' : 'Transkrypcja z kanału RSS (bez znaczników czasu)');
-    data.segments.forEach((seg, i) => {
-      const row = el(data.timed ? 'button' : 'p', '', content, 'pf-tr-seg');
-      if (core.showSpeaker(data.segments, i)) el('span', seg.who, row, 'pf-tr-who');   // mówca nad linią z czasem i tekstem
-      if (data.timed) {
-        row.type = 'button';
-        el('span', core.clock(seg.s), row, 'pf-tr-time');
-        row.addEventListener('click', () => { seekTo(seg.s); follow = true; controls(); paintActive(true); });
+    baseStatus = lang + (data.timed ? 'Transkrypcja z kanału RSS — stuknij zdanie, aby przewinąć' : 'Transkrypcja z kanału RSS (bez znaczników czasu)');
+    let lastWho = null;
+    core.paragraphs(data.segments).forEach((para) => {
+      const block = el('div', '', content, 'pf-tr-para');
+      if ((para.who && para.who !== lastWho) || data.timed) {         // nagłówek akapitu: mówca (gdy się zmienił) i znacznik czasu
+        const head = el('div', '', block, 'pf-tr-head');
+        if (para.who && para.who !== lastWho) el('span', para.who, head, 'pf-tr-who');
+        if (data.timed) {
+          const stamp = button(core.clock(para.s), head, () => { seekTo(para.s); follow = true; controls(); paintActive(true); }, 'pf-tr-time');
+          stamp.setAttribute('aria-label', 'Przewiń do ' + core.clock(para.s));
+        }
       }
-      el('span', seg.t, row, 'pf-tr-text');
-      rows.push(row);
+      lastWho = para.who || lastWho;
+      for (let i = para.from; i <= para.to; i++) {
+        const seg = data.segments[i];
+        const row = el('span', '', block, 'pf-tr-seg');
+        if (data.timed) {                                              // span z rolą przycisku: zwykły <button> nie zawija się w linii akapitu
+          row.setAttribute('role', 'button'); row.tabIndex = 0;
+          const go = () => { seekTo(seg.s); follow = true; controls(); paintActive(true); };
+          row.addEventListener('click', go);
+          row.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go(); } });
+        }
+        el('span', seg.t, row, 'pf-tr-text');
+        block.appendChild(document.createTextNode(' '));
+        rows[i] = row;
+      }
     });
     searchInput.value = ''; countNode.textContent = '';
-    controls(); paintActive(true);
+    setStatus(); controls(); paintActive(true); ensureTranslation();
+    if (focus) focusAt(focus.at);
+  }
+  /** Pokazuje miejsce odcinka (np. początek rozdziału): przewija okno i podświetla zdanie, bez ruszania odtwarzania. */
+  function focusAt(seconds) {
+    if (!shown.data || !shown.data.timed) return;
+    const segments = shown.data.segments;
+    let index = segments.findIndex((seg) => seg.s >= seconds - 0.5);
+    if (index < 0) index = segments.length - 1;
+    follow = false; controls();
+    rows.forEach((row) => row.classList.remove('pf-tr-flash'));
+    const row = rows[index];
+    if (!row) return;
+    row.classList.add('pf-tr-flash');
+    row.scrollIntoView({ block: 'start', behavior: 'auto' });
+    setTimeout(() => row.classList.remove('pf-tr-flash'), 8000);
   }
   function tickOpen() {
     timer = 0;
@@ -210,18 +355,46 @@
     const footer = el('footer', '', dialog);
     followButton = button('Wróć do bieżącego', footer, () => { follow = true; controls(); paintActive(true); });
     followButton.hidden = true;
-    dialog.addEventListener('close', () => { clearTimeout(timer); timer = 0; clearTimeout(searchTimer); });
+    const sizes = el('span', '', footer, 'pf-tr-sizes'); sizes.setAttribute('role', 'group'); sizes.setAttribute('aria-label', 'Rozmiar tekstu');
+    sizeDown = button('A−', sizes, () => changeSize(-1), 'pf-tr-size'); sizeDown.setAttribute('aria-label', 'Mniejszy tekst');
+    sizeUp = button('A+', sizes, () => changeSize(1), 'pf-tr-size'); sizeUp.setAttribute('aria-label', 'Większy tekst');
+    trButton = button('Tłumaczenie PL', footer, () => { write('pf-transcript-translate', translateOn() ? '0' : '1'); ensureTranslation(); });
+    trButton.hidden = true; trButton.setAttribute('aria-pressed', 'false');
+    applySize();
+    dialog.addEventListener('close', () => { clearTimeout(timer); timer = 0; clearTimeout(searchTimer); cancelTranslation(); });
   }
   async function openFor(id) {
     build();
     const entry = await fetchTranscript(id);
     if (entry.state !== 'ready') {
-      titleNode.textContent = 'Transkrypcja'; content.replaceChildren(); shown = { id, data: null };
-      statusNode.textContent = 'Dla tego odcinka nie ma transkrypcji.'; controls();
+      titleNode.textContent = 'Transkrypcja'; content.replaceChildren(); content.classList.remove('pf-tr-bi'); shown = { id, data: null };
+      pendingFocus = null; cancelTranslation(); baseStatus = 'Dla tego odcinka nie ma transkrypcji.'; tr.note = ''; setStatus(); controls(); translationControls();
       return;
     }
     const song = currentSong();
     render(id, entry.data, (song && song.title) || (now() && now().title) || 'Transkrypcja');
+  }
+  /** Otwiera transkrypcję bieżącego odcinka przewiniętą do `seconds` (podświetlenie bez przewijania odtwarzania). */
+  function openAt(seconds) {
+    const playing = now();
+    if (!playing) return;
+    if (dialog && dialog.open && shown.id === playing.id && shown.data) { focusAt(Number(seconds) || 0); return; }
+    pendingFocus = { id: playing.id, at: Number(seconds) || 0 };
+    open();
+  }
+  /** Czy odcinek ma transkrypcję: true / false, a null, gdy jeszcze nie wiadomo (pobieranie trwa albo nie pytano). */
+  function has(id) {
+    const known = cache.get(id);
+    return known ? (known.state === 'ready' ? true : (known.state === 'none' ? false : null)) : null;
+  }
+  /** To samo co `has`, ale czeka na wynik (najwyżej ~10 s). */
+  async function available(id) {
+    for (let i = 0; i < 20; i++) {
+      const entry = await fetchTranscript(id);
+      if (entry.state !== 'loading') return entry.state === 'ready';
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    return false;
   }
   function open() {
     const playing = now();
@@ -318,5 +491,5 @@
 
   setInterval(() => { try { tick(); mountSearchCards(); } catch (_) { /* dodatek nigdy nie psuje strony */ } }, 1500);
   document.addEventListener('loadedmetadata', () => { try { tick(); } catch (_) { /* jw. */ } }, true);
-  window.PiterfyTranscript = { open, core, state: () => ({ shown: shown.id, cached: cache.size }) };
+  window.PiterfyTranscript = { open, openAt, has, available, core, state: () => ({ shown: shown.id, cached: cache.size }) };
 })();

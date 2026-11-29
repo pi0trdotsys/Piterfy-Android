@@ -375,16 +375,18 @@ public class PlayerControllerFragment extends Fragment {
                 popup.inflate(R.menu.player_overflow_menu);
                   boolean localSong = !com.eddyizm.tempus.lan.LanRemoteSession.isActive();
                   boolean currentPodcast = false;
+                  com.eddyizm.tempus.subsonic.models.Child menuChild = null;
                   try {
                       var selected = mediaBrowserListenableFuture.isDone() ? mediaBrowserListenableFuture.get().getCurrentMediaItem() : null;
                       localSong = localSong && selected != null;
-                      if (selected != null) currentPodcast = com.eddyizm.tempus.util.PiterfyQueues.podcast(com.eddyizm.tempus.util.MappingUtil.mapToChild(selected));
+                      if (selected != null) menuChild = com.eddyizm.tempus.util.MappingUtil.mapToChild(selected);
+                      if (selected != null) currentPodcast = com.eddyizm.tempus.util.PiterfyQueues.podcast(menuChild);
                   } catch (Exception ignored) { localSong = false; }
                   popup.getMenu().findItem(R.id.action_more_like).setVisible(localSong && !currentPodcast);
                   popup.getMenu().findItem(R.id.action_less_like).setVisible(localSong && !currentPodcast);
                   popup.getMenu().findItem(R.id.action_podcast_subscribe).setVisible(localSong && currentPodcast);
                   // Piterfy: „Do posłuchania” przy odcinku podcastu
-                  if (localSong && currentPodcast) com.eddyizm.tempus.ui.components.PiterfyPodcastControls.addMenuItems(popup.getMenu());
+                  if (localSong && currentPodcast) com.eddyizm.tempus.ui.components.PiterfyPodcastControls.addMenuItems(popup.getMenu(), menuChild);
                   // Piterfy: radio z utworu - start dla biezacego utworu albo wylaczenie dzialajacego radia
                   var radioItem = popup.getMenu().findItem(R.id.action_piterfy_radio);
                   boolean radioOn = com.eddyizm.tempus.service.PiterfyRadioManager.isActive();

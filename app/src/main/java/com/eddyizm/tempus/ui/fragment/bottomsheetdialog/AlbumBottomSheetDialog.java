@@ -113,6 +113,8 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
         ImageView coverAlbum = view.findViewById(R.id.album_cover_image_view);
         CustomGlideRequest.Builder
                 .from(requireContext(), albumBottomSheetViewModel.getAlbum().getCoverArtId(), CustomGlideRequest.ResourceType.Album)
+                .label(albumBottomSheetViewModel.getAlbum().getName(), albumBottomSheetViewModel.getAlbum().getArtist())
+                .size(54)
                 .build()
                 .into(coverAlbum);
 

@@ -9,7 +9,9 @@
  *    albo przyciskiem „＋ Następny odcinek” przy graniu. „Zagraj od tego” przekazuje całą listę do PiterfyLibrary.play, więc kolejne
  *    odcinki grają dalej same; zagrane (do końca albo ≥ 90%) znikają z listy. Gdy odcinek spoza listy skończy się, a nic nie gra dalej,
  *    zaczyna się lista.
- *  • Pomijania ciszy i rozdziałów tu nie ma: <audio> nie udostępnia ramek rozdziałów (ID3 CHAP), a wykrywanie ciszy w przeglądarce jest zawodne.
+ *  • Rozdziały i pomijanie reklam: podcast-ux.js (dane liczy serwer, bo <audio> nie udostępnia ramek rozdziałów ID3 CHAP, a wykrywanie
+ *    reklam w przeglądarce jest zawodne). Dokłada przyciski do paska zbudowanego tu; pozostałe zdarzenia (data-pod) obsługuje ten plik.
+ *    Pomijania ciszy nadal nie ma.
  * Wszystko jest ciche przy błędach i działa też w trybie Lite (zwykłe duże przyciski, bez animacji). */
 (() => {
   'use strict';

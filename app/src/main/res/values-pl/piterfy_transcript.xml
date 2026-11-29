@@ -27,4 +27,13 @@
     <string name="transcript_hit_cd">%1$s, %2$s, %3$s</string>
     <string name="transcript_playing_from">Odtwarzam od %s</string>
     <string name="transcript_open_failed">Nie udało się otworzyć odcinka.</string>
+    <!-- czytanie: rozmiar, tłumaczenie obok oryginału -->
+    <string name="transcript_size_smaller_cd">Mniejszy tekst transkrypcji</string>
+    <string name="transcript_size_larger_cd">Większy tekst transkrypcji</string>
+    <string name="transcript_translate">Tłumaczenie</string>
+    <string name="transcript_translate_cd">Pokaż polskie tłumaczenie pod każdym fragmentem</string>
+    <string name="transcript_translate_busy">Tłumaczę… odświeżę za chwilę</string>
+    <string name="transcript_translate_stalled">Tłumaczenie jeszcze nie jest gotowe.</string>
+    <string name="transcript_translate_refresh">Odśwież</string>
+    <string name="transcript_translation_cd">Tłumaczenie: %s</string>
 </resources>
