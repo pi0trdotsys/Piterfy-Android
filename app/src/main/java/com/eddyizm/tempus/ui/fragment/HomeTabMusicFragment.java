@@ -84,6 +84,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private static final String TAG = "HomeFragment";
 
     private View piterfyPanel;
+    private com.eddyizm.tempus.ui.components.PiterfySkeletonView piterfySkeleton;
     private FragmentHomeTabMusicBinding bind;
     private MainActivity activity;
     private HomeViewModel homeViewModel;
@@ -137,6 +138,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             activity.setBottomSheetInPeek(true);
         });
         bind.homeLinearLayoutContainer.addView(piterfyPanel, 0);
+        initSkeleton();
         initSyncStarredView();
         initSyncStarredAlbumsView();
         initSyncStarredArtistsView();
@@ -196,6 +198,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     public void onDestroyView() {
         super.onDestroyView();
         piterfyPanel = null;
+        piterfySkeleton = null;
         bind = null;
     }
 
@@ -309,6 +312,35 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.gridTracksPreTextView.setOnClickListener(view -> showPopupMenu(view, R.menu.filter_top_songs_popup_menu));
+    }
+
+    /**
+     * Piterfy: szkielet półek, dopóki strona główna nie ma żadnej treści z serwera (zapamiętane z dysku półki liczą się jako
+     * treść, więc wtedy szkieletu nie ma). Sam się pokazuje po chwili (bez migania przy szybkim ładowaniu), znika przy awarii
+     * serwera (belka to wyjaśnia) i rezygnuje po limicie czasu. Siedzi zaraz pod panelem Piterfy.
+     */
+    private void initSkeleton() {
+        piterfySkeleton = new com.eddyizm.tempus.ui.components.PiterfySkeletonView(requireContext());
+        piterfySkeleton.setRows(2);
+        bind.homeLinearLayoutContainer.addView(piterfySkeleton, 1,
+                new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        piterfySkeleton.watch(this::homeHasContent);
+    }
+
+    private boolean homeHasContent() {
+        if (bind == null || homeViewModel == null) return true;
+        // wszystkie sekcje z serwera schowane w układzie użytkownika: nie ma czego się spodziewać
+        boolean expectsContent = !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)
+                || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)
+                || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)
+                || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)
+                || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED);
+        if (!expectsContent) return true;
+        View[] sectors = {bind.homeDiscoverSector, bind.homeNewReleasesSector, bind.homeMostPlayedAlbumsSector,
+                bind.homeRecentlyPlayedAlbumsSector, bind.homeRecentlyAddedAlbumsSector,
+                bind.starredTracksSector, bind.starredAlbumsSector, bind.starredArtistsSector};
+        for (View sector : sectors) if (sector.getVisibility() == View.VISIBLE) return true;
+        return false;
     }
 
     private void initSyncStarredView() {
@@ -1271,6 +1303,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private ArrayList<View> buildDesiredOrder() {
         ArrayList<View> desired = new ArrayList<>();
         if (piterfyPanel != null) desired.add(piterfyPanel);
+        if (piterfySkeleton != null) desired.add(piterfySkeleton);
 
         if (bind.homeSyncStarredCard.getVisibility() == View.VISIBLE) {
             desired.add(bind.homeSyncStarredCard);

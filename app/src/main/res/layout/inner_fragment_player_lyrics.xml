@@ -30,6 +30,10 @@
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:paddingHorizontal="4dp" android:minWidth="0dp" android:textSize="12sp" android:text="@string/lyrics_translate" android:contentDescription="@string/lyrics_translate_cd" />
             <com.google.android.material.button.MaterialButton android:id="@+id/share_lyric_button" style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:paddingHorizontal="4dp" android:minWidth="0dp" android:textSize="12sp" android:layout_marginStart="6dp" android:text="@string/lyrics_share_line" android:contentDescription="@string/lyrics_share_line_cd" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/lyrics_size_down_button" style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp" android:layout_weight="0.55" android:layout_height="48dp" android:paddingHorizontal="4dp" android:minWidth="0dp" android:textSize="12sp" android:layout_marginStart="6dp" android:text="@string/lyrics_size_smaller_label" android:contentDescription="@string/lyrics_size_smaller_cd" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/lyrics_size_up_button" style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp" android:layout_weight="0.55" android:layout_height="48dp" android:paddingHorizontal="4dp" android:minWidth="0dp" android:textSize="16sp" android:layout_marginStart="6dp" android:text="@string/lyrics_size_larger_label" android:contentDescription="@string/lyrics_size_larger_cd" />
         </LinearLayout>
 </LinearLayout>
     <!-- Piterfy: transkrypcja odcinka podcastu (PiterfyTranscriptPanel); pusta i ukryta, dopóki odcinek nie ma transkrypcji -->

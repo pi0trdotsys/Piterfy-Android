@@ -18,6 +18,7 @@
   if (!core) return;
   const root = document.documentElement;
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
   const write = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (_) { /* bez zapisu działa do odświeżenia */ } };
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const store = () => { try { return window.PiterfyLibrary && window.PiterfyLibrary.store && window.PiterfyLibrary.store(); } catch (_) { return null; } };
@@ -38,7 +39,7 @@
     }, extra));
     return fetch('/rest/' + command + '?' + params, { cache: 'no-store', signal: AbortSignal.timeout(12000) })
       .then((response) => response.json())
-      .then((json) => { const res = json['subsonic-response']; if (!res || res.status !== 'ok') throw new Error('subsonic'); return res; });
+      .then((json) => { const res = json['subsonic-response']; if (!res || res.status !== 'ok') throw Object.assign(new Error('subsonic'), { subsonic: res && res.error }); return res; });
   }
 
   function notify(options) {
@@ -231,8 +232,8 @@
         action: added ? 'Cofnij' : '',
         onAction: () => { queue = core.remove(queue, first.id); save(); },
       });
-    } catch (_) {
-      notify({ text: 'Nie udało się pobrać odcinków audycji.', ms: 4000 });
+    } catch (e) {
+      notify({ text: failText(e, 'Nie udało się pobrać odcinków audycji', false), ms: 4000 });
     } finally { if (btn) btn.disabled = false; }
   }
 
@@ -276,7 +277,7 @@
       const actions = document.createElement('div');
       actions.className = 'pf-listen-actions';
       const play = button(actions, '▶ Zagraj od tego', { class: 'pf-listen-btn' });
-      play.addEventListener('click', () => { say('Włączam…'); playFrom(item.id).then(() => dialog.close()).catch((e) => say(e.message || 'Nie udało się odtworzyć.')); });
+      play.addEventListener('click', () => { say('Włączam…'); playFrom(item.id).then(() => dialog.close()).catch((e) => say(failText(e, 'Nie udało się odtworzyć'))); });
       const up = button(actions, '↑', { class: 'pf-listen-btn', 'aria-label': 'Przesuń wyżej: ' + item.title });
       up.disabled = index === 0;
       up.addEventListener('click', () => { queue = core.move(queue, item.id, -1); save(); renderList(); });
@@ -367,7 +368,7 @@
     const bar = document.createElement('div');
     bar.className = 'pf-listen-actions pf-listen-bar';
     const playAll = button(bar, '▶ Odtwarzaj listę', { 'data-listen': 'play', class: 'pf-listen-btn' });
-    playAll.addEventListener('click', () => { say('Włączam…'); playFrom(queue[0] && queue[0].id).then(() => dialog.close()).catch((e) => say(e.message || 'Nie udało się odtworzyć.')); });
+    playAll.addEventListener('click', () => { say('Włączam…'); playFrom(queue[0] && queue[0].id).then(() => dialog.close()).catch((e) => say(failText(e, 'Nie udało się odtworzyć'))); });
     const clear = button(bar, 'Wyczyść listę', { 'data-listen': 'clear', class: 'pf-listen-btn' });
     clear.addEventListener('click', () => {
       const before = queue;
@@ -407,7 +408,7 @@
       if (!pick.value) return;
       say('Pobieram odcinki…');
       subsonic('getAlbum', { id: pick.value }).then((res) => { say(''); renderEpisodes(episodes, (res.album && res.album.song) || []); })
-        .catch(() => say('Nie udało się pobrać odcinków.'));
+        .catch((e) => say(failText(e, 'Nie udało się pobrać odcinków', false)));
     });
     loadShows().then((list2) => {
       pick.replaceChildren();
@@ -417,7 +418,7 @@
       pick.append(first);
       for (const show of list2) { const o = document.createElement('option'); o.value = show.id; o.textContent = show.name + (show.songCount ? ' (' + show.songCount + ')' : ''); pick.append(o); }
       pick.disabled = !list2.length;
-    }).catch(() => { placeholder.textContent = 'Nie udało się wczytać audycji'; });
+    }).catch((e) => { placeholder.textContent = failText(e, 'Nie udało się wczytać audycji', false); });
 
     dialog.addEventListener('close', () => { dialog.remove(); dialog = null; statusNode = null; });
     document.body.append(dialog);
@@ -439,7 +440,7 @@
     open.addEventListener('click', openPanel);
     if (queue.length) {
       const play = button(head, '▶ Odtwarzaj', { class: 'pf-listen-btn' });
-      play.addEventListener('click', () => { playFrom(queue[0].id).catch((e) => notify({ text: e.message || 'Nie udało się odtworzyć.', ms: 4000 })); });
+      play.addEventListener('click', () => { playFrom(queue[0].id).catch((e) => notify({ text: failText(e, 'Nie udało się odtworzyć'), ms: 4000 })); });
     }
     box.append(head);
     if (queue.length) {

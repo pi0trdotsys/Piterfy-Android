@@ -38,17 +38,24 @@
       () => ({ status: 0, ok: false, json: {} }));
   }
 
+  // Błędy po ludzku: PiterfyStatus.describe (status.js) daje tytuł i podpowiedź; bez modułu zostają krótkie napisy.
+  const status = () => window.PiterfyStatus || null;
+  function failure(input, fallback) {
+    const info = status() ? status().describe(input) : null;
+    return info ? { error: info.title, info } : { error: fallback };
+  }
+
   function load() {
     addStyles();
     return api('').then((r) => {
       if (r.ok) {
         const model = core.parse(r.json);
-        return model ? { generated: model.generated, model } : { error: 'Serwer odpowiedział w nieznanym formacie.' };
+        return model ? { generated: model.generated, model } : failure({ kind: 'format' }, 'Serwer odpowiedział w nieznanym formacie.');
       }
-      if (r.status === 401) return { error: 'Zaloguj się ponownie w Piterfy.' };
-      if (r.status === 404) return { error: 'Audyt jeszcze się nie policzył — wróć za kilka minut albo uruchom go na serwerze (--audit).' };
-      if (r.status === 0) return { error: 'Brak połączenia z serwerem.' };
-      return { error: 'Serwer nie odpowiada (' + r.status + ').' };
+      if (r.status === 401) return failure({ status: 401 }, 'Zaloguj się ponownie w Piterfy.');
+      if (r.status === 404) return failure({ status: 404, source: 'piterfy-api' }, 'Audyt jeszcze się nie policzył — wróć za kilka minut albo uruchom go na serwerze (--audit).');
+      if (r.status === 0) return failure({ kind: 'network' }, 'Brak połączenia z serwerem.');
+      return failure({ status: r.status, source: 'piterfy-api' }, 'Serwer nie odpowiada (' + r.status + ').');
     });
   }
 
@@ -277,7 +284,7 @@
     load().then((d) => {
       ui.loading = false;
       if (d.model) { ui.model = d.model; ui.error = ''; ui.items = {}; ui.open = new Set(); ui.limit = PAGE; } else if (!ui.model) ui.error = d.error || '';
-      else toast(d.error || 'Nie udało się odświeżyć audytu.');
+      else toast(d.info ? d.info.title + '.' : (d.error || 'Nie udało się odświeżyć audytu.'));
       draw();
     });
   }

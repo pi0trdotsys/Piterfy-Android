@@ -7,6 +7,7 @@ import com.eddyizm.tempus.subsonic.models.BookmarksDeserializer
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
 import com.eddyizm.tempus.subsonic.utils.EmptyDateTypeAdapter
 import com.eddyizm.tempus.util.ClientCertManager
+import com.eddyizm.tempus.util.PiterfyConnectionMonitor
 import com.google.gson.GsonBuilder
 import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -83,6 +84,9 @@ class RetrofitClient(subsonic: Subsonic) {
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(getHttpLoggingInterceptor())
             .addInterceptor(cacheUtil.offlineInterceptor)
+            // Piterfy: wyniki żądań zasilają stan połączenia (belka „offline / serwer nie odpowiada”)
+            .addInterceptor(PiterfyConnectionMonitor.Tracker())
+            .addInterceptor(PiterfyErrorInterceptor())   // Piterfy: czytelny komunikat, gdy lista się nie załaduje
             // .addNetworkInterceptor(cacheUtil.onlineInterceptor)
             .cache(getCache())
             .setupSsl()

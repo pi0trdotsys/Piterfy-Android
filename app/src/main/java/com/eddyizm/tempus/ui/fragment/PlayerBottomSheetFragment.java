@@ -201,9 +201,13 @@ public class PlayerBottomSheetFragment extends Fragment {
         if (bind == null) return;
         float density = getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
-        card.setColor(ambient);
+        // kolory z PiterfyPlayerPalette: kontrast bialego tekstu >= 4,5, a przy "prawdziwej czerni OLED" ciemniej i czarny dol
+        boolean oled = Preferences.isDarkThemeBlack();
+        int cardColor = com.eddyizm.tempus.util.PiterfyPlayerPalette.background(ambient, oled);
+        int surfaceColor = com.eddyizm.tempus.util.PiterfyPlayerPalette.surface(oled);
+        card.setColor(cardColor);
         card.setCornerRadius(8 * density);
-        android.graphics.drawable.ColorDrawable base = new android.graphics.drawable.ColorDrawable(com.eddyizm.tempus.util.PiterfyAmbient.SURFACE);
+        android.graphics.drawable.ColorDrawable base = new android.graphics.drawable.ColorDrawable(surfaceColor);
         bind.playerHeaderLayout.getRoot().setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
                 base,
                 new android.graphics.drawable.InsetDrawable(card, Math.round(8 * density), Math.round(4 * density), Math.round(8 * density), Math.round(4 * density))}));
@@ -214,7 +218,7 @@ public class PlayerBottomSheetFragment extends Fragment {
         } else if (body != null) {
             body.setBackground(new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{ambient, com.eddyizm.tempus.util.PiterfyAmbient.SURFACE, com.eddyizm.tempus.util.PiterfyAmbient.SURFACE}));
+                    new int[]{cardColor, surfaceColor, surfaceColor}));
         }
     }
 

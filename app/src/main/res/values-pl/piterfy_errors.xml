@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: błędy po ludzku (co się stało, co działa mimo to, jedna akcja). Zob. PiterfyErrorExplainer. -->
+<resources>
+    <!-- Tytuły -->
+    <string name="piterfy_err_offline_title">Brak internetu</string>
+    <string name="piterfy_err_unreachable_title">Serwer nie odpowiada</string>
+    <string name="piterfy_err_certificate_title">Problem z certyfikatem serwera</string>
+    <string name="piterfy_err_cleartext_title">Połączenie http jest zablokowane</string>
+    <string name="piterfy_err_auth_title">Logowanie nie powiodło się</string>
+    <string name="piterfy_err_no_permission_title">To konto nie ma uprawnień</string>
+    <string name="piterfy_err_server_problem_title">Serwer ma kłopot</string>
+    <string name="piterfy_err_not_found_title">Nie ma tego na serwerze</string>
+    <string name="piterfy_err_not_subsonic_title">To nie wygląda na serwer Subsonic</string>
+    <string name="piterfy_err_server_old_title">Serwer jest za stary</string>
+    <string name="piterfy_err_app_old_title">Serwer wymaga nowszej aplikacji</string>
+    <string name="piterfy_err_disk_full_title">Brak miejsca w telefonie</string>
+    <string name="piterfy_err_decode_title">Tego pliku nie da się odtworzyć</string>
+    <string name="piterfy_err_other_title">Coś poszło nie tak</string>
+
+    <!-- Wskazówki: co działa mimo to / co zrobić -->
+    <string name="piterfy_err_hint_offline_works">Pobrane utwory i podcasty nadal grają bez sieci.</string>
+    <string name="piterfy_err_hint_offline_connect">Sprawdź Wi-Fi lub dane komórkowe i spróbuj ponownie.</string>
+    <string name="piterfy_err_hint_offline_download">Pobieranie wznowi się samo, gdy wróci sieć.</string>
+    <string name="piterfy_err_hint_unreachable_works">Sprawdź, czy serwer działa. Pobrane utwory nadal grają.</string>
+    <string name="piterfy_err_hint_unreachable_connect">Sprawdź adres oraz czy serwer działa i jest osiągalny z tej sieci.</string>
+    <string name="piterfy_err_hint_certificate">Połączenie odrzucono ze względów bezpieczeństwa. Sprawdź certyfikat i datę w telefonie albo użyj właściwego adresu.</string>
+    <string name="piterfy_err_hint_cleartext">Użyj adresu https dla tego serwera.</string>
+    <string name="piterfy_err_hint_auth_connect">Użytkownik lub hasło nie pasują do tego serwera. Sprawdź je w ustawieniach serwera.</string>
+    <string name="piterfy_err_hint_auth_session">Sesja wygasła albo hasło się zmieniło. Zaloguj się ponownie; pobrane utwory zostają.</string>
+    <string name="piterfy_err_hint_no_permission">Poproś administratora serwera o zgodę dla tego konta.</string>
+    <string name="piterfy_err_hint_server_problem">Spróbuj za chwilę. Pobrane utwory nadal grają.</string>
+    <string name="piterfy_err_hint_not_found">Mogło zostać przeniesione albo usunięte przy skanowaniu biblioteki.</string>
+    <string name="piterfy_err_hint_not_subsonic">Adres odpowiada, ale nie interfejsem Subsonic. Sprawdź adres i ścieżkę.</string>
+    <string name="piterfy_err_hint_server_old">Serwer mówi starszym protokołem, niż potrzebuje aplikacja. Zaktualizuj serwer.</string>
+    <string name="piterfy_err_hint_app_old">Zaktualizuj Piterfy, aby połączyć się z tym serwerem.</string>
+    <string name="piterfy_err_hint_disk_full">Pobieranie wstrzymane. Zwolnij trochę miejsca i spróbuj ponownie.</string>
+    <string name="piterfy_err_hint_decode">Plik jest uszkodzony albo w nieobsługiwanym formacie.</string>
+    <string name="piterfy_err_hint_other">Spróbuj ponownie. Jeśli się powtarza, sprawdź serwer.</string>
+    <string name="piterfy_err_hint_skipped">Pominąłem go, kolejka gra dalej.</string>
+    <string name="piterfy_err_hint_queue_kept">Kolejka została nietknięta.</string>
+
+    <!-- Jedna akcja -->
+    <string name="piterfy_err_action_retry">Spróbuj ponownie</string>
+    <string name="piterfy_err_action_server_settings">Ustawienia serwera</string>
+    <string name="piterfy_err_action_sign_in">Zaloguj ponownie</string>
+    <string name="piterfy_err_action_free_space">Zwolnij miejsce</string>
+
+    <!-- Układ komunikatu: tytuł, wskazówka, kod techniczny -->
+    <string name="piterfy_err_message">%1$s\n%2$s</string>
+    <string name="piterfy_err_message_code">%1$s\n%2$s (%3$s)</string>
+    <string name="piterfy_err_download_failed_state">Błąd pobierania: %1$s</string>
+</resources>

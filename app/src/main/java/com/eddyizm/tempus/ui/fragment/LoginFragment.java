@@ -1,6 +1,5 @@
 package com.eddyizm.tempus.ui.fragment;
 
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -9,7 +8,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,6 +26,9 @@ import com.eddyizm.tempus.ui.adapter.ServerAdapter;
 import com.eddyizm.tempus.databinding.FragmentLoginBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.interfaces.SystemCallback;
+import com.eddyizm.tempus.subsonic.utils.CacheUtil;
+import com.eddyizm.tempus.ui.components.PiterfyErrorSnackbar;
+import com.eddyizm.tempus.util.PiterfyErrorExplainer;
 import com.eddyizm.tempus.model.Server;
 import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.repository.SystemRepository;
@@ -157,10 +158,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
                 Preferences.switchInUseServerAddress();
                 resetServerPreference();
 
-                Context context = getContext();
-                if (context != null && isAdded()) {
-                    Toast.makeText(context, exception.getMessage(), Toast.LENGTH_SHORT).show();
-                }
+                showConnectError(exception, bundle);
             }
 
             @Override
@@ -169,6 +167,23 @@ public class LoginFragment extends Fragment implements ClickCallback {
                 activity.goFromLogin();
             }
         });
+    }
+
+    // Piterfy: błąd logowania po ludzku (zamiast surowego „40 - Wrong username or password”): co się stało, co sprawdzić
+    // i jedna akcja: ponów próbę albo otwórz ustawienia tego serwera (to samo okno co długie przytrzymanie).
+    private void showConnectError(Exception exception, Bundle bundle) {
+        View root = getView();
+        if (root == null || !isAdded()) return;
+        PiterfyErrorExplainer.Explanation explanation = PiterfyErrorExplainer.explain(
+                PiterfyErrorExplainer.failureOf(PiterfyErrorExplainer.Source.CONNECT, exception, CacheUtil.isConnected()));
+        PiterfyErrorSnackbar.show(root, explanation, () -> {
+            if (!isAdded()) return;
+            if (explanation.getAction() == PiterfyErrorExplainer.Action.RETRY) {
+                onServerClick(bundle);
+            } else {
+                onServerLongClick(bundle);
+            }
+        }, false);
     }
 
     @Override

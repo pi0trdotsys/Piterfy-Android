@@ -10,6 +10,7 @@
   const reduced = (() => { try { return localStorage.getItem("pf-calm") === "1"; } catch (e) { return false; } })();
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const account = () => localStorage.getItem('username') || '';
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
   function current() {
     const bridged = window.PiterfyPlayback?.current();
     if (bridged) return bridged;
@@ -302,7 +303,7 @@
         localStorage.setItem(cacheKey, JSON.stringify({...result, at:Date.now()}));
       } catch (_) { /* Storage may be full or disabled; lyrics still work. */ }
     } catch (e) {
-      if (request === generation && dialog.open) { status.textContent = 'Nie udało się pobrać tekstu. Spróbuj ponownie.'; retryButton.hidden = false; }
+      if (request === generation && dialog.open) { status.textContent = failText(e, 'Nie udało się pobrać tekstu', false); retryButton.hidden = false; }
     } finally { clearTimeout(timeout); }
   }
   function tick() {

@@ -49,16 +49,12 @@
             style="@style/PiterfyBottomNav"
             app:menu="@menu/bottom_nav_menu" />
 
-        <TextView
-            android:id="@+id/offline_mode_text_view"
-            style="@style/NoConnectionTextView"
+        <!-- Piterfy: belka stanu połączenia ("Brak połączenia" / "Serwer nie odpowiada" + "Spróbuj ponownie") -->
+        <com.eddyizm.tempus.ui.components.PiterfyConnectionBanner
+            android:id="@+id/connection_banner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
             android:layout_gravity="top"
-            android:padding="2dp"
-            android:text="@string/activity_info_offline_mode"
-            android:textSize="11sp"
             android:visibility="gone" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>

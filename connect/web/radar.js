@@ -15,6 +15,7 @@
   const TITLE = "Nowości od Twoich artystów";
   const KICKER = "Nowe wydania wykonawców z Twojej biblioteki";
 
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
   const escapeHtml = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   function typeLabel(type) {
@@ -172,7 +173,7 @@
         if (response.ok && data.album) Object.assign(item, data.album);
         else Object.assign(item, { status: "failed", note: data.error || "Nie udało się wysłać prośby." });
       } catch (e) {
-        Object.assign(item, { status: "failed", note: "Nie udało się wysłać prośby — sprawdź połączenie." });
+        Object.assign(item, { status: "failed", note: failText(e, "Nie udało się wysłać prośby", false) });
       }
       renderAll();
       schedule();

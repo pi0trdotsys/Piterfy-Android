@@ -13,6 +13,7 @@
   const VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
   const user = () => { try { return localStorage.getItem("username") || ""; } catch (e) { return ""; } };
   const isPodcast = (song) => !!(window.PiterfyMediaKinds && window.PiterfyMediaKinds.isPodcast(song));
 
@@ -268,7 +269,7 @@
       if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.");
       await window.PiterfyLibrary.play(songs, index);
       if (window.PiterfyFeel && window.PiterfyFeel.tap) window.PiterfyFeel.tap();
-    } catch (error) { toast(error && error.message ? error.message : "Nie udało się odtworzyć."); }
+    } catch (error) { toast(failText(error, "Nie udało się odtworzyć")); }
   }
 
   async function fetchAlbum(id) {
@@ -284,7 +285,7 @@
       if (response.ok && result.album) Object.assign(item, result.album);
       else Object.assign(item, { status: "failed", note: result.error || "Nie udało się wysłać prośby." });
     } catch (e) {
-      Object.assign(item, { status: "failed", note: "Nie udało się wysłać prośby — sprawdź połączenie." });
+      Object.assign(item, { status: "failed", note: failText(e, "Nie udało się wysłać prośby", false) });
     }
     renderExtras(); view.polls = 0; pollRadar();
   }

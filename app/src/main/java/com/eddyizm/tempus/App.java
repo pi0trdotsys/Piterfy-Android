@@ -59,6 +59,7 @@ public class App extends Application {
         com.eddyizm.tempus.helper.ThemeHelper.applyNightMode();  // Piterfy: motyw kolorystyczny może wymusić jasny lub ciemny tryb
 
         ClientCertManager.setupSslSocketFactory(context);
+        com.eddyizm.tempus.util.PiterfyConnectionMonitor.install(context);  // Piterfy: stan połączenia (belka offline / serwer nie odpowiada)
         com.eddyizm.tempus.service.PiterfyPodcastDownloads.schedule(context);
         com.eddyizm.tempus.service.PiterfyUpdateJob.schedule(context);
         com.eddyizm.tempus.service.PiterfyAppearanceJob.schedule(context);

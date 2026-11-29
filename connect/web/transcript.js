@@ -17,6 +17,7 @@
   const VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1];
 
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
   const reduced = () => lite || read('pf-calm') === '1' || root.getAttribute('data-pf-motion') === 'reduced';
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const token = () => read('token');
@@ -302,11 +303,11 @@
             const lib = window.PiterfyLibrary, args = core.playArgs(r);
             if (!lib || !lib.play) { status.textContent = 'Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.'; return; }
             Promise.resolve(lib.play(args.songs, args.index, args.position)).then(() => { status.textContent = 'Odtwarzam: ' + r.title; })
-              .catch((e) => { status.textContent = (e && e.message) || 'Nie udało się odtworzyć.'; });
+              .catch((e) => { status.textContent = failText(e, 'Nie udało się odtworzyć'); });
           }, 'pf-tr-play');
         });
       } catch (e) {
-        if (mine === searchRequest && !(e && e.name === 'AbortError')) status.textContent = 'Nie udało się wyszukać. Spróbuj ponownie.';
+        if (mine === searchRequest && !(e && e.name === 'AbortError')) status.textContent = failText(e, 'Nie udało się wyszukać', false);
       } finally { if (mine === searchRequest) submit.disabled = false; }
     });
     slot.parentNode.insertBefore(card, slot);

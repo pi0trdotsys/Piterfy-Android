@@ -69,6 +69,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private boolean isPlaying;
     private List<Integer> currentPlayingPositions = Collections.emptyList();
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+    private androidx.recyclerview.widget.ItemTouchHelper swipeHelper;
 
     private final Filter filtering = new Filter() {
         @Override
@@ -277,6 +278,24 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     @Override
     public int getItemCount() {
         return differ.getCurrentList().size();
+    }
+
+    // Piterfy: przeciągnięcie wiersza — w prawo „Zagraj następny”, w lewo „Dodaj na koniec” (PiterfySongSwipe)
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        if (swipeHelper != null) swipeHelper.attachToRecyclerView(null);
+        swipeHelper = com.eddyizm.tempus.ui.components.PiterfySongSwipe.attach(recyclerView, position -> {
+            List<Child> list = differ.getCurrentList();
+            return position >= 0 && position < list.size() ? list.get(position) : null;
+        });
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        if (swipeHelper != null) swipeHelper.attachToRecyclerView(null);
+        swipeHelper = null;
+        super.onDetachedFromRecyclerView(recyclerView);
     }
 
     @Override

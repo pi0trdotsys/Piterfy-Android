@@ -70,6 +70,13 @@ public class PlaylistEditorDialog extends DialogFragment {
         if (requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT) != null) {
             playlistEditorViewModel.setSongsToAdd(requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT));
             playlistEditorViewModel.setPlaylistToEdit(null);
+
+            // Piterfy: podpowiedziana nazwa (np. „Kolejka 2026-11-29 18:30” przy zapisie kolejki), tylko w puste pole
+            String defaultName = requireArguments().getString(Constants.PLAYLIST_DEFAULT_NAME);
+            if (defaultName != null && android.text.TextUtils.isEmpty(bind.playlistNameTextView.getText())) {
+                bind.playlistNameTextView.setText(defaultName);
+                bind.playlistNameTextView.selectAll();
+            }
         } else if (requireArguments().getParcelable(Constants.PLAYLIST_OBJECT) != null) {
             playlistEditorViewModel.setSongsToAdd(null);
             playlistEditorViewModel.setPlaylistToEdit(requireArguments().getParcelable(Constants.PLAYLIST_OBJECT));

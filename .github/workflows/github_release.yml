@@ -82,6 +82,9 @@ jobs:
           node --check connect/web/transcript-core.js
           node --check connect/web/transcript.js
           node --test connect/web/dj-core.test.cjs connect/web/transcript-core.test.cjs
+          node --check connect/web/status-core.js
+          node --check connect/web/status.js
+          node --test connect/web/status-core.test.cjs connect/web/status.test.cjs connect/web/status-wiring.test.cjs
           python3 -m unittest discover -s connect/stack/discover -p 'test_*.py'
           node --test connect/web/media-kind-core.test.cjs
           node --test connect/web/offline-core.test.cjs connect/web/offline-sw.test.cjs

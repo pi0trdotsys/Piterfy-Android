@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: errors in plain words (what happened, what still works, one action). See PiterfyErrorExplainer. -->
+<resources>
+    <!-- Titles -->
+    <string name="piterfy_err_offline_title">No internet connection</string>
+    <string name="piterfy_err_unreachable_title">The server is not responding</string>
+    <string name="piterfy_err_certificate_title">Server certificate problem</string>
+    <string name="piterfy_err_cleartext_title">Plain http is blocked</string>
+    <string name="piterfy_err_auth_title">Sign-in failed</string>
+    <string name="piterfy_err_no_permission_title">This account can\'t do that</string>
+    <string name="piterfy_err_server_problem_title">The server is having trouble</string>
+    <string name="piterfy_err_not_found_title">Not found on the server</string>
+    <string name="piterfy_err_not_subsonic_title">This doesn\'t look like a Subsonic server</string>
+    <string name="piterfy_err_server_old_title">The server is too old</string>
+    <string name="piterfy_err_app_old_title">The server needs a newer app</string>
+    <string name="piterfy_err_disk_full_title">Not enough space on the phone</string>
+    <string name="piterfy_err_decode_title">This file can\'t be played</string>
+    <string name="piterfy_err_other_title">Something went wrong</string>
+
+    <!-- Hints: what still works / what to do -->
+    <string name="piterfy_err_hint_offline_works">Downloaded tracks and podcasts still play offline.</string>
+    <string name="piterfy_err_hint_offline_connect">Check Wi-Fi or mobile data and try again.</string>
+    <string name="piterfy_err_hint_offline_download">The download resumes by itself when the network is back.</string>
+    <string name="piterfy_err_hint_unreachable_works">Check that the server is running. Downloaded tracks still play.</string>
+    <string name="piterfy_err_hint_unreachable_connect">Check the address, and that the server is running and reachable from this network.</string>
+    <string name="piterfy_err_hint_certificate">The connection was refused for safety. Check the certificate and the phone\'s date, or use the right address.</string>
+    <string name="piterfy_err_hint_cleartext">Use an https address for this server.</string>
+    <string name="piterfy_err_hint_auth_connect">The user or password doesn\'t match this server. Check them in the server settings.</string>
+    <string name="piterfy_err_hint_auth_session">The session expired or the password changed. Sign in again; your downloads stay.</string>
+    <string name="piterfy_err_hint_no_permission">Ask the server admin to allow this for your account.</string>
+    <string name="piterfy_err_hint_server_problem">Try again in a moment. Downloaded tracks still play.</string>
+    <string name="piterfy_err_hint_not_found">It may have been moved or removed by a library rescan.</string>
+    <string name="piterfy_err_hint_not_subsonic">The address answers, but not with the Subsonic API. Check the address and path.</string>
+    <string name="piterfy_err_hint_server_old">The server speaks an older protocol than this app needs. Update the server.</string>
+    <string name="piterfy_err_hint_app_old">Update Piterfy to connect to this server.</string>
+    <string name="piterfy_err_hint_disk_full">Downloads are paused. Free up some space and try again.</string>
+    <string name="piterfy_err_hint_decode">The file is broken or in an unsupported format.</string>
+    <string name="piterfy_err_hint_other">Try again. If it keeps happening, check the server.</string>
+    <string name="piterfy_err_hint_skipped">Skipped it, the queue plays on.</string>
+    <string name="piterfy_err_hint_queue_kept">Your queue is untouched.</string>
+
+    <!-- The one action -->
+    <string name="piterfy_err_action_retry">Try again</string>
+    <string name="piterfy_err_action_server_settings">Server settings</string>
+    <string name="piterfy_err_action_sign_in">Sign in again</string>
+    <string name="piterfy_err_action_free_space">Free up space</string>
+
+    <!-- Message layout: title, hint, technical code -->
+    <string name="piterfy_err_message">%1$s\n%2$s</string>
+    <string name="piterfy_err_message_code">%1$s\n%2$s (%3$s)</string>
+    <string name="piterfy_err_download_failed_state">Download failed: %1$s</string>
+</resources>

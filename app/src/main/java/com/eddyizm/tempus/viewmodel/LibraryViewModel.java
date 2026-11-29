@@ -92,6 +92,24 @@ public class LibraryViewModel extends AndroidViewModel {
         };
     }
 
+    /** Piterfy: jak setIfCurrentGeneration, a prawdziwą odpowiedź serwera zapisuje jako „ostatnio znaną” próbkę. */
+    private Observer<List<AlbumID3>> rememberAlbums(MutableLiveData<List<AlbumID3>> target, String key) {
+        int generation = musicFolderGeneration;
+
+        return value -> {
+            if (generation != musicFolderGeneration || value == null) return;
+            target.setValue(value);
+            com.eddyizm.tempus.util.PiterfyLastKnown.rememberAlbums(key, value);
+        };
+    }
+
+    private Observer<List<Genre>> rememberGenres() {
+        return value -> {
+            sampleGenres.postValue(value);
+            com.eddyizm.tempus.util.PiterfyLastKnown.saveGenres("libraryGenres", value);
+        };
+    }
+
     public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
         if (musicFolders.getValue() == null) {
             directoryRepository.getMusicFolders().observe(owner, musicFolders::postValue);
@@ -110,7 +128,10 @@ public class LibraryViewModel extends AndroidViewModel {
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
         if (sampleAlbum.getValue() == null) {
-            albumRepository.getAlbums("random", 10, null, null).observe(owner, setIfCurrentGeneration(sampleAlbum));
+            // Piterfy: ostatnio znana próbka od razu, serwer podmienia ją po chwili (świeże zapytanie nie czyści jej przy błędzie)
+            List<AlbumID3> known = com.eddyizm.tempus.util.PiterfyLastKnown.albums("libraryRandom");
+            if (known != null) sampleAlbum.setValue(known);
+            albumRepository.getAlbumsFresh("random", 10, null, null).observe(owner, rememberAlbums(sampleAlbum, "libraryRandom"));
         }
 
         return sampleAlbum;
@@ -126,7 +147,9 @@ public class LibraryViewModel extends AndroidViewModel {
 
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
         if (sampleGenres.getValue() == null) {
-            genreRepository.getGenres(true, 15).observe(owner, sampleGenres::postValue);
+            List<Genre> known = com.eddyizm.tempus.util.PiterfyLastKnown.genres("libraryGenres");
+            if (known != null) sampleGenres.setValue(known);
+            genreRepository.getGenres(true, 15).observe(owner, rememberGenres());
         }
 
         return sampleGenres;
@@ -141,7 +164,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public void refreshAlbumSample(LifecycleOwner owner) {
-        albumRepository.getAlbums("random", 10, null, null).observe(owner, setIfCurrentGeneration(sampleAlbum));
+        albumRepository.getAlbumsFresh("random", 10, null, null).observe(owner, rememberAlbums(sampleAlbum, "libraryRandom"));
     }
 
     public void refreshArtistSample(LifecycleOwner owner) {
@@ -149,7 +172,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public void refreshGenreSample(LifecycleOwner owner) {
-        genreRepository.getGenres(true, 15).observe(owner, sampleGenres::postValue);
+        genreRepository.getGenres(true, 15).observe(owner, rememberGenres());
     }
 
     public void refreshPlaylistSample(LifecycleOwner owner) {

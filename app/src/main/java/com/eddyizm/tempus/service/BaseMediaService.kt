@@ -274,11 +274,16 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         // Every URL carries the address in force when the mapping ran, so the address is checked
         // again on the main thread, immediately before the install, and a move starts it over.
         Thread {
-            // Nothing needs the queue until playback starts, so it waits for a tested address.
-            while (ConnectionUtil.pingsOutstanding()) {
+            // Piterfy: natychmiastowy start. Kolejka czeka na przetestowany adres tylko przez krótką karencję
+            // (PiterfyStartupPlan.GRACE_MS); gdy ping trwa dłużej (wolny albo niedostępny serwer), kolejka z pozycją
+            // wchodzi od razu, spauzowana i bez przygotowania źródła, a po pingu settleRestoredQueue() dokończy sprawę.
+            var waitedMs = 0L
+            while (!PiterfyStartupPlan.installNow(ConnectionUtil.pingsOutstanding(), waitedMs)) {
                 if (serviceDestroyed) return@Thread
-                Thread.sleep(25)
+                Thread.sleep(PiterfyStartupPlan.POLL_MS)
+                waitedMs += PiterfyStartupPlan.POLL_MS
             }
+            val prepareNow = PiterfyStartupPlan.prepareOnInstall(ConnectionUtil.pingsOutstanding())
 
             val addressWhenMapped = Preferences.getInUseServerAddress()
             val queueRepository = QueueRepository()
@@ -315,10 +320,98 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     return@post
                 }
                 player.setMediaItems(mediaItems, lastIndex, lastPosition)
-                player.prepare()
+                if (prepareNow) player.prepare()
+                else settleRestoredQueue(player, mediaItems.map { it.mediaId }, addressWhenMapped)
                 updateWidget(player)
             }
         }.start()
+    }
+
+    /**
+     * Piterfy: kolejka weszła przed rozstrzygnięciem pingu (bez prepare). Czekamy aż ping się skończy, a potem
+     * PiterfyStartupPlan.settle mówi, co zrobić: przygotować źródło albo przemapować adresy strumieni zapisanej kolejki
+     * (adres lokalny ↔ publiczny), zachowując miejsce i pozycję. Gdy użytkownik w międzyczasie zmienił kolejkę, nic nie ruszamy.
+     */
+    private fun settleRestoredQueue(player: Player, restoredIds: List<String>, addressWhenMapped: String?) {
+        Thread {
+            while (ConnectionUtil.pingsOutstanding()) {
+                if (serviceDestroyed) return@Thread
+                Thread.sleep(PiterfyStartupPlan.POLL_MS)
+            }
+            widgetUpdateHandler.post {
+                if (serviceDestroyed) return@post
+                val currentIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+                when (PiterfyStartupPlan.settle(restoredIds, currentIds, addressWhenMapped, Preferences.getInUseServerAddress())) {
+                    PiterfyStartupPlan.Settle.NOTHING -> Unit
+                    PiterfyStartupPlan.Settle.PREPARE -> player.prepare()
+                    PiterfyStartupPlan.Settle.REMAP -> remapRestoredQueue(player, restoredIds)
+                }
+            }
+        }.start()
+    }
+
+    private fun remapRestoredQueue(player: Player, restoredIds: List<String>) {
+        val index = player.currentMediaItemIndex.coerceAtLeast(0)
+        val position = player.currentPosition.coerceAtLeast(0L)
+        Thread {
+            val stored = QueueRepository().media
+            val items = if (stored.isNullOrEmpty()) emptyList() else MappingUtil.mapMediaItems(stored)
+            widgetUpdateHandler.post {
+                if (serviceDestroyed) return@post
+                // stan mógł się zmienić podczas mapowania: ten sam układ kolejki albo nic
+                val currentIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+                if (currentIds != restoredIds || items.map { it.mediaId } != restoredIds) {
+                    if (currentIds == restoredIds) player.prepare()
+                    return@post
+                }
+                player.setMediaItems(items, index, position)
+                player.prepare()
+            }
+        }.start()
+    }
+
+    /**
+     * Piterfy: odtwarzanie tego, co da się zagrać bez serwera. Gdy utwór pada z powodu sieci, a sieci albo serwera nie ma,
+     * odtwarzacz przeskakuje do najbliższego (w kolejności odtwarzania, także przy losowej) utworu pobranego albo zapisanego
+     * w pamięci strumieniowej. Nie rusza powtarzania jednego utworu ani kolejki, w której nic nie jest dostępne, i działa
+     * tylko, gdy użytkownik chciał słuchać (playWhenReady), więc przywrócona, spauzowana kolejka nie skacze sama.
+     * Zwraca true, gdy przeskoczył.
+     */
+    private fun skipToPlayableOffline(player: Player, error: PlaybackException): Boolean {
+        if (!player.playWhenReady || !PiterfyConnectionPrefs.autoOffline(this)) return false
+        if (!PiterfyOfflineQueuePlan.isNetworkFailure(error.errorCode)) return false
+        if (!PiterfyConnectionMonitor.isUnavailable()) return false
+
+        val current = player.currentMediaItemIndex
+        val timeline = player.currentTimeline
+        if (current == C.INDEX_UNSET || timeline.isEmpty) return false
+
+        // okna w kolejności odtwarzania, od bieżącego; przy powtarzaniu całej kolejki lista zawija się sama
+        val order = ArrayList<Int>()
+        order.add(current)
+        var index = current
+        while (order.size < timeline.windowCount) {
+            index = timeline.getNextWindowIndex(index, player.repeatMode, player.shuffleModeEnabled)
+            if (index == C.INDEX_UNSET || index == current) break
+            order.add(index)
+        }
+        val playable = order.map { isPlayableOffline(player.getMediaItemAt(it)) }
+        val pick = PiterfyOfflineQueuePlan.nextPlayable(
+            playable, 0, repeatAll = false, repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE,
+        ) ?: return false
+
+        Log.d(TAG, "offline: skipping to queue item ${order[pick]}")
+        player.seekTo(order[pick], 0L)
+        player.prepare()
+        return true
+    }
+
+    private fun isPlayableOffline(item: MediaItem): Boolean {
+        val uri = item.localConfiguration?.uri ?: item.requestMetadata.mediaUri ?: return false
+        val scheme = uri.scheme
+        if (scheme == "content" || scheme == "file") return true
+        if (DownloadUtil.getDownloadTracker(this).isDownloaded(item.mediaId)) return true
+        return (scheme == "http" || scheme == "https") && QueuePreloader.isFullyCached(this, uri)
     }
 
     private var lastRadioArtist: String? = null
@@ -327,6 +420,37 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     // Throttle for onPlayerError re-prepare recovery (see #682).
     private var lastPlayerErrorRecoveryMs = 0L
     private val playerErrorRecoveryThrottleMs = 5_000L
+
+    // Piterfy: ile utworów z rzędu pominęliśmy po błędzie, bez ani jednego udanego odtworzenia (zob. PiterfyErrorExplainer.shouldSkipTrack).
+    private var piterfyConsecutiveSkips = 0
+
+    /**
+     * Piterfy: błąd odtwarzania po ludzku. Gdy winny jest sam utwór (brak pliku, nieczytelny format), przeskakujemy do
+     * następnego zamiast stać w ciszy; gdy sieć albo logowanie, kolejka zostaje, a użytkownik dostaje pasek z akcją
+     * („Spróbuj ponownie”, „Zaloguj ponownie”). Pasek pokazuje [PiterfyErrorBus] w MainActivity.
+     */
+    private fun handlePiterfyPlaybackError(player: Player, error: PlaybackException) {
+        val http = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+        val failure = PiterfyErrorExplainer.Failure(
+            source = PiterfyErrorExplainer.Source.PLAYBACK,
+            throwable = error,
+            httpStatus = http,
+            playbackErrorCode = error.errorCode,
+            online = com.eddyizm.tempus.subsonic.utils.CacheUtil.isConnected(),
+        )
+        val kind = PiterfyErrorExplainer.classify(failure)
+        // przy powtarzaniu jednego utworu „następny” to ten sam, więc pominięcie niczego by nie dało
+        val hasNext = player.hasNextMediaItem() && player.repeatMode != Player.REPEAT_MODE_ONE
+        val skip = PiterfyErrorExplainer.shouldSkipTrack(kind, piterfyConsecutiveSkips, hasNext)
+        if (skip) {
+            piterfyConsecutiveSkips++
+            player.seekToNextMediaItem()
+            player.prepare()
+        }
+        PiterfyErrorBus.report(failure, skipped = skip, retry = Runnable {
+            livePlayer()?.let { it.prepare(); it.play() }
+        })
+    }
 
     fun initializePlayerListener(player: Player) {
         player.addListener(object : Player.Listener {
@@ -341,19 +465,24 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 // failure (bad URL, auth) can't spin in an endless prepare loop.
                 Log.w(TAG, "onPlayerError: ${error.errorCodeName}", error)
 
+                // Piterfy: bez serwera zamiast ciszy przeskakujemy do najbliższego utworu kolejki, który da się zagrać
+                if (skipToPlayableOffline(player, error)) return
+
                 val recoverable = when (error.errorCode) {
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
                     PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> true
                     else -> false
                 }
-                if (!recoverable) return
-
-                val now = android.os.SystemClock.elapsedRealtime()
-                if (now - lastPlayerErrorRecoveryMs >= playerErrorRecoveryThrottleMs) {
-                    lastPlayerErrorRecoveryMs = now
-                    player.prepare()
+                if (recoverable) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastPlayerErrorRecoveryMs >= playerErrorRecoveryThrottleMs) {
+                        lastPlayerErrorRecoveryMs = now
+                        player.prepare()
+                        return   // czekamy na wynik ponownej próby; jeśli padnie znowu, pasek z błędem pojawi się niżej
+                    }
                 }
+                handlePiterfyPlaybackError(player, error)
             }
 
             // Piterfy: id utworu sprzed przejścia (listener nie dostaje poprzedniego), do decyzji o powtarzaniu jednego utworu
@@ -578,6 +707,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.d(TAG, "onIsPlayingChanged " + player.currentMediaItemIndex)
+                if (isPlaying) piterfyConsecutiveSkips = 0
                 if (!isPlaying) {
                     MediaManager.setResumePoint(
                         player.currentMediaItem,
@@ -683,6 +813,8 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                     val end = PiterfyListenPolicy.endFromDiscontinuity(old?.mediaId, newPosition.mediaItem?.mediaId, reason)
                     if (old != null && end != null) {
                         PiterfySmartPlayback.onListenEnded(old, oldPosition.positionMs, end == PiterfyListenPolicy.End.MANUAL)
+                        // Piterfy: historia odtwarzania (ostatnie ~50) i „Cofnij pominięcie”; sama łapie swoje wyjątki
+                        com.eddyizm.tempus.util.PiterfyPlayHistoryStore.onListenEnded(old, oldPosition.positionMs, end == PiterfyListenPolicy.End.MANUAL)
                     }
                 } catch (t: Throwable) {
                     Log.w(TAG, "listen record failed: $t")

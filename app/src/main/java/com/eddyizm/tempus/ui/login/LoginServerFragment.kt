@@ -21,6 +21,8 @@ import com.eddyizm.tempus.model.Server
 import com.eddyizm.tempus.repository.PlaylistRepository
 import com.eddyizm.tempus.repository.SystemRepository
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
+import com.eddyizm.tempus.ui.components.PiterfyErrorSnackbar
+import com.eddyizm.tempus.util.PiterfyErrorExplainer
 import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.viewmodel.ServerViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -394,7 +396,8 @@ class LoginServerFragment : Fragment() {
                     showTestResult(
                         R.string.la_server_toast_connection_error,
                         exception.message,
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_LONG,
+                        exception
                     )
                 }
 
@@ -407,7 +410,7 @@ class LoginServerFragment : Fragment() {
                     else
                         R.string.la_server_toast_connection_error
 
-                    showTestResult(messageId, exception.message, Toast.LENGTH_LONG)
+                    showTestResult(messageId, exception.message, Toast.LENGTH_LONG, exception)
                 }
 
                 override fun onSuccess(password: String?, token: String?, salt: String?) {
@@ -423,11 +426,21 @@ class LoginServerFragment : Fragment() {
 
     // The answer can arrive after the screen is gone. The text is resolved past the guard because
     // getString reaches requireContext, which throws once the fragment is detached.
-    private fun showTestResult(messageId: Int, detail: String?, duration: Int) {
+    private fun showTestResult(messageId: Int, detail: String?, duration: Int, failure: Exception? = null) {
         val binding = _binding ?: return
         binding.testButton.isEnabled = true
 
-        val message = getString(messageId) + if (detail == null) "" else "\n" + detail
+        // Piterfy: znany powód (zły login, certyfikat, brak sieci...) opisujemy po ludzku; nieznany zostaje jak dawniej.
+        val explanation = failure?.let {
+            PiterfyErrorExplainer.explain(
+                PiterfyErrorExplainer.failureOf(PiterfyErrorExplainer.Source.CONNECT, it, CacheUtil.isConnected())
+            )
+        }
+        val message = if (explanation != null && explanation.kind != PiterfyErrorExplainer.Kind.OTHER) {
+            PiterfyErrorSnackbar.message(requireContext(), explanation)
+        } else {
+            getString(messageId) + if (detail == null) "" else "\n" + detail
+        }
         Toast.makeText(context, message, duration).show()
     }
 

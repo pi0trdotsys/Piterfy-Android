@@ -641,6 +641,50 @@ public class MediaManager {
         }, androidx.core.content.ContextCompat.getMainExecutor(com.eddyizm.tempus.App.getContext()));
     }
 
+    /**
+     * Piterfy: ponowne zagranie utworu z historii albo „Cofnij pominięcie” (plan: PiterfyQueuePlan.replayPlan). Utwór, który nadal
+     * jest w kolejce (typowo właśnie pominięty), dostaje skok na jego miejsce, bez dubli; brakujący wchodzi zaraz po bieżącym i
+     * reszta kolejki zostaje nietknięta. [positionMs] to miejsce, od którego wznowić (0 = od początku; odcinek bez własnej pozycji
+     * wznawia się tam, gdzie skończyłeś). Utwór innego rodzaju niż bieżący (muzyka/podcast) trafia do swojej osobnej kolejki.
+     */
+    public static void replay(ListenableFuture<MediaBrowser> future, Child song, long positionMs) {
+        if (song == null || future == null) return;
+        if (LanRemoteSession.isActive()) { startQueue(future, song); return; }
+        future.addListener(() -> {
+            try {
+                MediaBrowser browser = future.get();
+                if (LanRemoteSession.isActive()) return;
+                boolean podcast = com.eddyizm.tempus.util.PiterfyQueues.podcast(song);
+                long start = Math.max(0L, positionMs);
+                if (start == 0L && podcast) start = Math.max(0L, Preferences.getResumePoint(song.getId()));
+                int count = browser.getMediaItemCount();
+                MediaItem playing = browser.getCurrentMediaItem();
+                if (count == 0 || playing == null) {
+                    startQueue(future, Collections.singletonList(song), 0, start);
+                    return;
+                }
+                if (com.eddyizm.tempus.util.PiterfyQueues.podcast(MappingUtil.mapToChild(playing)) != podcast) {
+                    enqueue(future, song, true);   // routeEnqueue odkłada go do osobnej kolejki drugiego rodzaju
+                    return;
+                }
+                List<String> ids = new ArrayList<>();
+                for (int i = 0; i < count; i++) ids.add(browser.getMediaItemAt(i).mediaId);
+                com.eddyizm.tempus.util.PiterfyQueuePlan.Replay plan =
+                        com.eddyizm.tempus.util.PiterfyQueuePlan.replayPlan(ids, song.getId(), browser.getCurrentMediaItemIndex());
+                if (plan.getInsertAt() >= 0) {
+                    MediaItem item = MappingUtil.mapMediaItems(Collections.singletonList(song)).get(0);
+                    requestPlayNextFixup(browser, plan.getInsertAt(), 1, count + 1);
+                    browser.addMediaItem(plan.getInsertAt(), item);
+                    enqueueDatabase(song, false, plan.getInsertAt());
+                }
+                browser.seekTo(plan.getSeekIndex(), start);
+                browser.play();
+            } catch (Exception e) {
+                Log.e(TAG, "replay failed", e);
+            }
+        }, androidx.core.content.ContextCompat.getMainExecutor(com.eddyizm.tempus.App.getContext()));
+    }
+
     public static void removeRange(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int fromItem, int toItem) {
         if (LanRemoteSession.routeEdit("remove", fromItem, toItem)) return;
         if (mediaBrowserListenableFuture != null) {

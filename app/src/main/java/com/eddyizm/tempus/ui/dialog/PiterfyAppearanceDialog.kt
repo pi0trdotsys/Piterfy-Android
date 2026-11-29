@@ -166,6 +166,7 @@ class PiterfyAppearanceDialog : DialogFragment() {
         // kolory z okładek
         root.addView(switchRow(getString(R.string.ux_cover_colors_title), getString(R.string.ux_cover_colors_summary), PiterfyAppearance.coverColorsEnabled()) {
             PiterfyAppearance.setCoverColorsEnabled(it); touchedFullInterface()
+            com.eddyizm.tempus.util.PiterfyAmbient.refresh(requireContext())  // odtwarzacz od razu zmienia (albo traci) kolor okładki
         })
 
         // odczucia: ruch i haptyka
@@ -182,6 +183,9 @@ class PiterfyAppearanceDialog : DialogFragment() {
         ) { PiterfyAppearance.setMotionMode(it); touchedFullInterface() })
         root.addView(switchRow(getString(R.string.ux_haptics_title), getString(R.string.ux_haptics_summary), PiterfyAppearance.hapticsEnabled()) {
             PiterfyAppearance.setHapticsEnabled(it)
+        })
+        root.addView(switchRow(getString(R.string.ux_swipe_queue_title), getString(R.string.ux_swipe_queue_summary), PiterfyAppearance.swipeQueueEnabled()) {
+            PiterfyAppearance.setSwipeQueueEnabled(it)
         })
 
         // ekran: czerń, rozmiar tekstu, gęstość

@@ -56,6 +56,40 @@ public class AlbumRepository {
         return listLiveAlbums;
     }
 
+    /**
+     * Piterfy: jak {@link #getAlbums}, ale „świeże”: bez pustej listy na starcie i bez pustej listy przy błędzie. LiveData milczy
+     * aż do pierwszej prawdziwej odpowiedzi serwera (pusta lista z serwera też jest prawdziwa), więc zapamiętane półki nie znikają
+     * w trakcie odświeżania ani przy braku sieci: pokazują ostatnio znane dane, dopóki serwer nie powie czegoś nowego.
+     */
+    public MutableLiveData<List<AlbumID3>> getAlbumsFresh(String type, int size, Integer fromYear, Integer toYear) {
+        MutableLiveData<List<AlbumID3>> liveAlbums = new MutableLiveData<>();
+
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getAlbumList2(type, size, 0, fromYear, toYear)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful()
+                                && response.body() != null
+                                && response.body().getSubsonicResponse() != null
+                                && response.body().getSubsonicResponse().getAlbumList2() != null) {
+                            List<AlbumID3> albums = response.body().getSubsonicResponse().getAlbumList2().getAlbums();
+                            liveAlbums.setValue(albums != null ? albums : new ArrayList<>());
+                        } else {
+                            Log.e("AlbumRepository", "API Error on getAlbumsFresh. HTTP Code: " + response.code());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        Log.e("AlbumRepository", "Network Failure on getAlbumsFresh: " + t.getMessage());
+                    }
+                });
+
+        return liveAlbums;
+    }
+
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {
         MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>(new ArrayList<>());
 

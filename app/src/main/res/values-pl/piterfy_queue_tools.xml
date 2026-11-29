@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: narzędzia kolejki — przeciągnięcie wiersza, historia odtwarzania, „wróć do pominiętego”, domyślna nazwa playlisty. -->
+<resources>
+    <string name="piterfy_swipe_play_next">Zagraj następny</string>
+    <string name="piterfy_swipe_add_end">Dodaj na koniec</string>
+    <string name="ux_swipe_queue_title">Przeciągnij, by dodać do kolejki</string>
+    <string name="ux_swipe_queue_summary">Utwór przeciągnięty w prawo zagra jako następny, w lewo trafi na koniec kolejki</string>
+    <string name="piterfy_queue_default_name">Kolejka</string>
+
+    <string name="piterfy_history_title">Historia</string>
+    <string name="piterfy_history_clear">Wyczyść</string>
+    <string name="piterfy_history_cleared">Wyczyszczono historię</string>
+    <string name="piterfy_history_removed">Usunięto z historii: %1$s</string>
+    <string name="piterfy_history_empty">Na razie pusto. Tu pojawią się utwory, których słuchasz.</string>
+    <string name="piterfy_history_failed">Nie udało się wczytać tego utworu.</string>
+    <string name="piterfy_history_more">Więcej opcji</string>
+    <string name="piterfy_history_play">Zagraj jeszcze raz</string>
+    <string name="piterfy_history_remove">Usuń z historii</string>
+    <string name="piterfy_history_today">Dziś</string>
+    <string name="piterfy_history_yesterday">Wczoraj</string>
+    <string name="piterfy_history_earlier">Wcześniej</string>
+    <string name="piterfy_history_age_now">przed chwilą</string>
+    <string name="piterfy_history_age_minutes">%1$d min temu</string>
+    <string name="piterfy_history_age_hours">%1$d godz. temu</string>
+    <string name="piterfy_history_age_days">%1$d dn. temu</string>
+    <string name="piterfy_history_skipped_tag">pominięty w %1$s</string>
+    <string name="piterfy_history_skip_banner">Pominięty przez pomyłkę? %1$s (w %2$s)</string>
+    <string name="piterfy_history_skip_back">Wróć</string>
+    <string name="piterfy_history_skipped_snack">Pominięto: %1$s</string>
+</resources>

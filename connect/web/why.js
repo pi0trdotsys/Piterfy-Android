@@ -16,6 +16,7 @@
   if (!core) return;
   const root = document.documentElement;
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const store = () => { try { return window.PiterfyLibrary && window.PiterfyLibrary.store && window.PiterfyLibrary.store(); } catch (_) { return null; } };
   const currentSong = () => { try { const s = store(); const p = s && s.getState().player; return (p && p.current && p.current.song) || null; } catch (_) { return null; } };
@@ -57,7 +58,7 @@
     }, extra));
     return fetch('/rest/' + command + '?' + params, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
       .then((response) => response.json())
-      .then((json) => { const res = json['subsonic-response']; if (!res || res.status !== 'ok') throw new Error('subsonic'); return res; });
+      .then((json) => { const res = json['subsonic-response']; if (!res || res.status !== 'ok') throw Object.assign(new Error('subsonic'), { subsonic: res && res.error }); return res; });
   }
 
   // ── komunikat „Cofnij”: toast z feel.js, a w Lite (bez feel.js) prosty zamiennik ──
@@ -112,9 +113,9 @@
       buzz('success');
       finish(id, 'Dodano do ulubionych — będzie więcej takich.');
       notify({ text: 'Dodano do ulubionych — będzie więcej takich.', action: 'Cofnij', onAction: () => { subsonic('unstar', { id }).catch(() => {}); state.doneId = ''; schedule(); } });
-    } catch (_) {
+    } catch (e) {
       state.busy = false;
-      notify({ text: 'Nie udało się zapisać. Spróbuj ponownie.', ms: 4000 });
+      notify({ text: failText(e, 'Nie udało się zapisać', false), ms: 4000 });
     }
   }
 
@@ -136,9 +137,9 @@
         undo = revert;
         text = 'Rzadziej takie: ten utwór i wykonawca znikną z propozycji.';
       }
-    } catch (_) {
+    } catch (e) {
       state.busy = false;
-      notify({ text: 'Nie udało się zapisać. Spróbuj ponownie.', ms: 4000 });
+      notify({ text: failText(e, 'Nie udało się zapisać', false), ms: 4000 });
       return;
     }
     buzz('warn');

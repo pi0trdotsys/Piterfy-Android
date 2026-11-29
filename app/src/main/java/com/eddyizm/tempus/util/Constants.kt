@@ -11,6 +11,8 @@ object Constants {
     const val ARTIST_OBJECT = "ARTIST_OBJECT"
     const val GENRE_OBJECT = "GENRE_OBJECT"
     const val PLAYLIST_OBJECT = "PLAYLIST_OBJECT"
+    /** Piterfy: podpowiedziana nazwa nowej playlisty (np. zapis kolejki); edytor wstawia ją w puste pole nazwy. */
+    const val PLAYLIST_DEFAULT_NAME = "PLAYLIST_DEFAULT_NAME"
     const val PLAYLIST_ID = "PLAYLIST_ID"
     const val PLAYLIST_NAME = "PLAYLIST_NAME"
     const val PODCAST_OBJECT = "PODCAST_OBJECT"

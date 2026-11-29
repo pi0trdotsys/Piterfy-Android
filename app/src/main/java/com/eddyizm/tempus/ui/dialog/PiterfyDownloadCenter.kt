@@ -92,7 +92,7 @@ object PiterfyDownloadCenter {
                                 }
                             }
                             for(d in shown){val pair=views[d.request.id]?:continue
-                                val state=when(d.state){Download.STATE_COMPLETED->"Gotowe offline";Download.STATE_FAILED->"Błąd pobierania — sprawdź połączenie i ponów";Download.STATE_DOWNLOADING->"Pobieranie";Download.STATE_REMOVING->"Usuwanie";Download.STATE_STOPPED->"Wstrzymano";else->if(paused)"Wstrzymano" else "W kolejce"}
+                                val state=when(d.state){Download.STATE_COMPLETED->"Gotowe offline";Download.STATE_FAILED->(com.eddyizm.tempus.util.PiterfyErrorBus.downloadFailure(d.request.id)?.let{context.getString(com.eddyizm.tempus.R.string.piterfy_err_download_failed_state,context.getString(it.titleRes))}?:"Błąd pobierania — sprawdź połączenie i ponów");Download.STATE_DOWNLOADING->"Pobieranie";Download.STATE_REMOVING->"Usuwanie";Download.STATE_STOPPED->"Wstrzymano";else->if(paused)"Wstrzymano" else "W kolejce"}
                                 pair.first.text=state+" · "+Formatter.formatFileSize(context,d.bytesDownloaded)+(if(d.percentDownloaded>=0)" · ${d.percentDownloaded.toInt()}%" else "")
                                 pair.second.isIndeterminate=d.percentDownloaded<0&&d.state!=Download.STATE_FAILED;pair.second.progress=d.percentDownloaded.toInt().coerceIn(0,100)
                             }

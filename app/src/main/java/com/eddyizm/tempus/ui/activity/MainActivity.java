@@ -111,6 +111,7 @@ public class MainActivity extends BaseActivity {
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
     private Intent pendingDownloadPlaybackIntent;
     private boolean pendingOpenNowPlaying = false;
+    private boolean retryAfterOutage = false;
 
     public ActivityMainBinding getBinding() {
         return bind;
@@ -270,6 +271,7 @@ public class MainActivity extends BaseActivity {
 
         connectivityStatusBroadcastReceiver = new ConnectivityStatusBroadcastReceiver(this);
         connectivityStatusReceiverManager(true);
+        initConnectionBanner();
 
         isLandscape = !isTelevision
                 && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
@@ -285,6 +287,7 @@ public class MainActivity extends BaseActivity {
         maybeSchedulePlaybackIntent(getIntent());
         openUpdateFromIntent(getIntent());
         setupLoginActivity();
+        observePiterfyErrors();
     }
 
     @Override
@@ -295,12 +298,28 @@ public class MainActivity extends BaseActivity {
         initService();
         consumePendingPlaybackIntent();
         consumePendingNowPlayingIntent();
+        // Piterfy: po pominięciu utworu, którego długo słuchałeś, pasek „Cofnij” (wraca w to samo miejsce utworu)
+        com.eddyizm.tempus.util.PiterfyPlayHistoryStore.setSkipListener(this::showSkipUndo);
+    }
+
+    private void showSkipUndo(com.eddyizm.tempus.util.PiterfyPlayHistory.Entry entry) {
+        if (bind == null || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
+        com.eddyizm.tempus.subsonic.models.Child child = com.eddyizm.tempus.util.PiterfyPlayHistoryStore.childOf(entry);
+        if (child == null) return;
+        com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(),
+                getString(R.string.piterfy_history_skipped_snack, entry.getTitle()),
+                () -> com.eddyizm.tempus.service.MediaManager.replay(getMediaBrowserListenableFuture(), child, entry.getPositionMs()));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         pingServer();
+        com.eddyizm.tempus.util.PiterfyConnectionMonitor.recheckNetwork();
+        com.eddyizm.tempus.util.PiterfyConnectionMonitor.refreshBanner();  // też po zmianie przełącznika belki w ustawieniach
+        // Gdy belka połączenia jest włączona, pasek błędów nie dubluje komunikatu „brak internetu”.
+        com.eddyizm.tempus.util.PiterfyErrorBus.setOfflineHandledElsewhere(
+                com.eddyizm.tempus.util.PiterfyConnectionPrefs.bannerEnabled(this));
         checkTempusUpdate();  // Piterfy: pytanie o aktualizację najwyżej co 3 godziny
         toggleNavigationDrawerLockOnOrientationChange();
     }
@@ -309,6 +328,7 @@ public class MainActivity extends BaseActivity {
     protected void onStop() {
         // Abandon the probe, since its answer would be applied on whatever network we come back to.
         outstandingProbe = null;
+        com.eddyizm.tempus.util.PiterfyPlayHistoryStore.setSkipListener(null);
         super.onStop();
     }
 
@@ -840,6 +860,47 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    /**
+     * Piterfy: belka stanu połączenia. Pokazuje „Brak połączenia” albo „Serwer nie odpowiada” z przyciskiem „Spróbuj ponownie”
+     * (przy braku sieci także „Pobrane”) i sama znika po powrocie połączenia. Zawartość ekranu przesuwa się o wysokość belki,
+     * żeby nie zasłaniała nagłówka. „Spróbuj ponownie” pinguje serwer od razu, a po udanym powrocie odświeża bieżący ekran.
+     */
+    private void initConnectionBanner() {
+        final com.eddyizm.tempus.ui.components.PiterfyConnectionBanner banner = bind.connectionBanner;
+        banner.setOnContentHeight(height -> {
+            android.view.ViewGroup.LayoutParams params = bind.navHostFragment.getLayoutParams();
+            if (params instanceof android.view.ViewGroup.MarginLayoutParams) {
+                android.view.ViewGroup.MarginLayoutParams margins = (android.view.ViewGroup.MarginLayoutParams) params;
+                if (margins.topMargin != height) {
+                    margins.topMargin = height;
+                    bind.navHostFragment.setLayoutParams(margins);
+                }
+            }
+            return kotlin.Unit.INSTANCE;
+        });
+        banner.setOnRetry(() -> {
+            retryAfterOutage = true;
+            com.eddyizm.tempus.util.PiterfyConnectionMonitor.retryNow();
+            pingServer();
+            return kotlin.Unit.INSTANCE;
+        });
+        banner.setOnDownloads(() -> {
+            if (navController != null && navController.getCurrentDestination() != null
+                    && navController.getCurrentDestination().getId() != R.id.downloadFragment) {
+                navController.navigate(R.id.downloadFragment);
+            }
+            return kotlin.Unit.INSTANCE;
+        });
+        com.eddyizm.tempus.util.PiterfyConnectionMonitor.getBanner().observe(this, banner::render);
+        com.eddyizm.tempus.util.PiterfyConnectionMonitor.getRecovered().observe(this, at -> {
+            // Odświeżenie tylko po jawnym „Spróbuj ponownie”: samoistny powrót nie ma prawa przebudować ekranu pod palcem.
+            if (retryAfterOutage) {
+                retryAfterOutage = false;
+                resetView();
+            }
+        });
+    }
+
     private void pingServer() {
         if (Preferences.getToken() == null && Preferences.getPassword() == null) return;
         if (isLocalNetworkRequestOpen()) {
@@ -944,6 +1005,41 @@ public class MainActivity extends BaseActivity {
             // old code did this on every switch, and this runs only when the probe succeeded.
             resetView();
         });
+    }
+
+    // Piterfy: błędy po ludzku (odtwarzanie, listy, pobrania) z PiterfyErrorBus: pasek z tytułem, wskazówką i jedną akcją.
+    private void observePiterfyErrors() {
+        com.eddyizm.tempus.util.PiterfyErrorBus.getEvents().observe(this, event -> {
+            if (event == null) return;
+            // Błąd z tła, zanim użytkownik wrócił do aplikacji, jest już nieaktualny; a ten sam obiekt nie wraca po obrocie ekranu.
+            if (android.os.SystemClock.elapsedRealtime() - event.getCreatedAtMs() > com.eddyizm.tempus.util.PiterfyErrorBus.MAX_AGE_MS) return;
+            if (!event.claim()) return;
+            if (!isUserAuthenticated()) return;
+            com.eddyizm.tempus.ui.components.PiterfyErrorSnackbar.show(
+                    bind.playerBottomSheet, event.getExplanation(), () -> runPiterfyErrorAction(event));
+        });
+    }
+
+    private void runPiterfyErrorAction(com.eddyizm.tempus.util.PiterfyErrorBus.Event event) {
+        switch (event.getExplanation().getAction()) {
+            case RETRY:
+                if (event.getRetry() != null) event.getRetry().run();
+                else resetView();   // listy: czyści zapamiętane (puste) odpowiedzi i ładuje ekran od nowa, jak po zmianie adresu serwera
+                break;
+            case SERVER_SETTINGS:
+            case SIGN_IN:
+                goToLogin();
+                break;
+            case FREE_SPACE:
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     private void resetView() {

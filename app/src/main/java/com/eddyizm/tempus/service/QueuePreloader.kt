@@ -3,6 +3,7 @@ package com.eddyizm.tempus.service
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.PowerManager
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -12,6 +13,8 @@ import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.DownloadUtil
+import com.eddyizm.tempus.util.PiterfyConnectionPrefs
+import com.eddyizm.tempus.util.PiterfyPrefetchPlan
 import com.eddyizm.tempus.util.Preferences
 import com.eddyizm.tempus.util.StreamingCacheKeyFactory
 import java.util.concurrent.Executors
@@ -45,13 +48,23 @@ object QueuePreloader {
 
     /** Must be called from the player's application thread. */
     fun preload(context: Context, player: Player) {
-        val count = Preferences.getPrecacheTracksCount()
-        if (count <= 0) return
         if (Preferences.getStreamingCacheSize() <= 0L) return
 
         val appContext = context.applicationContext
 
-        if (Preferences.isPrecacheWifiOnly() && isMetered(appContext)) {
+        // Piterfy: domyślnie trzy następne utwory (PiterfyPrefetchPlan), z szacunkiem dla sieci komórkowej, Oszczędzacza
+        // danych, trybu oszczędzania baterii i braku sieci; starsze ustawienie „Pre-cache upcoming tracks” nadal wygrywa,
+        // gdy prosi o więcej.
+        val count = PiterfyPrefetchPlan.count(
+            userCount = Preferences.getPrecacheTracksCount(),
+            enabled = PiterfyConnectionPrefs.prefetchEnabled(appContext),
+            wifiOnly = Preferences.isPrecacheWifiOnly(),
+            metered = isMetered(appContext),
+            dataSaver = isDataSaverOn(appContext),
+            powerSave = isPowerSave(appContext),
+            offline = !hasActiveNetwork(appContext),
+        )
+        if (count <= 0) {
             cancel()
             return
         }
@@ -170,7 +183,8 @@ object QueuePreloader {
         }
     }
 
-    private fun isFullyCached(context: Context, uri: Uri): Boolean {
+    /** Czy cały utwór spod [uri] leży już w pamięci strumieniowej (da się go zagrać bez serwera). */
+    fun isFullyCached(context: Context, uri: Uri): Boolean {
         return try {
             val cache = DownloadUtil.getStreamingCacheForPreload(context)
             val cacheKey = StreamingCacheKeyFactory().buildCacheKey(DataSpec.Builder().setUri(uri).build())
@@ -202,6 +216,15 @@ object QueuePreloader {
         val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return true
         return connectivityManager.isActiveNetworkMetered
     }
+
+    // Systemowy Oszczędzacz danych: ogranicza ruch w tle w sieciach z pomiarem (w sieci bez pomiaru nie przeszkadza)
+    private fun isDataSaverOn(context: Context): Boolean {
+        val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+    }
+
+    private fun isPowerSave(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
 
     private fun hasActiveNetwork(context: Context): Boolean {
         val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return false

@@ -13,6 +13,7 @@
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const user = () => { try { return localStorage.getItem("username") || ""; } catch (e) { return ""; } };
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
   const KEY = () => "pf-resume-" + user();
   const hourNow = () => (typeof window.__pfHour === "number" ? window.__pfHour : new Date().getHours());
 
@@ -240,7 +241,7 @@
       await window.PiterfyLibrary.play(entry.items.map((id) => ({ id })), index, entry.position || 0);
       if (window.PiterfyFeel && window.PiterfyFeel.tap) window.PiterfyFeel.tap();
     } catch (error) {
-      toast(error && error.message ? error.message : "Nie udało się wznowić odtwarzania.");
+      toast(failText(error, "Nie udało się wznowić odtwarzania"));
     }
   }
 

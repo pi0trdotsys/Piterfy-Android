@@ -147,6 +147,7 @@ public class PlayerControllerFragment extends Fragment {
         }
         if (glassPlayer == null) attachPressHaptics();   // przy Liquid Glass dotyk (i haptykę) obsługuje szklany przycisk
         setupWaveform();
+        setupCoverAccent();
         remotePlayer = new com.eddyizm.tempus.lan.LanPlayerAdapter();
         com.eddyizm.tempus.lan.LanRemoteSession.state().observe(getViewLifecycleOwner(), state -> refreshPlaybackDestination());
         com.eddyizm.tempus.lan.LanRemoteSession.queueState().observe(getViewLifecycleOwner(), queue -> refreshPlaybackDestination());
@@ -334,8 +335,19 @@ public class PlayerControllerFragment extends Fragment {
         if (waveform == null) return;
         // odtworzona część fali w kolorze okładki, rozjaśnionym tak, żeby była widoczna na ciemnej karcie
         com.eddyizm.tempus.util.PiterfyAmbient.observe(getViewLifecycleOwner(), color -> {
-            if (waveform != null) waveform.setAccent(com.eddyizm.tempus.util.PiterfyCoverTheme.mix(color, 0xFFFFFFFF, 0.5f));
+            if (waveform == null) return;
+            int background = com.eddyizm.tempus.util.PiterfyPlayerPalette.background(color, Preferences.isDarkThemeBlack());
+            waveform.setAccent(com.eddyizm.tempus.util.PiterfyPlayerPalette.accent(color, background));
         });
+    }
+
+    /** Okrągły przycisk odtwarzania z lekkim odcieniem okładki (czarna ikona zostaje czytelna, ≥ 7 : 1); przy Liquid Glass akcent robi szkło. */
+    private void setupCoverAccent() {
+        if (glassPlayer != null || waveform == null) return;  // tylko układ telefonu: tam przycisk ma białe koło w tle
+        View play =bind.getRoot().findViewById(R.id.exo_play_pause);
+        if (play == null) return;
+        com.eddyizm.tempus.util.PiterfyAmbient.observe(getViewLifecycleOwner(), color ->
+                play.setBackgroundTintList(ColorStateList.valueOf(com.eddyizm.tempus.util.PiterfyPlayerPalette.playTint(color))));
     }
 
     /** Prosi serwer o falę granego utworu; radio, podcasty i brak identyfikatora zostawiają zwykły pasek. */

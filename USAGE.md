@@ -668,3 +668,97 @@ Otwórz [Piterfy](https://piterfy.prosinski.eu/app/) z dostępem do sieci w doce
 ### Chromecast w pełnym odtwarzaczu
 
 W wariancie z usługami Google przycisk Cast w pełnym odtwarzaczu otwiera wybór odbiornika lub sterowanie aktywną sesją. Po połączeniu pasek wyjścia pokazuje **Chromecast · nazwa urządzenia**. Dla okładek z biblioteki Piterfy prosi serwer o obraz do 1024 px, aby lepiej wyglądał na dużym ekranie. Wygląd samego ekranu odbiornika nadal określa domyślny odtwarzacz Google.
+
+
+### Wrażenia z korzystania (4.29.0-piterfy.38)
+
+#### Start i praca bez serwera
+
+**Natychmiastowy start.** Zapisana kolejka z pozycją wraca zaraz po uruchomieniu, spauzowana i bez ruchu w sieci. Dotąd
+aplikacja czekała na ping serwera, a przy wolnym albo niedostępnym serwerze pasek odtwarzacza bywał pusty przez kilka sekund.
+Teraz czeka najwyżej 0,7 s; jeśli ping trwa dłużej, kolejka wchodzi od razu, a po pingu aplikacja dokończy: przygotuje
+źródło albo, gdy adres się zmienił (lokalny ↔ publiczny), przemapuje adresy utworów zachowując miejsce i pozycję.
+
+**Zapamiętane półki.** Półki strony głównej (Ostatnio odtwarzane, Najczęściej odtwarzane, Ostatnio dodane, Nowości) oraz próbka
+albumów i gatunków w Bibliotece pokazują się od razu z dysku, a serwer podmienia je po chwili. Poprawka: dotąd puste „zerowe”
+dane z odświeżenia kasowały zapamiętaną półkę w tej samej chwili (albo przy błędzie sieci); teraz zapamiętana lista zostaje,
+dopóki serwer nie powie czegoś prawdziwego (pusta odpowiedź serwera ją usuwa).
+
+**Szkielety.** Zamiast pustej strony: szare prostokąty w kształcie półek (Strona główna, Biblioteka) i siatki albumów
+(Albumy). Pojawiają się po 150 ms (szybkie ładowanie nie miga), zostają co najmniej 0,4 s, znikają przy awarii serwera
+(belka to wyjaśnia) i rezygnują po 12 s. Połysk stoi w miejscu, gdy ruch jest ograniczony (Wygląd → Ruch albo systemowe
+wyłączenie animacji). Przełącznik: Ustawienia → Piterfy · odtwarzanie i odkrywanie → „Szkielety podczas ładowania”.
+
+**Belka stanu połączenia.** Wąski pasek u góry: „Brak połączenia” (telefon bez sieci) albo „Serwer nie odpowiada” (sieć jest,
+serwer dwa razy z rzędu zawiódł albo odpowiedział 502–504), z przyciskiem „Spróbuj ponownie” (przy braku sieci także „Pobrane”,
+które otwiera pobrane utwory). Po powrocie połączenia na chwilę pokazuje „Połączono” i znika sama. Zawartość ekranu przesuwa
+się o wysokość belki, więc nie zasłania nagłówka. „Spróbuj ponownie” pinguje serwer od razu i po udanym powrocie odświeża
+bieżący ekran; samoistny powrót tylko chowa belkę. Aplikacja sama ponawia ping z rosnącym odstępem (2, 4, 8, 16, potem co 30 s).
+Przełącznik: „Belka stanu połączenia” (domyślnie włączony). Zastępuje stary, wąski napis „Tryb offline”.
+
+**Graj pobrane, gdy brak połączenia.** Gdy utwór pada z powodu sieci, a telefon nie ma sieci albo serwer nie odpowiada,
+odtwarzacz przeskakuje do najbliższego (w kolejności odtwarzania, także przy losowej) utworu pobranego albo w całości zapisanego
+w pamięci strumieniowej, zamiast milczeć. Nie rusza powtarzania jednego utworu, nie skacze w pauzie i zostawia kolejkę, w której
+nic nie jest dostępne (wtedy zostaje belka „offline”). Przełącznik: „Graj pobrane, gdy brak połączenia” (domyślnie włączony).
+
+**Przygotuj kolejne utwory.** Domyślnie włączone: w tle zapisuje w pamięci trzy następne utwory kolejki, więc przeskoki są
+natychmiastowe, a krótkie zaniki zasięgu nie przeszkadzają. Szanuje sieć komórkową: przy „Pre-cache na Wi-Fi” (domyślnie)
+albo włączonym systemowym Oszczędzaniu danych nic nie pobiera w sieci z pomiarem; w trybie oszczędzania baterii robi najwyżej
+jeden utwór; bez sieci nie robi nic. Starsze ustawienie „Pre-cache upcoming tracks” nadal działa i wygrywa, gdy ustawiono
+w nim więcej niż trzy. Wymaga niezerowej pamięci podręcznej strumieni (Dane → Rozmiar pamięci; domyślnie 256 MB).
+
+#### Błędy po ludzku
+
+Zamiast „HTTP 503”, „40 - Wrong username or password” albo pustego ekranu Piterfy mówi, co się stało, co działa mimo to i co zrobić. Każdy komunikat ma tytuł, jedną wskazówkę i najwyżej jeden przycisk:
+
+| Sytuacja | Komunikat | Przycisk |
+|---|---|---|
+| Brak internetu | „Brak internetu. Pobrane utwory i podcasty nadal grają bez sieci.” | Spróbuj ponownie |
+| Serwer nie odpowiada | „Serwer nie odpowiada. Sprawdź, czy serwer działa. Pobrane utwory nadal grają.” (przy logowaniu: sprawdź adres) | Spróbuj ponownie / Ustawienia serwera |
+| Zły login lub hasło, wygasła sesja | „Logowanie nie powiodło się” | Zaloguj ponownie |
+| Certyfikat, zablokowane http, adres bez Subsonica | osobne, konkretne komunikaty | Ustawienia serwera |
+| Serwer ma kłopot (5xx) | „Serwer ma kłopot. Spróbuj za chwilę.” | Spróbuj ponownie |
+| Brak miejsca w telefonie (pobieranie) | „Brak miejsca w telefonie. Pobieranie wstrzymane.” | Zwolnij miejsce |
+
+Pod komunikatem jest krótki kod techniczny (np. „HTTP 503”, „Subsonic 40”) dla tych, którzy chcą go sprawdzić na serwerze.
+
+- **Odtwarzanie.** Gdy winny jest sam utwór (nie ma pliku na serwerze, nieczytelny format, serwer odrzuca strumień), Piterfy pomija go i gra dalej, z paskiem „Pominąłem go, kolejka gra dalej”. Najwyżej trzy utwory z rzędu bez ani jednego udanego odtworzenia; dalej kolejka staje, żeby nie przelecieć jej w sekundę. Przy kłopotach z siecią albo logowaniem kolejka zostaje nietknięta, a pasek ma „Spróbuj ponownie” albo „Zaloguj ponownie”. Przy powtarzaniu jednego utworu zepsuty utwór nie jest pomijany.
+- **Listy i ekrany.** Gdy ekran główny, biblioteka, playlisty albo szukanie nie mogą się załadować, pojawia się jeden pasek (nie kilkanaście). Ten sam błąd wraca najwcześniej po 45 s. „Spróbuj ponownie” ładuje ekran od nowa.
+- **Logowanie.** Test połączenia i wybór serwera na liście opisują wynik tak samo. „Ustawienia serwera” otwiera edycję tego serwera.
+- **Pobrania.** Powiadomienie o nieudanych pobraniach po rozwinięciu podaje powód (przy braku miejsca ma przycisk „Zwolnij miejsce”), a Centrum pobrań pisze „Błąd pobierania: …” z powodem zamiast ogólnego „błąd”. Gdy aplikacja jest otwarta, ten sam powód pojawia się też jako pasek.
+- Na telewizorze pasek zostaje 12 s, a fokus jest na przycisku, więc pilot sięga do akcji.
+
+#### Kolory z okładki
+
+Tło pełnego odtwarzacza, fala postępu i okrągły przycisk odtwarzania biorą barwy okładki; tekst zawsze ma kontrast co najmniej 4,5:1, a zmiana koloru jest płynna (bez animacji przy ograniczonym ruchu). Przełącznik **Wygląd → Kolory z okładek** obejmuje nagłówki stron i odtwarzacz, a zmiana działa od razu. Przy włączonej **Prawdziwej czerni OLED** (domyślnie) dół gradientu jest czarny. Widget ma statyczne tło, a na Google TV przycisk odtwarzania nie jest zabarwiany.
+
+#### Karaoke i teksty
+
+Teksty z czasami podświetlają bieżącą linię, a dotknięcie linii przewija utwór. Starsze serwery oddające LRC jako zwykły tekst też działają jako karaoke. Ręczne przewinięcie wstrzymuje śledzenie, które wraca po 4 s bez ruchu (na TV po 9 s); „Wróć do tekstu” wraca od razu. Przyciski **A−/A+** pod tekstem i ustawienie „Rozmiar tekstu piosenki” (5 poziomów, na TV ×1,4) zmieniają wielkość czcionki. Przełącznik **Teksty zsynchronizowane (karaoke)** wyłącza podświetlanie. Na Google TV linie reagują na pilota: OK przewija do czasu linii, strzałki góra/dół przewijają ręcznie.
+
+#### Kolejka i historia
+
+Na listach utworów (album, playlista, wyszukiwarka, wykonawca) przeciągnięcie wiersza **w prawo** daje „Zagraj następny”, **w lewo** „Dodaj na koniec”; po obu pojawia się „Cofnij”. Wyłącznik: Wygląd → „Przeciągnij, by dodać do kolejki” (nie działa na TV). Playlista zapisana z kolejki dostaje nazwę „Kolejka rrrr-MM-dd GG:mm”. **Historia** w menu kolejki pokazuje ostatnie 50 odsłuchów (dziś, wczoraj, wcześniej, osobno dla każdego konta); stuknięcie gra utwór ponownie bez ruszania reszty kolejki. Odsłuch krótszy niż 3 s nie wchodzi do historii. Po przypadkowym pominięciu (słuchane co najmniej 45 s, do końca co najmniej 60 s) pojawia się pasek „Cofnij”, a w historii przez 10 minut „Wróć”.
+
+#### Strona (WEB)
+
+- **Natychmiastowy start.** Strona startowa, „Podcasty”, „Statystyki”, „Wrapped” i „Audyt biblioteki” rysują się od razu z danych zapamiętanych przy
+  poprzedniej wizycie (localStorage, klucz `pf-snap-v1:<użytkownik>:<strona>`, ważne 7 dni, do 300 KB na stronę), a świeże dane dochodzą w tle.
+  Nad treścią pojawia się znacznik „Zapamiętane dane · 3 godz. temu — odświeżam…”; gdy odświeżenie się nie uda, znacznik mówi dlaczego i ma przycisk
+  „Spróbuj ponownie”, a zapamiętane dane zostają. Listy „Ulubione” i „Utwory” nie są zapamiętywane (tysiące rekordów). Dane innych użytkowników
+  tego samego urządzenia są kasowane przy starcie, a zapamiętane dane nie zawierają tokenów.
+- **Szkielety zamiast pustych miejsc.** Pozostałe strony (Podcasty, Ulubione, Utwory) pokazują szkielet w układzie gotowej strony. Szkielet stoi w miejscu
+  (bez pulsowania), gdy włączony jest tryb Lite, „ograniczony ruch” w „Wygląd”, oszczędzanie danych w przeglądarce albo urządzenie ma do 2 GB pamięci
+  (`html[data-pf-skel="static"]`).
+- **Belka „brak połączenia”.** Dwa nieudane zapytania z rzędu do `/rest/`, `/api/` albo `/piterfy-api/` (błąd sieci, przekroczenie czasu, 502/503/504) albo
+  zdarzenie „offline” przeglądarki włączają jedną belkę u góry: „Nie mogę połączyć się z serwerem” / „Brak internetu”, z przyciskiem „Spróbuj ponownie”
+  i informacją, kiedy będzie kolejna próba. Strona sama ponawia z rosnącym odstępem (2, 4, 8, 15, 30 s, potem co minutę), pytając lekkiego `/rest/ping`,
+  a po odpowiedzi serwera belka zmienia się na „Połączenie wróciło”, znika po 2,5 s, a bieżąca strona odświeża dane. „×” ukrywa belkę do końca awarii.
+  Po wybudzeniu tabletu albo powrocie sieci pierwsza próba jest natychmiastowa. Pojedyncze potknięcia (jedno nieudane zapytanie, 401, 500) belki
+  nie włączają, a odpowiedzi z podręcznego SWR nie liczą się jako dowód łączności. Nie używa service workera.
+- **Błędy po ludzku.** Jedno miejsce (`status-core.js` → `PiterfyStatus.describe`) zamienia błąd sieci, status HTTP, kod błędu Subsonic/Navidrome i błędy
+  `/piterfy-api/` na tytuł, podpowiedź i akcję (ponów / zaloguj się / nic). Używają go: strona startowa, Ulubione, Podcasty, Statystyki, Wrapped, Audyt
+  oraz komunikaty w oknach i toastach (dlaczego polecone, podcasty, transkrypcje, radio, radar nowości, wykonawca, „Kontynuuj”, teksty, „Po energii”,
+  zmiana zdjęcia profilowego). Strona startowa i Ulubione przy braku serwera pokazują wyjaśnienie z przyciskiem zamiast „Pusto”.
+- **Tryb Lite** nie pogarsza się: moduł jest mały (dwa pliki, `status.css`), belka i przyciski mają w Lite duże cele dotykowe (48 px), bez cieni i animacji,
+  a serializacja do pamięci dzieje się po narysowaniu strony. Kod trzyma się Safari 15 (test `safari15-compat.test.cjs`).

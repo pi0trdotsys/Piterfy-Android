@@ -1135,7 +1135,7 @@
       squareJpeg(file, 512)
         .catch(() => { throw new Error("Nie umiem otworzyć tego pliku — wybierz JPG, PNG albo WebP."); })
         .then((jpeg) => saveAvatar("PUT", jpeg))
-        .then(() => toast("Zdjęcie profilowe zmienione"), (e) => toast("Nie udało się zmienić zdjęcia: " + e.message));
+        .then(() => toast("Zdjęcie profilowe zmienione"), (e) => toast(statusApi() ? statusApi().failLine(e, "Nie udało się zmienić zdjęcia") : "Nie udało się zmienić zdjęcia: " + e.message));
     });
     input.click();
   }
@@ -1160,7 +1160,7 @@
     items.push(item(AUDIT_ICON, "Audyt biblioteki", () => { location.hash = "#/audyt"; }));
     if (!avatar.missing) {
       items.push(item(TRASH, "Usuń zdjęcie profilowe", () => saveAvatar("DELETE")
-        .then(() => toast("Zdjęcie profilowe usunięte"), (e) => toast("Nie udało się usunąć zdjęcia: " + e.message))));
+        .then(() => toast("Zdjęcie profilowe usunięte"), (e) => toast(statusApi() ? statusApi().failLine(e, "Nie udało się usunąć zdjęcia") : "Nie udało się usunąć zdjęcia: " + e.message))));
     }
     list.prepend(...items);
   }
@@ -1176,11 +1176,14 @@
     }, extra));
   }
 
+  // Błędy tych zapytań nie są rzucane (strony radzą sobie z pustą odpowiedzią), ale zapamiętujemy ostatni, żeby strona startowa umiała
+  // odróżnić „nic nie ma” od „serwer nie odpowiada” (loadHome).
+  const subsonicFail = { n: 0, err: null };
   function subsonic(command, extra) {
     return fetch("/rest/" + command + "?" + subsonicParams(extra))
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return r.json(); })
       .then((j) => j["subsonic-response"] || {})
-      .catch(() => ({}));
+      .catch((e) => { subsonicFail.n += 1; subsonicFail.err = e; return {}; });
   }
 
   function cover(id, size) {
@@ -1283,6 +1286,7 @@
 
   async function loadHome() {
     await ensurePodcasts();
+    const failedBefore = subsonicFail.n;
     const albums = (r) => ((r.albumList2 && r.albumList2.album) || []).filter((a) => !podcasts.albums.has(a.id));
     const [recent, frequent, newest, lists, taste] = await Promise.all([
       subsonic("getAlbumList2", { type: "recent", size: 16 }),
@@ -1291,6 +1295,12 @@
       subsonic("getPlaylists"),
       fetch(GUST_URL + "data/taste.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
+    // Bez albumów i playlist to nie pusta biblioteka, tylko serwer, który nie odpowiada (albo odrzucił logowanie): strona pokaże wyjaśnienie
+    // z przyciskiem „Spróbuj ponownie” (albo zostawi zapamiętane dane), zamiast udawać, że nic tu nie ma.
+    if (!recent.albumList2 && !lists.playlists) {
+      if (recent.status === "failed" || lists.status === "failed") throw { subsonic: recent.error || lists.error || {} };
+      if (subsonicFail.n > failedBefore) throw subsonicFail.err;
+    }
     const playlists = (lists.playlists && lists.playlists.playlist) || [];
     const daily = playlists.filter((p) => DAILY.test(p.name))
       .sort((a, b) => String(b.created).localeCompare(String(a.created)));
@@ -1427,7 +1437,11 @@
       });
       if (r.ok) songs = await r.json();
     } catch (e) { /* niżej zapas */ }
-    const starred = (await subsonic("getStarred2")).starred2 || {};
+    const failedBefore = subsonicFail.n;
+    const starredResponse = await subsonic("getStarred2");
+    const starred = starredResponse.starred2 || {};
+    // oba źródła zawiodły: to nie „Pusto”, tylko brak połączenia (strona pokaże wyjaśnienie i „Spróbuj ponownie”)
+    if (!Array.isArray(songs) && !starredResponse.starred2 && subsonicFail.n > failedBefore) throw subsonicFail.err;
     if (!Array.isArray(songs)) songs = starred.song || [];  // zapas: dane Subsonic też wystarczą odtwarzaczowi
     songs = songs.filter((s) => s && s.id && !s.missing && !isPodcastSong(s));
     const when = (s) => String(s.starredAt || s.starred || "");
@@ -1513,16 +1527,20 @@
         '<p class="pf-empty">Brak podcastów. Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.</p>');
   }
 
+  // stats.js i audit.js zwracają błędy jako { error, info } (info = PiterfyStatus.describe); strona traktuje je jak odrzucone zapytanie
+  const failOnError = (d) => { if (d && d.error) throw d.info || { kind: "unknown" }; return d; };
+
   function statsPage(kind) {
     return {
       state: { data: null, at: 0, loading: false }, ttl: 300000,
       load: () => new Promise((resolve, reject) => {
         let tries = 0;
         const timer = setInterval(() => {
-          if (window.PiterfyStats) { clearInterval(timer); resolve(window.PiterfyStats.load()); }
+          if (window.PiterfyStats) { clearInterval(timer); resolve(window.PiterfyStats.load().then(failOnError)); }
           else if (++tries > 150) { clearInterval(timer); reject(new Error("stats.js")); }
         }, 100);
       }),
+      snapshot: true, ready: () => !!window.PiterfyStats, valid: (d) => !!(d && !d.error && d.generated),
       render: (box, d) => { if (window.PiterfyStats) window.PiterfyStats.render(box, d, kind); },
       sig: (d) => (d && (d.generated || d.error)) || "",
       skeleton: () => (window.PiterfyStats ? window.PiterfyStats.skeleton(kind) : ""),
@@ -1536,10 +1554,11 @@
       load: () => new Promise((resolve, reject) => {
         let tries = 0;
         const timer = setInterval(() => {
-          if (window.PiterfyAudit) { clearInterval(timer); resolve(window.PiterfyAudit.load()); }
+          if (window.PiterfyAudit) { clearInterval(timer); resolve(window.PiterfyAudit.load().then(failOnError)); }
           else if (++tries > 150) { clearInterval(timer); reject(new Error("audit.js")); }
         }, 100);
       }),
+      snapshot: true, ready: () => !!window.PiterfyAudit, valid: (d) => !!(d && !d.error && d.model),
       render: (box, d) => { if (window.PiterfyAudit) window.PiterfyAudit.render(box, d); },
       sig: (d) => (d && (d.generated || d.error)) || "",
       skeleton: () => (window.PiterfyAudit ? window.PiterfyAudit.skeleton() : ""),
@@ -1548,15 +1567,25 @@
 
   const PAGES = {
     audyt: auditPage(),
-    utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join() },
-    start: { state: home, ttl: 60000, load: loadHome, render: renderHome },
-    ulubione: { state: liked, ttl: 15000, load: loadLiked, render: renderLiked, sig: (d) => d.songs.map((s) => s.id).join() + "|" + d.albums.length + "|" + d.artists.length },
-    podcasty: { state: { data: null, at: 0, loading: false }, ttl: 120000, load: loadPodcasts, render: renderPodcasts },
+    utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join(), skeleton: () => listSkeleton("Utwory") },
+    start: {
+      state: home, ttl: 60000, load: loadHome, render: renderHome, snapshot: true,
+      valid: (d) => !!(d && Array.isArray(d.recent) && Array.isArray(d.daily) && Array.isArray(d.own) && Array.isArray(d.mixes)),
+    },
+    ulubione: { state: liked, ttl: 15000, load: loadLiked, render: renderLiked, skeleton: () => listSkeleton("Ulubione"), sig: (d) => d.songs.map((s) => s.id).join() + "|" + d.albums.length + "|" + d.artists.length },
+    podcasty: { state: { data: null, at: 0, loading: false }, ttl: 120000, load: loadPodcasts, render: renderPodcasts, snapshot: true, skeleton: () => listSkeleton("Podcasty", true), valid: (d) => !!(d && Array.isArray(d.shows)) },
     // stats.js ładuje się osobno (loader na końcu pliku), więc strona chwilę czeka, aż się pojawi.
     // #/statystyki (biblioteka, serwer) i #/wrapped czytają te same dane, każda ma własny stan.
     statystyki: statsPage("stats"),
     wrapped: statsPage("wrapped"),
   };
+
+  // Szkielety pozostałych stron z listami (zamiast pustego miejsca, dopóki nie dojdą dane); nagłówek ten sam co w gotowej stronie.
+  function listSkeleton(title, grid) {
+    const head = '<header class="pf-home-head"><h1 class="pf-hello">' + esc(title) + "</h1></header>";
+    if (grid) return head + '<div class="pf-grid">' + Array.from({ length: 8 }, () => '<div class="pf-card"><span class="pf-card-art pf-skeleton"></span><span class="pf-skeleton pf-skel-line"></span><span class="pf-skeleton pf-skel-line pf-skel-short"></span></div>').join("") + "</div>";
+    return head + Array.from({ length: 8 }, () => '<div class="pf-skeleton" style="height:52px;margin:8px 0"></div>').join("");
+  }
 
   // Szkielet strony startowej: ten sam układ co gotowa strona, z pulsującymi blokami, dopóki nie dojdą dane.
   function homeSkeleton() {
@@ -1618,11 +1647,13 @@
         page.render(box, st.data);
         st.sig = page.sig ? page.sig(st.data) : "";
         revealSections(box);
-      } else if (route === "start") {
-        box.innerHTML = homeSkeleton();
-      } else if (page.skeleton) {
-        box.innerHTML = page.skeleton();
-      }
+      } else box.innerHTML = skeletonFor(route, page);
+    }
+    // poprzednia wizyta: strona rysuje się od razu z zapamiętanych danych. Moduły status.js (dane) i stats.js/audit.js (rysowanie) mogły jeszcze się
+    // nie załadować — wtedy zostaje szkielet, a zapamiętane dane wskakują przy najbliższym update() (zdarzenie pf-status-ready też go woła)
+    if (!st.data && page.snapshot && box.dataset.pfSnap !== "1" && statusApi() && (!page.ready || page.ready())) {
+      box.dataset.pfSnap = "1";
+      if (box.querySelector(".pf-skeleton") && !showSnapshot(route, page, box)) box.innerHTML = skeletonFor(route, page);
     }
     if (!st.loading && Date.now() - st.at > page.ttl) {
       st.loading = true;
@@ -1637,10 +1668,70 @@
           page.render(current, data);
           st.sig = sig;
           revealSections(current);
+        } else if (current) dropStale(current);
+        const status = statusApi();
+        if (status && page.snapshot && (!page.valid || page.valid(data)) && (sig === null || sig !== st.savedSig || Date.now() - (st.savedAt || 0) > 300000)) {
+          st.savedSig = sig; st.savedAt = Date.now();
+          status.snapshot.save(route, data);
         }
-      }, () => { st.loading = false; st.at = Date.now() - page.ttl + 10000; });
+      }, (err) => {
+        st.loading = false;
+        st.at = Date.now() - page.ttl + 10000;
+        const current = document.querySelector('.pf-home[data-pf-page="' + route + '"]');
+        if (!current || st.data) return;   // mamy świeże dane z wcześniejszego odświeżenia: belka połączenia mówi resztę
+        const note = current.querySelector(".pf-stale-note");
+        if (note && statusApi()) { if (!note.hasAttribute("data-failed")) note.outerHTML = statusApi().staleHtml(Date.now() - (st.snapAt || Date.now()), err); return; }
+        st.sig = null;
+        renderPageError(current, route, err);
+      });
     }
   }
+
+  const PAGE_TITLES = { start: "Start", ulubione: "Ulubione", utwory: "Utwory", podcasty: "Podcasty", statystyki: "Statystyki", wrapped: "Wrapped", audyt: "Audyt biblioteki" };
+  const statusApi = () => window.PiterfyStatus || null;
+
+  function skeletonFor(route, page) {
+    return route === "start" ? homeSkeleton() : page.skeleton ? page.skeleton() : "";
+  }
+
+  // Zapamiętane dane z poprzedniej wizyty (status.js): strona jest od razu pełna, nad nią znacznik „Zapamiętane dane · 3 godz. temu — odświeżam…”.
+  function showSnapshot(route, page, box) {
+    const status = statusApi();
+    const snap = status && status.snapshot.load(route);
+    if (!snap || (page.valid && !page.valid(snap.data))) return false;
+    try {
+      page.render(box, snap.data);
+    } catch (e) { return false; }   // dane w nieaktualnym formacie: zwykły szkielet
+    box.insertAdjacentHTML("afterbegin", status.staleHtml(snap.age));
+    page.state.sig = page.sig ? page.sig(snap.data) : null;
+    page.state.snapAt = snap.at;
+    revealSections(box);
+    return true;
+  }
+
+  function dropStale(box) {
+    const first = box.firstChild;
+    if (first && first.classList && first.classList.contains("pf-stale-note")) first.remove();
+  }
+
+  // Błąd wczytania strony bez żadnych zapamiętanych danych: wyjaśnienie po polsku i przycisk „Spróbuj ponownie” (status.js)
+  function renderPageError(box, route, err) {
+    const status = statusApi();
+    box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">' + esc(PAGE_TITLES[route] || NAME) + "</h1></header>" +
+      (status ? status.errorHtml(err) : '<p class="pf-empty">Nie udało się wczytać tej strony. Odśwież ją za chwilę.</p>');
+  }
+
+  // Serwer wrócił albo użytkownik dotknął „Spróbuj ponownie”: bieżąca strona od razu pobiera świeże dane
+  function refreshCurrentPage() {
+    const route = root.dataset.pfRoute;
+    const page = PAGES[route];
+    if (!page) return;
+    page.state.at = 0;
+    const box = document.querySelector('.pf-home[data-pf-page="' + route + '"]');
+    if (box && box.querySelector(".pf-status-error")) box.innerHTML = skeletonFor(route, page);
+    update();
+  }
+  ["pf-status-up", "pf-status-retry", "pf-status-ready"].forEach((name) => window.addEventListener(name, name === "pf-status-ready" ? () => update() : refreshCurrentPage));
 
   document.addEventListener("click", (e) => {
     const target = e.target.closest && e.target.closest("[data-pf-act], [data-pf-song]");
@@ -1768,6 +1859,17 @@
   if (document.body) init();
   else document.addEventListener("DOMContentLoaded", init);
 })();
+
+// piterfy-status-loader
+;(() => {
+  // Belka „brak połączenia”, błędy po ludzku i zapamiętane dane paneli (status-core.js + status.js); także w trybie Lite — tam jest najbardziej potrzebna.
+  // Ładuje się jako pierwszy dodatek, bo strona startowa czeka na niego z zapamiętanymi danymi (zdarzenie pf-status-ready).
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  const load = (name) => new Promise((resolve) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; el.onload = el.onerror = resolve; document.head.appendChild(el); });
+  load("status-core.js").then(() => load("status.js"));
+})();
+// piterfy-status-loader-end
 
 // piterfy-connect-loader
 ;(() => { const s = document.createElement("script"); s.src = "/piterfy-ui/connect.js?v=20261104-204612"; document.head.appendChild(s); })();

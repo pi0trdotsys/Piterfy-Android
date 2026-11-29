@@ -101,5 +101,13 @@
             android:paddingEnd="16dp"
             android:paddingBottom="@dimen/global_padding_bottom"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+        <!-- Piterfy: szkielet siatki, dopoki lista jest pusta i trwa ladowanie -->
+        <com.eddyizm.tempus.ui.components.PiterfySkeletonView
+            android:id="@+id/album_catalogue_skeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </LinearLayout>

@@ -72,6 +72,9 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
                 playlistChooserViewModel.getSongsToAdd()
         );
 
+        String defaultName = requireArguments().getString(Constants.PLAYLIST_DEFAULT_NAME);
+        if (defaultName != null) bundle.putString(Constants.PLAYLIST_DEFAULT_NAME, defaultName);
+
         PlaylistEditorDialog editorDialog = new PlaylistEditorDialog(null);
         editorDialog.setArguments(bundle);
         editorDialog.show(

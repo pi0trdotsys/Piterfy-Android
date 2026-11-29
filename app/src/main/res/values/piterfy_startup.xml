@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: instant start, connection banner, working without the server, skeletons. -->
+<resources>
+    <string name="piterfy_conn_offline">No connection</string>
+    <string name="piterfy_conn_server_down">Server is not responding</string>
+    <string name="piterfy_conn_connected">Connected</string>
+    <string name="piterfy_conn_retry">Try again</string>
+    <string name="piterfy_conn_downloads">Downloaded</string>
+
+    <string name="piterfy_conn_banner_title">Connection status bar</string>
+    <string name="piterfy_conn_banner_summary">A slim bar at the top says when there is no connection or the server does not respond, with a Try again button. It hides itself when the connection is back.</string>
+    <string name="piterfy_auto_offline_title">Play what is downloaded when offline</string>
+    <string name="piterfy_auto_offline_summary">With no connection or server, playback skips to the nearest downloaded or cached track of the queue instead of going silent.</string>
+    <string name="piterfy_prefetch_title">Prepare the next tracks</string>
+    <string name="piterfy_prefetch_summary">Caches the next three tracks of the queue in the background, so skips are instant and short signal drops go unnoticed. It never uses mobile data when Wi-Fi only or Data Saver is on, and does less in battery saver.</string>
+    <string name="piterfy_skeletons_title">Placeholders while loading</string>
+    <string name="piterfy_skeletons_summary">Grey placeholders instead of an empty page while lists load. They stand still when motion is reduced.</string>
+</resources>

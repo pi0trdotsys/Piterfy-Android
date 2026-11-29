@@ -22,7 +22,7 @@
     <string name="ux_density_comfortable">Wygodnie</string>
     <string name="ux_density_compact">Gęsto</string>
     <string name="ux_cover_colors_title">Kolory z okładek</string>
-    <string name="ux_cover_colors_summary">Nagłówki albumów, wykonawców i playlist w kolorze okładki</string>
+    <string name="ux_cover_colors_summary">Nagłówki albumów, wykonawców i playlist oraz odtwarzacz w kolorze okładki</string>
     <string name="ux_home_smart_title">Strona główna wg pory dnia</string>
     <string name="ux_home_smart_summary">Powitanie i półki pasujące do godziny. Twój własny układ zostaje nietknięty</string>
     <string name="piterfy_greeting_morning">Dzień dobry</string>

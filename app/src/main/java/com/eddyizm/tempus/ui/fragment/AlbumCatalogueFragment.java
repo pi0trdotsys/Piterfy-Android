@@ -174,8 +174,20 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         }
     }
 
+    // Piterfy: szkielet siatki, dopóki trwa ładowanie, a lista jest jeszcze pusta (nie miga przy szybkim ładowaniu)
+    private boolean catalogueLoading = true;
+
+    private void initSkeleton() {
+        bind.albumCatalogueSkeleton.setShape(com.eddyizm.tempus.ui.components.PiterfySkeletonView.Shape.GRID);
+        bind.albumCatalogueSkeleton.setRows(3);
+        bind.albumCatalogueSkeleton.watch(() -> bind == null || !catalogueLoading
+                || (albumAdapter != null && albumAdapter.getItemCount() > 0));
+    }
+
     private void initProgressLoader() {
+        initSkeleton();
         albumCatalogueViewModel.getLoadingStatus().observe(getViewLifecycleOwner(), isLoading -> {
+            catalogueLoading = isLoading;
             if (isLoading) {
                 bind.albumListSortImageView.setEnabled(false);
                 bind.albumListProgressLoader.setVisibility(View.VISIBLE);

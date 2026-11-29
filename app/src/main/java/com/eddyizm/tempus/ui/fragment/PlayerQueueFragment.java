@@ -59,6 +59,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabClearQueue;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabShuffleQueue;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabEnergyQueue;
+    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabHistoryQueue;
 
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabSaveToPlaylist;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabDownloadAll;
@@ -87,6 +88,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         fabClearQueue = bind.fabClearQueue;
         fabShuffleQueue = bind.fabShuffleQueue;
         fabEnergyQueue = bind.fabEnergyQueue;
+        fabHistoryQueue = bind.fabHistoryQueue;
 
         fabSaveToPlaylist = bind.fabSaveToPlaylist;
         fabDownloadAll = bind.fabDownloadAll;
@@ -96,6 +98,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         fabClearQueue.setOnClickListener(v -> handleClearQueueClick());
         fabShuffleQueue.setOnClickListener(v -> handleShuffleQueueClick());
         fabEnergyQueue.setOnClickListener(v -> handleEnergyQueueClick());
+        fabHistoryQueue.setOnClickListener(v -> handleHistoryClick());
 
         fabSaveToPlaylist.setOnClickListener(v -> handleSaveToPlaylistClick());
         fabDownloadAll.setOnClickListener(v -> handleDownloadAllClick());
@@ -273,8 +276,8 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             List<Child> items=playerSongQueueAdapter.getItems();
             if(index==current){com.eddyizm.tempus.util.PiterfyHaptics.reject(bind.getRoot());playerSongQueueAdapter.notifyDataSetChanged();Toast.makeText(requireContext(),"Bieżący utwór pozostaje w kolejce. Wybierz następny utwór, aby go usunąć.",Toast.LENGTH_SHORT).show();return;}
             if(action.equals("next")){
-                int target=index<current?current:current+1;
-                if(target<0||target>=items.size())return;
+                int target=com.eddyizm.tempus.util.PiterfyQueuePlan.playNextTarget(index,current,items.size());
+                if(target<0)return;
                 items.add(target,items.remove(index));MediaManager.swap(mediaBrowserListenableFuture,items,index,target);playerSongQueueAdapter.notifyDataSetChanged();return;
             }
             boolean remote=com.eddyizm.tempus.lan.LanRemoteSession.isActive();
@@ -331,6 +334,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     private void toggleFabMenu() {
         if (isMenuOpen) {
             // CLOSE MENU (Reverse order for visual effect)
+            closeFab(fabHistoryQueue, Preferences.isSyncronizationEnabled() ? 6 : 5);
             if (Preferences.isSyncronizationEnabled()) {
                 closeFab(fabLoadQueue, 4);
             }
@@ -351,6 +355,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 openFab(fabLoadQueue, 4);
             }
             openFab(fabEnergyQueue, Preferences.isSyncronizationEnabled() ? 5 : 4);
+            openFab(fabHistoryQueue, Preferences.isSyncronizationEnabled() ? 6 : 5);
             fabMenuToggle.animate().rotation(45f).setDuration(ANIMATION_DURATION).start();
         }
         isMenuOpen = !isMenuOpen;
@@ -549,6 +554,12 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         }, MoreExecutors.directExecutor());
     }
 
+    /** Piterfy: historia odtwarzania (ostatnie ~50 utworów, ponowne zagranie, „wróć do pominiętego”). */
+    private void handleHistoryClick() {
+        toggleFabMenu();
+        com.eddyizm.tempus.ui.dialog.PiterfyHistorySheet.show(requireActivity().getSupportFragmentManager());
+    }
+
     private void handleSaveToPlaylistClick() {
         Log.d(TAG, "Save to Playlist Clicked!");
 
@@ -562,6 +573,9 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
         Bundle bundle = new Bundle();
         bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(queueSongs));
+        // Piterfy: nowa playlista z kolejki dostaje od razu nazwę z datą („Kolejka 2026-11-29 18:30”), do poprawienia
+        bundle.putString(Constants.PLAYLIST_DEFAULT_NAME, com.eddyizm.tempus.util.PiterfyQueuePlan.defaultPlaylistName(
+                getString(R.string.piterfy_queue_default_name), System.currentTimeMillis(), java.util.TimeZone.getDefault()));
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);

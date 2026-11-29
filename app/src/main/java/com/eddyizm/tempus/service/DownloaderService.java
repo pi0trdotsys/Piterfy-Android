@@ -17,6 +17,8 @@ import androidx.media3.exoplayer.scheduler.Scheduler;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.util.DownloadUtil;
+import com.eddyizm.tempus.util.PiterfyErrorBus;
+import com.eddyizm.tempus.util.PiterfyErrorExplainer;
 
 import java.util.List;
 import java.util.Locale;
@@ -159,6 +161,10 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
         private long lastSampleMs = 0;
         private float speedBytesPerSec = 0f;
 
+        // Piterfy: powód ostatniej porażki w tej paczce, do podpowiedzi w końcowym powiadomieniu
+        private PiterfyErrorExplainer.Explanation lastFailure = null;
+        private PiterfyErrorExplainer.Failure lastFailureRaw = null;
+
         TerminalStateNotificationHelper(Context context) {
             this.context = context.getApplicationContext();
         }
@@ -188,12 +194,19 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
                     return;
 
                 case Download.STATE_COMPLETED:
+                    PiterfyErrorBus.forgetDownloadFailure(download.request.id);
                     completedCount.incrementAndGet();
                     DownloaderService.batchCompletedCount = completedCount.get();
                     DownloaderManager.updateRequestDownload(download);
                     break;
 
                 case Download.STATE_FAILED:
+                    // Piterfy: dlaczego (brak miejsca, brak sieci, serwer, logowanie), po ludzku
+                    lastFailureRaw = PiterfyErrorExplainer.failureOf(
+                            PiterfyErrorExplainer.Source.DOWNLOAD, finalException,
+                            com.eddyizm.tempus.subsonic.utils.CacheUtil.isConnected());
+                    lastFailure = PiterfyErrorExplainer.explain(lastFailureRaw);
+                    PiterfyErrorBus.rememberDownloadFailure(download.request.id, lastFailure);
                     DownloaderManager.forgetRequest(download);
                     failedCount.incrementAndGet();
                     DownloaderService.batchCompletedCount = completedCount.get() + failedCount.get();
@@ -311,21 +324,42 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
             } else if (done > 0) {
                 String msg = context.getString(R.string.notification_download_mixed_result, done, failed);
                 notification = buildSummaryNotification(
-                        context.getString(R.string.notification_downloads_complete), msg, R.drawable.ic_check_circle);
+                        context.getString(R.string.notification_downloads_complete), msg, R.drawable.ic_check_circle, lastFailure);
             } else {
                 String msg = context.getResources().getQuantityString(
                         R.plurals.notification_tracks_failed, failed, failed);
                 notification = buildSummaryNotification(
-                        context.getString(R.string.notification_download_failed), msg, R.drawable.ic_error);
+                        context.getString(R.string.notification_download_failed), msg, R.drawable.ic_error, lastFailure);
             }
 
             NotificationManager nm = (NotificationManager)
                     context.getSystemService(Context.NOTIFICATION_SERVICE);
             nm.notify(TERMINAL_NOTIFICATION_ID, notification);
+            // Gdy aplikacja jest otwarta, ten sam powód pojawia się też jako pasek z akcją (np. „Zwolnij miejsce”)
+            if (failed > 0 && lastFailureRaw != null) PiterfyErrorBus.report(lastFailureRaw);
+            lastFailure = null;
+            lastFailureRaw = null;
         }
 
         private Notification buildSummaryNotification(String title, String text, int iconRes) {
-            return new NotificationCompat.Builder(context, DownloadUtil.DOWNLOAD_NOTIFICATION_CHANNEL_ID)
+            return buildSummaryNotification(title, text, iconRes, null);
+        }
+
+        /** [why] (może być null): powód porażki po ludzku jako rozwinięta treść, a przy braku miejsca przycisk do ustawień pamięci. */
+        private Notification buildSummaryNotification(String title, String text, int iconRes,
+                                                      @Nullable PiterfyErrorExplainer.Explanation why) {
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, DownloadUtil.DOWNLOAD_NOTIFICATION_CHANNEL_ID);
+            if (why != null) {
+                String detail = com.eddyizm.tempus.ui.components.PiterfyErrorSnackbar.message(context, why);
+                builder.setStyle(new NotificationCompat.BigTextStyle().bigText(text + "\n" + detail));
+                if (why.getAction() == PiterfyErrorExplainer.Action.FREE_SPACE) {
+                    android.content.Intent settings = new android.content.Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    builder.addAction(0, context.getString(why.getAction().getLabelRes()),
+                            android.app.PendingIntent.getActivity(context, 0, settings, android.app.PendingIntent.FLAG_IMMUTABLE));
+                }
+            }
+            return builder
                     .setContentTitle(title)
                     .setContentText(text)
                     .setSmallIcon(iconRes)

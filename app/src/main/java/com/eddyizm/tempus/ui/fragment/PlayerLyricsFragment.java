@@ -62,6 +62,14 @@ public class PlayerLyricsFragment extends Fragment {
     private boolean synced, resumed;
     private int sourceOffset, correction, highlighted = -2;
     private String key = "", plain, description;
+    // Piterfy: karaoke — lista z serwera/LRCLIB albo LRC osadzony w zwykłym tekście, tablica czasów do wyszukiwania binarnego,
+    // wznawianie śledzenia po ręcznym przewijaniu i skala czcionki (ustawienia + przyciski A−/A+)
+    private LyricsList lyricsList;
+    private int[] starts = new int[0];
+    private boolean touching, karaokeOn = true;
+    private long lastActivityAt;
+    private int sizeStep = PiterfyLyricsSync.DEFAULT_STEP;
+    private float fontScale = 1f;
     // Piterfy: styl Apple Music — po jednej PiterfyLyricLineView na linijkę, karaoke i sprężyste przewijanie
     private final List<PiterfyLyricLineView> lineViews = new ArrayList<>();
     private List<Line> builtLines;
@@ -91,6 +99,8 @@ public class PlayerLyricsFragment extends Fragment {
     private final Runnable tick = new Runnable() {
         public void run() {
             if (!resumed || bind == null) return;
+            if (synced && PiterfyLyricsSync.shouldResume(model.getSyncLyricsState(), touching, lastActivityAt,
+                    SystemClock.elapsedRealtime(), PiterfyLyricsSync.resumeDelayMs(PiterfyTv.isTelevision()))) resumeFollowing();
             if (synced) paint(false);
             main.postDelayed(this, 200);
         }
@@ -101,23 +111,20 @@ public class PlayerLyricsFragment extends Fragment {
         return bind.getRoot();
     }
     @Override public void onViewCreated(@NonNull View view, Bundle state) {
-        model.getLiveLyricsList().observe(getViewLifecycleOwner(), list -> {
-            StructuredLyrics selected = LyricsTiming.preferred(list);
-            lines = new ArrayList<>(); synced = selected != null && selected.getSynced();
-            sourceOffset = selected == null ? 0 : selected.getOffset();
-            if (selected != null) for (Line line : selected.getLine())
-                if (line != null && line.getValue() != null && (!synced || line.getStart() != null)) lines.add(line);
-            if (synced) lines.sort(Comparator.comparingInt(Line::getStart));
-            highlighted = -2; render();
+        applyFontScale();
+        model.getLiveLyricsList().observe(getViewLifecycleOwner(), list -> { lyricsList = list; rebuildLines(); render(); });
+        model.getLiveLyrics().observe(getViewLifecycleOwner(), text -> {
+            plain = text;
+            if (LyricsTiming.preferred(lyricsList) == null) rebuildLines();   // LRC osadzony w zwykłym tekście starszych serwerów
+            render();
         });
-        model.getLiveLyrics().observe(getViewLifecycleOwner(), text -> { plain = text; render(); });
         model.getLiveDescription().observe(getViewLifecycleOwner(), text -> { description = text; render(); });
         model.getLyricsStatus().observe(getViewLifecycleOwner(), text -> bind.lyricsStatus.setText(text));
         model.getLiveMedia().observe(getViewLifecycleOwner(), song -> {
             String next = Preferences.getServer() + "|" + Preferences.getUser() + "|" + (song == null ? "" : song.getId());
             if (!next.equals(key)) {
                 key = next; correction = requireContext().getSharedPreferences("lyrics-offset", 0).getInt(key, 0);
-                model.setSyncLyricsState(true); highlighted = -2; controls();
+                model.setSyncLyricsState(true); highlighted = -2; touching = false; lastActivityAt = 0; controls();
                 if (scrollSpring != null) scrollSpring.cancel();
                 bind.nowPlayingSongLyricsSrollView.scrollTo(0, 0);
             }
@@ -127,7 +134,9 @@ public class PlayerLyricsFragment extends Fragment {
             bind.downloadLyricsButton.setEnabled(!Boolean.TRUE.equals(saved));
         });
         bind.downloadLyricsButton.setOnClickListener(v -> Toast.makeText(requireContext(), model.downloadCurrentLyrics() ? "Tekst zapisany offline" : "Brak tekstu do zapisania", Toast.LENGTH_SHORT).show());
-        bind.syncLyricsTapButton.setOnClickListener(v -> { model.setSyncLyricsState(true); highlighted = -2; controls(); paint(true); });
+        bind.syncLyricsTapButton.setOnClickListener(v -> { model.setSyncLyricsState(true); lastActivityAt = 0; highlighted = -2; controls(); paint(true); });
+        bind.lyricsSizeDownButton.setOnClickListener(v -> changeSize(-1));
+        bind.lyricsSizeUpButton.setOnClickListener(v -> changeSize(1));
         bind.lyricsTimingButton.setOnClickListener(v -> {
             final String adjustmentKey = key;
             new MaterialAlertDialogBuilder(requireContext())
@@ -149,9 +158,19 @@ public class PlayerLyricsFragment extends Fragment {
         bind.shareLyricButton.setOnClickListener(v -> pickAndShare());
         bind.lyricsStatus.setOnClickListener(v -> model.refreshMediaInfo(getViewLifecycleOwner(), model.getLiveMedia().getValue()));
         bind.nowPlayingSongLyricsSrollView.setOnTouchListener((v, event) -> {
-            if (scrollSpring != null && (event.getActionMasked() == MotionEvent.ACTION_DOWN || event.getActionMasked() == MotionEvent.ACTION_MOVE)) scrollSpring.cancel();
-            if (event.getActionMasked() == MotionEvent.ACTION_MOVE && synced) { model.setSyncLyricsState(false); controls(); }
+            final int action = event.getActionMasked();
+            if (scrollSpring != null && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE)) scrollSpring.cancel();
+            if (action == MotionEvent.ACTION_DOWN) touching = true;
+            if (action == MotionEvent.ACTION_MOVE && synced) { touching = true; pauseFollowing(); }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                touching = false;
+                if (!model.getSyncLyricsState()) lastActivityAt = SystemClock.elapsedRealtime();   // odliczanie do powrotu startuje po puszczeniu palca
+            }
             return false;
+        });
+        // rozpęd po puszczeniu palca (fling) i przewijanie pilotem też odsuwają powrót do śledzenia
+        bind.nowPlayingSongLyricsSrollView.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener) (v, x, y, ox, oy) -> {
+            if (synced && !model.getSyncLyricsState()) lastActivityAt = SystemClock.elapsedRealtime();
         });
         transcript = PiterfyTranscriptPanel.attach(this, bind.transcriptHost, model.getLiveMedia(), this::position, this::seekTo);
     }
@@ -165,11 +184,61 @@ public class PlayerLyricsFragment extends Fragment {
         final var pending = future;
         future.addListener(() -> { if (future == pending && bind != null) try { browser = pending.get(); } catch (Exception ignored) {} }, main::post);
     }
-    @Override public void onResume() { super.onResume(); resumed = true; main.removeCallbacks(tick); main.post(tick); main.removeCallbacks(frame); main.post(frame); requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
+    @Override public void onResume() { super.onResume(); resumed = true; refreshPrefs(); main.removeCallbacks(tick); main.post(tick); main.removeCallbacks(frame); main.post(frame); requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
     @Override public void onPause() { resumed = false; main.removeCallbacks(tick); main.removeCallbacks(frame); if (!Preferences.isDisplayAlwaysOn()) requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
     @Override public void onStop() { browser = null; if (future != null) MediaBrowser.releaseFuture(future); future = null; super.onStop(); }
     @Override public void onDestroyView() { if (transcript != null) { transcript.detach(); transcript = null; } main.removeCallbacks(tick); main.removeCallbacks(frame); if (scrollSpring != null) scrollSpring.cancel(); scrollSpring = null; lineViews.clear(); builtLines = null; translateRequest++; translateBusy = false; translationSig = ""; translation = null; bind = null; lines = Collections.emptyList(); plain = null; description = null; super.onDestroyView(); }
     private long position() { return LanRemoteSession.isActive() ? LanRemoteSession.current().positionAt(SystemClock.elapsedRealtime()) : browser == null ? 0 : browser.getCurrentPosition(); }
+    /** Ręczne przewijanie wstrzymuje śledzenie; po RESUME_MS bez ruchu (tick) wracamy sami, albo od razu przyciskiem „Wróć do tekstu”. */
+    private void pauseFollowing() {
+        lastActivityAt = SystemClock.elapsedRealtime();
+        if (model.getSyncLyricsState()) { model.setSyncLyricsState(false); controls(); }
+    }
+    private void resumeFollowing() {
+        model.setSyncLyricsState(true); lastActivityAt = 0; highlighted = -2; controls();
+        // na TV fokus zostaje przy aktywnej linii, żeby po powrocie pilot nie „uciekał” w stare miejsce
+        if (PiterfyTv.isTelevision() && bind != null && bind.nowPlayingSongLyricsSrollView.hasFocus()) {
+            int active = PiterfyLyricsSync.activeIndex(starts, position(), sourceOffset + correction);
+            if (active >= 0 && active < lineViews.size()) lineViews.get(active).requestFocus();
+        }
+    }
+    /** Buduje listę linii z `lyricsList` albo, gdy jej nie ma, z LRC osadzonego w zwykłym tekście; tryb karaoke można wyłączyć w Ustawieniach. */
+    private void rebuildLines() {
+        StructuredLyrics selected = LyricsTiming.preferred(lyricsList);
+        if (selected == null && PiterfyLyricsSync.looksLikeLrc(plain)) selected = LyricsTiming.preferred(LyricsTiming.parse(plain));
+        karaokeOn = PiterfyLyricsPrefs.karaokeEnabled();
+        final boolean timed = selected != null && selected.getSynced();
+        lines = new ArrayList<>(); synced = timed && karaokeOn;
+        sourceOffset = selected == null ? 0 : selected.getOffset();
+        if (selected != null) for (Line line : selected.getLine())
+            if (line != null && line.getValue() != null && (!timed || line.getStart() != null)) lines.add(line);
+        if (timed) lines.sort(Comparator.comparingInt(Line::getStart));
+        starts = new int[synced ? lines.size() : 0];
+        for (int i = 0; i < starts.length; i++) starts[i] = lines.get(i).getStart();
+        highlighted = -2;
+    }
+    /** Ustawienia mogły się zmienić w Ustawieniach (karaoke włączone/wyłączone, rozmiar), więc po powrocie czytamy je ponownie. */
+    private void refreshPrefs() {
+        if (bind == null) return;
+        if (PiterfyLyricsPrefs.karaokeEnabled() != karaokeOn) { rebuildLines(); render(); }
+        if (PiterfyLyricsPrefs.sizeStep() != sizeStep) { applyFontScale(); if (synced) { highlighted = -2; paint(true); } }
+    }
+    private void changeSize(int delta) {
+        PiterfyLyricsPrefs.setSizeStep(PiterfyLyricsSync.stepBy(sizeStep, delta));
+        applyFontScale();
+        highlighted = -2;
+        if (synced) paint(true);
+    }
+    /** Rozmiar tekstu: poziom z ustawień × telewizor; dotyczy linii karaoke, zwykłego tekstu i tłumaczenia. */
+    private void applyFontScale() {
+        if (bind == null) return;
+        sizeStep = PiterfyLyricsPrefs.sizeStep();
+        fontScale = PiterfyLyricsSync.scale(sizeStep, PiterfyTv.isTelevision());
+        bind.nowPlayingSongLyricsTextView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 28f * fontScale);
+        for (PiterfyLyricLineView view : lineViews) view.setTextScale(fontScale);
+        bind.lyricsSizeDownButton.setEnabled(sizeStep > 0);
+        bind.lyricsSizeUpButton.setEnabled(sizeStep < PiterfyLyricsSync.maxStep());
+    }
     private void controls() {
         if (bind == null) return;
         bind.syncLyricsTapButton.setVisibility(synced ? View.VISIBLE : View.GONE);
@@ -222,7 +291,7 @@ public class PlayerLyricsFragment extends Fragment {
         if (!lines.isEmpty()) { for (Line line : lines) out.add(line.getValue().trim()); return out; }
         String raw = plain != null && !plain.isBlank() ? plain : description;
         if (raw == null || raw.isBlank()) return out;
-        for (String line : String.valueOf(MusicUtil.getReadableLyrics(raw)).split("\n", -1)) out.add(line.trim());
+        for (String line : String.valueOf(MusicUtil.getReadableLyrics(PiterfyLyricsSync.stripTags(raw))).split("\n", -1)) out.add(line.trim());
         return out;
     }
     private String translationFor(int index) {
@@ -341,7 +410,7 @@ public class PlayerLyricsFragment extends Fragment {
     private void paint(boolean force) {
         if (bind == null || !synced) return;
         ensureLineViews();
-        int active = LyricsTiming.active(lines, position(), sourceOffset + correction);
+        int active = PiterfyLyricsSync.activeIndex(starts, position(), sourceOffset + correction);
         if (!force && active == highlighted) return;
         highlighted = active;
         applyStyles(active, force);
@@ -353,19 +422,25 @@ public class PlayerLyricsFragment extends Fragment {
         bind.lyricsLinesContainer.removeAllViews(); lineViews.clear(); builtLines = lines;
         final float margin = 10 * getResources().getDisplayMetrics().density;
         for (int i = 0; i < lines.size(); i++) {
-            final long seek = Math.max(0L, (long) lines.get(i).getStart() - sourceOffset - correction);
+            final long seek = PiterfyLyricsSync.seekTarget(lines.get(i).getStart(), sourceOffset + correction);
             String value = lines.get(i).getValue().trim();
             PiterfyLyricLineView view = new PiterfyLyricLineView(requireContext());
             view.setText(value.isEmpty() ? "♪" : value);
             view.setTranslation(translationFor(i));
+            view.setTextScale(fontScale);
             final int index = i;
+            // pilot (Google TV): strzałki góra/dół przesuwają fokus po liniach, więc to też ręczne przewijanie
+            view.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN)) pauseFollowing();
+                return false;
+            });
             view.setOnLongClickListener(v -> { shareLine(index); return true; });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = (int) margin;
             view.setOnClickListener(v -> {
                 if (LanRemoteSession.isActive()) LanRemoteSession.command("seek", seek);
                 else if (browser != null) browser.seekTo(seek);
-                model.setSyncLyricsState(true); highlighted = -2; controls();
+                model.setSyncLyricsState(true); lastActivityAt = 0; highlighted = -2; controls();
             });
             bind.lyricsLinesContainer.addView(view, params);
             lineViews.add(view);

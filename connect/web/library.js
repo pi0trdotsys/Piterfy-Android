@@ -558,7 +558,7 @@
         applyOrder(result.order);reorderUndo={before:q.keys,after:result.order};reorderUndoButton.hidden=false;renderQueue(true);
         const said='Ułożono po energii ('+result.known+' z '+result.total+' utworów). Bieżący i przypięte zostały na miejscu.';
         notice.textContent=said;window.PiterfyFeel?.success?.();window.PiterfyFeel?.toast?.({text:said,action:'Cofnij',onAction:undoOrder,ms:9000});
-      }catch(e){notice.textContent=e.message||'Nie udało się ułożyć kolejki.';}
+      }catch(e){notice.textContent=window.PiterfyStatus?window.PiterfyStatus.failLine(e,'Nie udało się ułożyć kolejki'):(e.message||'Nie udało się ułożyć kolejki.');}
       finally{energyButton.disabled=false;}
     }):null;
     const rows=el('div','',queueDialog);let signature='',drag=null;

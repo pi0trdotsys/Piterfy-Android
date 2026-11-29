@@ -12,6 +12,7 @@
   function boot(core) {
     const state = { on: false, label: "", known: new Set(), changedAt: 0, busy: false, cooldownUntil: 0, lastTrack: "", token: 0 };
     const account = () => localStorage.getItem("username") || "";
+    const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
     const MEMORY_KEY = "pf-radio-memory";
     const loadMemory = () => { try { return JSON.parse(localStorage.getItem(MEMORY_KEY) || "[]"); } catch (e) { return []; } };
     let memory = loadMemory();
@@ -136,7 +137,7 @@
           await begin(request.label || album.name || "album", seed, await similar(seed.id, 50));
         } else throw new Error("Nie wiem, od czego zacząć radio.");
       } catch (error) {
-        toast(error && error.message ? error.message : "Nie udało się uruchomić radia.");
+        toast(failText(error, "Nie udało się uruchomić radia"));
       }
     }
 

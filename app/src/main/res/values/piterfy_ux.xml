@@ -22,7 +22,7 @@
     <string name="ux_density_comfortable">Comfortable</string>
     <string name="ux_density_compact">Compact</string>
     <string name="ux_cover_colors_title">Cover colours</string>
-    <string name="ux_cover_colors_summary">Tint album, artist and playlist headers with the colour of the cover</string>
+    <string name="ux_cover_colors_summary">Tint album, artist and playlist headers and the player with the colour of the cover</string>
     <string name="ux_home_smart_title">Home by time of day</string>
     <string name="ux_home_smart_summary">A greeting and shelves that fit the hour. Your own layout stays untouched</string>
     <string name="piterfy_greeting_morning">Good morning</string>

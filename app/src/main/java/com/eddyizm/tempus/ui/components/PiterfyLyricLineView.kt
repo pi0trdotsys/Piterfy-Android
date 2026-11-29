@@ -26,8 +26,9 @@ import kotlin.math.min
  */
 class PiterfyLyricLineView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
+    private fun sp(value: Float) = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
     private val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 30f, resources.displayMetrics)
+        textSize = sp(BASE_SP)
         typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, 800, false) else Typeface.DEFAULT_BOLD
         color = Color.WHITE
     }
@@ -35,7 +36,7 @@ class PiterfyLyricLineView(context: Context) : View(context) {
     private var shown = ""
     // tłumaczenie pod linijką: mniejsze, przygaszone, bez wypełnienia „karaoke”
     private val translationPaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-        textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 17f, resources.displayMetrics)
+        textSize = sp(BASE_TRANSLATION_SP)
         typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, 600, false) else Typeface.DEFAULT_BOLD
         color = ColorUtils.setAlphaComponent(Color.WHITE, 150)
     }
@@ -47,6 +48,14 @@ class PiterfyLyricLineView(context: Context) : View(context) {
     private var activeLine = false
     private var progress = 0f
     private var blurAppliedDp = -1f
+    private var scaleApplied = 1f
+    // obrys fokusu (pilot D-pad na Google TV): linia z fokusem dostaje cienką ramkę
+    private val focusPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = max(2f, 2f * density)
+        color = ColorUtils.setAlphaComponent(Color.WHITE, 200)
+    }
+    private val focusRect = android.graphics.RectF()
 
     /** Odległość od aktywnej linii, dla której ostatnio ustawiono styl (-1 = jeszcze nie ustawiano). */
     var styledFor = Int.MIN_VALUE
@@ -80,6 +89,24 @@ class PiterfyLyricLineView(context: Context) : View(context) {
         }
 
     val isActiveLine: Boolean get() = activeLine
+
+    /** Mnożnik rozmiaru czcionki (poziom z ustawień × telewizor); przelicza układ tylko przy zmianie. */
+    var textScale: Float
+        get() = scaleApplied
+        set(value) {
+            val v = value.coerceIn(0.5f, 3f)
+            if (v == scaleApplied) return
+            scaleApplied = v
+            paint.textSize = sp(BASE_SP * v)
+            translationPaint.textSize = sp(BASE_TRANSLATION_SP * v)
+            layout = null; translationLayout = null
+            requestLayout(); invalidate()
+        }
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        invalidate()
+    }
 
     /** Aktywna linia: pogrubiona poświata i wypełnienie „karaoke”; pozostałe są jednolicie białe (przygasza je alfa widoku). */
     fun setActiveLine(active: Boolean) {
@@ -147,6 +174,11 @@ class PiterfyLyricLineView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val l = layout ?: buildLayout(width)
+        if (isFocused) {
+            val inset = focusPaint.strokeWidth
+            focusRect.set(inset, inset, width - inset, height - inset)
+            canvas.drawRoundRect(focusRect, 14 * density, 14 * density, focusPaint)
+        }
         drawLine(canvas, l)
         translationLayout?.let { tr ->
             translationPaint.color = ColorUtils.setAlphaComponent(Color.WHITE, if (activeLine) 210 else 150)
@@ -180,5 +212,10 @@ class PiterfyLyricLineView(context: Context) : View(context) {
             canvas.drawText(shown, l.getLineStart(i), l.getLineEnd(i), x, baseline, paint)
         }
         paint.shader = null
+    }
+
+    private companion object {
+        const val BASE_SP = 30f
+        const val BASE_TRANSLATION_SP = 17f
     }
 }

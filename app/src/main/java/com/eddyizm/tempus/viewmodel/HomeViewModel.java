@@ -144,12 +144,12 @@ public class HomeViewModel extends AndroidViewModel {
         // Sorts before posting, so it cannot use setIfCurrentGeneration and checks the same way.
         int generation = musicFolderGeneration;
 
-        albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
+        albumRepository.getAlbumsFresh("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
             if (albums != null && generation == musicFolderGeneration) {
                 albums.sort(Comparator.comparing(AlbumID3::getCreated,
                         Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
                 newReleasedAlbum.setValue(albums.subList(0, Math.min(20, albums.size())));
-                com.eddyizm.tempus.util.PiterfyLastKnown.saveAlbums("byYear", newReleasedAlbum.getValue());
+                com.eddyizm.tempus.util.PiterfyLastKnown.rememberAlbums("byYear", newReleasedAlbum.getValue());
             }
         });
     }
@@ -221,7 +221,7 @@ public class HomeViewModel extends AndroidViewModel {
     public LiveData<List<AlbumID3>> getMostPlayedAlbums(LifecycleOwner owner) {
         if (mostPlayedAlbumSample.getValue() == null) {
             seedLastKnown(mostPlayedAlbumSample, "frequent");
-            albumRepository.getAlbums("frequent", 20, null, null).observe(owner, rememberAlbums(mostPlayedAlbumSample, "frequent"));
+            albumRepository.getAlbumsFresh("frequent", 20, null, null).observe(owner, rememberAlbums(mostPlayedAlbumSample, "frequent"));
         }
 
         return mostPlayedAlbumSample;
@@ -230,7 +230,7 @@ public class HomeViewModel extends AndroidViewModel {
     public LiveData<List<AlbumID3>> getMostRecentlyAddedAlbums(LifecycleOwner owner) {
         if (recentlyAddedAlbumSample.getValue() == null) {
             seedLastKnown(recentlyAddedAlbumSample, "newest");
-            albumRepository.getAlbums("newest", 20, null, null).observe(owner, rememberAlbums(recentlyAddedAlbumSample, "newest"));
+            albumRepository.getAlbumsFresh("newest", 20, null, null).observe(owner, rememberAlbums(recentlyAddedAlbumSample, "newest"));
         }
 
         return recentlyAddedAlbumSample;
@@ -239,7 +239,7 @@ public class HomeViewModel extends AndroidViewModel {
     public LiveData<List<AlbumID3>> getRecentlyPlayedAlbumList(LifecycleOwner owner) {
         if (recentlyPlayedAlbumSample.getValue() == null) {
             seedLastKnown(recentlyPlayedAlbumSample, "recent");
-            albumRepository.getAlbums("recent", 20, null, null).observe(owner, rememberAlbums(recentlyPlayedAlbumSample, "recent"));
+            albumRepository.getAlbumsFresh("recent", 20, null, null).observe(owner, rememberAlbums(recentlyPlayedAlbumSample, "recent"));
         }
 
         return recentlyPlayedAlbumSample;
@@ -385,7 +385,7 @@ public class HomeViewModel extends AndroidViewModel {
         return value -> {
             inner.onChanged(value);
             if (generation == musicFolderGeneration && value != null) {
-                com.eddyizm.tempus.util.PiterfyLastKnown.saveAlbums(key, target.getValue());
+                com.eddyizm.tempus.util.PiterfyLastKnown.rememberAlbums(key, target.getValue());
             }
         };
     }
@@ -448,15 +448,15 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public void refreshMostPlayedAlbums(LifecycleOwner owner) {
-        albumRepository.getAlbums("frequent", 20, null, null).observe(owner, rememberAlbums(mostPlayedAlbumSample, "frequent"));
+        albumRepository.getAlbumsFresh("frequent", 20, null, null).observe(owner, rememberAlbums(mostPlayedAlbumSample, "frequent"));
     }
 
     public void refreshMostRecentlyAddedAlbums(LifecycleOwner owner) {
-        albumRepository.getAlbums("newest", 20, null, null).observe(owner, rememberAlbums(recentlyAddedAlbumSample, "newest"));
+        albumRepository.getAlbumsFresh("newest", 20, null, null).observe(owner, rememberAlbums(recentlyAddedAlbumSample, "newest"));
     }
 
     public void refreshRecentlyPlayedAlbumList(LifecycleOwner owner) {
-        albumRepository.getAlbums("recent", 20, null, null).observe(owner, rememberAlbums(recentlyPlayedAlbumSample, "recent"));
+        albumRepository.getAlbumsFresh("recent", 20, null, null).observe(owner, rememberAlbums(recentlyPlayedAlbumSample, "recent"));
     }
 
     public void refreshRecentlyReleasedAlbums(LifecycleOwner owner) {

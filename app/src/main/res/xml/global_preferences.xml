@@ -152,6 +152,20 @@
             android:key="auto_download_lyrics" />
 
         <SwitchPreference
+            android:title="@string/settings_lyrics_karaoke"
+            android:defaultValue="true"
+            android:summary="@string/settings_lyrics_karaoke_summary"
+            android:key="piterfy_lyrics_karaoke" />
+
+        <ListPreference
+            android:title="@string/settings_lyrics_size"
+            android:defaultValue="2"
+            android:entries="@array/piterfy_lyrics_size_entries"
+            android:entryValues="@array/piterfy_lyrics_size_values"
+            app:useSimpleSummaryProvider="true"
+            android:key="piterfy_lyrics_size" />
+
+        <SwitchPreference
             android:title="@string/settings_music_directory"
             android:defaultValue="true"
             android:summary="@string/settings_music_directory_summary"

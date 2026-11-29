@@ -14,6 +14,7 @@ import com.eddyizm.tempus.subsonic.models.OpenSubsonicExtension;
 import com.eddyizm.tempus.subsonic.models.ResponseStatus;
 import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
 import com.eddyizm.tempus.util.Preferences;
+import com.eddyizm.tempus.util.PiterfyApiException;
 
 import java.io.IOException;
 import java.util.List;
@@ -38,17 +39,17 @@ public class SystemRepository {
                         if (response.body() != null) {
                             if (response.body().getSubsonicResponse().getStatus().equals(ResponseStatus.FAILED)) {
                                 com.eddyizm.tempus.subsonic.models.Error apiError = response.body().getSubsonicResponse().getError();
-                                callback.onError(new Exception(apiError != null ? apiError.getCode() + " - " + apiError.getMessage() : "Unknown server error"));
+                                callback.onError(new PiterfyApiException(apiError != null ? apiError.getCode() + " - " + apiError.getMessage() : "Unknown server error", null, apiError != null ? apiError.getCode() : null, null));
                             } else if (response.body().getSubsonicResponse().getStatus().equals(ResponseStatus.OK)) {
                                 String password = response.raw().request().url().queryParameter("p");
                                 String token = response.raw().request().url().queryParameter("t");
                                 String salt = response.raw().request().url().queryParameter("s");
                                 callback.onSuccess(password, token, salt);
                             } else {
-                                callback.onError(new Exception("Empty response"));
+                                callback.onError(new PiterfyApiException("Empty response", null, null, null));
                             }
                         } else {
-                            callback.onError(new Exception(String.valueOf(response.code())));
+                            callback.onError(new PiterfyApiException(String.valueOf(response.code()), response.code(), null, null));
                         }
                     }
 
@@ -56,7 +57,7 @@ public class SystemRepository {
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
                         // Retrofit sends a body it cannot read here too, so a server answering
                         // something that is not Subsonic would otherwise read as a network fault.
-                        Exception failure = new Exception(t.getMessage());
+                        Exception failure = new Exception(t.getMessage(), t);   // Piterfy: z przyczyną, żeby dało się rozpoznać certyfikat, DNS, timeout
                         if (t instanceof IOException) {
                             callback.onNetworkFailure(failure);
                         } else {

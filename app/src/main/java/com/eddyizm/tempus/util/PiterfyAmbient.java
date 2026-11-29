@@ -3,7 +3,6 @@ package com.eddyizm.tempus.util;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
@@ -28,26 +27,46 @@ public final class PiterfyAmbient {
     public static final int SURFACE = 0xFF121212;
     public static final MutableLiveData<Integer> COLOR = new MutableLiveData<>(DEFAULT);
     private static String lastCover;
+    private static boolean lastEnabled = true;
 
     private PiterfyAmbient() {
     }
 
-    /** Wywolaj przy zmianie utworu; ten sam utwor nie pobiera okladki drugi raz. */
+    /** Ustawienie Wygladu "Kolory z okladek" (bez aplikacji, np. w testach, kolory sa wlaczone). */
+    private static boolean enabled() {
+        try {
+            return com.eddyizm.tempus.appearance.PiterfyAppearance.coverColorsEnabled();
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** Wywolaj przy zmianie utworu; ten sam utwor nie pobiera okladki drugi raz, a znane okladki wracaja z pamieci. */
     public static void update(Context context, @Nullable String coverId) {
-        if (coverId == null) {
-            lastCover = null;
+        boolean enabled = enabled();
+        if (coverId == null || !enabled) {
+            lastCover = coverId;
+            lastEnabled = enabled;
             COLOR.postValue(DEFAULT);
             return;
         }
-        if (coverId.equals(lastCover)) return;
+        if (coverId.equals(lastCover) && lastEnabled) return;
         lastCover = coverId;
+        lastEnabled = true;
+        Integer cached = PiterfyAmbientCache.get(context, coverId);
+        if (cached != null) {
+            COLOR.postValue(cached);
+            return;
+        }
         Glide.with(context.getApplicationContext())
                 .asBitmap()
                 .load(CustomGlideRequest.createUrl(coverId, 64))
                 .into(new CustomTarget<Bitmap>(32, 32) {
                     @Override
                     public void onResourceReady(@NonNull Bitmap bitmap, @Nullable Transition<? super Bitmap> transition) {
-                        if (coverId.equals(lastCover)) COLOR.postValue(fromBitmap(bitmap));
+                        int color = fromBitmap(bitmap);
+                        PiterfyAmbientCache.put(context, coverId, color);
+                        if (coverId.equals(lastCover)) COLOR.postValue(color);
                     }
 
                     @Override
@@ -67,31 +86,16 @@ public final class PiterfyAmbient {
      * sciemniony do poziomu, na ktorym bialy tekst jest czytelny.
      */
     static int fromBitmap(Bitmap bitmap) {
-        Bitmap small = Bitmap.createScaledBitmap(bitmap, 24, 24, true);
-        double[] weight = new double[12];
-        double[] hue = new double[12];
-        double[] saturation = new double[12];
-        float[] hsv = new float[3];
-        double total = 0;
-        for (int y = 0; y < 24; y++) {
-            for (int x = 0; x < 24; x++) {
-                Color.colorToHSV(small.getPixel(x, y), hsv);
-                if (hsv[2] < 0.15f || hsv[1] < 0.12f) continue;  // czern i szarosc
-                double w = hsv[1] * hsv[2];
-                int bucket = Math.min(11, (int) (hsv[0] / 30f));
-                weight[bucket] += w;
-                hue[bucket] += hsv[0] * w;
-                saturation[bucket] += hsv[1] * w;
-                total += w;
-            }
-        }
-        if (total < 8) return DEFAULT;  // okladka prawie czarno-biala
-        int best = 0;
-        for (int i = 1; i < 12; i++) if (weight[i] > weight[best]) best = i;
-        hsv[0] = (float) (hue[best] / weight[best]);
-        hsv[1] = (float) Math.max(0.3, Math.min(0.65, saturation[best] / weight[best]));
-        hsv[2] = 0.32f;
-        return Color.HSVToColor(hsv);
+        int side = PiterfyPlayerPalette.SAMPLE_SIDE;
+        Bitmap small = Bitmap.createScaledBitmap(bitmap, side, side, true);
+        int[] pixels = new int[side * side];
+        small.getPixels(pixels, 0, side, 0, 0, side, side);
+        return PiterfyPlayerPalette.dominant(pixels);  // czysta logika (testy JVM): PiterfyPlayerPalette
+    }
+
+    /** Po zmianie ustawienia "Kolory z okladek": ponownie stosuje (albo zdejmuje) kolor aktualnej okladki. */
+    public static void refresh(Context context) {
+        update(context, lastCover);
     }
 
     /** Jednorazowo: kolor okladki podanego albumu/playlisty (np. dla gradientu strony albumu). */
@@ -142,6 +146,11 @@ public final class PiterfyAmbient {
             if (target == null) return;
             if (running[0] != null) running[0].cancel();
             if (target == current[0]) return;
+            if (!PiterfyMotion.enabled()) {  // "ogranicz ruch" (ustawienie Wygladu albo systemowe): zmiana koloru bez animacji
+                current[0] = target;
+                apply.accept(target);
+                return;
+            }
             // postęp liniowy, łagodzenie i mieszanie robi PiterfyCoverTheme.fade (czysta funkcja: kontrast nie spada w trakcie)
             final int from = current[0];
             ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);

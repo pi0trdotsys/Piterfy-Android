@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: natychmiastowy start, belka połączenia, praca bez serwera, szkielety. -->
+<resources>
+    <string name="piterfy_conn_offline">Brak połączenia</string>
+    <string name="piterfy_conn_server_down">Serwer nie odpowiada</string>
+    <string name="piterfy_conn_connected">Połączono</string>
+    <string name="piterfy_conn_retry">Spróbuj ponownie</string>
+    <string name="piterfy_conn_downloads">Pobrane</string>
+
+    <string name="piterfy_conn_banner_title">Belka stanu połączenia</string>
+    <string name="piterfy_conn_banner_summary">Wąski pasek u góry mówi, gdy nie ma połączenia albo serwer nie odpowiada, i daje przycisk „Spróbuj ponownie”. Po powrocie połączenia chowa się sam.</string>
+    <string name="piterfy_auto_offline_title">Graj pobrane, gdy brak połączenia</string>
+    <string name="piterfy_auto_offline_summary">Bez sieci albo serwera odtwarzanie przeskakuje do najbliższego pobranego lub zapisanego w pamięci utworu kolejki zamiast milczeć.</string>
+    <string name="piterfy_prefetch_title">Przygotuj kolejne utwory</string>
+    <string name="piterfy_prefetch_summary">W tle zapisuje w pamięci trzy następne utwory kolejki, więc przeskoki są natychmiastowe, a krótkie zaniki zasięgu nie przeszkadzają. Nie używa danych komórkowych przy „tylko Wi-Fi” ani przy Oszczędzaniu danych, a w trybie oszczędzania baterii robi mniej.</string>
+    <string name="piterfy_skeletons_title">Szkielety podczas ładowania</string>
+    <string name="piterfy_skeletons_summary">Szare placeholdery zamiast pustej strony, gdy listy się ładują. Przy ograniczonym ruchu stoją w miejscu.</string>
+</resources>

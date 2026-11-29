@@ -26,6 +26,13 @@
     document.head.appendChild(link);
   }
 
+  // Błędy po ludzku: PiterfyStatus.describe (status.js) tłumaczy status HTTP / błąd sieci na tytuł i podpowiedź; bez modułu zostają krótkie napisy.
+  const status = () => window.PiterfyStatus || null;
+  function failure(input, fallback) {
+    const info = status() ? status().describe(input) : null;
+    return info ? { error: info.title, info } : { error: fallback };
+  }
+
   function load() {
     addStyles();
     return fetch("/piterfy-api/stats", {
@@ -33,10 +40,9 @@
       headers: { "X-ND-Authorization": "Bearer " + (localStorage.getItem("token") || "") },
     }).then((r) => {
       if (r.ok) return r.json();
-      if (r.status === 401) return { error: "Zaloguj się ponownie w Piterfy." };
-      if (r.status === 404) return { error: "Statystyki jeszcze się liczą — odśwież stronę za kilka minut." };
-      return { error: "Serwer nie odpowiada (" + r.status + ")." };
-    }).catch(() => ({ error: "Brak połączenia z serwerem." }));
+      return failure({ status: r.status, source: "piterfy-api" }, r.status === 401 ? "Zaloguj się ponownie w Piterfy." :
+        r.status === 404 ? "Statystyki jeszcze się liczą — odśwież stronę za kilka minut." : "Serwer nie odpowiada (" + r.status + ").");
+    }).catch((e) => failure(e, "Brak połączenia z serwerem."));
   }
 
   // ── klocki ──
@@ -508,8 +514,9 @@
     if (!data || data.error) {
       current = null;
       box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">' + titleOf(view.page) + '</h1></header>' +
-        '<p class="pf-st-empty">' + esc((data && data.error) || "Nie udało się pobrać statystyk.") +
-        '</p><button type="button" class="pf-st-btn" data-st-retry>Spróbuj ponownie</button>';
+        (status() && data && data.info ? status().errorHtml(data.info, { retryAttr: "data-st-retry" }) :
+          '<p class="pf-st-empty">' + esc((data && data.error) || "Nie udało się pobrać statystyk.") +
+          '</p><button type="button" class="pf-st-btn" data-st-retry>Spróbuj ponownie</button>');
       return;
     }
     current = data;

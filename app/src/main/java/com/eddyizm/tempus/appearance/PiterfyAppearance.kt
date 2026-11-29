@@ -37,6 +37,7 @@ object PiterfyAppearance {
     // ── „Wygląd” (strona z podglądem na żywo) ──
     const val KEY_MOTION = "piterfy_motion"            // "system" | "full" | "reduced"
     const val KEY_HAPTICS = "piterfy_haptics"          // wibracje przy akcjach (silnik haptyki w odtwarzaczu czyta ten klucz)
+    const val KEY_SWIPE_QUEUE = "piterfy_swipe_queue"  // przeciągnięcie wiersza utworu: w prawo „następny”, w lewo „na koniec”
     const val KEY_TEXT_SCALE = "piterfy_text_scale"    // 85–130 (% systemowej skali czcionki)
     const val KEY_DENSITY = "piterfy_density"          // "comfortable" | "compact"
     const val KEY_COVER_COLORS = "piterfy_cover_colors" // kolory z okładek w nagłówkach stron
@@ -47,6 +48,8 @@ object PiterfyAppearance {
     @JvmStatic fun setMotionMode(mode: String) = prefs().edit().putString(KEY_MOTION, PiterfyMotionPlan.normalize(mode)).apply()
     @JvmStatic fun hapticsEnabled(): Boolean = prefs().getBoolean(KEY_HAPTICS, true)
     @JvmStatic fun setHapticsEnabled(on: Boolean) = prefs().edit().putBoolean(KEY_HAPTICS, on).apply()
+    @JvmStatic fun swipeQueueEnabled(): Boolean = prefs().getBoolean(KEY_SWIPE_QUEUE, true)
+    @JvmStatic fun setSwipeQueueEnabled(on: Boolean) = prefs().edit().putBoolean(KEY_SWIPE_QUEUE, on).apply()
     @JvmStatic fun textScalePercent(): Int = PiterfyDisplayPlan.clampTextScale(prefs().getInt(KEY_TEXT_SCALE, PiterfyDisplayPlan.TEXT_SCALE_DEFAULT))
     @JvmStatic fun setTextScalePercent(value: Int) = prefs().edit().putInt(KEY_TEXT_SCALE, PiterfyDisplayPlan.clampTextScale(value)).apply()
     @JvmStatic fun density(): String = PiterfyDisplayPlan.normalizeDensity(prefs().getString(KEY_DENSITY, PiterfyDisplayPlan.COMFORTABLE))

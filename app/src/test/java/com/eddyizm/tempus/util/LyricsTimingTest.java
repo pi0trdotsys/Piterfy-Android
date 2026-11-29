@@ -26,6 +26,11 @@ public class LyricsTimingTest {
         assertEquals(0, LyricsTiming.active(lyrics.getLine(), 4500, lyrics.getOffset()));
         assertEquals(1, LyricsTiming.active(lyrics.getLine(), 12000, lyrics.getOffset()));
     }
+    @Test public void enhancedWordTimestampsAreStrippedFromLineText() {
+        var lyrics = LyricsTiming.preferred(LyricsTiming.parse("[00:01.00]<00:01.00>Hel<00:01.40>lo\n[00:03.00]World"));
+        assertEquals("Hello", lyrics.getLine().get(0).getValue());
+        assertEquals("World", lyrics.getLine().get(1).getValue());
+    }
     @Test public void untimedTextDoesNotInventSynchronization() {
         assertFalse(LyricsTiming.hasLines(LyricsTiming.parse("Plain text without timestamps")));
     }

@@ -93,6 +93,17 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         initPlaylistView();
         initSwipeToRefresh();
         initMusicFolderChangeListener();
+        initSkeleton();
+    }
+
+    /** Piterfy: szkielet, dopóki żadna sekcja biblioteki nie ma treści; sam się pokazuje (po chwili) i chowa. */
+    private void initSkeleton() {
+        bind.librarySkeleton.setRows(2);
+        bind.librarySkeleton.watch(() -> bind == null
+                || bind.libraryAlbumSector.getVisibility() == View.VISIBLE
+                || bind.libraryArtistSector.getVisibility() == View.VISIBLE
+                || bind.libraryGenresSector.getVisibility() == View.VISIBLE
+                || bind.libraryPlaylistSector.getVisibility() == View.VISIBLE);
     }
 
     private void initMusicFolderChangeListener() {
