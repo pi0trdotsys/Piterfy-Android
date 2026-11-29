@@ -34,8 +34,8 @@ android {
         //noinspection OldTargetApi
         targetSdk = 37
 
-        versionCode 87
-        versionName '4.29.0-piterfy.39'  // Piterfy: wersja Tempus + numer wydania Piterfy
+        versionCode 88
+        versionName '4.29.0-piterfy.40'  // Piterfy: wersja Tempus + numer wydania Piterfy
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {
