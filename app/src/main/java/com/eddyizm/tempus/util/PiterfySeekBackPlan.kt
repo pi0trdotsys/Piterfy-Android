@@ -22,6 +22,9 @@ object PiterfySeekBackPlan {
     /** Najmniejszy skok, który uznajemy za „przypadkowe przewinięcie”. */
     const val MIN_JUMP_MS = 30_000L
 
+    /** Przewinięcie z pozycji wcześniejszej niż to (np. wznowienie zapisanej pozycji z 0:00) nie tworzy znacznika. */
+    const val MIN_FROM_MS = 10_000L
+
     /** Kolejne przewinięcie w tym czasie od poprzedniego należy do tej samej serii. */
     const val SERIES_WINDOW_MS = 15_000L
 
@@ -52,6 +55,8 @@ object PiterfySeekBackPlan {
             // seria: liczy się odległość od pozycji sprzed CAŁEJ serii; wróciliśmy blisko niej, to nie ma po co wracać
             return if (abs(newMs - prev.fromMs) >= MIN_JUMP_MS) prev.copy(toMs = newMs, atMs = nowMs) else null
         }
+        // skok z samego początku (0:00) to zwykle wznowienie zapisanej pozycji po otwarciu odcinka, nie przypadkowe przewinięcie
+        if (oldMs < MIN_FROM_MS) return prev
         return if (abs(newMs - oldMs) >= MIN_JUMP_MS) Mark(episodeId, oldMs, newMs, nowMs) else prev
     }
 

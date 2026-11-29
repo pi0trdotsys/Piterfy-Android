@@ -27,6 +27,13 @@ class PiterfySeekBackPlanTest {
         assertNotNullJump(seek(null, 100_000, 130_000))          // dokładnie 30 s liczy się
     }
 
+    @Test fun resumingASavedPositionFromTheStartIsNotAnAccidentalSeek() {
+        // otwarcie odcinka: pozycja 0:00 → zapisane 1:28:29 to wznowienie, nie przewinięcie użytkownika
+        assertNull(seek(null, 0, 88 * 60_000L + 29_000))
+        assertNull(seek(null, 5_000, 88 * 60_000L + 29_000))
+        assertNotNullJump(seek(null, 10_000, 88 * 60_000L))      // od 10 s liczy się jak zwykłe przewinięcie
+    }
+
     private fun assertNotNullJump(mark: Mark?) = assertTrue(mark != null)
 
     @Test fun backwardsJumpsCountToo() {

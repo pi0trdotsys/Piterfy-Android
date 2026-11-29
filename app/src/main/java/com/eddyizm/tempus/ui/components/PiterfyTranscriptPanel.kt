@@ -268,6 +268,36 @@ class PiterfyTranscriptPanel private constructor(
         if (activePara >= 0) scrollTo(activePara, smooth = true)
     }
 
+    // ── dolny odstęp listy ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Ile pikseli od dołu panelu zasłania karta odtwarzacza (jej górną krawędź wyznacza tytuł odcinka); 0, gdy karta nie nachodzi na
+     * panel (klasyczny układ: okładka i tekst są nad tytułem).
+     */
+    private fun cardOverlap(): Int {
+        val anchor = host.rootView.findViewById<View>(R.id.player_media_title_label) ?: return 0
+        if (!anchor.isShown || host.height <= 0) return 0
+        val a = IntArray(2); val h = IntArray(2)
+        anchor.getLocationOnScreen(a); host.getLocationOnScreen(h)
+        val overlap = h[1] + host.height - (a[1] - dp(CARD_PADDING_DP))
+        return if (overlap > 0) minOf(overlap, host.height * 3 / 4) else 0
+    }
+
+    /**
+     * Gdy karta zasłania dół panelu, lista kończy się nad nią (przycinanie do dolnego odstępu), więc żaden akapit nie chowa się
+     * pod kartą. Bez nakładania zostaje zapas 160 dp pod ostatnim akapitem, żeby dało się go przewinąć w górę widoku.
+     */
+    private fun fitBottom() {
+        if (!::list.isInitialized) return
+        val overlap = cardOverlap()
+        val pad = if (overlap > 0) overlap + dp(8) else dp(160)
+        val clip = overlap > 0
+        if (list.paddingBottom != pad || list.clipToPadding != clip) {
+            list.clipToPadding = clip
+            list.setPadding(0, dp(8), 0, pad)
+        }
+    }
+
     // ── otwarcie w zadanym momencie ──────────────────────────────────────────────────────────────────────────────────────
 
     /**
@@ -464,14 +494,9 @@ class PiterfyTranscriptPanel private constructor(
             clipToPadding = false
             setPadding(0, dp(8), 0, dp(160))
             itemAnimator = null
-            // Ostatnie akapity muszą dać się przewinąć w górę widoku, także gdy dół strony zasłaniają przyciski odtwarzacza albo pasek
-            // systemowy: stały zapas 160 dp bywał za mały. Dół listy ma więc zapas rosnący z wysokością okna (jak w tekstach piosenek).
-            addOnLayoutChangeListener { v, _, top, _, bottom, _, oldTop, _, oldBottom ->
-                val height = bottom - top
-                if (height == oldBottom - oldTop && v.paddingBottom > 0) return@addOnLayoutChangeListener
-                val pad = maxOf(dp(160), (height * BOTTOM_SLACK).toInt())
-                if (v.paddingBottom != pad) v.setPadding(0, dp(8), 0, pad)
-            }
+            // Karta odtwarzacza (tytuł, pasek, przyciski; w trybie szklanym unosi się nad stroną tekstu) zasłania dół listy: dolny
+            // odstęp liczymy z jej położenia, a lista kończy się dokładnie nad nią (patrz fitBottom).
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitBottom() }
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     when (newState) {
@@ -487,6 +512,8 @@ class PiterfyTranscriptPanel private constructor(
         }
         content.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         host.addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        host.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitBottom() }   // karta może się przesunąć bez zmiany rozmiaru listy
+        host.post { fitBottom() }
 
         backButton = MaterialButton(context).apply {
             setText(R.string.transcript_back_to_current)
@@ -847,8 +874,8 @@ class PiterfyTranscriptPanel private constructor(
         private const val FADE_MS = 180L
         private const val TRANSLATION_ALPHA = 165
 
-        /** Dolny zapas listy jako ułamek jej wysokości: ostatni akapit da się przewinąć do górnej części widoku. */
-        private const val BOTTOM_SLACK = 0.55f
+        /** Odstęp nad tytułem do górnej krawędzi karty odtwarzacza (wewnętrzny margines karty), dp. */
+        private const val CARD_PADDING_DP = 36
         private const val PREFS = "piterfy_lyrics"
         private const val KEY_TRANSLATE = "transcript_translate"
         private const val DEFAULT_ACCENT = 0xFFB8D9C3.toInt()
