@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_hub_title">Right now for you</string>
+    <string name="home_hub_layout">Layout</string>
+    <string name="home_hub_section_continue">Continue</string>
+    <string name="home_hub_section_episodes">New episodes</string>
+    <string name="home_hub_section_mix">Mix of the day</string>
+    <string name="home_hub_section_discover">Discoveries</string>
+    <string name="home_hub_section_more">More</string>
+    <string name="home_hub_see_all">See all</string>
+    <string name="home_hub_continue_progress">%1$s of %2$s</string>
+    <string name="home_hub_continue_from">From %1$s</string>
+    <string name="home_hub_mix_now">For now</string>
+    <string name="home_hub_more_expand">Show more</string>
+    <string name="home_hub_more_collapse">Show less</string>
+    <string name="home_hub_layout_title">Layout of “Right now for you”</string>
+    <string name="home_hub_layout_hint">Switch sections on or off and move them up or down. Empty sections are hidden automatically.</string>
+    <string name="home_hub_layout_up">Move %1$s up</string>
+    <string name="home_hub_layout_down">Move %1$s down</string>
+    <string name="home_hub_layout_save">Save</string>
+    <string name="home_hub_layout_reset">Defaults</string>
+    <string name="home_hub_layout_cancel">Cancel</string>
+    <string name="home_hub_episode_meta">%1$s · %2$s</string>
+</resources>

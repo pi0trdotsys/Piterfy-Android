@@ -164,7 +164,7 @@ def _lastfm(entries, now):
     code = next((e.get("last_code") for e in blocked if e.get("last_code")), None) or 403
     value = f"odrzuca klucz ({code}), pauza do {_clock(until)}"
     return ([{"label": PREFIX + "Last.fm", "value": value, "level": "warn"}],
-            [{"level": "warn", "code": "lastfm_denied", "title": "Last.fm odrzuca klucz API",
+            [{"level": "warn", "code": "lastfm_denied", "quiet": True, "title": "Last.fm odrzuca klucz API",
               "detail": f"Serwer dostał HTTP {code} kilka razy z rzędu i wstrzymał zapytania do {_clock(until)}. "
                         "Sprawdź LASTFM_API_KEY w .env (klucz może być zablokowany albo błędny); do tego czasu odkrywanie "
                         "podobnych utworów korzysta z innych źródeł lub nic nie znajduje."}])

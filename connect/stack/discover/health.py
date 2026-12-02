@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 import health_background
+import lastfm_fallback
 
 RANK = {"ok": 0, "warn": 1, "crit": 2}
 GB = 1024 ** 3
@@ -343,11 +344,16 @@ def evaluate(r, now=None):
             continue
         streak, last_at = int(row.get("streak") or 0), parse_time(row.get("last_error_at"))
         level = "crit" if streak >= FAIL_STREAK_CRIT else "warn" if last_at is not None and now - last_at < API_RECENT_S else "ok"
+        fallback = None
+        if name == "lastfm" and level == "crit":   # odmowa klucza przy działającym Deezerze: tylko ostrzeżenie (patrz lastfm_fallback)
+            level, fallback = lastfm_fallback.level_for(row, api.get("deezer"), FAIL_STREAK_CRIT)
         value = f"{row.get('ok', 0)} ok · {plural(row.get('fail', 0), 'błąd', 'błędy', 'błędów')}"
         if row.get("last_error") and last_at is not None:
             value += f" · ostatni {ago(now - last_at)}: {row['last_error']}"
         alert = None
-        if level == "crit":
+        if fallback:
+            alert = lastfm_fallback.fallback_alert()
+        elif level == "crit":
             alert = {"level": "crit", "code": f"{name}_down", "title": f"{label}: {streak} błędów z rzędu",
                      "detail": f"Ostatni błąd: {row.get('last_error') or 'nieznany'}. Rekomendacje i listy z tego źródła mogą się nie odświeżać."}
         elif level == "warn":
@@ -407,6 +413,7 @@ def evaluate(r, now=None):
         extra_items, extra_alerts = health_background.evaluate(background, now)
         items.extend(extra_items)
         alerts.extend(extra_alerts)
+        alerts = lastfm_fallback.dedupe(alerts)   # „Last.fm odrzuca klucz” z pracy w tle byłoby dubletem alarmu o zastępczym źródle
 
     status = "ok"
     for alert in alerts:

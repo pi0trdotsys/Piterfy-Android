@@ -111,44 +111,49 @@ public class ContinueListeningAdapter extends RecyclerView.Adapter<ContinueListe
         }
 
         private void resume(Preferences.ResumePoint resumePoint) {
-            if (mediaBrowserListenableFuture == null) return;
-            String albumId = resumePoint.getAlbumId();
-            if (albumId == null || com.eddyizm.tempus.util.NetworkUtil.isOffline()) {
-                playSingle(resumePoint);
+            ContinueListeningAdapter.resume(mediaBrowserListenableFuture, resumePoint);
+        }
+    }
+
+    /** Wznawia punkt (utwór, odcinek) i kontynuuje resztę albumu; używane też przez centrum „Teraz dla Ciebie” na stronie głównej. */
+    public static void resume(ListenableFuture<MediaBrowser> future, Preferences.ResumePoint resumePoint) {
+        if (future == null) return;
+        String albumId = resumePoint.getAlbumId();
+        if (albumId == null || com.eddyizm.tempus.util.NetworkUtil.isOffline()) {
+            playSingle(future, resumePoint);
+            return;
+        }
+        // Resume the track, then keep going through the rest of the album/book (DSub-style).
+        new AlbumRepository().getAlbumTracks(albumId, tracks -> {
+            if (tracks == null || tracks.isEmpty()) {
+                playSingle(future, resumePoint);
                 return;
             }
-            // Resume the track, then keep going through the rest of the album/book (DSub-style).
-            new AlbumRepository().getAlbumTracks(albumId, tracks -> {
-                if (tracks == null || tracks.isEmpty()) {
-                    playSingle(resumePoint);
-                    return;
+            int index = 0;
+            long position = 0;
+            for (int i = 0; i < tracks.size(); i++) {
+                if (resumePoint.getId().equals(tracks.get(i).getId())) {
+                    index = i;
+                    position = resumePoint.getPosition();
+                    tracks.get(i).setType(resumePoint.getType());
+                    break;
                 }
-                int index = 0;
-                long position = 0;
-                for (int i = 0; i < tracks.size(); i++) {
-                    if (resumePoint.getId().equals(tracks.get(i).getId())) {
-                        index = i;
-                        position = resumePoint.getPosition();
-                        tracks.get(i).setType(resumePoint.getType());
-                        break;
-                    }
-                }
-                MediaManager.startQueue(mediaBrowserListenableFuture, tracks, index, position);
-            });
-        }
+            }
+            MediaManager.startQueue(future, tracks, index, position);
+        });
+    }
 
-        private void playSingle(Preferences.ResumePoint resumePoint) {
-            // A minimal Child with just the id is enough to stream; pass the saved position
-            // explicitly so only an explicit resume seeks, never a normal queue start.
-            Child child = new Child(resumePoint.getId());
-            child.setTitle(resumePoint.getTitle());
-            child.setAlbum(resumePoint.getAlbum());
-            child.setArtist(resumePoint.getArtist());
-            child.setAlbumId(resumePoint.getAlbumId());
-            child.setCoverArtId(resumePoint.getCoverArtId());
-            child.setType(resumePoint.getType());
-            MediaManager.startQueue(mediaBrowserListenableFuture, Collections.singletonList(child), 0, resumePoint.getPosition());
-        }
+    private static void playSingle(ListenableFuture<MediaBrowser> future, Preferences.ResumePoint resumePoint) {
+        // A minimal Child with just the id is enough to stream; pass the saved position
+        // explicitly so only an explicit resume seeks, never a normal queue start.
+        Child child = new Child(resumePoint.getId());
+        child.setTitle(resumePoint.getTitle());
+        child.setAlbum(resumePoint.getAlbum());
+        child.setArtist(resumePoint.getArtist());
+        child.setAlbumId(resumePoint.getAlbumId());
+        child.setCoverArtId(resumePoint.getCoverArtId());
+        child.setType(resumePoint.getType());
+        MediaManager.startQueue(future, Collections.singletonList(child), 0, resumePoint.getPosition());
     }
 
     private static String formatPosition(long ms) {

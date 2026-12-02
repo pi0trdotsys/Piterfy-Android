@@ -11,7 +11,7 @@ Navidrome + Last.fm ──► discover ──► slskd ──► incoming/ ─�
 
 1. **Profil słuchania.** Odsłuchy z Navidrome z ostatnich 30 dni (świeższe ważą więcej), do tego scrobble z Last.fm
    ze wszystkich urządzeń, polubione utwory i odkrycia, które Ci się spodobały.
-2. **Rekomendacje.** Z Last.fm (podobne utwory i wykonawcy), a bez klucza Last.fm z Deezera (podobni wykonawcy).
+2. **Rekomendacje.** Z Last.fm (podobne utwory i wykonawcy), a bez klucza albo gdy Last.fm odrzuca klucz (HTTP 403) z Deezera (podobni wykonawcy); patrz „Last.fm odrzuca klucz”.
    Około 70% utworów pochodzi od nowych wykonawców, najwyżej 2 od jednego wykonawcy. Pomija to, co już masz,
    i wszystko, co kiedyś pobrał.
 3. **Pobieranie.** Przez slskd wybiera najlepszy plik (FLAC albo MP3 od 220 kbps, bez wersji live i remiksów,
@@ -308,6 +308,26 @@ Jak oceniać w Navidrome:
 - ocena 1 oznacza „wyrzuć i rzadziej tego wykonawcę”;
 - ocena 2 oznacza „rzadziej tego wykonawcę”, ale plik zostaje.
 
+## Last.fm odrzuca klucz: Deezer jako źródło zastępcze
+
+Gdy Last.fm odpowiada HTTP 401/403 (klucz zablokowany albo błędny), po trzech odmowach z rzędu serwer wstrzymuje zapytania na 6 godzin
+(wyłącznik w `LastFm`, stan w `lastfm-status.json`). Rekomendacje nie milkną: `lastfm_fallback.Recommender` przełącza się na **Deezera**
+przy każdym wywołaniu, więc przebieg odkrywania, który trafi w pauzę (albo w której pauza zacznie się w trakcie), kończy się z wynikami
+z Deezera. Po pauzie idzie **jedno** zapytanie testowe: gdy Last.fm znów odmawia, pauza zaczyna się od razu od nowa (bez serii trzech
+prób co 6 godzin), a gdy odpowie poprawnie, wszystko wraca do Last.fm samo. Ta sama logika działa w kontenerze DJ (ten sam `discover.py`).
+
+Co się traci na Deezerze (Deezer nie ma tych funkcji i zwraca pustkę, nie błąd): podobne utwory do konkretnego utworu (zostają podobni
+wykonawcy i ich najpopularniejsze utwory), tagi i gatunki wykonawców (miksy wg pochodzenia opierają się wtedy na języku, ISRC i tagach
+plików), scrobble (uczenie się ze słuchania na wszystkich urządzeniach, „Nocny marek”, „Rok temu o tej porze”), dalsze miejsca list
+przebojów (`geo.getTopTracks`) i eksploracja tagów w trybie DJ. W pauzie te funkcje pomijają przebieg po cichu i **niczego nie zapisują**
+(puste odpowiedzi nie trafiają do pamięci tagów), więc po powrocie Last.fm uczą się dalej od tego samego miejsca.
+
+Alarm na karcie „Stan serwera”: gdy Last.fm odrzuca klucz, a Deezer działa, poziom to **ostrzeżenie** „Last.fm odrzuca klucz (403), używam
+Deezera” z podpowiedzią, by poprawić `LASTFM_API_KEY` w `.env`, a nie alarm krytyczny. Ostrzeżenie idzie na Telegram i mail tylko wtedy,
+gdy `HEALTH_NOTIFY=warn`, a nawet wtedy **raz**, bez przypomnień co `HEALTH_NOTIFY_REPEAT_H` godzin (alarmy oznaczone `quiet`). Krytyczny
+zostaje, gdy zawodzą **oba** źródła albo Last.fm pada z innego powodu niż odmowa klucza (np. brak odpowiedzi). Alarm znika sam, gdy
+Last.fm znów odpowie poprawnie.
+
 ## Powiadomienia o awarii
 
 Karta „Stan serwera” (Statystyki → Serwer) ma też wersję bez patrzenia na ekran: co ~10 minut pętla discovera ocenia ten sam stan (`health.report`) i gdy robi się **czerwony** (np. odmontowany dysk USB, zapełniona biblioteka, Last.fm lub Deezer nie odpowiada od wielu prób), wysyła wiadomość na mail (`DISCOVER_MAIL_TO`) i na Telegram (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`) — każdy kanał działa, gdy jest skonfigurowany. Awaria musi utrzymać się przez dwie kolejne kontrole, żeby chwilowa czkawka nie budziła telefonu. Potem dostajesz jedną wiadomość o awarii, kolejną przy każdym nowym krytycznym alarmie, przypomnienie co 6 godzin, dopóki trwa, i „✅ znów w normie”, gdy się skończy. Gdy żaden kanał nie dotrze (np. chwilowy brak sieci), wiadomość jest ponawiana przy następnej kontroli. Stan zapamiętuje `state.json` (`health_alerts`), więc restart nie powtarza alarmu. `HEALTH_NOTIFY=warn` dorzuca ostrzeżenia (np. brak kopii zapasowych), `HEALTH_NOTIFY=off` wyłącza powiadomienia. Logika (`health_alerts.py`) jest czysta i ma testy.
@@ -486,6 +506,36 @@ w tym samym względnym miejscu (heurystyka, nie wyrównanie słów: `translation
 
 `items` są ułożone od najstarszej zaległości, `due` to liczba pozycji do powtórki teraz (nowa pozycja jest do powtórki od razu). Zły `grade` albo dane: 400, pełny
 słowniczek (5000 pozycji na użytkownika): 409, nieznane `id` przy powtórce: 404. Słowniczek leży w `DATA_DIR/vocab/<skrót loginu>.json` (zapis atomowy).
+
+## Powiadomienia o nowościach (kanał zdarzeń)
+
+Aplikacja nie ma push (wariant degoogled bez FCM), więc serwer buduje **kanał zdarzeń**, a klient (Android, strona) co jakiś czas go odpytuje i sam pokazuje powiadomienia
+lokalne. Trzy trasy (wszystkie z tokenem Navidrome, `notify_api.py`):
+
+- `GET /piterfy-api/notify/feed?since=<epoch s, domyślnie 0>&limit=<1–50, domyślnie 50>` → `{"now":<epoch s serwera>,"items":[{"id","group":"episode"|"album"|"discovery","title","text","at","target":{…}}]}`:
+  rosnąco po `at`, tylko `at` > `since`, tylko grupy włączone i nie wyciszone u tego użytkownika, nie starsze niż 14 dni; przy większej liczbie zdarzeń niż `limit` dostajesz
+  najstarsze, a następne pobierasz z `since` = największe `at`. `id` jest stabilny (skrót grupy i celu), więc klient deduplikuje po nim. Tytuł ma najwyżej 60 znaków, tekst 160.
+- `GET /piterfy-api/notify/settings` → `{"groups":{"episode":true,"album":true,"discovery":true},"muted":{"shows":["…"],"artists":["…"]}}`.
+- `POST /piterfy-api/notify/settings`: ten sam kształt (częściowo: `{"groups":{"album":false}}`; `{"muted":{"shows":[…]}}` zastępuje listę) albo
+  `{"mute":{"type":"show"|"artist","name":"X","on":true|false}}`; odpowiedź to pełne ustawienia. Zły kształt: 400. Ustawienia leżą w `DATA_DIR/notify/<skrót loginu>.json` (zapis atomowy).
+  Cisza nocna jest wyłącznie po stronie klienta (czas lokalny telefonu), serwer jej nie zna.
+
+`target` zależy od grupy: `episode` → `{"type":"episode","id":<id utworu w Navidrome>,"show":<audycja>}`; `album` → `{"type":"album","id":<id albumu w Navidrome>,"artist":<wykonawca>}`;
+`discovery` → `{"type":"playlist","id":<id playlisty>}`. **Nowe wydanie z radaru, którego nie ma jeszcze w bibliotece**, ma `id` w postaci `radar:<id w Deezerze>` (klient otwiera wtedy Radar nowości
+zamiast albumu); zdarzenie zbiorcze („Jeszcze N nowych wydań”) ma `id` `radar:`.
+
+Skąd zdarzenia (wspólny magazyn `DATA_DIR/notify-events.json`: zdarzenia, odcinki czekające na id, widziane albumy; dedup po `id`, retencja 14 dni, najwyżej 2000 zdarzeń; filtr per użytkownik dopiero przy
+odczycie, więc zdarzenia nie zależą od tego, czy ktoś był wtedy online):
+
+- **`episode`** — nowy odcinek **ulubionej audycji** pobrany przez synchronizację podcastów (`podcasts.sync_show(…, on_new=…)`). Ulubiona = ocena z uczenia gustu (`state["podcast_taste"]`) „liked”
+  albo co najmniej dwa odsłuchane odcinki i nie „disliked”; audycje bez odsłuchów nie powiadamiają, więc 89 kanałów nie zasypie kanału. Odcinek dostaje id w Navidrome dopiero po skanie biblioteki, więc zdarzenie
+  powstaje w następnym przebiegu odświeżania podcastów (co `DISCOVER_PODCAST_EVERY_HOURS`, domyślnie 3 h), a `at` to czas pobrania.
+- **`album`** — (a) nowe wydanie z radaru nowości (`radar.json`) **ulubionego wykonawcy** (40 najważniejszych wykonawców biblioteki wg `radar.top_artists`: odsłuchy, gwiazdki, oceny 4–5, niedawność); do 5 osobnych
+  zdarzeń na przebieg, reszta jednym zbiorczym; (b) świeżo dodany do biblioteki album ulubionego wykonawcy (dodany w ciągu 3 dni). Pierwszy przebieg radaru i pierwszy przegląd albumów tylko zapamiętują stan,
+  żeby nie ogłosić całej zaległej listy.
+- **`discovery`** — jedno zdarzenie na przebieg „Odkrywaj” (gdy coś pobrano i playlista istnieje): „Dodano N nowych utworów do playlisty”.
+
+Błąd w magazynie zdarzeń nigdy nie zatrzymuje odkrywania, podcastów ani radaru (każdy hak jest osłonięty).
 
 ## Audyt biblioteki
 

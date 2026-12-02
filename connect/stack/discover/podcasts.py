@@ -410,7 +410,7 @@ def download_episode(show, episode, music_dir, log):
         final_tmp.unlink(missing_ok=True)
 
 
-def sync_show(show, music_dir, state, log, free_ok=lambda: True, episodes=None):
+def sync_show(show, music_dir, state, log, free_ok=lambda: True, episodes=None, on_new=None):
     show_state = state.setdefault("podcasts", {}).setdefault(show["name"], {"episodes": {}})
     seen = show_state["episodes"]
     feed = fetch_feed(show["url"])
@@ -436,6 +436,11 @@ def sync_show(show, music_dir, state, log, free_ok=lambda: True, episodes=None):
         if key:
             seen[episode["guid"]]["transcript"] = key
         episode_chapters.after_download(episode, relative, music_dir, None, log)   # rozdziały z RSS, jeśli plik nie ma własnych
+        if on_new:   # np. powiadomienie o nowym odcinku (notify_events); błąd haka nie może zatrzymać pobierania
+            try:
+                on_new(show, episode, relative)
+            except Exception as e:
+                log(f"    hak nowego odcinka: {e}")
         got += 1
     transcripts.backfill(feed["episodes"], seen, show["name"], music_dir, (show_state.get("meta") or {}).get("language", ""), log)
     episode_chapters.backfill(feed["episodes"], seen, music_dir, None, log)   # rozdziały z RSS dla odcinków pobranych wcześniej

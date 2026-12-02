@@ -79,4 +79,114 @@ object PiterfyHomePlan {
         if (durationMs <= 0L || positionMs <= 0L) return 0f
         return (positionMs.toDouble() / durationMs.toDouble()).toFloat().coerceIn(0f, 1f)
     }
+    // ── „Teraz dla Ciebie”: stała kolejność sekcji na górze strony głównej ──────────────────────────────────────────────
+
+    /** Sekcje centrum „Teraz dla Ciebie” w kolejności domyślnej; MORE to wszystko, co jest niżej (listy przebojów, radar, półki biblioteki). */
+    enum class Hub(val key: String) {
+        CONTINUE("continue"), NEW_EPISODES("episodes"), MIX_OF_DAY("mix"), DISCOVERIES("discover"), MORE("more");
+
+        companion object {
+            @JvmStatic fun of(key: String?): Hub? = entries.firstOrNull { it.key == key }
+        }
+    }
+
+    /** Układ centrum: kolejność (zawsze wszystkie sekcje) i ukryte przez użytkownika. */
+    data class HubLayout(val order: List<Hub>, val hidden: Set<Hub>)
+
+    @JvmStatic fun defaultHub(): HubLayout = HubLayout(Hub.entries.toList(), emptySet())
+
+    /** Zapis: "continue,episodes,!mix,discover,more" (wykrzyknik = ukryta). Nieznane klucze są pomijane, brakujące dopisywane na końcu. */
+    @JvmStatic fun encodeHub(layout: HubLayout): String =
+        layout.order.joinToString(",") { (if (it in layout.hidden) "!" else "") + it.key }
+
+    @JvmStatic fun decodeHub(text: String?): HubLayout {
+        if (text.isNullOrBlank()) return defaultHub()
+        val order = ArrayList<Hub>()
+        val hidden = LinkedHashSet<Hub>()
+        for (part in text.split(',')) {
+            val trimmed = part.trim()
+            val off = trimmed.startsWith("!")
+            val hub = Hub.of(trimmed.removePrefix("!")) ?: continue
+            if (hub in order) continue
+            order.add(hub)
+            if (off) hidden.add(hub)
+        }
+        for (hub in Hub.entries) if (hub !in order) order.add(hub)
+        return HubLayout(order, hidden)
+    }
+
+    /** Przesuwa sekcję o [delta] miejsc (−1 w górę, +1 w dół); poza zakresem układ zostaje bez zmian. */
+    @JvmStatic fun move(layout: HubLayout, hub: Hub, delta: Int): HubLayout {
+        val from = layout.order.indexOf(hub)
+        val to = from + delta
+        if (from < 0 || to < 0 || to >= layout.order.size) return layout
+        val next = layout.order.toMutableList()
+        next.removeAt(from)
+        next.add(to, hub)
+        return layout.copy(order = next)
+    }
+
+    @JvmStatic fun toggle(layout: HubLayout, hub: Hub): HubLayout =
+        layout.copy(hidden = if (hub in layout.hidden) layout.hidden - hub else layout.hidden + hub)
+
+    /**
+     * Sekcje do pokazania, w kolejności układu: bez ukrytych przez użytkownika i bez pustych ([hasContent] false). MORE pokazujemy
+     * zawsze, gdy nie jest ukryte (zawiera wiele własnych półek, a puste chowają się same).
+     */
+    @JvmStatic fun visibleHub(layout: HubLayout, hasContent: (Hub) -> Boolean): List<Hub> =
+        layout.order.filter { it !in layout.hidden && (it == Hub.MORE || hasContent(it)) }
+
+    /** Punkt wznowienia (podcast albo muzyka) w postaci niezależnej od Androida. */
+    data class Resume(val id: String, val positionMs: Long, val durationMs: Long, val podcast: Boolean, val atMs: Long)
+
+    /** Wybrane wznowienia: [primary] to wyróżniona karta, [secondary] mniejsza karta drugiego rodzaju (podcast vs muzyka). */
+    data class ResumePick(val primary: Resume?, val secondary: Resume?)
+
+    /** Odsłuch krótszy niż to nie jest wznowieniem, a ukończony w tym ułamku uznajemy za skończony. */
+    const val RESUME_MIN_MS = 5_000L
+    const val RESUME_DONE_FRACTION = 0.97f
+
+    /**
+     * Z listy punktów wznowienia wybiera najświeższy jako wyróżniony oraz najświeższy punkt PRZECIWNEGO rodzaju jako mniejszy
+     * (zwykle ostatni odcinek i ostatni album). Pomija skrócone (poniżej 5 s) i prawie skończone (≥ 97% długości, gdy znana).
+     */
+    @JvmStatic fun pickResume(points: List<Resume>): ResumePick {
+        val usable = points.filter { it.positionMs >= RESUME_MIN_MS && !(it.durationMs > 0 && progress(it.positionMs, it.durationMs) >= RESUME_DONE_FRACTION) }
+            .sortedByDescending { it.atMs }
+        val primary = usable.firstOrNull() ?: return ResumePick(null, null)
+        val secondary = usable.firstOrNull { it.podcast != primary.podcast }
+        return ResumePick(primary, secondary)
+    }
+
+    /**
+     * Miks dnia: indeks wyróżnionego miksu na liście [names] już ułożonej według pory dnia i kontekstu (pierwszy) oraz indeksy
+     * pozostałych jako chipy (w tej samej kolejności). Pusta lista → brak wyróżnionego.
+     */
+    @JvmStatic fun featuredMix(names: List<String>): Pair<Int?, List<Int>> =
+        if (names.isEmpty()) Pair(null, emptyList()) else Pair(0, names.indices.drop(1))
+
+    /** Liczba kolumn dla kart na stronie głównej: 1 na telefonie, 2 od 600 dp, 3 od 840 dp; w poziomie telefon dostaje 2. */
+    @JvmStatic fun columns(widthDp: Int, landscape: Boolean): Int = when {
+        widthDp >= 840 -> 3
+        widthDp >= 600 -> 2
+        landscape && widthDp >= 480 -> 2
+        else -> 1
+    }
+
+    /** Ile odcinków pokazać w „Nowe odcinki” przy danej liczbie kolumn (pełne wiersze). */
+    @JvmStatic fun episodeLimit(columns: Int): Int = (if (columns <= 1) 8 else columns * 3)
+
+    /**
+     * Nowe odcinki: tylko gotowe do odtworzenia ([ready]), z audycji ulubionych ([favoriteShows], klucze audycji z historii
+     * odsłuchu) najpierw, potem pozostałe, w obrębie grupy od najnowszych. Odcinki już zaczęte i skończone odpadają ([done]).
+     */
+    data class Episode(val id: String, val show: String?, val publishedMs: Long, val ready: Boolean, val done: Boolean)
+
+    @JvmStatic fun pickEpisodes(all: List<Episode>, favoriteShows: Set<String>, limit: Int): List<Episode> {
+        val usable = all.filter { it.ready && !it.done }
+        val byDate = usable.sortedByDescending { it.publishedMs }
+        val (fav, rest) = byDate.partition { it.show != null && it.show in favoriteShows }
+        return (fav + rest).take(limit)
+    }
+
 }

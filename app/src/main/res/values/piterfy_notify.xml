@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: powiadomienia o nowościach -->
+    <string name="notify_pref_title">News notifications</string>
+    <string name="notify_pref_summary">New episodes, new albums and ready discoveries, with quiet hours and per-group muting</string>
+
+    <string name="notify_channel_episode">New episodes</string>
+    <string name="notify_channel_episode_desc">New episodes of the shows you follow</string>
+    <string name="notify_channel_album">New albums</string>
+    <string name="notify_channel_album_desc">New albums from artists you like</string>
+    <string name="notify_channel_discovery">Discoveries</string>
+    <string name="notify_channel_discovery_desc">A new discovery playlist is ready</string>
+
+    <string name="notify_bundle_episode">New episodes (%1$d)</string>
+    <string name="notify_bundle_album">New albums (%1$d)</string>
+    <string name="notify_bundle_discovery">New discoveries (%1$d)</string>
+    <string name="notify_digest">What\'s new (%1$d)</string>
+    <string name="notify_more">and %1$d more</string>
+
+    <string name="notify_action_play">Play</string>
+    <string name="notify_action_mute_show">Mute this show</string>
+    <string name="notify_action_mute_artist">Mute this artist</string>
+    <string name="notify_muted_toast">Muted: %1$s</string>
+    <string name="notify_mute_failed">Could not mute. Check the connection and try again.</string>
+    <string name="notify_play_failed">Could not start playback</string>
+
+    <string name="notify_test_title">Test notification</string>
+    <string name="notify_test_text">This is how news will look. Tap to open the app.</string>
+
+    <string name="notify_title">News notifications</string>
+    <string name="notify_explain">The app checks the server from time to time and tells you about new episodes of your shows, new albums from your artists and finished discoveries. There is no push service: the check runs in the background, so a notification can arrive with a delay of the chosen interval.</string>
+    <string name="notify_enable">Notify me about news</string>
+    <string name="notify_blocked">Notifications are blocked in Android. Allow them for the app to see news.</string>
+    <string name="notify_open_system">Notification settings</string>
+    <string name="notify_groups_title">What to notify about</string>
+    <string name="notify_group_episode">New episodes</string>
+    <string name="notify_group_album">New albums</string>
+    <string name="notify_group_discovery">Discovery ready</string>
+    <string name="notify_muted_title">Muted</string>
+    <string name="notify_muted_none">Nothing is muted. Use "Mute" on a notification to stop news from one show or artist.</string>
+    <string name="notify_muted_show">Show: %1$s</string>
+    <string name="notify_muted_artist">Artist: %1$s</string>
+    <string name="notify_unmute">Unmute</string>
+    <string name="notify_quiet">Quiet hours</string>
+    <string name="notify_quiet_hint">During quiet hours nothing rings: news waits and arrives as one summary afterwards.</string>
+    <string name="notify_quiet_from">From %1$s</string>
+    <string name="notify_quiet_to">To %1$s</string>
+    <string name="notify_interval">Check every: %1$s</string>
+    <string name="notify_interval_title">How often to check</string>
+    <string name="notify_interval_30">30 minutes</string>
+    <string name="notify_interval_60">1 hour</string>
+    <string name="notify_interval_180">3 hours</string>
+    <string name="notify_interval_720">12 hours</string>
+    <string name="notify_unmetered">Only on Wi-Fi or unmetered networks</string>
+    <string name="notify_check_now">Check now</string>
+    <string name="notify_send_test">Send a test notification</string>
+    <string name="notify_enable_first">Turn notifications on first</string>
+    <string name="notify_checking">Checking…</string>
+    <string name="notify_status_never">Not checked yet.</string>
+    <string name="notify_status_last">Last check: %1$s, notifications shown: %2$d.</string>
+    <string name="notify_note_none">Nothing new.</string>
+    <string name="notify_note_unavailable">The server does not offer news notifications yet.</string>
+    <string name="notify_note_server">The last check failed (server or connection).</string>
+    <string name="notify_note_blocked">The last check was skipped: Android blocks notifications.</string>
+    <string name="notify_result_done">Checked: %1$d new, shown: %2$d, waiting: %3$d.</string>
+    <string name="notify_result_disabled">Notifications are off or no server is set.</string>
+    <string name="notify_result_skipped">Skipped: Data Saver is on for this network.</string>
+    <string name="notify_result_blocked">Android blocks notifications for this app.</string>
+    <string name="notify_result_unavailable">The server does not offer news notifications yet.</string>
+    <string name="notify_test_sent">Test notification sent</string>
+    <string name="notify_test_blocked">Android blocks notifications. Allow them first.</string>
+    <string name="notify_close">Close</string>
+</resources>

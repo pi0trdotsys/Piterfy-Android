@@ -62,8 +62,8 @@ def decide(prev, result, now, level="crit", repeat_h=DEFAULT_REPEAT_H, confirm=D
         fresh = [a for a in bad if (a.get("code") or a.get("title") or "?") not in notified_codes]
         if notified_at is None or fresh:
             kind = "alert"
-        elif repeat_h and now - notified_at >= repeat_h * 3600:
-            kind = "repeat"
+        elif repeat_h and now - notified_at >= repeat_h * 3600 and any(not a.get("quiet") for a in bad):
+            kind = "repeat"          # alarmy „quiet” (np. Last.fm odrzuca klucz, a Deezer działa) zgłaszamy raz, bez przypomnień
         else:
             return new, None
         new["notified_at"] = now

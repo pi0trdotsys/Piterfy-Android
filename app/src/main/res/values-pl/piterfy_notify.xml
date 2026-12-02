@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: powiadomienia o nowościach -->
+    <string name="notify_pref_title">Powiadomienia o nowościach</string>
+    <string name="notify_pref_summary">Nowe odcinki, nowe albumy i gotowe odkrycia, z ciszą nocną i wyciszaniem po grupach</string>
+
+    <string name="notify_channel_episode">Nowe odcinki</string>
+    <string name="notify_channel_episode_desc">Nowe odcinki audycji, które obserwujesz</string>
+    <string name="notify_channel_album">Nowe albumy</string>
+    <string name="notify_channel_album_desc">Nowe albumy wykonawców, których lubisz</string>
+    <string name="notify_channel_discovery">Odkrycia</string>
+    <string name="notify_channel_discovery_desc">Nowa playlista z odkryciami jest gotowa</string>
+
+    <string name="notify_bundle_episode">Nowe odcinki (%1$d)</string>
+    <string name="notify_bundle_album">Nowe albumy (%1$d)</string>
+    <string name="notify_bundle_discovery">Nowe odkrycia (%1$d)</string>
+    <string name="notify_digest">Nowości (%1$d)</string>
+    <string name="notify_more">i jeszcze %1$d</string>
+
+    <string name="notify_action_play">Odtwórz</string>
+    <string name="notify_action_mute_show">Wycisz tę audycję</string>
+    <string name="notify_action_mute_artist">Wycisz tego wykonawcę</string>
+    <string name="notify_muted_toast">Wyciszono: %1$s</string>
+    <string name="notify_mute_failed">Nie udało się wyciszyć. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="notify_play_failed">Nie udało się uruchomić odtwarzania</string>
+
+    <string name="notify_test_title">Próbne powiadomienie</string>
+    <string name="notify_test_text">Tak będą wyglądać nowości. Dotknij, żeby otworzyć aplikację.</string>
+
+    <string name="notify_title">Powiadomienia o nowościach</string>
+    <string name="notify_explain">Aplikacja co jakiś czas pyta serwer i daje znać o nowych odcinkach Twoich audycji, nowych albumach Twoich wykonawców i gotowych odkryciach. Nie ma tu usługi push: sprawdzanie działa w tle, więc powiadomienie może przyjść z opóźnieniem wybranego odstępu.</string>
+    <string name="notify_enable">Powiadamiaj o nowościach</string>
+    <string name="notify_blocked">Powiadomienia są zablokowane w Androidzie. Zezwól na nie dla aplikacji, żeby widzieć nowości.</string>
+    <string name="notify_open_system">Ustawienia powiadomień</string>
+    <string name="notify_groups_title">O czym powiadamiać</string>
+    <string name="notify_group_episode">Nowe odcinki</string>
+    <string name="notify_group_album">Nowe albumy</string>
+    <string name="notify_group_discovery">Odkrycie gotowe</string>
+    <string name="notify_muted_title">Wyciszone</string>
+    <string name="notify_muted_none">Nic nie jest wyciszone. „Wycisz” w powiadomieniu zatrzymuje nowości z jednej audycji albo od jednego wykonawcy.</string>
+    <string name="notify_muted_show">Audycja: %1$s</string>
+    <string name="notify_muted_artist">Wykonawca: %1$s</string>
+    <string name="notify_unmute">Odwołaj</string>
+    <string name="notify_quiet">Cisza nocna</string>
+    <string name="notify_quiet_hint">W ciszy nic nie dzwoni: nowości czekają i przychodzą potem jako jedno podsumowanie.</string>
+    <string name="notify_quiet_from">Od %1$s</string>
+    <string name="notify_quiet_to">Do %1$s</string>
+    <string name="notify_interval">Sprawdzaj co: %1$s</string>
+    <string name="notify_interval_title">Jak często sprawdzać</string>
+    <string name="notify_interval_30">30 minut</string>
+    <string name="notify_interval_60">1 godzinę</string>
+    <string name="notify_interval_180">3 godziny</string>
+    <string name="notify_interval_720">12 godzin</string>
+    <string name="notify_unmetered">Tylko przez Wi-Fi albo sieć bez limitu</string>
+    <string name="notify_check_now">Sprawdź teraz</string>
+    <string name="notify_send_test">Wyślij próbne powiadomienie</string>
+    <string name="notify_enable_first">Najpierw włącz powiadomienia</string>
+    <string name="notify_checking">Sprawdzam…</string>
+    <string name="notify_status_never">Jeszcze nie sprawdzano.</string>
+    <string name="notify_status_last">Ostatnie sprawdzenie: %1$s, pokazano powiadomień: %2$d.</string>
+    <string name="notify_note_none">Nic nowego.</string>
+    <string name="notify_note_unavailable">Serwer nie obsługuje jeszcze powiadomień o nowościach.</string>
+    <string name="notify_note_server">Ostatnie sprawdzenie się nie udało (serwer albo połączenie).</string>
+    <string name="notify_note_blocked">Ostatnie sprawdzenie pominięto: Android blokuje powiadomienia.</string>
+    <string name="notify_result_done">Sprawdzono: nowych %1$d, pokazano %2$d, czeka %3$d.</string>
+    <string name="notify_result_disabled">Powiadomienia są wyłączone albo nie ustawiono serwera.</string>
+    <string name="notify_result_skipped">Pominięto: Oszczędzanie danych jest włączone dla tej sieci.</string>
+    <string name="notify_result_blocked">Android blokuje powiadomienia dla tej aplikacji.</string>
+    <string name="notify_result_unavailable">Serwer nie obsługuje jeszcze powiadomień o nowościach.</string>
+    <string name="notify_test_sent">Wysłano próbne powiadomienie</string>
+    <string name="notify_test_blocked">Android blokuje powiadomienia. Najpierw je zezwól.</string>
+    <string name="notify_close">Zamknij</string>
+</resources>

@@ -243,6 +243,9 @@
             android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name=".service.PiterfyOfflinePrep"
             android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <service android:name=".service.PiterfyNotifyJob"
+            android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <receiver android:name=".service.PiterfyNotifyReceiver" android:exported="false" />
         <service android:name=".service.PiterfyPodcastDownloads"
             android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name=".service.PiterfyUpdateJob"

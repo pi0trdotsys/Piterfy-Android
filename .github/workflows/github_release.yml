@@ -94,6 +94,9 @@ jobs:
           node --check connect/web/cover-core.js
           node --check connect/web/cover.js
           node --test connect/web/cover-core.test.cjs connect/web/cover.test.cjs
+          node --check connect/web/notify-core.js
+          node --check connect/web/notify.js
+          node --test connect/web/notify-core.test.cjs connect/web/notify.test.cjs
           python3 -m unittest discover -s connect/stack/discover -p 'test_*.py'
           node --test connect/web/media-kind-core.test.cjs
           node --test connect/web/offline-core.test.cjs connect/web/offline-sw.test.cjs

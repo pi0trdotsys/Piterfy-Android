@@ -26,10 +26,12 @@ import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.repository.AlbumRepository;
+import com.eddyizm.tempus.repository.PodcastRepository;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Playlist;
+import com.eddyizm.tempus.subsonic.models.PodcastEpisode;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.PiterfyHomePlan;
@@ -74,6 +76,25 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     private final View gameSection;
     private final LinearLayout radarShelf;
     private final View radarSection;
+    // centrum „Teraz dla Ciebie”: sekcje w stałej kolejności (PiterfyHomePlan.Hub), układ z ustawień (PiterfyHomeHubPrefs)
+    private final LinearLayout hubContainer;
+    private final LinearLayout continueSection;
+    private final LinearLayout continueBody;
+    private final LinearLayout episodesSection;
+    private final LinearLayout episodesBody;
+    private final LinearLayout discoverSection;
+    private final LinearLayout moreSection;
+    private final LinearLayout moreBody;
+    private final LinearLayout mixFeatured;
+    private TextView moreToggle;
+    private Consumer<com.eddyizm.tempus.util.Preferences.ResumePoint> resumeAction = point -> { };
+    private Consumer<PodcastEpisode> episodeAction = episode -> { };
+    private Runnable moreListener = () -> { };
+    private PiterfyHomePlan.ResumePick resumePick = new PiterfyHomePlan.ResumePick(null, null);
+    private int episodeCount;
+    private int mixCount;
+    private boolean hasDiscover;
+    private int columns = 1;
     private final Typeface regular;
     private final Typeface bold;
     private boolean destroyed;
@@ -156,23 +177,46 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         tiles.setOrientation(VERTICAL);
         addView(tiles);
 
-        TextView shelfHeading = text(getResources().getString(R.string.piterfy_discover), 22, Color.WHITE, true);
-        shelfHeading.setPadding(dp(4), dp(28), 0, dp(12));
-        addView(shelfHeading);
+        columns = PiterfyHomePlan.columns(getResources().getConfiguration().screenWidthDp,
+                getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        hubContainer = new LinearLayout(getContext());
+        hubContainer.setOrientation(VERTICAL);
+
+        continueSection = new LinearLayout(getContext());
+        continueSection.setOrientation(VERTICAL);
+        continueSection.addView(header(R.string.home_hub_section_continue, 0, null));
+        continueBody = new LinearLayout(getContext());
+        continueBody.setOrientation(VERTICAL);
+        continueSection.addView(continueBody);
+
+        episodesSection = new LinearLayout(getContext());
+        episodesSection.setOrientation(VERTICAL);
+        episodesSection.addView(header(R.string.home_hub_section_episodes, R.string.home_hub_see_all, v ->
+                Navigation.findNavController(host.requireView()).navigate(R.id.action_homeFragment_to_podcastChannelCatalogueFragment)));
+        episodesBody = new LinearLayout(getContext());
+        episodesBody.setOrientation(VERTICAL);
+        episodesSection.addView(episodesBody);
+
+        discoverSection = new LinearLayout(getContext());
+        discoverSection.setOrientation(VERTICAL);
+        discoverSection.addView(header(R.string.home_hub_section_discover, R.string.home_hub_see_all,
+                v -> com.eddyizm.tempus.ui.dialog.PiterfyDiscoveryDialog.show(getContext(), play)));
         shelf = new LinearLayout(getContext());
         shelf.setOrientation(HORIZONTAL);
         HorizontalScrollView shelfScroll = new HorizontalScrollView(getContext());
         shelfScroll.setHorizontalScrollBarEnabled(false);
         shelfScroll.setOverScrollMode(OVER_SCROLL_NEVER);
         shelfScroll.addView(shelf);
-        addView(shelfScroll);
+        discoverSection.addView(shelfScroll);
 
         // Piterfy: tematyczne miksy (Happy Mix, Dark Mix, Bass Boost...) - serwer odswieza je sam
         LinearLayout mixSectionBox = new LinearLayout(getContext());
         mixSectionBox.setOrientation(VERTICAL);
-        TextView mixHeading = text(getResources().getString(R.string.piterfy_mixes), 22, Color.WHITE, true);
-        mixHeading.setPadding(dp(4), dp(28), 0, dp(12));
-        mixSectionBox.addView(mixHeading);
+        mixSectionBox.addView(header(R.string.home_hub_section_mix, R.string.home_hub_see_all, v ->
+                Navigation.findNavController(host.requireView()).navigate(R.id.action_homeFragment_to_playlistCatalogueFragment)));
+        mixFeatured = new LinearLayout(getContext());
+        mixFeatured.setOrientation(VERTICAL);
+        mixSectionBox.addView(mixFeatured);
         mixShelf = new LinearLayout(getContext());
         mixShelf.setOrientation(HORIZONTAL);
         HorizontalScrollView mixScroll = new HorizontalScrollView(getContext());
@@ -182,7 +226,14 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         mixSectionBox.addView(mixScroll);
         mixSectionBox.setVisibility(GONE);
         mixSection = mixSectionBox;
-        addView(mixSectionBox);
+
+        // „Więcej”: listy przebojów, soundtracki, radar nowości (panel) oraz półki biblioteki pod spodem (fragment) — zwijane
+        moreSection = new LinearLayout(getContext());
+        moreSection.setOrientation(VERTICAL);
+        moreSection.addView(moreHeader());
+        moreBody = new LinearLayout(getContext());
+        moreBody.setOrientation(VERTICAL);
+        moreSection.addView(moreBody);
 
         // Piterfy: listy przebojow (Top 100 Polska...) - serwer odswieza je sam, w kolejnosci rankingu
         LinearLayout chartSectionBox = new LinearLayout(getContext());
@@ -199,7 +250,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         chartSectionBox.addView(chartScroll);
         chartSectionBox.setVisibility(GONE);
         chartSection = chartSectionBox;
-        addView(chartSectionBox);
+        moreBody.addView(chartSectionBox);
 
         // Piterfy: soundtracki z gier ("Soundtrack: Minecraft"...) - serwer odswieza je sam
         LinearLayout gameSectionBox = new LinearLayout(getContext());
@@ -216,7 +267,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         gameSectionBox.addView(gameScroll);
         gameSectionBox.setVisibility(GONE);
         gameSection = gameSectionBox;
-        addView(gameSectionBox);
+        moreBody.addView(gameSectionBox);
 
         // Piterfy: nowosci od artystow z biblioteki (Deezer, przez serwer) z przyciskiem "Dociągnij" - radar.py po stronie serwera
         LinearLayout radarSectionBox = new LinearLayout(getContext());
@@ -233,7 +284,13 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         radarSectionBox.addView(radarScroll);
         radarSectionBox.setVisibility(GONE);
         radarSection = radarSectionBox;
-        addView(radarSectionBox);
+        moreBody.addView(radarSectionBox);
+
+        // tytuł centrum z przyciskiem układu, potem sekcje w kolejności z ustawień
+        addView(hubTitleRow());
+        addView(hubContainer);
+        refreshHub();
+        loadEpisodes();
 
         load();
         loadRecentAlbums();
@@ -244,6 +301,378 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             showRadar();
         }
         loadRadar();
+    }
+
+    // ── centrum „Teraz dla Ciebie” ──
+
+    /** Akcje wznowienia i odtworzenia odcinka dostarcza fragment (ma MediaBrowser); [moreToggled] woła po zwinięciu/rozwinięciu „Więcej”. */
+    public void setHubActions(Consumer<com.eddyizm.tempus.util.Preferences.ResumePoint> resume, Consumer<PodcastEpisode> episode, Runnable moreToggled) {
+        if (resume != null) resumeAction = resume;
+        if (episode != null) episodeAction = episode;
+        if (moreToggled != null) moreListener = moreToggled;
+    }
+
+    /** Czy sekcja centrum jest teraz widoczna (fragment chowa wtedy dublujące się półki, np. „Kontynuuj”). */
+    public boolean isHubSectionShown(PiterfyHomePlan.Hub hub) {
+        return PiterfyHomePlan.visibleHub(com.eddyizm.tempus.util.PiterfyHomeHubPrefs.layout(), this::hasContent).contains(hub);
+    }
+
+    /** Odświeża „Kontynuuj” (punkty wznowienia zmieniają się podczas słuchania) i kolejność sekcji. */
+    public void refreshHub() {
+        renderContinue();
+        applyHub();
+    }
+
+    private View header(int titleRes, int actionRes, View.OnClickListener action) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(24), dp(4), dp(6));
+        TextView title = text(getResources().getString(titleRes), 20, Color.WHITE, true);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+        row.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        if (actionRes != 0 && action != null) {
+            TextView more = text(getResources().getString(actionRes), 13, GREEN, true);
+            more.setMinHeight(dp(48));
+            more.setGravity(Gravity.CENTER_VERTICAL);
+            more.setPadding(dp(8), 0, dp(4), 0);
+            more.setOnClickListener(action);
+            more.setContentDescription(getResources().getString(actionRes) + ": " + getResources().getString(titleRes));
+            row.addView(more);
+        }
+        return row;
+    }
+
+    private View hubTitleRow() {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(28), dp(4), 0);
+        TextView title = text(getResources().getString(R.string.home_hub_title), 26, Color.WHITE, true);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+        row.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        TextView layoutButton = text(getResources().getString(R.string.home_hub_layout), 13, GREEN, true);
+        layoutButton.setMinHeight(dp(48));
+        layoutButton.setGravity(Gravity.CENTER_VERTICAL);
+        layoutButton.setPadding(dp(8), 0, dp(4), 0);
+        layoutButton.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyHomeHubDialog.show(getContext(), () -> {
+            applyHub();
+            moreListener.run();
+        }));
+        row.addView(layoutButton);
+        return row;
+    }
+
+    private View moreHeader() {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(24), dp(4), dp(6));
+        TextView title = text(getResources().getString(R.string.home_hub_section_more), 20, Color.WHITE, true);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+        row.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        moreToggle = text("", 13, GREEN, true);
+        moreToggle.setMinHeight(dp(48));
+        moreToggle.setGravity(Gravity.CENTER_VERTICAL);
+        moreToggle.setPadding(dp(8), 0, dp(4), 0);
+        moreToggle.setOnClickListener(v -> {
+            com.eddyizm.tempus.util.PiterfyHomeHubPrefs.setMoreExpanded(!com.eddyizm.tempus.util.PiterfyHomeHubPrefs.moreExpanded());
+            showMoreState();
+            moreListener.run();
+        });
+        row.addView(moreToggle);
+        return row;
+    }
+
+    private void showMoreState() {
+        boolean expanded = com.eddyizm.tempus.util.PiterfyHomeHubPrefs.moreExpanded();
+        if (moreToggle != null) moreToggle.setText(expanded ? R.string.home_hub_more_collapse : R.string.home_hub_more_expand);
+        moreBody.setVisibility(expanded ? VISIBLE : GONE);
+    }
+
+    private boolean hasContent(PiterfyHomePlan.Hub hub) {
+        switch (hub) {
+            case CONTINUE: return resumePick.getPrimary() != null;
+            case NEW_EPISODES: return episodeCount > 0;
+            case MIX_OF_DAY: return mixCount > 0;
+            case DISCOVERIES: return hasDiscover;
+            default: return true;
+        }
+    }
+
+    private View hubSection(PiterfyHomePlan.Hub hub) {
+        switch (hub) {
+            case CONTINUE: return continueSection;
+            case NEW_EPISODES: return episodesSection;
+            case MIX_OF_DAY: return mixSection;
+            case DISCOVERIES: return discoverSection;
+            default: return moreSection;
+        }
+    }
+
+    /** Układa widoczne sekcje w kolejności z ustawień; puste i ukryte znikają (bez pustych nagłówków). */
+    private void applyHub() {
+        List<PiterfyHomePlan.Hub> shown = PiterfyHomePlan.visibleHub(com.eddyizm.tempus.util.PiterfyHomeHubPrefs.layout(), this::hasContent);
+        boolean unchanged = hubContainer.getChildCount() == shown.size();
+        for (int i = 0; unchanged && i < shown.size(); i++) unchanged = hubContainer.getChildAt(i) == hubSection(shown.get(i));
+        if (!unchanged) {
+            hubContainer.removeAllViews();
+            for (PiterfyHomePlan.Hub hub : shown) {
+                View section = hubSection(hub);
+                if (section.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) section.getParent()).removeView(section);
+                hubContainer.addView(section);
+            }
+        }
+        for (PiterfyHomePlan.Hub hub : PiterfyHomePlan.Hub.values()) hubSection(hub).setVisibility(shown.contains(hub) ? VISIBLE : GONE);
+        showMoreState();
+    }
+
+    // „Kontynuuj”: wyróżniona karta (ostatni odsłuch) i mniejsza karta drugiego rodzaju (podcast vs muzyka)
+
+    private void renderContinue() {
+        continueBody.removeAllViews();
+        java.util.Map<String, com.eddyizm.tempus.util.Preferences.ResumePoint> points = new java.util.HashMap<>();
+        List<PiterfyHomePlan.Resume> all = new ArrayList<>();
+        for (com.eddyizm.tempus.util.Preferences.ResumePoint rp : com.eddyizm.tempus.util.Preferences.getContinueListening()) {
+            points.put(rp.getId(), rp);
+            all.add(new PiterfyHomePlan.Resume(rp.getId(), rp.getPosition(), rp.getDurationMs(),
+                    Constants.MEDIA_TYPE_PODCAST.equals(rp.getType()), rp.getTimestamp()));
+        }
+        resumePick = PiterfyHomePlan.pickResume(all);
+        if (resumePick.getPrimary() == null) return;
+        List<View> cards = new ArrayList<>();
+        cards.add(resumeCard(points.get(resumePick.getPrimary().getId()), true));
+        if (resumePick.getSecondary() != null) cards.add(resumeCard(points.get(resumePick.getSecondary().getId()), false));
+        continueBody.addView(grid(cards, Math.min(columns, 2)));
+    }
+
+    private View resumeCard(com.eddyizm.tempus.util.Preferences.ResumePoint point, boolean big) {
+        boolean podcast = Constants.MEDIA_TYPE_PODCAST.equals(point.getType());
+        LinearLayout card = new LinearLayout(getContext());
+        card.setOrientation(HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(surface(TILE_COLOR, 16));
+        int pad = dp(big ? 12 : 8);
+        card.setPadding(pad, pad, pad, pad);
+
+        FrameLayout frame = new FrameLayout(getContext());
+        frame.setBackground(surface(0xFF2A332C, 10));
+        clipRounded(frame);
+        ImageView image = new ImageView(getContext());
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art(image, point.getCoverArtId(), big ? 280 : 160, point.getTitle(),
+                podcast ? com.eddyizm.tempus.util.PiterfyCoverArt.Kind.PODCAST : com.eddyizm.tempus.util.PiterfyCoverArt.Kind.ALBUM);
+        frame.addView(image, new FrameLayout.LayoutParams(-1, -1));
+        card.addView(frame, new LayoutParams(dp(big ? 88 : 56), dp(big ? 88 : 56)));
+
+        LinearLayout info = new LinearLayout(getContext());
+        info.setOrientation(VERTICAL);
+        LayoutParams infoParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+        infoParams.leftMargin = dp(12);
+        infoParams.rightMargin = dp(8);
+        TextView title = text(point.getTitle() == null ? "" : point.getTitle(), big ? 16 : 14, Color.WHITE, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(title);
+        String subtitle = podcast || point.getAlbum() == null || point.getAlbum().isEmpty() ? point.getArtist() : point.getAlbum();
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView sub = text(subtitle, 12, 0xFFB3B3B3, false);
+            sub.setSingleLine(true);
+            sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            info.addView(sub);
+        }
+        float fraction = PiterfyHomePlan.progress(point.getPosition(), point.getDurationMs());
+        if (fraction > 0f) {
+            ProgressBar bar = new ProgressBar(getContext(), null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(1000);
+            bar.setProgress(Math.round(fraction * 1000));
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x33FFFFFF));
+            LayoutParams barParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(4));
+            barParams.topMargin = dp(8);
+            info.addView(bar, barParams);
+        }
+        String position = com.eddyizm.tempus.util.PiterfyChapters.formatTime(point.getPosition());
+        TextView where = text(point.getDurationMs() > 0
+                ? getResources().getString(R.string.home_hub_continue_progress, position, com.eddyizm.tempus.util.PiterfyChapters.formatTime(point.getDurationMs()))
+                : getResources().getString(R.string.home_hub_continue_from, position), 12, GREEN, false);
+        where.setPadding(0, dp(4), 0, 0);
+        info.addView(where);
+        card.addView(info, infoParams);
+
+        card.addView(playButton(big ? 48 : 36, v -> resumeAction.accept(point)));
+        card.setOnClickListener(v -> resumeAction.accept(point));
+        PiterfyMotion.pressable(card, 0.98f);
+        card.setContentDescription((point.getTitle() == null ? "" : point.getTitle()) + ", " + where.getText());
+        return card;
+    }
+
+    // „Nowe odcinki”: gotowe odcinki, ulubione audycje (z historii odsłuchu) najpierw
+
+    private List<PodcastEpisode> lastEpisodes = new ArrayList<>();
+
+    private void loadEpisodes() {
+        new PodcastRepository().getNewestPodcastEpisodes(20).observe(host.getViewLifecycleOwner(), list -> {
+            if (!alive()) return;
+            lastEpisodes = list == null ? new ArrayList<>() : list;
+            showEpisodes(lastEpisodes);
+        });
+    }
+
+    private void showEpisodes(List<PodcastEpisode> list) {
+        episodesBody.removeAllViews();
+        java.util.Set<String> favorites = new java.util.HashSet<>();
+        for (com.eddyizm.tempus.util.Preferences.ResumePoint rp : com.eddyizm.tempus.util.Preferences.getContinueListening()) {
+            if (!Constants.MEDIA_TYPE_PODCAST.equals(rp.getType())) continue;
+            String key = com.eddyizm.tempus.util.PiterfyPodcastPlan.showKey(rp.getAlbumId(), rp.getAlbum(), rp.getArtist());
+            if (key != null) favorites.add(key);
+        }
+        java.util.Map<String, PodcastEpisode> byId = new java.util.HashMap<>();
+        List<PiterfyHomePlan.Episode> all = new ArrayList<>();
+        for (PodcastEpisode e : list) {
+            if (e.getId() == null) continue;
+            byId.put(e.getId(), e);
+            all.add(new PiterfyHomePlan.Episode(e.getId(),
+                    com.eddyizm.tempus.util.PiterfyPodcastPlan.showKey(null, e.getAlbum(), e.getArtist()),
+                    publishedMs(e), "completed".equals(e.getStatus()), false));
+        }
+        List<View> rows = new ArrayList<>();
+        for (PiterfyHomePlan.Episode e : PiterfyHomePlan.pickEpisodes(all, favorites, PiterfyHomePlan.episodeLimit(columns))) {
+            PodcastEpisode episode = byId.get(e.getId());
+            if (episode != null) rows.add(episodeRow(episode));
+        }
+        episodeCount = rows.size();
+        if (!rows.isEmpty()) episodesBody.addView(grid(rows, columns));
+        applyHub();
+    }
+
+    private static long publishedMs(PodcastEpisode e) {
+        return e.getPublishDate() != null ? e.getPublishDate().getTime() : e.getCreated() != null ? e.getCreated().getTime() : 0L;
+    }
+
+    private View episodeRow(PodcastEpisode episode) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(surface(TILE_COLOR, 12));
+        row.setPadding(dp(8), dp(8), dp(8), dp(8));
+        FrameLayout frame = new FrameLayout(getContext());
+        frame.setBackground(surface(0xFF2A332C, 8));
+        clipRounded(frame);
+        ImageView image = new ImageView(getContext());
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art(image, episode.getCoverArtId(), 160, episode.getTitle(), com.eddyizm.tempus.util.PiterfyCoverArt.Kind.PODCAST);
+        frame.addView(image, new FrameLayout.LayoutParams(-1, -1));
+        row.addView(frame, new LayoutParams(dp(56), dp(56)));
+
+        LinearLayout info = new LinearLayout(getContext());
+        info.setOrientation(VERTICAL);
+        LayoutParams infoParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+        infoParams.leftMargin = dp(12);
+        infoParams.rightMargin = dp(8);
+        TextView title = text(episode.getTitle() == null ? "" : episode.getTitle(), 14, Color.WHITE, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(title);
+        String show = episode.getAlbum() != null && !episode.getAlbum().isEmpty() ? episode.getAlbum() : episode.getArtist();
+        long published = publishedMs(episode);
+        String when = published > 0 ? android.text.format.DateUtils.getRelativeTimeSpanString(published, System.currentTimeMillis(),
+                android.text.format.DateUtils.DAY_IN_MILLIS).toString() : "";
+        String meta = show == null || show.isEmpty() ? when
+                : when.isEmpty() ? show : getResources().getString(R.string.home_hub_episode_meta, show, when);
+        if (!meta.isEmpty()) {
+            TextView metaView = text(meta, 12, 0xFFB3B3B3, false);
+            metaView.setSingleLine(true);
+            metaView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            info.addView(metaView);
+        }
+        row.addView(info, infoParams);
+        row.addView(playButton(36, v -> episodeAction.accept(episode)));
+        row.setOnClickListener(v -> episodeAction.accept(episode));
+        PiterfyMotion.pressable(row, 0.98f);
+        row.setContentDescription((episode.getTitle() == null ? "" : episode.getTitle()) + (meta.isEmpty() ? "" : ", " + meta));
+        return row;
+    }
+
+    /** Karty w [cols] równych kolumnach (1 = lista pionowa); brakujące miejsca w ostatnim wierszu zostają puste, żeby kolumny miały równą szerokość. */
+    private View grid(List<View> items, int cols) {
+        int n = Math.max(1, cols);
+        LinearLayout column = new LinearLayout(getContext());
+        column.setOrientation(VERTICAL);
+        for (int start = 0; start < items.size(); start += n) {
+            LinearLayout row = new LinearLayout(getContext());
+            row.setOrientation(HORIZONTAL);
+            for (int i = 0; i < n; i++) {
+                View cell = start + i < items.size() ? items.get(start + i) : new View(getContext());
+                LayoutParams params = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+                if (i < n - 1) params.rightMargin = dp(8);
+                row.addView(cell, params);
+            }
+            LayoutParams rowParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            rowParams.bottomMargin = dp(8);
+            column.addView(row, rowParams);
+        }
+        return column;
+    }
+
+    // „Miks dnia”: wyróżniona karta i reszta miksów jako chipy
+
+    private View featuredMixCard(Playlist p) {
+        FrameLayout frame = new FrameLayout(getContext());
+        frame.setBackground(surface(TILE_COLOR, 16));
+        clipRounded(frame);
+        frame.addView(new PiterfyGeneratedArtView(getContext(), PiterfyGeneratedArt.spec(p.getName(), PiterfyGeneratedArt.Kind.MIX)),
+                new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(getContext());
+        GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0xB3000000});
+        shade.setBackground(fade);
+        frame.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout labels = new LinearLayout(getContext());
+        labels.setOrientation(VERTICAL);
+        TextView now = text(getResources().getString(R.string.home_hub_mix_now).toUpperCase(java.util.Locale.getDefault()), 11, GREEN, true);
+        now.setLetterSpacing(0.08f);
+        labels.addView(now);
+        TextView name = text(p.getName() == null ? "" : p.getName(), 20, Color.WHITE, true);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(name);
+        FrameLayout.LayoutParams labelParams = new FrameLayout.LayoutParams(-1, -2, Gravity.START | Gravity.BOTTOM);
+        labelParams.setMargins(dp(16), 0, dp(72), dp(14));
+        frame.addView(labels, labelParams);
+        View play = playButton(48, v -> tracks(p, v, false));
+        FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END | Gravity.BOTTOM);
+        playParams.setMargins(0, 0, dp(14), dp(14));
+        frame.addView(play, playParams);
+        frame.setOnClickListener(v -> openPlaylist(p));
+        PiterfyMotion.pressable(frame, 0.98f);
+        frame.setContentDescription(p.getName());
+        LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, dp(132));
+        params.bottomMargin = dp(10);
+        frame.setLayoutParams(params);
+        return frame;
+    }
+
+    private View mixChip(Playlist p) {
+        TextView chip = text(p.getName() == null ? "" : p.getName(), 13, Color.WHITE, true);
+        chip.setBackground(surface(TILE_COLOR, 20));
+        chip.setPadding(dp(16), dp(10), dp(16), dp(10));
+        chip.setMinHeight(dp(44));
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        params.rightMargin = dp(8);
+        chip.setLayoutParams(params);
+        chip.setOnClickListener(v -> openPlaylist(p));
+        PiterfyMotion.pressable(chip, 0.96f);
+        return chip;
+    }
+
+    @Override
+    protected void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        columns = PiterfyHomePlan.columns(config.screenWidthDp, config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        renderContinue();
+        showEpisodes(lastEpisodes);
+        applyHub();
     }
 
     // ── pomocnicze ──
@@ -371,6 +800,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
                 showCharts(chartList);
                 showGames(gameList);
                 discover = list;
+                hasDiscover = !list.isEmpty();
+                applyHub();
                 shelf.removeAllViews();
                 if (list.isEmpty()) {
                     shelf.addView(text(getResources().getString(R.string.piterfy_discover_empty), 14, 0xFFB3B3B3, false));
@@ -465,7 +896,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
 
     private void showMixes(List<Playlist> list) {
         mixShelf.removeAllViews();
-        int index = 0;
+        mixFeatured.removeAllViews();
         // Piterfy: miksy pasujące do pory dnia na początku (rano spokojniejsze, wieczorem i nocą mroczniejsze i taneczne)
         List<String> mixNames = new ArrayList<>();
         for (Playlist p : list) mixNames.add(p.getName() == null ? "" : p.getName());
@@ -475,12 +906,21 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
                 PiterfyHomePlan.part(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)),
                 com.eddyizm.tempus.appearance.PiterfyAppearance.homeSmartEnabled(),
                 com.eddyizm.tempus.util.PiterfyContext.current(getContext()))) ordered.add(list.get(i));
-        for (Playlist p : ordered) {
-            View c = card(p, p.getName(), null, PiterfyGeneratedArt.Kind.MIX);
-            PiterfyMotion.enter(c, index++);
-            mixShelf.addView(c);
+        // „Miks dnia”: pierwszy (najlepiej pasujący do pory dnia i kontekstu) jako wyróżniona karta, reszta jako chipy
+        List<String> orderedNames = new ArrayList<>();
+        for (Playlist p : ordered) orderedNames.add(p.getName() == null ? "" : p.getName());
+        kotlin.Pair<Integer, List<Integer>> split = PiterfyHomePlan.featuredMix(orderedNames);
+        if (split.getFirst() != null) {
+            mixFeatured.addView(featuredMixCard(ordered.get(split.getFirst())));
+            int index = 0;
+            for (int i : split.getSecond()) {
+                View chip = mixChip(ordered.get(i));
+                PiterfyMotion.enter(chip, index++);
+                mixShelf.addView(chip);
+            }
         }
-        mixSection.setVisibility(list.isEmpty() ? GONE : VISIBLE);
+        mixCount = list.size();
+        applyHub();
     }
 
     // ── radar nowosci ──

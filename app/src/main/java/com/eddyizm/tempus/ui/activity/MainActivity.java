@@ -110,6 +110,7 @@ public class MainActivity extends BaseActivity {
 
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
     private Intent pendingDownloadPlaybackIntent;
+    private Intent pendingNotifyPlay;                    // Piterfy: „Odtwórz” z powiadomienia o nowości (czeka na przeglądarkę mediów)
     private boolean pendingOpenNowPlaying = false;
     private boolean retryAfterOutage = false;
 
@@ -788,6 +789,7 @@ public class MainActivity extends BaseActivity {
         new PlaylistRepository().syncKeptPlaylists(getApplicationContext());
         goToHome();
         consumePendingAssetLink();
+        consumePendingNotifyPlay();
         consumePendingNowPlayingIntent();
     }
 
@@ -1148,10 +1150,23 @@ public class MainActivity extends BaseActivity {
                 || intent.hasExtra(Constants.EXTRA_DOWNLOAD_URI)) {
             pendingDownloadPlaybackIntent = new Intent(intent);
         }
+        if (com.eddyizm.tempus.service.PiterfyNotifyActions.isPlay(intent)) {
+            pendingNotifyPlay = new Intent(intent);
+            intent.setAction(null);
+        }
         handleAssetLinkIntent(intent);
     }
 
+    /** Piterfy: „Odtwórz” z powiadomienia o nowości; po zalogowaniu, gdy przeglądarka mediów już istnieje. */
+    private void consumePendingNotifyPlay() {
+        if (pendingNotifyPlay == null || !isUserAuthenticated() || getMediaBrowserListenableFuture() == null) return;
+        Intent intent = pendingNotifyPlay;
+        pendingNotifyPlay = null;
+        com.eddyizm.tempus.service.PiterfyNotifyActions.play(this, intent);
+    }
+
     private void consumePendingPlaybackIntent() {
+        consumePendingNotifyPlay();
         if (pendingDownloadPlaybackIntent == null) return;
         Intent intent = pendingDownloadPlaybackIntent;
         pendingDownloadPlaybackIntent = null;

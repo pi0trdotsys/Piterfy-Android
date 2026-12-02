@@ -268,6 +268,12 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             return true;
         });
 
+        Preference newsNotify = findPreference("piterfy_notify");
+        if (newsNotify != null) newsNotify.setOnPreferenceClickListener(p -> {
+            com.eddyizm.tempus.ui.dialog.PiterfyNotifyDialog.show(requireContext());
+            return true;
+        });
+
         Preference wrapped = findPreference("piterfy_wrapped");
         if (wrapped != null) wrapped.setOnPreferenceClickListener(p -> {
             new com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog().show(getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog.TAG);

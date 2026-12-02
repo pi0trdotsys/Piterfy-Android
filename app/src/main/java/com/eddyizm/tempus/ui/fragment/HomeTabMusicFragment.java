@@ -83,7 +83,7 @@ import java.util.stream.Collectors;
 public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private static final String TAG = "HomeFragment";
 
-    private View piterfyPanel;
+    private com.eddyizm.tempus.ui.components.PiterfyHomePanel piterfyPanel;
     private com.eddyizm.tempus.ui.components.PiterfySkeletonView piterfySkeleton;
     private FragmentHomeTabMusicBinding bind;
     private MainActivity activity;
@@ -137,6 +137,14 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
             activity.setBottomSheetInPeek(true);
         });
+        // Piterfy: centrum „Teraz dla Ciebie” (Kontynuuj, Nowe odcinki, Miks dnia, Odkrycia): wznowienie i odcinki grają przez to samo MediaManager co reszta
+        piterfyPanel.setHubActions(point -> {
+            ContinueListeningAdapter.resume(mediaBrowserListenableFuture, point);
+            activity.setBottomSheetInPeek(true);
+        }, episode -> {
+            MediaManager.startPodcast(mediaBrowserListenableFuture, episode);
+            activity.setBottomSheetInPeek(true);
+        }, this::reorder);
         bind.homeLinearLayoutContainer.addView(piterfyPanel, 0);
         initSkeleton();
         initSyncStarredView();
@@ -184,6 +192,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         super.onResume();
         refreshSharesView();
         refreshPlaylistView();
+        if (piterfyPanel != null) piterfyPanel.refreshHub();   // punkty wznowienia zmieniają się podczas słuchania
+        reorder();
         if (topSongAdapter != null) setTopSongsMediaBrowserListenableFuture();
         if (starredSongAdapter != null) setStarredSongsMediaBrowserListenableFuture();
     }
@@ -1327,6 +1337,16 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         List<String> orderedIds = PiterfyHomePlan.orderSectors(visibleIds,
                 PiterfyHomePlan.part(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)),
                 com.eddyizm.tempus.appearance.PiterfyAppearance.homeSmartEnabled(), savedLayout);
+
+        // Piterfy: „Więcej” zwija półki biblioteki; a „Kontynuuj” w centrum „Teraz dla Ciebie” zastępuje półkę „Kontynuuj słuchanie” (bez dubli)
+        boolean showSectors = piterfyPanel == null || piterfyPanel.isHubSectionShown(PiterfyHomePlan.Hub.MORE)
+                && com.eddyizm.tempus.util.PiterfyHomeHubPrefs.moreExpanded();
+        boolean hubContinue = piterfyPanel != null && piterfyPanel.isHubSectionShown(PiterfyHomePlan.Hub.CONTINUE);
+        if (!showSectors) orderedIds = new ArrayList<>();
+        else if (hubContinue) {
+            orderedIds = new ArrayList<>(orderedIds);
+            orderedIds.remove(Constants.HOME_SECTOR_CONTINUE_LISTENING);
+        }
 
         for (String sectorId : orderedIds) {
             switch (sectorId) {

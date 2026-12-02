@@ -24,6 +24,8 @@
     '<path d="M9 19v-6M13 21V9M17 18v-7M21 16v-3" stroke="#000" stroke-width="2.4" stroke-linecap="round"></path></svg>';
   const SPARKLE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
     '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"></path></svg>';
+  const BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
   const AUDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2M8.5 11l1.8 1.8L13.6 9.4"></path></svg>';
   const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
@@ -1157,6 +1159,7 @@
     items.push(item(CHART, "Statystyki dla nerdów", () => { location.hash = "#/statystyki"; }));
     items.push(item(WRAPPED_ICON, "Wrapped", () => { location.hash = "#/wrapped"; }));
     items.push(item(SPARKLE, "Wygląd Piterfy: motywy, ikony i odczucia", () => { if (window.PiterfyAppearance) window.PiterfyAppearance.open(); }));
+    items.push(item(BELL_ICON, "Nowości: odcinki, albumy i odkrycia", () => { if (window.PiterfyNotify) window.PiterfyNotify.open(); }));
     items.push(item(AUDIT_ICON, "Audyt biblioteki", () => { location.hash = "#/audyt"; }));
     if (!avatar.missing) {
       items.push(item(TRASH, "Usuń zdjęcie profilowe", () => saveAvatar("DELETE")
@@ -1818,6 +1821,7 @@
       rebrandLogin();
       sidebar();
       gustButton();
+      if (window.PiterfyNotify) window.PiterfyNotify.ensureBell();   // dzwonek „Nowości” (notify.js)
       avatarButton();
       avatarMenu();
       heroCover();
@@ -2044,6 +2048,15 @@
   load("transcript-core.js").then(() => load("transcript.js")).then(() => load("lang-core.js")).then(() => load("lang.js"));
 })();
 // piterfy-flow-loader-end
+// piterfy-notify-loader
+;(() => {
+  // „Nowości” (notify-core.js + notify.js): dzwonek w pasku, lista nowych odcinków, albumów i odkryć; także w trybie Lite (tam z rzadszym odpytywaniem)
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  const load = (name, next) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; if (next) el.onload = next; document.head.appendChild(el); };
+  load("notify-core.js", () => load("notify.js"));
+})();
+// piterfy-notify-loader-end
 // piterfy-audit-loader
 ;(() => {
   // „Audyt biblioteki” (#/audyt): rdzeń, potem strona (audit.css dołącza sam audit.js); także w trybie Lite — to zwykła lista

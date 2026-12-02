@@ -41,6 +41,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr
 import report_formatter
+import lastfm_fallback
 import lastfm_status
 from pathlib import Path
 
@@ -165,6 +166,7 @@ import diskrun  # noqa: E402  (budżet miejsca na dysku: prognoza „pełny za ~
 import upgrade_run  # noqa: E402  (upgrade jakości: lepsza wersja ulubionych utworów o słabej jakości, domyślnie wyłączony)
 import translate  # noqa: E402  (tłumaczenia tekstów piosenek: rejestruje POST /piterfy-api/translate w profile_api)
 import radar  # noqa: E402  (radar nowości: nowe wydania wykonawców z biblioteki + „Dociągnij” przez slskd)
+import notify_events  # noqa: E402  (kanał zdarzeń „nowości”: nowy odcinek/album, odkrycie gotowe; trasy GET /piterfy-api/notify/…)
 import yearago  # noqa: E402  (miks „Rok temu o tej porze” ze scrobbli Last.fm)
 
 VARIOUS_ARTISTS = {"various artists", "various", "va", "unknown artist", "unknown", ""}
@@ -399,7 +401,7 @@ def listening_profile(nd, history):
 
 def lastfm_scrobbles(since):
     """(wykonawca, tytuł, kiedy) ze scrobbli Last.fm — słuchanie ze wszystkich urządzeń."""
-    if not (LASTFM_API_KEY and LASTFM_USER):
+    if not (LASTFM_API_KEY and LASTFM_USER) or lastfm_blocked():   # zablokowane: pomijamy po cichu, uczenie się bez scrobbli
         return []
     lastfm, result = LastFm(), []
     for page in range(1, 6):  # do 1000 ostatnich scrobbli
@@ -428,9 +430,14 @@ class LastFm:
     denied = 0            # stan wspólny dla wszystkich egzemplarzy (kod tworzy je przy każdym wyszukiwaniu)
     blocked_until = 0.0
     last_code = None      # ostatni kod HTTP odmowy (401/403), do karty „Stan serwera” (lastfm_status.py)
+    probing = False       # po pauzie idzie jedno zapytanie testowe: pierwsza odmowa od razu zakłada nową pauzę (bez lawiny prób)
+
+    @classmethod
+    def is_blocked(cls):
+        return time.time() < cls.blocked_until
 
     def call(self, method, **params):
-        if time.time() < LastFm.blocked_until:
+        if LastFm.is_blocked():
             return {}
         params.update(method=method, api_key=LASTFM_API_KEY, format="json", autocorrect=1)
         try:
@@ -441,9 +448,10 @@ class LastFm:
             if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
                 LastFm.denied += 1
                 LastFm.last_code = e.code
-                if LastFm.denied >= self.BLOCK_AFTER:
+                if LastFm.denied >= self.BLOCK_AFTER or LastFm.probing:
                     LastFm.blocked_until = time.time() + self.BLOCK_FOR_S
                     LastFm.denied = 0
+                    LastFm.probing = True
                     log(f"   Last.fm odrzuca klucz (HTTP {e.code}): pauza {self.BLOCK_FOR_S // 3600} h, sprawdź LASTFM_API_KEY")
                 lastfm_status.save(DATA_DIR, LastFm.denied, LastFm.blocked_until, LastFm.last_code)
             return {}
@@ -452,6 +460,7 @@ class LastFm:
         if LastFm.denied or LastFm.last_code:   # po odmowach przyszła poprawna odpowiedź: karta wraca do normy
             LastFm.denied, LastFm.last_code = 0, None
             lastfm_status.save(DATA_DIR, 0, LastFm.blocked_until, None)
+        LastFm.probing = False
         # błędy klucza i limitu (nie „brak wykonawcy”) liczą się jako awaria usługi
         fatal = isinstance(data, dict) and data.get("error") in (4, 8, 9, 10, 11, 16, 26, 29)
         health.api_record("lastfm", not fatal, f"{method}: błąd {data.get('error')} {data.get('message', '')}".strip() if fatal else None)
@@ -469,6 +478,11 @@ class LastFm:
     def top_tracks(self, artist, limit):
         data = self.call("artist.getTopTracks", artist=artist, limit=limit)
         return [(t["name"], None) for t in as_list(data.get("toptracks", {}).get("track"))][:limit]
+
+
+def lastfm_blocked():
+    """Czy Last.fm jest w pauzie po odmowie klucza (odporne na podmienioną w testach klasę LastFm)."""
+    return bool(getattr(LastFm, "is_blocked", lambda: False)())
 
 
 class Deezer:
@@ -528,8 +542,8 @@ class Deezer:
 
 
 def recommend(seed_tracks, seed_artists):
-    source = LastFm() if LASTFM_API_KEY else Deezer()
-    log(f"Szukam podobnych utworów ({'Last.fm' if LASTFM_API_KEY else 'Deezer'})...")
+    source = lastfm_fallback.Recommender(LastFm, Deezer(), LASTFM_API_KEY)   # Last.fm, a gdy odrzuca klucz: Deezer
+    log(f"Szukam podobnych utworów ({source.name})...")
     candidates = {}
 
     def add(artist, title, score, via, duration=None):
@@ -876,7 +890,7 @@ def pick_tracks(nd, sl, candidates, seed_tracks, history, dry_run, learner=None)
 def lookup_artist_tags(cache, names, limit):
     """Dopytuje Last.fm o tagi wykonawców, których nie ma w pamięci `cache` (ta sama co do miksów wg pochodzenia), najwyżej
     `limit` zapytań. Zwraca liczbę zapytań. Bez klucza Last.fm nic nie robi."""
-    if not LASTFM_API_KEY or limit <= 0 or not isinstance(cache, dict):
+    if not LASTFM_API_KEY or limit <= 0 or not isinstance(cache, dict) or lastfm_blocked():
         return 0
     today, lastfm, done, seen = date.today(), LastFm(), 0, set()
     for name in names:
@@ -1115,7 +1129,7 @@ def remember(history, jobs):
         old = history.get(job["key"], {})
         history[job["key"]] = {"artist": job["artist"], "title": job["title"], "status": job["status"],
                                "date": today, "via": job["via"], "user": job.get("user"), "file": job.get("file"),
-                               "pool": job.get("pool"), "engine": "Last.fm" if LASTFM_API_KEY else "Deezer"}
+                               "pool": job.get("pool"), "engine": lastfm_fallback.engine_name(LASTFM_API_KEY, lastfm_blocked())}
         if job.get("chart"):  # pobrane dla listy przebojów: nie trafia do zbiorczej playlisty „Odkrywaj”
             history[job["key"]]["chart"] = job["chart"]
         for field in ("bad_users", "fake_count", "fake_info"):  # pamięć o fałszywych kopiach tego utworu
@@ -1153,6 +1167,7 @@ def update_playlist(nd, history):
         except RuntimeError:
             pass
     log(f"Playlista „{PLAYLIST_NAME}” — utworów: {len(song_ids)}.")
+    return playlist_id
 
 
 def update_daily_playlists(nd, state, started, jobs):
@@ -1464,9 +1479,14 @@ def run(dry_run=False):
     if any(j["status"] == "done" for j in jobs) or trashed:
         log("Skanuję bibliotekę Navidrome...")
         nd.rescan()
-    update_playlist(nd, history)
+    playlist_id = update_playlist(nd, history)
     update_daily_playlists(nd, state, started, jobs)
     save_state(state)
+    new_songs = sum(j["status"] == "done" for j in jobs)
+    if new_songs and playlist_id:  # jedno zdarzenie „odkrycie gotowe” na przebieg
+        notify_safely("odkrycie", lambda: notify_store().add(
+            [notify_events.discovery_event(started.isoformat(timespec="seconds"), new_songs, playlist_id, PLAYLIST_NAME,
+                                           int(time.time()))]))
     if any(j["status"] == "done" for j in jobs):  # nowa muzyka od razu wpada do miksów
         refresh_mixes(state, force=True)
         refresh_charts(state, force=True)
@@ -1571,8 +1591,9 @@ def selected_mixes():
 def refresh_artist_tags(state, songs):
     """Tagi wykonawców z Last.fm (artist.getTopTags) do miksów wg pochodzenia: pamiętane w stanie, po ARTIST_TAG_BATCH
     wykonawców na odświeżenie (cała biblioteka w kilka dni), odświeżane co ARTIST_TAG_DAYS dni. Bez klucza Last.fm
-    miksy wg pochodzenia opierają się tylko na języku, ISRC i gatunkach z tagów plików."""
-    if not LASTFM_API_KEY:
+    miksy wg pochodzenia opierają się tylko na języku, ISRC i gatunkach z tagów plików. Gdy Last.fm odrzuca klucz (pauza), nic nie
+    zapisujemy: puste odpowiedzi wyglądałyby jak „brak tagów” i psuły pamięć."""
+    if not LASTFM_API_KEY or lastfm_blocked():
         return
     cache = state.setdefault("artist_tags", {})
     today = date.today()
@@ -2022,10 +2043,19 @@ def refresh_radar(state, force=False, dry_run=False):
         return
     try:
         songs = [s for s in all_native_songs(Navidrome()) if not podcasts.is_podcast(s)]
-        radar.refresh(Deezer().call, songs, state, DATA_DIR, log, limit=RADAR_ARTISTS, days=RADAR_DAYS,
-                      now=datetime.now(timezone.utc), dry_run=dry_run)
+        first_radar = not state.get("radar_checked")          # pierwszy przebieg niczego nie ogłasza (to cała zaległa lista)
+        known_ids = {item.get("id") for item in radar.load(DATA_DIR)}
+        items = radar.refresh(Deezer().call, songs, state, DATA_DIR, log, limit=RADAR_ARTISTS, days=RADAR_DAYS,
+                              now=datetime.now(timezone.utc), dry_run=dry_run)
         if not dry_run:
             state["radar_checked"] = time.time()
+            now_utc = datetime.now(timezone.utc)
+            favorites = radar.top_artists(songs, notify_events.FAVORITE_ARTISTS, now_utc)
+            notify_safely("albumy w bibliotece", lambda: notify_store().scan_albums(songs, favorites))
+            if not first_radar:
+                fresh = [i for i in items if i.get("id") not in known_ids and i.get("status") == "new"
+                         and notify_events.fold_name(i.get("artist")) in {notify_events.fold_name(a) for a in favorites}]
+                notify_safely("radar", lambda: notify_store().add_radar(fresh, now_utc.isoformat(timespec="minutes")))
     except Exception as e:  # radar nie może zatrzymać odkrywania muzyki
         log(f"Radar nowości się nie odświeżył: {e} — spróbuję za godzinę.")
         if not dry_run:
@@ -2077,7 +2107,7 @@ def process_radar(state):
 def refresh_yearago(state, force=False, dry_run=False):
     """Playlista „Rok temu o tej porze”: utwory z biblioteki, których słuchałeś rok temu ±7 dni (scrobble Last.fm, bo Navidrome
     nie trzyma historii z datami). Odświeżana raz dziennie, bo okno przesuwa się razem z kalendarzem; usunięta ręcznie nie wraca."""
-    if not (LASTFM_API_KEY and LASTFM_USER):
+    if not (LASTFM_API_KEY and LASTFM_USER) or lastfm_blocked():   # pauza Last.fm: miks zostaje, jaki jest; spróbujemy po jej końcu
         return
     if not force and time.time() - state.get("yearago_checked", 0) < 20 * 3600:
         return
@@ -2149,6 +2179,20 @@ def all_native_songs(nd):
         start += 500
 
 
+def notify_store():
+    """Wspólny magazyn zdarzeń „nowości” (DATA_DIR/notify-events.json); trasy HTTP czytają ten sam plik."""
+    return notify_events.Events(DATA_DIR / "notify-events.json")
+
+
+def notify_safely(label, function):
+    """Zdarzenia „nowości” są dodatkiem: błąd nie może zatrzymać odkrywania, podcastów ani radaru."""
+    try:
+        return function()
+    except Exception as e:
+        log(f"Powiadomienia ({label}): {e}")
+        return None
+
+
 def podcast_space_ok():
     free = free_gb()
     return free is None or free >= MIN_FREE_GB
@@ -2165,14 +2209,20 @@ def refresh_podcasts(state, force=False):
         import transcripts  # ustawienia transkrypcji (DISCOVER_TRANSCRIPT*) i budżet dociągania starszych odcinków na ten przebieg
         transcripts.configure()
         shows = load_podcast_shows()
+        favorites = notify_events.favorite_shows(state)   # powiadamiamy tylko o ulubionych audycjach (state['podcast_taste'])
+
+        def on_new_episode(show, episode, relative):
+            if show["name"] in favorites:
+                notify_store().add_pending_episode(show["name"], episode["title"] or "Nowy odcinek", relative)
         for show in shows:
             try:
-                changed += podcasts.sync_show(show, MUSIC_DIR, state, log, podcast_space_ok)
+                changed += podcasts.sync_show(show, MUSIC_DIR, state, log, podcast_space_ok, on_new=on_new_episode)
             except (OSError, ValueError, urllib.error.URLError, podcasts.ET.ParseError) as e:
                 log(f"Podcast „{show['name']}”: {e}")
             save_state(state)  # po każdej audycji — przerwany przebieg nie zgubi pobranych odcinków
         nd = Navidrome()
         songs = all_native_songs(nd)
+        notify_safely("odcinki", lambda: notify_store().resolve_pending(songs, podcasts.library_key))   # id z Navidrome → zdarzenia
         changed += podcasts.cleanup(songs, shows, state, MUSIC_DIR, log)
         transcripts.prune(transcripts.directory(DATA_DIR), MUSIC_DIR, log)  # transkrypcje usuniętych odcinków (sprzątanie, budżet dysku)
         changed += podcast_learn(state, songs)  # ocena kanałów z odsłuchów i przegląd kanałów na próbie (nie zatrzymuje reszty)
@@ -2687,6 +2737,8 @@ def main():
     podcast_api.register_routes(profile_api, MUSIC_DIR, DATA_DIR, log)
     import lang_api  # tryb nauki języków: GET /piterfy-api/lang/lookup (znaczenie słowa) i GET/POST /piterfy-api/vocab (słowniczek, powtórki SM-2)
     lang_api.register_routes(profile_api, DATA_DIR, log)
+    import notify_api  # powiadomienia o nowościach: GET /piterfy-api/notify/feed, GET/POST /piterfy-api/notify/settings
+    notify_api.register_routes(profile_api, DATA_DIR, log)
     import audit_api  # audyt biblioteki: GET /piterfy-api/audit, POST …/audit/preview|fix|undo (tagi i okładki zapisuje kontener beets)
     audit_api.register_routes(profile_api, log)
     import heartbeat  # zewnętrzny puls: wątek tła pinguje usługę poza serwerem, która alarmuje, gdy pingi znikną (DISCOVER_HEARTBEAT_URL)
