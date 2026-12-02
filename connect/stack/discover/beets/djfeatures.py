@@ -32,6 +32,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import peaks  # noqa: E402  (wspólne: klucz pamięci podręcznej, kolejka próśb, znaczniki błędów, lista rozszerzeń)
+import workerstatus  # noqa: E402  (tętno wątku dla karty „Stan serwera”)
 from djfeatures_core import (BPM_MAX, BPM_MIN, NOTES, VERSION, camelot, clamp, dist_path, fold_bpm, key_name, load_quantiles,  # noqa: E402,F401
                              load_result, percentile_energy, public, quantiles_of, rebuild_distribution, valid)
 
@@ -376,6 +377,7 @@ class Worker:
         self.music, self.directory, self.log, self.compute = Path(music), Path(directory), log, compute_fn
         self.todo, self.scanned_at, self.since_dist = [], 0.0, 0
         self.heartbeat = time.time()          # ostatnia oznaka życia wątku (czyta `watch`)
+        self.tracker = workerstatus.Tracker()  # chwila ostatniego postępu (karta „Stan serwera”)
 
     def key_for(self, rel):
         try:
@@ -390,8 +392,10 @@ class Worker:
             return False
         try:
             peaks.save_result(self.directory, key, self.compute(path))
+            self.tracker.progress()
         except (ValueError, OSError, MemoryError) as e:
             peaks.mark_bad(self.directory, key)
+            self.tracker.progress()          # zły plik odłożony to też posunięcie kolejki, nie przestój
             self.log(f"Cechy audio się nie policzyły ({rel}): {str(e)[:120]}")
             return False
         self.since_dist += 1
@@ -399,6 +403,13 @@ class Worker:
             self.since_dist = 0
             rebuild_distribution(self.directory)
         return True
+
+    def status(self):
+        """Migawka dla worker-status.json (pisze ją osobny wątek, więc zapętlony worker nie ucisza raportu)."""
+        queue = workerstatus.count_files(peaks.queue_dir(self.directory), ".req")
+        return self.tracker.snapshot("djfeatures", queue, queue + len(self.todo),
+                                     results=workerstatus.count_files(self.directory, ".json", skip=(dist_path(self.directory).name,)),
+                                     heartbeat_at=round(self.heartbeat, 1))
 
     def scan_library(self):
         present, todo = [], []
@@ -434,6 +445,7 @@ class Worker:
                     key = real
                 self.process(key, rel)
             peaks.done(self.directory, key)
+            self.tracker.progress()          # obsłużona prośba (także o zniknięty plik) to postęp
             return True
         if not self.todo and time.time() - self.scanned_at > rescan_every:
             try:
@@ -484,6 +496,7 @@ def start_background(music="/music", directory=None, log=print):
     worker = Worker(os.environ.get("MUSIC_DIR", music), directory, log)
     threading.Thread(target=worker.run_forever, name="djfeatures", daemon=True).start()
     threading.Thread(target=watch, args=(worker, log), name="djfeatures-watch", daemon=True).start()
+    workerstatus.start_reporter(directory, worker.status, log=log)
     return worker
 
 

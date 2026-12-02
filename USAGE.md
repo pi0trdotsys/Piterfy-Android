@@ -787,3 +787,22 @@ W trakcie odcinka podcastu „następny” i „poprzedni” z powiadomienia, ek
 #### Stabilność serwera (4.29.0-piterfy.42)
 
 Analiza DJ (tempo, tonacja, energia) działa w osobnym procesie z limitem 120 s, więc jeden uszkodzony lub dziwny plik nie zatrzyma kolejki; strażnik restartuje kontener beets, gdy wątek analizy milczy dłużej niż 15 minut (kontener ma `restart: unless-stopped`). Wątek audytu biblioteki startuje zawsze. Proces DJ nie zapisuje już ciągle na dysk (stałe połączenie z bazą i odpytywanie co 0,5 s zamiast 0,2 s). Po trzech odmowach klucza Last.fm (HTTP 401/403) serwer na 6 godzin przestaje pytać i zapisuje w logu: sprawdź `LASTFM_API_KEY`.
+
+### Tryb nauki języków i stan pracy w tle (4.29.0-piterfy.43)
+
+#### Tryb nauki języków
+
+W oknie transkrypcji odcinka w obcym języku (aplikacja: strona tekstu w odtwarzaczu, strona: panel transkryptu) włącz **Tryb nauki**. Oryginał i tłumaczenie po polsku są wtedy widoczne obok siebie (aplikacja: od 600 dp szerokości, w poziomie i na TV; strona: na szerokim oknie), a na wąskim ekranie jedno pod drugim. Dla odcinków już po polsku przełącznika nie ma, a bez transkrypcji tryb się nie włączy (około 44% kanałów; Easy Languages i Coffee Break jej nie publikują).
+
+- **Słowo:** dotknięcie (kliknięcie) słowa w oryginale otwiera arkusz: znaczenie, zakładka „Inne znaczenia”, zdanie z kontekstu oraz przyciski **Dodaj do powtórek** i **Odtwórz zdanie** (gra raz i się zatrzymuje). Znacznik czasu nad akapitem nadal przewija odcinek, a długie przytrzymanie akapitu go kopiuje.
+- **Pętla:** **Powtarzaj zdanie** i **Powtarzaj rozdział** zapętlają fragment ze wskaźnikiem „Pętla: zdanie 3 ×2”. Pętla uwzględnia prędkość odtwarzania i kończy się po ręcznym przewinięciu poza fragment, zmianie odcinka albo zamknięciu okna.
+- **Powtórki:** ekran **Powtórki** pokazuje należne słówka jedno po drugim: odsłoń tłumaczenie i oceń **Znów / Trudne / Dobrze / Łatwe**. Termin kolejnej powtórki liczy metoda SM-2 (pierwszy odstęp 1 dzień, potem 6 dni, potem odstęp razy współczynnik łatwości; ocena poniżej „Trudne” zaczyna od nowa). Słowniczek mieści do 5000 słówek na konto i jest zapisany na serwerze, więc jest wspólny dla aplikacji i strony.
+- **Serwer:** tłumaczenie słów korzysta z tych samych silników co teksty piosenek (LibreTranslate, MyMemory, Ollama); do nauki ustaw własny `LIBRETRANSLATE_URL` albo `OLLAMA_URL` i `OLLAMA_MODEL`. Trasy `lang/lookup` i `vocab` opisuje `connect/stack/discover/README.md`.
+
+#### Stan serwera: praca w tle
+
+Karta „Stan serwera” ma grupę **Praca w tle**: wiek najstarszej prośby w kolejkach analizy DJ, fal i audytu (ostrzeżenie po 30 minutach, krytyczny po 3 godzinach), tętno wątków beets (alarm, gdy milczą, oraz osobno gdy CPU rośnie bez postępu, co oznacza zapętlenie), tempo zapisów dysku procesu DJ (ostrzeżenie powyżej 100 KB/s przez 10 minut), status Last.fm i obciążenie hosta. Alerty idą na Telegram i mail jak dotąd; domyślnie `HEALTH_NOTIFY=crit` wysyła tylko krytyczne, a ostrzeżenia dopiero po `HEALTH_NOTIFY=warn`.
+
+#### Wdrażanie kodu DJ
+
+`ops/deploy.sh` wdraża też kod kontenera DJ (`connect/server/*.py`, kategoria `dj`, `--only dj`): kopia zapasowa, przebudowa obrazu i odtworzenie kontenera `piterfy-dj`, restart `piterfy-connect`, test zgodności kodu w kontenerze z repo oraz cofnięcie razem z przebudową. Zmiany `Dockerfile.dj` nadal trzeba skopiować na serwer ręcznie. Szczegóły: `connect/stack/ops/DEPLOY.md`.

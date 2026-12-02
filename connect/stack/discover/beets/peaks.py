@@ -302,6 +302,8 @@ class Worker:
         self.music, self.directory, self.log, self.compute = Path(music), Path(directory), log, compute_fn
         self.todo = []              # zaległości: (klucz, ścieżka względem biblioteki)
         self.scanned_at = 0.0
+        self.beat = time.time()     # ostatnia oznaka życia pętli (dla worker-status.json)
+        self.tracker = None         # Tracker z workerstatus.py; ustawia start_background (testy go nie potrzebują)
 
     def key_for(self, rel):
         try:
@@ -317,9 +319,13 @@ class Worker:
             return False
         try:
             save_result(self.directory, key, self.compute(path))
+            if self.tracker is not None:
+                self.tracker.progress()
             return True
         except (ValueError, OSError) as e:
             mark_bad(self.directory, key)
+            if self.tracker is not None:
+                self.tracker.progress()
             self.log(f"Fala dźwięku się nie policzyła ({rel}): {str(e)[:120]}")
             return False
 
@@ -355,6 +361,8 @@ class Worker:
                     key = real
                 self.process(key, rel)
             done(self.directory, key)
+            if self.tracker is not None:
+                self.tracker.progress()
             return True
         if not self.todo and time.time() - self.scanned_at > rescan_every:
             try:
@@ -369,10 +377,20 @@ class Worker:
                 return True
         return False
 
+    def status(self):
+        """Migawka dla worker-status.json (pisze ją osobny wątek)."""
+        import workerstatus
+        if self.tracker is None:
+            self.tracker = workerstatus.Tracker()
+        queue = workerstatus.count_files(queue_dir(self.directory), ".req")
+        return self.tracker.snapshot("peaks", queue, queue + len(self.todo),
+                                     results=workerstatus.count_files(self.directory, ".json"), heartbeat_at=round(self.beat, 1))
+
     def run_forever(self, idle=3.0, busy=0.2):
         self.log("fale dźwięku: pilnuję kolejki i liczę zaległości")
         while True:
             try:
+                self.beat = time.time()
                 time.sleep(busy if self.step() else idle)
             except Exception as e:  # wątek tła nie może paść od jednego złego pliku
                 self.log(f"fale dźwięku: {e}")
@@ -385,4 +403,10 @@ def start_background(music="/music", directory=None, log=print):
     worker = Worker(os.environ.get("MUSIC_DIR", music), directory, log)
     thread = threading.Thread(target=worker.run_forever, name="peaks", daemon=True)
     thread.start()
+    try:
+        import workerstatus
+        worker.tracker = workerstatus.Tracker()
+        workerstatus.start_reporter(directory, worker.status, log=log)
+    except Exception as e:  # raport stanu nie może przeszkodzić falom
+        log(f"stan workera fal nie wystartował: {e}")
     return worker

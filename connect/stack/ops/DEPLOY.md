@@ -10,10 +10,11 @@ connect/stack/ops/deploy.sh deploy                 # wdrożenie zmian od ostatni
 connect/stack/ops/deploy.sh rollback               # cofnięcie ostatniego wdrożenia (albo: rollback STAMP)
 ```
 
-Opcje `deploy`: `--only web|server|all` (zakres), `--base REV` (baza zamiast `.deployed-rev` z serwera), `--target REV`
+Opcje `deploy`: `--only web|server|dj|all` (zakres), `--base REV` (baza zamiast `.deployed-rev` z serwera), `--target REV`
 (domyślnie HEAD), `--dirty` (pliki z katalogu roboczego, także niezacommitowane), `--force` (mimo rozjazdu; kopie powstają
 i tak). Ustawienia przez zmienne: `PITERFY_HOST` (thinkcentre), `PITERFY_DIR` (`~/piterfy-stack`), `PITERFY_REPO`,
-`PITERFY_KEEP_STAMPS` (10), `PITERFY_SMOKE_TIMEOUT` (90 s), `PITERFY_DISCOVER_CONTAINER`, `PITERFY_BEETS_CONTAINER`.
+`PITERFY_KEEP_STAMPS` (10), `PITERFY_SMOKE_TIMEOUT` (90 s), `PITERFY_DISCOVER_CONTAINER`, `PITERFY_BEETS_CONTAINER`,
+`PITERFY_DJ_CONTAINER` (piterfy-dj), `PITERFY_CONNECT_CONTAINER` (piterfy-connect).
 
 ## Co dokąd jedzie
 
@@ -24,10 +25,27 @@ i tak). Ustawienia przez zmienne: `PITERFY_HOST` (thinkcentre), `PITERFY_DIR` (`
 | `connect/stack/discover/podcasts.txt` | `discover/podcasts.txt` | — |
 | `connect/web/*` (bez `*.test.cjs`) | `discover/navidrome-ui/` | — |
 | `connect/stack/ops/*.sh` | `ops/` | — |
+| `connect/server/*.py` (bez `test_*`): kod DJ i Connect | `discover/connectserver/` | przebudowa obrazu `piterfy-dj` + restart `piterfy-connect` |
 
 `piterfy.js` dostaje nowy znacznik `library.js?v=<stamp>` przy każdym wdrożeniu (także gdy zmienił się tylko `library.js`).
-**Nie** są wdrażane automatycznie: `Caddyfile`, `compose.yaml`, `.env.example`, pliki `Dockerfile`, `beets/config.yaml`
-(skrypt tylko głośno przypomina, że się zmieniły).
+**Nie** są wdrażane automatycznie: `Caddyfile`, `compose.yaml`, `.env.example`, pliki `Dockerfile` (także `connect/server/Dockerfile.dj`),
+`compose.service.yml`, `beets/config.yaml` (skrypt tylko głośno przypomina, że się zmieniły).
+
+### Kod DJ (`connect/server/`)
+
+Kontener `piterfy-dj` ma kod **wbudowany w obraz** (`Dockerfile.dj`: `COPY *.py /app/`, rootfs tylko do odczytu), więc samo
+skopiowanie plików na serwer nic w nim nie zmienia. `piterfy-connect` natomiast czyta ten sam katalog `discover/connectserver/` jako
+`/app:ro`. Gdy w planie są pliki `connect/server/*.py`, `deploy.sh`:
+
+- po podmianie plików i sprawdzeniu sum restartuje `piterfy-connect`;
+- przebudowuje obraz i odtwarza kontener: `docker compose -f … build piterfy-dj` oraz `up -d --no-deps piterfy-dj`. Pliki `-f` i nazwę
+  usługi czyta z etykiet kontenera (`com.docker.compose.project.config_files`, `com.docker.compose.service`), bo usługa jest zdefiniowana
+  w kilku plikach (`docker-compose.yml`, `docker-compose.override.yml`, `.dj-runtime.env`);
+- w testach po wdrożeniu porównuje `md5sum /app/<plik>` **w kontenerze** (DJ i connect) z plikiem w `discover/connectserver/` oraz sprawdza,
+  że log startu `piterfy-dj` nie zawiera `Traceback`. To wykrywa błąd „plik skopiowano, ale obraz jest stary”;
+- przy porażce cofa pliki **i przebudowuje obraz** (`meta` zapisuje `rebuild_dj=1`); ręczny `rollback` robi to samo.
+
+Bez zmian w `connect/server` nic się nie buduje, a `--only dj` wdraża tylko ten kod (`--only server` obejmuje go razem z discoverem i beets).
 
 ## Jak działa
 
@@ -60,6 +78,7 @@ wdrożenie cofnięte · `4` cofnięcie się nie udało albo nie przeszło testó
 bash connect/stack/ops/deploy.test.sh     # ssh, scp i docker to atrapy na lokalnym katalogu; potrzebne git, node, python3
 ```
 
-Testy obejmują: plan i `--dry-run` (nic nie zmienia), wdrożenie z kopią i manifestem, restarty tylko tam, gdzie trzeba, podbijanie
+Testy obejmują: kod DJ (plan, przebudowa obrazu, restart connect, test zgodności kodu w kontenerze także negatywny, cofnięcie z przebudową,
+błąd builda, brak etykiety compose, `--only dj`), plan i `--dry-run` (nic nie zmienia), wdrożenie z kopią i manifestem, restarty tylko tam, gdzie trzeba, podbijanie
 znacznika, rozjazd i `--force`, automatyczne cofnięcie po porażce testu (też gdy cofnięcie nie przechodzi testu), łańcuch ręcznych
 cofnięć, retencję, kontrolę składni przed ruszeniem serwera, zamek, `--only`, `--dirty`.

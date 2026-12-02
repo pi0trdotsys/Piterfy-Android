@@ -82,6 +82,9 @@ jobs:
           node --check connect/web/transcript-core.js
           node --check connect/web/transcript.js
           node --test connect/web/dj-core.test.cjs connect/web/transcript-core.test.cjs connect/web/transcript-layout.test.cjs
+          node --check connect/web/lang-core.js
+          node --check connect/web/lang.js
+          node --test connect/web/lang-core.test.cjs connect/web/lang.test.cjs
           node --check connect/web/podcast-ux-core.js
           node --check connect/web/podcast-ux.js
           node --test connect/web/podcast-ux-core.test.cjs connect/web/podcast-ux-toc.test.cjs connect/web/podcast-ux-return.test.cjs connect/web/podcast-ux.test.cjs

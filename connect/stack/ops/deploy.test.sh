@@ -41,19 +41,45 @@ cat > "$BIN/docker" <<'EOF'
 last() { local x; for x in "$@"; do :; done; printf '%s' "$x"; }
 case "${1:-}" in
   restart) shift; for c in "$@"; do echo "restart $c" >> "$ST/docker.log"; done ;;
+  compose)
+    shift; while [ "${1:-}" = "-f" ]; do shift 2; done
+    sub=${1:-}; shift
+    case "$sub" in
+      build)
+        svc=$(last "$@"); echo "compose build $svc" >> "$ST/docker.log"
+        if [ -e "$ST/build-fail-once" ]; then rm -f "$ST/build-fail-once"; echo "ERROR: build zepsuty" >&2; exit 1; fi
+        if [ -e "$ST/build-fail" ]; then echo "ERROR: build zepsuty" >&2; exit 1; fi
+        # „obraz” to kopia kodu z katalogu build context; zepsuty cache (dj-stale) zostawia stary obraz
+        if [ ! -e "$ST/dj-stale" ]; then mkdir -p "$ST/dj-image"; cp "$SRV"/discover/connectserver/*.py "$ST/dj-image/"; fi ;;
+      up) svc=$(last "$@"); echo "compose up $svc" >> "$ST/docker.log" ;;
+      *) echo "atrapa dockera: nieobsługiwane compose $sub" >&2; exit 99 ;;
+    esac ;;
   inspect)
     name=$(last "$@")
+    case "$*" in
+      *config_files*) [ -e "$ST/no-label" ] || echo "$SRV/docker-compose.yml,$SRV/docker-compose.override.yml,$SRV/.dj-runtime.env"; exit 0 ;;
+      *compose.service*) echo "piterfy-dj"; exit 0 ;;
+    esac
     if [ -e "$ST/down-$name" ]; then s=false; t=exited; else s=true; t=running; fi
     case "$*" in *Running*) echo "$s" ;; *) echo "$t" ;; esac ;;
   logs)
     name=$(last "$@")
     case "$name" in
+      *dj*) [ -e "$ST/dj-traceback" ] && echo "Traceback (most recent call last):" ;;
+      *connect*) : ;;
       *beets*) [ -e "$ST/no-start-beets" ] || echo "beets: pilnuję /incoming" ;;
       *) [ -e "$ST/no-start" ] || echo "[2026-11-28 12:00:00] Start: codziennie od godziny 4:00" ;;
     esac ;;
   exec)
-    shift; while [ "${1:-}" = "-i" ]; do shift; done; shift   # nazwa kontenera
+    shift; while [ "${1:-}" = "-i" ]; do shift; done; cname=$1; shift   # nazwa kontenera
     case "$*" in
+      "md5sum /app/"*)
+        f=${2#/app/}
+        # piterfy-dj: kod wbudowany w obraz ($ST/dj-image); piterfy-connect: bind mount katalogu serwera
+        case "$cname" in *connect*) src="$SRV/discover/connectserver/$f" ;; *) src="$ST/dj-image/$f" ;; esac
+        [ -f "$src" ] || exit 1
+        if command -v md5sum >/dev/null 2>&1; then sum=$(md5sum "$src" | cut -d" " -f1); else sum=$(md5 -r "$src" | cut -d" " -f1); fi
+        echo "$sum  $2" ;;
       "python -I -c "*)
         code=$4; path=${5:-}; python3 -I -c "$code" "${path/#\/app/$SRV/discover}" ;;
       "python /app/discover.py --health-check")
@@ -78,7 +104,7 @@ pjs() { printf "%s\n" "// piterfy $1" ";(() => { const s = document.createElemen
 
 new_env() {
   ROOT="$T/$1"; REPO="$ROOT/repo"; SRV="$ROOT/server/stack"; ST="$ROOT/state"
-  mkdir -p "$REPO" "$ST" "$SRV/discover/beets" "$SRV/discover/navidrome-ui" "$SRV/discover/backups" "$SRV/ops"
+  mkdir -p "$REPO" "$ST" "$SRV/discover/beets" "$SRV/discover/navidrome-ui" "$SRV/discover/backups" "$SRV/ops" "$SRV/discover/connectserver" "$ST/dj-image"
   export ST SRV
   git -C "$REPO" init -q
   w connect/stack/discover/discover.py "print('discover v1')"
@@ -89,6 +115,10 @@ new_env() {
   w connect/stack/discover/beets/config.yaml "a: 1"
   w connect/stack/discover/podcasts.txt "Show | https://x/rss"
   w connect/stack/Caddyfile "# caddy v1"
+  w connect/server/dj_worker.py "print('dj_worker v1')"
+  w connect/server/dj_core.py "print('dj_core v1')"
+  w connect/server/test_dj.py "print('test dj v1')"
+  w connect/server/Dockerfile.dj "FROM python:3.12-slim"
   w connect/stack/ops/start.sh $'#!/bin/sh\necho start v1'
   mkdir -p "$REPO/connect/web"
   pjs v1 20261104-204612 > "$REPO/connect/web/piterfy.js"
@@ -102,6 +132,8 @@ new_env() {
   cp "$REPO/connect/stack/discover/podcasts.txt" "$SRV/discover/"
   cp "$REPO/connect/stack/discover/beets/peaks.py" "$SRV/discover/beets/"
   cp "$REPO/connect/stack/ops/start.sh" "$SRV/ops/"
+  cp "$REPO/connect/server/dj_worker.py" "$REPO/connect/server/dj_core.py" "$REPO/connect/server/Dockerfile.dj" "$SRV/discover/connectserver/"
+  cp "$REPO/connect/server/dj_worker.py" "$REPO/connect/server/dj_core.py" "$ST/dj-image/"      # obraz zbudowany z wersji v1
   cp "$REPO/connect/web/library.js" "$REPO/connect/web/feel.js" "$REPO/connect/web/appearance.css" "$SRV/discover/navidrome-ui/"
   pjs v1 "$PJS_OLD" > "$SRV/discover/navidrome-ui/piterfy.js"
 }
@@ -111,6 +143,8 @@ run() {  # run ARGI… → OUT, RC
         PITERFY_SMOKE_TIMEOUT=2 PITERFY_SMOKE_INTERVAL=1 PATH="$BIN:$PATH" ${ENVX:-} "$DEPLOY" "$@" 2>&1)
   RC=$?
 }
+image_has() { grep -q -- "$2" "$ST/dj-image/$1" 2>/dev/null; }
+builds() { if [ -f "$ST/docker.log" ]; then grep -c "^compose build" "$ST/docker.log"; else echo 0; fi; }
 snap() { (cd "$SRV" && find . -type f -not -path './discover/backups/*' | sort | while IFS= read -r f; do printf '%s %s\n' "$(h "$f")" "$f"; done); }
 restarts() { if [ -f "$ST/docker.log" ]; then grep -c "^restart $1" "$ST/docker.log"; else echo 0; fi; }
 deploy_dirs() { ls -1d "$SRV"/discover/backups/deploy-* 2>/dev/null | wc -l | tr -d ' '; }
@@ -375,6 +409,182 @@ w connect/stack/discover/health.py "print('untracked-edit')"
 run deploy --dirty
 rc_is 0 "--dirty z kolejną zmianą"
 filehas "$SRV/discover/health.py" "untracked-edit" "kolejna zmiana wdrożona"
+
+# ═════════════════════════════════════════════════════════════════════════════
+echo "S12: kod DJ: plan, dry-run, deploy z przebudową obrazu i restartem piterfy-connect"
+new_env s12
+w connect/server/dj_worker.py "print('dj_worker v2')"
+w connect/server/test_dj.py "print('test dj v2')"
+w connect/server/Dockerfile.dj "FROM python:3.13-slim"
+REV12=$(commit "dj v2")
+before=$(snap)
+run deploy --dry-run
+rc_is 0 "dry-run z kodem DJ"
+has "discover/connectserver/dj_worker.py" "planuje dj_worker.py"
+hasnt "test_dj" "pomija testy kodu DJ"
+has "Restart/przebudowa: piterfy-dj (obraz), piterfy-connect" "plan: przebudowa obrazu DJ i restart connect"
+has "Dockerfile.dj" "Dockerfile.dj tylko wymieniony (nie jest wdrażany)"
+has "NIE WDRAŻA" "przypomnienie o plikach niewdrażanych"
+eq "$(snap)" "$before" "dry-run nic nie zmienia na serwerze"
+eq "$(builds)" "0" "dry-run niczego nie buduje"
+run deploy
+rc_is 0 "deploy kodu DJ"
+has "Przebudowa obrazu piterfy-dj" "informuje o przebudowie obrazu"
+has "kod w kontenerze piterfy-dj zgodny" "test: kod w kontenerze DJ zgodny z plikami"
+has "kod w kontenerze piterfy-connect zgodny" "test: kod w kontenerze connect zgodny z plikami"
+has "log startu piterfy-dj bez Traceback" "test: log startu bez Traceback"
+eq "$(h "$SRV/discover/connectserver/dj_worker.py")" "$(h "$REPO/connect/server/dj_worker.py")" "dj_worker.py wdrożony do connectserver"
+absent "$SRV/discover/connectserver/test_dj.py" "testy DJ nie jadą na serwer"
+filehas "$SRV/discover/connectserver/Dockerfile.dj" "python:3.12" "Dockerfile.dj nie został wdrożony"
+if image_has dj_worker.py "dj_worker v2"; then ok "obraz zbudowany z nowego kodu"; else bad "obraz zbudowany z nowego kodu"; fi
+eq "$(builds)" "1" "obraz przebudowany raz"
+filehas "$ST/docker.log" "^compose up piterfy-dj" "kontener DJ odtworzony"
+eq "$(restarts piterfy-connect)" "1" "piterfy-connect zrestartowany"
+eq "$(restarts piterfy-discover)" "0" "discover nie restartowany"
+eq "$(restarts piterfy-beets)" "0" "beets nie restartowany"
+eq "$(head -1 "$SRV/.deployed-rev")" "$REV12" ".deployed-rev po wdrożeniu DJ"
+D12=$(last_dir)
+filehas "$D12/manifest.tsv" "discover/connectserver/dj_worker.py" "manifest zawiera kod DJ"
+filehas "$D12/meta" "rebuild_dj=1" "meta pamięta przebudowę obrazu"
+filehas "$D12/files/discover/connectserver/dj_worker.py" "dj_worker v1" "kopia zawiera starą treść"
+run deploy
+rc_is 0 "powtórka"
+has "Nic do wdro" "nic do wdrożenia"
+eq "$(builds)" "1" "bez zmian nic się nie buduje"
+
+echo "S12b: zmiany poza connect/server nie budują obrazu"
+w connect/stack/discover/discover.py "print('discover v2')"; w connect/web/feel.js "// feel v2"; commit "bez dj" >/dev/null
+run deploy
+rc_is 0 "deploy bez kodu DJ"
+eq "$(builds)" "1" "obraz DJ nietknięty"
+eq "$(restarts piterfy-connect)" "1" "connect nie restartowany bez zmian DJ"
+hasnt "Przebudowa obrazu" "brak komunikatu o przebudowie"
+
+echo "S12c: zmiana TYLKO kodu DJ nie restartuje discovera i beets"
+w connect/server/dj_core.py "print('dj_core v2')"; commit "dj core v2" >/dev/null
+rs_d=$(restarts piterfy-discover); rs_b=$(restarts piterfy-beets)
+run deploy
+rc_is 0 "deploy samego dj_core"
+eq "$(restarts piterfy-discover)" "$rs_d" "discover nie restartowany"
+eq "$(restarts piterfy-beets)" "$rs_b" "beets nie restartowany"
+eq "$(builds)" "2" "drugie przebudowanie obrazu"
+if image_has dj_core.py "dj_core v2"; then ok "obraz ma nowy dj_core"; else bad "obraz ma nowy dj_core"; fi
+
+# ═════════════════════════════════════════════════════════════════════════════
+echo "S13: obraz nie zawiera nowego kodu (cache) → test wykrywa, wdrożenie cofnięte"
+new_env s13
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+: > "$ST/dj-stale"
+run deploy
+rc_is 3 "stary obraz po wdrożeniu"
+has "FAIL  kod w kontenerze piterfy-dj" "test pokazuje rozjazd kodu w kontenerze"
+has "niezgodny kod w kontenerze piterfy-dj: dj_worker.py" "wskazuje plik z rozjazdem"
+has "automatyczne cofni" "automatyczne cofnięcie"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v1" "plik na serwerze przywrócony"
+exists "$(last_dir)/rolledback" "kopia oznaczona jako cofnięta"
+eq "$(builds)" "2" "obraz przebudowany też przy cofnięciu"
+has "Test po cofni" "po cofnięciu kod w kontenerze jest sprawdzany"
+eq "$(head -1 "$SRV/.deployed-rev")" "$REV1" ".deployed-rev bez zmian"
+rm -f "$ST/dj-stale"
+
+echo "S13b: Traceback w logu startu kontenera DJ → cofnięcie"
+new_env s13b
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+: > "$ST/dj-traceback"
+run deploy
+rc_is 4 "Traceback w logu (atrapa nadal go zwraca także po cofnięciu)"
+has "FAIL  log startu piterfy-dj" "test pokazuje Traceback"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v1" "pliki mimo to przywrócone"
+rm -f "$ST/dj-traceback"
+
+echo "S13c: przebudowa obrazu nie powiodła się → cofnięcie plików i obrazu"
+new_env s13c
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+: > "$ST/build-fail-once"
+run deploy
+rc_is 3 "pierwszy build pada, cofnięcie się udaje"
+has "przebudowa obrazu piterfy-dj nie powiod" "informuje o błędzie przebudowy"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v1" "plik przywrócony"
+if image_has dj_worker.py "dj_worker v1"; then ok "obraz wrócił do starego kodu"; else bad "obraz wrócił do starego kodu"; fi
+eq "$(builds)" "2" "build + build po cofnięciu"
+echo "S13d: build pada także po cofnięciu → kod 4"
+new_env s13d
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+: > "$ST/build-fail"
+run deploy
+rc_is 4 "build pada zawsze"
+has "COFNI" "ostrzega o nieudanym cofnięciu"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v1" "pliki przywrócone"
+rm -f "$ST/build-fail"
+echo "S13e: brak etykiety compose na kontenerze DJ"
+new_env s13e
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+: > "$ST/no-label"
+run deploy
+has "brak etykiety com.docker.compose.project.config_files" "czytelny komunikat o braku etykiety"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v1" "pliki przywrócone"
+rm -f "$ST/no-label"
+
+# ═════════════════════════════════════════════════════════════════════════════
+echo "S14: ręczny rollback kodu DJ przywraca pliki i obraz"
+new_env s14
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+run deploy; rc_is 0 "deploy v2"
+if image_has dj_worker.py "dj_worker v2"; then ok "obraz v2"; else bad "obraz v2"; fi
+run rollback
+rc_is 0 "rollback kodu DJ"
+has "Przebudowa obrazu piterfy-dj po cofni" "rollback przebudowuje obraz"
+has "kod w kontenerze piterfy-dj zgodny" "po cofnięciu kod w kontenerze zgodny"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v1" "plik wrócił do v1"
+if image_has dj_worker.py "dj_worker v1"; then ok "obraz wrócił do v1"; else bad "obraz wrócił do v1"; fi
+eq "$(builds)" "2" "dwa buildy: wdrożenie i cofnięcie"
+eq "$(restarts piterfy-connect)" "2" "connect zrestartowany przy wdrożeniu i cofnięciu"
+exists "$(last_dir)/rolledback" "kopia oznaczona jako cofnięta"
+
+# ═════════════════════════════════════════════════════════════════════════════
+echo "S15: --only dj, server, web, all"
+new_env s15
+w connect/stack/discover/discover.py "print('discover v2')"; w connect/web/feel.js "// feel v2"; w connect/server/dj_worker.py "print('dj_worker v2')"
+commit "wszystko v2" >/dev/null
+run deploy --only dj
+rc_is 0 "--only dj"
+filehas "$SRV/discover/connectserver/dj_worker.py" "dj_worker v2" "DJ wdrożony"
+filehas "$SRV/discover/discover.py" "discover v1" "discover nietknięty"
+filehas "$SRV/discover/navidrome-ui/feel.js" "feel v1" "strona nietknięta"
+eq "$(restarts piterfy-discover)" "0" "--only dj nie restartuje discovera"
+eq "$(builds)" "1" "--only dj buduje obraz"
+run deploy --only web
+rc_is 0 "--only web"
+eq "$(builds)" "1" "--only web nie buduje obrazu DJ"
+filehas "$SRV/discover/navidrome-ui/feel.js" "feel v2" "strona wdrożona"
+run deploy --only server
+rc_is 0 "--only server"
+filehas "$SRV/discover/discover.py" "discover v2" "serwer Pythona wdrożony"
+eq "$(builds)" "1" "kod DJ był już wdrożony, nie buduje ponownie"
+run deploy --only nic
+rc_is 1 "zła wartość --only"
+has "web, server, dj albo all" "komunikat o poprawnych wartościach"
+new_env s15b
+w connect/server/dj_worker.py "print('dj_worker v2')"; w connect/web/feel.js "// feel v2"; commit "dj+web" >/dev/null
+run deploy --only server
+rc_is 0 "--only server obejmuje kod DJ"
+eq "$(builds)" "1" "--only server buduje obraz DJ"
+filehas "$SRV/discover/navidrome-ui/feel.js" "feel v1" "--only server nie rusza strony"
+
+# ═════════════════════════════════════════════════════════════════════════════
+echo "S16: rozjazd kodu DJ na serwerze (ręczna edycja) przerywa wdrożenie; status pokazuje kontenery DJ"
+new_env s16
+printf '%s\n' "# reka" >> "$SRV/discover/connectserver/dj_worker.py"
+w connect/server/dj_worker.py "print('dj_worker v2')"; commit "dj v2" >/dev/null
+before=$(snap)
+run deploy
+rc_is 2 "rozjazd kodu DJ"
+has "ROZJAZD" "pokazuje rozjazd"
+eq "$(snap)" "$before" "serwer nietknięty"
+eq "$(builds)" "0" "nic nie zbudowano"
+run status
+has "piterfy-dj: running" "status pokazuje kontener DJ"
+has "piterfy-connect: running" "status pokazuje kontener connect"
 
 echo
 echo "Razem: $PASS ok, $FAIL błędów"

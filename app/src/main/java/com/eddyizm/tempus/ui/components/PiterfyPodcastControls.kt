@@ -57,6 +57,7 @@ class PiterfyPodcastControls(
     private var silenceChip: Chip? = null
     private var chaptersChip: Chip? = null
     private var laterChip: Chip? = null
+    private var reviewChip: Chip? = null
     private var chapterLine: TextView? = null
     private var seekBackChip: Chip? = null
     private var infoRow: LinearLayout? = null
@@ -107,6 +108,8 @@ class PiterfyPodcastControls(
             silenceChip = chip(true).apply { setText(R.string.podcast_skip_silence) }.also { row.addView(it) }
             chaptersChip = chip().apply { setText(R.string.podcast_chapters); maxWidth = dp(220); ellipsize = android.text.TextUtils.TruncateAt.END; visibility = View.GONE }.also { row.addView(it) }
             laterChip = chip().apply { setText(R.string.podcast_listen_later) }.also { row.addView(it) }
+            // powtórki słówek z trybu nauki: chip pojawia się, gdy ktoś już z trybu nauki korzystał
+            reviewChip = chip().apply { setText(R.string.learn_review); visibility = View.GONE }.also { row.addView(it) }
 
             val scrollView = HorizontalScrollView(ctx).apply {
                 id = View.generateViewId()
@@ -136,6 +139,10 @@ class PiterfyPodcastControls(
             silenceChip?.setOnClickListener { toggleSilence(it) }
             chaptersChip?.setOnClickListener { openChapters() }
             laterChip?.setOnClickListener { PiterfyListenLaterSheet.show(fragment.parentFragmentManager) }
+            reviewChip?.setOnClickListener {
+                PiterfyHaptics.tick(it)
+                com.eddyizm.tempus.ui.dialog.PiterfyReviewSheet.open(fragment.parentFragmentManager, itemId)
+            }
             true
         }.getOrDefault(false)
     }
@@ -175,6 +182,7 @@ class PiterfyPodcastControls(
         silenceChip = null
         chaptersChip = null
         laterChip = null
+        reviewChip = null
         progressBar?.setMarkers(LongArray(0), emptyList())
         progressBar = null
         PiterfySeekBackHub.removeListener(onSeekBack)
@@ -282,6 +290,17 @@ class PiterfyPodcastControls(
     private fun refreshLater() {
         val count = PiterfyPodcastStore.listenLater().size
         laterChip?.text = if (count > 0) context().getString(R.string.podcast_listen_later_count, count) else context().getString(R.string.podcast_listen_later)
+        refreshReview()
+    }
+
+    /** Chip „Powtórki (N)”: tylko dla kogoś, kto już uczył się z transkrypcji; licznik z pamięci, bez pytania serwera. */
+    private fun refreshReview() {
+        val chip = reviewChip ?: return
+        val used = com.eddyizm.tempus.util.PiterfyLearnPrefs.used()
+        chip.visibility = if (used) View.VISIBLE else View.GONE
+        if (!used) return
+        val due = com.eddyizm.tempus.util.PiterfyLangClient.cachedDue()
+        chip.text = if (due > 0) context().getString(R.string.learn_review_count, due) else context().getString(R.string.learn_review)
     }
 
     // ── akcje ──

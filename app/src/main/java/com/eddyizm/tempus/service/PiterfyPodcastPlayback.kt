@@ -48,10 +48,17 @@ class PiterfyPodcastPlayback(
 
         /** „Wróć do 12:03” po przewinięciu (pasek albo chip): przewija do zapamiętanej pozycji i odwraca znacznik. */
         @JvmStatic fun seekBack(episodeId: String) { instance?.seekBackTracker?.seekBack(episodeId) }
+
+        /** Tryb nauki: zaczyna pętlę A–B (zdanie, rozdział) albo jednorazowe odtworzenie fragmentu; gra od początku fragmentu. */
+        @JvmStatic fun startLoop(loop: com.eddyizm.tempus.util.PiterfyLoopPlan.Loop) { instance?.loopRunner?.start(loop) }
+
+        /** Tryb nauki: zatrzymuje pętlę (odtwarzanie toczy się dalej). */
+        @JvmStatic fun stopLoop() { instance?.loopRunner?.stop() }
     }
 
     private var closed = false
     private var currentItemInList = false
+    private val loopRunner: PiterfyLoopRunner = PiterfyLoopRunner(player, active) { seekBackTracker.expectProgrammaticSeek() }
     private val skipper: PiterfyAdSkipper = PiterfyAdSkipper(player, active) { seekBackTracker.expectProgrammaticSeek() }
     private val seekBackTracker: PiterfySeekBackTracker = PiterfySeekBackTracker(player, active) { position ->
         skipper.suppressAt(position, player.duration.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0 } ?: 0L)
@@ -99,6 +106,7 @@ class PiterfyPodcastPlayback(
         PiterfyChapterHub.clear()
         skipper.onEpisode(mediaItem, isPodcast(mediaItem))   // rozdziały z serwera i przedziały do pominięcia
         seekBackTracker.onItem(mediaItem)                    // zapamiętany powrót po przewinięciu (też długie utwory i miksy)
+        loopRunner.onEpisode(mediaItem)                      // pętla trybu nauki dotyczyła innego odcinka
         publishChapters(player.currentTracks)
     }
 
@@ -106,6 +114,7 @@ class PiterfyPodcastPlayback(
         if (closed) return
         skipper.onPlayingChanged(isPlaying)
         seekBackTracker.onPlayingChanged(isPlaying)
+        loopRunner.onPlayingChanged(isPlaying)
     }
 
     override fun onTracksChanged(tracks: Tracks) {
@@ -122,6 +131,7 @@ class PiterfyPodcastPlayback(
         if (closed) return
         if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) skipper.onSeek()
         seekBackTracker.onDiscontinuity(oldPosition, newPosition, reason)
+        loopRunner.onDiscontinuity(newPosition.positionMs, reason)
         if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) finished(oldPosition.mediaItem, queueEnded = false)
     }
 
@@ -180,6 +190,7 @@ class PiterfyPodcastPlayback(
 
     fun close() {
         closed = true
+        loopRunner.close()
         skipper.close()
         seekBackTracker.close()
         if (instance === this) instance = null

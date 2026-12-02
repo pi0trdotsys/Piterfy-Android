@@ -403,6 +403,8 @@ class Worker:
                 path.unlink(missing_ok=True)
                 continue
             response = self.handle(request)
+            if hasattr(self, "tracker"):
+                self.tracker.progress()
             tmp = path.with_suffix(".tmp2")
             tmp.write_text(json.dumps(response, ensure_ascii=False), encoding="utf-8")
             tmp.replace(path.with_suffix(".res"))
@@ -422,11 +424,20 @@ class Worker:
             except OSError:
                 pass
 
+    def status(self):
+        """Migawka dla worker-status.json (pisze ją osobny wątek)."""
+        import workerstatus
+        if not hasattr(self, "tracker"):
+            self.tracker = workerstatus.Tracker()
+        queue = workerstatus.count_files(queue_dir(self.directory), ".req")
+        return self.tracker.snapshot("audit", queue, queue, heartbeat_at=round(getattr(self, "beat", self.now()), 1))
+
     def run_forever(self, idle=2.0, busy=0.1):
         self.log("audyt biblioteki: pilnuję kolejki próśb")
         last_prune = 0.0
         while True:
             try:
+                self.beat = self.now()
                 if self.now() - last_prune > 3600:
                     self.prune()
                     last_prune = self.now()
@@ -441,4 +452,10 @@ def start_background(music="/music", directory=None, log=log_default):
     worker = Worker(os.environ.get("MUSIC_DIR", music), directory or os.environ.get("AUDIT_DIR") or "/config/audit", log)
     thread = threading.Thread(target=worker.run_forever, name="audit", daemon=True)
     thread.start()
+    try:
+        import workerstatus
+        worker.tracker = workerstatus.Tracker()
+        workerstatus.start_reporter(worker.directory, worker.status, log=log)
+    except Exception as e:  # raport stanu nie może przeszkodzić audytowi
+        log(f"stan workera audytu nie wystartował: {e}")
     return worker

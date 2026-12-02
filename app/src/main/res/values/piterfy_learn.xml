@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: tryb nauki języków (transkrypcja z tłumaczeniem, słówka, pętla zdania, powtórki). -->
+<resources>
+    <string name="learn_mode">Study mode</string>
+    <string name="learn_mode_cd">Study mode: translation next to the text, tap a word for its meaning</string>
+    <string name="learn_loop_sentence">Repeat sentence</string>
+    <string name="learn_loop_chapter">Repeat chapter</string>
+    <string name="learn_loop_status_sentence">Loop: sentence %1$d ×%2$d</string>
+    <string name="learn_loop_status_chapter">Loop: chapter %1$d ×%2$d</string>
+    <string name="learn_loop_no_chapters">This episode has no chapters</string>
+    <string name="learn_loop_untimed">Loops need a transcript with timing</string>
+    <string name="learn_review">Review</string>
+    <string name="learn_review_count">Review (%1$d)</string>
+    <string name="learn_play_from_cd">Play from %1$s</string>
+
+    <string name="learn_word_meaning">Meaning</string>
+    <string name="learn_word_alternatives">Other meanings</string>
+    <string name="learn_word_loading">Looking up the meaning…</string>
+    <string name="learn_word_unavailable">No translation available (the server has no dictionary for this).</string>
+    <string name="learn_word_no_alternatives">No other meanings</string>
+    <string name="learn_word_context">In the sentence</string>
+    <string name="learn_word_add">Add to review</string>
+    <string name="learn_word_added">Added</string>
+    <string name="learn_word_have">Already in review</string>
+    <string name="learn_word_adding">Adding…</string>
+    <string name="learn_word_add_failed">Could not add the word</string>
+    <string name="learn_word_play_sentence">Play sentence</string>
+
+    <string name="learn_review_title">Review</string>
+    <string name="learn_review_due">Due: %1$d</string>
+    <string name="learn_review_loading">Loading your words…</string>
+    <string name="learn_review_reveal">Show answer</string>
+    <string name="learn_review_again">Again</string>
+    <string name="learn_review_hard">Hard</string>
+    <string name="learn_review_good">Good</string>
+    <string name="learn_review_easy">Easy</string>
+    <string name="learn_review_empty">Nothing to review right now. Come back later or add words in study mode.</string>
+    <string name="learn_review_empty_total">%1$d words on your list</string>
+    <string name="learn_review_done">All done for now: %1$d answers</string>
+    <string name="learn_review_remove">Remove word</string>
+    <string name="learn_review_play">Play sentence</string>
+    <string name="learn_review_retry">Try again</string>
+    <string name="learn_review_unavailable">The server does not support review.</string>
+    <string name="learn_review_error">Could not save the answer</string>
+</resources>

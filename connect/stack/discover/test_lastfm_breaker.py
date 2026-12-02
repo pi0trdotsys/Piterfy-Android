@@ -54,6 +54,29 @@ class LastFmBreaker(unittest.TestCase):
         d.LastFm().call("m")
         self.assertEqual(d.LastFm.denied, 0)
 
+    def test_denials_are_written_for_the_health_card(self):
+        import json
+        import tempfile
+        folder = tempfile.mkdtemp()
+        saved = d.DATA_DIR
+        d.DATA_DIR = Path(folder)
+        try:
+            self.fail_with(denied())
+            for _ in range(3):
+                d.LastFm().call("m")
+            data = json.loads((Path(folder) / "lastfm-status.json").read_text())
+            self.assertEqual(data["last_code"], 403)
+            self.assertGreater(data["blocked_until"], 0)
+            d.LastFm.blocked_until = 0.0
+            d.http = lambda *a, **k: {"similartracks": {}}
+            d.LastFm().call("m")                                       # poprawna odpowiedź czyści stan
+            data = json.loads((Path(folder) / "lastfm-status.json").read_text())
+            self.assertIsNone(data["last_code"])
+            self.assertEqual(data["denied"], 0)
+        finally:
+            d.DATA_DIR = saved
+            __import__("shutil").rmtree(folder, True)
+
     def test_block_expires(self):
         self.fail_with(denied())
         for _ in range(3):

@@ -25,6 +25,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -39,10 +40,19 @@ import androidx.recyclerview.widget.RecyclerView
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.appearance.PiterfyAppearance
 import com.eddyizm.tempus.subsonic.models.Child
+import com.eddyizm.tempus.util.PiterfyLoopControl
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
+import com.eddyizm.tempus.ui.dialog.PiterfyReviewSheet
+import com.eddyizm.tempus.ui.dialog.PiterfyWordSheet
 import com.eddyizm.tempus.util.PiterfyAmbient
+import com.eddyizm.tempus.util.PiterfyChapterHub
 import com.eddyizm.tempus.util.PiterfyErrorExplainer
 import com.eddyizm.tempus.util.PiterfyHaptics
+import com.eddyizm.tempus.util.PiterfyLangClient
+import com.eddyizm.tempus.util.PiterfyLearnPrefs
+import com.eddyizm.tempus.util.PiterfyLearnWords
+import com.eddyizm.tempus.util.PiterfyLoopHub
+import com.eddyizm.tempus.util.PiterfyLoopPlan
 import com.eddyizm.tempus.util.PiterfyLyricsPrefs
 import com.eddyizm.tempus.util.PiterfyLyricsSync
 import com.eddyizm.tempus.util.PiterfyMedia
@@ -115,8 +125,21 @@ class PiterfyTranscriptPanel private constructor(
     private var tLines: List<String?>? = null
     private var tFailure: String? = null
 
+    // tryb nauki: słowo wybrane dotknięciem (podświetlone, dopóki arkusz jest otwarty) i otwarty arkusz
+    private var pickPara = -1
+    private var pickStart = 0
+    private var pickEnd = 0
+    private var lastWide = false
+    private var wordSheet: PiterfyWordSheet? = null
+
     // widoki powstają przy pierwszym pokazaniu
     private var built = false
+    private lateinit var learnButton: MaterialButton
+    private lateinit var learnScroll: HorizontalScrollView
+    private lateinit var loopSentenceButton: MaterialButton
+    private lateinit var loopChapterButton: MaterialButton
+    private lateinit var reviewButton: MaterialButton
+    private lateinit var loopStatus: TextView
     private lateinit var list: RecyclerView
     private lateinit var manager: LinearLayoutManager
     private lateinit var title: TextView
@@ -145,6 +168,7 @@ class PiterfyTranscriptPanel private constructor(
 
     private val applyQuery = Runnable { runSearch(searchField.text?.toString().orEmpty()) }
     private val pollTranslation = Runnable { requestTranslation(reset = false) }
+    private val onLoop = Runnable { updateLoopUi() }
 
     private fun dp(value: Int) = (value * density).toInt()
     private fun now() = SystemClock.elapsedRealtime()
@@ -165,11 +189,14 @@ class PiterfyTranscriptPanel private constructor(
         // kolory strony odtwarzacza (z okładki) wpływają na podpisy akapitów; w trakcie przejścia przychodzi wiele kroków,
         // więc przemalowujemy tylko to, co widać
         PiterfyAmbient.observe(fragment.viewLifecycleOwner) { color -> onAmbient(color) }
+        PiterfyLoopHub.addListener(onLoop)
         media.observe(fragment.viewLifecycleOwner) { song -> onMedia(song) }
     }
 
     fun detach() {
         request?.cancel(); request = null
+        PiterfyLoopHub.removeListener(onLoop)
+        wordSheet?.dismiss(); wordSheet = null
         stopTranslation()
         main.removeCallbacks(tick); main.removeCallbacks(applyQuery)
         transcript = null; currentId = null; paragraphs = emptyList()
@@ -194,11 +221,15 @@ class PiterfyTranscriptPanel private constructor(
         origBlocks = emptyArray(); transBlocks = emptyArray()
         activeSegment = -1; activePara = -1; follow = true
         focusSegment = -1; focusPara = -1
+        pickPara = -1
+        wordSheet?.dismiss(); wordSheet = null
         query = ""; matches = emptyList(); matchPos = -1
         stopTranslation(); tLines = null; tState = TState.OFF
         main.removeCallbacks(tick); main.removeCallbacks(applyQuery)
         host.visibility = View.GONE
         if (built) {
+            learnScroll.visibility = View.GONE
+            loopStatus.visibility = View.GONE
             searchRow.visibility = View.GONE
             searchField.setText("")
             backButton.visibility = View.GONE
@@ -223,6 +254,7 @@ class PiterfyTranscriptPanel private constructor(
         updateBackButton()                                  // po otwarciu w zadanym momencie śledzenie jest wstrzymane
         applySize(notify = false)
         updateTranslateUi()
+        updateLearnUi()
         adapter.notifyDataSetChanged()
         host.visibility = View.VISIBLE
         list.post {
@@ -261,6 +293,7 @@ class PiterfyTranscriptPanel private constructor(
     private fun resumeIfIdle() {
         val t = transcript ?: return
         if (!t.timed || follow) return
+        if (wordSheet != null) return                     // czytelnik patrzy na znaczenie słowa: widok nie ucieka
         val searching = PiterfyTranscriptModel.foldQuery(query).isNotEmpty()
         if (!PiterfyTranscriptReader.shouldResume(follow, touching, searching, lastActivityAt, now(), tv)) return
         clearFocus()
@@ -364,6 +397,7 @@ class PiterfyTranscriptPanel private constructor(
         accent = ColorUtils.blendARGB(color, Color.WHITE, 0.72f)
         if (!built) return
         title.setTextColor(accent)
+        loopStatus.setTextColor(accent)
         for (i in 0 until list.childCount) (list.getChildViewHolder(list.getChildAt(i)) as? Holder)?.caption?.setTextColor(accent)
     }
 
@@ -425,6 +459,12 @@ class PiterfyTranscriptPanel private constructor(
             .apply { setOnClickListener { changeSize(1) } }
         tools.addView(sizeDown); tools.addView(sizeUp)
         tools.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        learnButton = textButton(context.getString(R.string.learn_mode), context.getString(R.string.learn_mode_cd)).apply {
+            isCheckable = true
+            visibility = View.GONE
+            setOnClickListener { toggleLearn() }
+        }
+        tools.addView(learnButton)
         translateButton = textButton(context.getString(R.string.transcript_translate), context.getString(R.string.transcript_translate_cd)).apply {
             isCheckable = true
             visibility = View.GONE
@@ -432,6 +472,33 @@ class PiterfyTranscriptPanel private constructor(
         }
         tools.addView(translateButton)
         content.addView(tools)
+
+        // tryb nauki: pętla zdania i rozdziału oraz powtórki słówek (rząd można przewijać w bok na wąskim ekranie)
+        val learnRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        loopSentenceButton = textButton(context.getString(R.string.learn_loop_sentence)).apply {
+            isCheckable = true
+            setOnClickListener { toggleLoop(PiterfyLoopPlan.Kind.SENTENCE) }
+        }
+        loopChapterButton = textButton(context.getString(R.string.learn_loop_chapter)).apply {
+            isCheckable = true
+            setOnClickListener { toggleLoop(PiterfyLoopPlan.Kind.CHAPTER) }
+        }
+        reviewButton = textButton(context.getString(R.string.learn_review)).apply { setOnClickListener { openReview() } }
+        learnRow.addView(loopSentenceButton); learnRow.addView(loopChapterButton); learnRow.addView(reviewButton)
+        learnScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            addView(learnRow)
+        }
+        content.addView(learnScroll)
+        loopStatus = TextView(context).apply {
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
+            setTextColor(accent)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            setPadding(dp(8), 0, 0, dp(4))
+            visibility = View.GONE
+        }
+        content.addView(loopStatus)
 
         // stan tłumaczenia: „Tłumaczę…”, „jeszcze nie gotowe”, błąd — z przyciskiem odświeżenia tam, gdzie ma sens
         statusRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE }
@@ -512,7 +579,11 @@ class PiterfyTranscriptPanel private constructor(
         }
         content.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         host.addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        host.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitBottom() }   // karta może się przesunąć bez zmiany rozmiaru listy
+        host.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->   // karta może się przesunąć bez zmiany rozmiaru listy
+            fitBottom()
+            val wide = wideLayout()                                       // obrót ekranu: dwie kolumny ⇄ jedna
+            if (wide != lastWide) { lastWide = wide; adapter.notifyDataSetChanged() }
+        }
         host.post { fitBottom() }
 
         backButton = MaterialButton(context).apply {
@@ -546,11 +617,14 @@ class PiterfyTranscriptPanel private constructor(
     private fun translationAvailable(): Boolean =
         transcript?.let { PiterfyTranscriptReader.needsTranslation(it.language) } == true && tState != TState.UNAVAILABLE
 
-    private fun translationWanted() = built && translateOn() && translationAvailable()
+    /** Tryb nauki zawsze pokazuje tłumaczenie obok oryginału; poza nim decyduje przełącznik „Tłumaczenie”. */
+    private fun translationShown() = translateOn() || learnActive()
+
+    private fun translationWanted() = built && translationShown() && translationAvailable()
 
     private fun updateTranslateUi() {
         if (!built) return
-        translateButton.visibility = if (translationAvailable()) View.VISIBLE else View.GONE
+        translateButton.visibility = if (translationAvailable() && !learnActive()) View.VISIBLE else View.GONE
         translateButton.isChecked = translateOn()
         val show = translationWanted() && tState in setOf(TState.LOADING, TState.PENDING, TState.STALLED, TState.FAILED)
         statusRow.visibility = if (show) View.VISIBLE else View.GONE
@@ -620,6 +694,160 @@ class PiterfyTranscriptPanel private constructor(
         updateTranslateUi()
     }
 
+    // ── tryb nauki ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Tryb nauki ma sens dla odcinka w obcym języku (nieznany język też): dla polskiego odcinka przełącznika nie ma. */
+    private fun learnAvailable(): Boolean = transcript?.let { PiterfyTranscriptReader.needsTranslation(it.language) } == true
+
+    private fun learnActive(): Boolean = built && PiterfyLearnPrefs.enabled() && learnAvailable()
+
+    /** Dwie kolumny (oryginał | tłumaczenie) tylko w trybie nauki i na szerokim ekranie albo telewizorze. */
+    private fun wideLayout(): Boolean {
+        if (!learnActive()) return false
+        val width = if (host.width > 0) host.width.toFloat() else context.resources.displayMetrics.widthPixels.toFloat()
+        return PiterfyLearnPrefs.wide(width / density, tv)
+    }
+
+    private fun toggleLearn() {
+        val on = !PiterfyLearnPrefs.enabled()
+        PiterfyLearnPrefs.setEnabled(on)
+        PiterfyHaptics.tick(learnButton)
+        if (on) {
+            if (tLines != null) tState = TState.READY
+            else if (tState != TState.UNAVAILABLE) requestTranslation(reset = true)
+        } else {
+            closeWordSheet()
+            val loop = PiterfyLoopHub.forEpisode(currentId)
+            if (loop != null && loop.kind != PiterfyLoopPlan.Kind.ONCE) PiterfyLoopControl.stop()
+            if (!translateOn()) {
+                stopTranslation()
+                if (tState != TState.UNAVAILABLE) tState = if (tLines != null) TState.READY else TState.OFF
+            }
+        }
+        updateTranslateUi()
+        updateLearnUi()
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun updateLearnUi() {
+        if (!built) return
+        learnButton.visibility = if (learnAvailable()) View.VISIBLE else View.GONE
+        learnButton.isChecked = PiterfyLearnPrefs.enabled()
+        val active = learnActive()
+        learnScroll.visibility = if (active) View.VISIBLE else View.GONE
+        updateLoopUi()
+        if (!active) return
+        val due = PiterfyLangClient.cachedDue()
+        reviewButton.text = if (due > 0) context.getString(R.string.learn_review_count, due) else context.getString(R.string.learn_review)
+        // licznik „do powtórki” bierzemy z pamięci; świeżą listę pobieramy po cichu tylko komuś, kto już uczył się słówek
+        if (PiterfyLearnPrefs.used() && !PiterfyLangClient.vocabFresh(VOCAB_FRESH_MS)) {
+            val id = currentId
+            PiterfyLangClient.vocab { if (id == currentId && built) updateLearnUi() }
+        }
+    }
+
+    private fun updateLoopUi() {
+        if (!built) return
+        val loop = PiterfyLoopHub.forEpisode(currentId)
+        loopSentenceButton.isChecked = loop?.kind == PiterfyLoopPlan.Kind.SENTENCE
+        loopChapterButton.isChecked = loop?.kind == PiterfyLoopPlan.Kind.CHAPTER
+        val text = when {
+            loop == null -> null
+            loop.kind == PiterfyLoopPlan.Kind.SENTENCE -> context.getString(R.string.learn_loop_status_sentence, loop.number, loop.count)
+            loop.kind == PiterfyLoopPlan.Kind.CHAPTER -> context.getString(R.string.learn_loop_status_chapter, loop.number, loop.count)
+            else -> null
+        }
+        loopStatus.visibility = if (text != null && learnActive()) View.VISIBLE else View.GONE
+        if (text != null) loopStatus.text = text
+    }
+
+    /** Pętla zdania (z tego, które teraz brzmi) albo rozdziału (z bieżącego); drugie stuknięcie ją zatrzymuje. */
+    private fun toggleLoop(kind: PiterfyLoopPlan.Kind) {
+        val t = transcript ?: return
+        val id = currentId ?: return
+        if (PiterfyLoopHub.forEpisode(id)?.kind == kind) {
+            PiterfyLoopControl.stop()
+            PiterfyHaptics.tick(list)
+            return
+        }
+        val now = position.asLong
+        val loop = when (kind) {
+            PiterfyLoopPlan.Kind.SENTENCE -> {
+                if (!t.timed) { Toast.makeText(context, R.string.learn_loop_untimed, Toast.LENGTH_SHORT).show(); return }
+                val segment = if (activeSegment >= 0) activeSegment else PiterfyTranscriptModel.activeIndex(t, now).coerceAtLeast(0)
+                PiterfyLoopPlan.sentenceRange(t, segment, id)
+            }
+            PiterfyLoopPlan.Kind.CHAPTER -> PiterfyLoopPlan.chapterRange(PiterfyChapterHub.forEpisode(id), now, id)
+            PiterfyLoopPlan.Kind.ONCE -> null
+        }
+        if (loop == null) {
+            Toast.makeText(context, if (kind == PiterfyLoopPlan.Kind.CHAPTER) R.string.learn_loop_no_chapters else R.string.learn_loop_untimed,
+                Toast.LENGTH_SHORT).show()
+            return
+        }
+        PiterfyHaptics.confirm(list)
+        PiterfyLoopControl.start(loop)
+    }
+
+    private fun openReview() {
+        PiterfyHaptics.tick(reviewButton)
+        PiterfyReviewSheet.open(fragment.parentFragmentManager, currentId)
+    }
+
+    private fun closeWordSheet() {
+        wordSheet?.dismiss(); wordSheet = null
+        clearPick()
+    }
+
+    private fun clearPick() {
+        if (pickPara < 0) return
+        val old = pickPara
+        pickPara = -1
+        if (old in paragraphs.indices) adapter.notifyItemChanged(old)
+    }
+
+    /** Czy dotknięcie (x, y względem widoku tekstu) trafia w samo słowo, a nie w pustą przestrzeń obok niego (tylko słowo w jednym wierszu). */
+    private fun touchesWord(view: TextView, span: PiterfyLearnWords.Span, x: Float, y: Float): Boolean {
+        val layout = view.layout ?: return true
+        val line = layout.getLineForOffset(span.start)
+        if (layout.getLineForOffset(span.end - 1) != line) return true
+        val top = layout.getLineTop(line) - dp(6)
+        val bottom = layout.getLineBottom(line) + dp(6)
+        if (y < top || y > bottom) return false
+        val left = minOf(layout.getPrimaryHorizontal(span.start), layout.getPrimaryHorizontal(span.end)) - dp(10)
+        val right = maxOf(layout.getPrimaryHorizontal(span.start), layout.getPrimaryHorizontal(span.end)) + dp(10)
+        return x + view.scrollX in left..right
+    }
+
+    /** Słowo [span] z akapitu [index]: arkusz ze znaczeniem, kontekstem, dodaniem do powtórek i odtworzeniem zdania. */
+    private fun openWord(index: Int, block: PiterfyTranscriptReader.Block, span: PiterfyLearnWords.Span) {
+        val t = transcript ?: return
+        val id = currentId ?: return
+        val p = paragraphs.getOrNull(index) ?: return
+        val word = block.text.substring(span.start, span.end)
+        val sentence = PiterfyLearnWords.sentenceAround(block.text, span.start, span.end)
+        val k = PiterfyTranscriptReader.segmentAt(block, span.start)
+        val segment = if (k >= 0) p.first + k else p.first
+        val range = PiterfyLoopPlan.sentenceRange(t, segment, id, maxRepeats = 1, kind = PiterfyLoopPlan.Kind.ONCE)
+        val startMs = range?.startMs ?: t.segments.getOrNull(segment)?.startMs ?: 0L
+        PiterfyLearnPrefs.markUsed()
+        closeWordSheet()
+        pickPara = index; pickStart = span.start; pickEnd = span.end
+        adapter.notifyItemChanged(index)
+        PiterfyHaptics.tick(list)
+        follow = false; lastActivityAt = now(); updateBackButton()
+        var created: PiterfyWordSheet? = null
+        val sheet = PiterfyWordSheet(context, word, sentence, t.language.orEmpty(), id, startMs,
+            playSentence = range?.let { loop -> { PiterfyLoopControl.start(loop) } }, onDismiss = {
+                // zamknięcie starego arkusza może dojść po otwarciu nowego: dotyczy tylko arkusza, który jest „bieżący”
+                if (wordSheet === created) { wordSheet = null; clearPick() }
+                lastActivityAt = now()
+            })
+        created = sheet
+        wordSheet = sheet
+        sheet.show()
+    }
+
     // ── szukanie w tekście ───────────────────────────────────────────────────────────────────────────────────────────────
 
     private fun toggleSearch() {
@@ -680,7 +908,7 @@ class PiterfyTranscriptPanel private constructor(
     /** Tłumaczenie akapitu albo null, gdy nie ma co pokazać (wyłączone, jeszcze niegotowe, brak przekładu w tym akapicie). */
     private fun translationBlock(index: Int): PiterfyTranscriptReader.Block? {
         val lines = tLines ?: return null
-        if (!translateOn() || index >= transBlocks.size) return null
+        if (!translationShown() || index >= transBlocks.size) return null
         val block = transBlocks[index] ?: PiterfyTranscriptReader.block(paragraphs[index]) { lines.getOrNull(it) }.also { transBlocks[index] = it }
         return block.takeIf { it.text.isNotEmpty() }
     }
@@ -692,11 +920,26 @@ class PiterfyTranscriptPanel private constructor(
         val p = paragraphs[index]
         var segment = if (activeSegment in p.first..p.last) activeSegment else p.first
         if (holder.touchX >= 0f) {
-            val inTranslation = holder.translation.visibility == View.VISIBLE && holder.touchY >= holder.translation.top
-            val view = if (inTranslation) holder.translation else holder.text
+            // współrzędne dotknięcia są względem wiersza; tekst i tłumaczenie leżą w `body` (jedno pod drugim albo obok siebie)
+            val bx = holder.touchX - holder.body.left
+            val by = holder.touchY - holder.body.top
+            val tr = holder.translation
+            val inTranslation = tr.visibility == View.VISIBLE && bx >= tr.left && bx < tr.right && by >= tr.top
+            val view = if (inTranslation) tr else holder.text
             val block = if (inTranslation) translationBlock(index) else originalBlock(index)
             if (block != null) {
-                val offset = view.getOffsetForPosition(holder.touchX - view.left, holder.touchY - view.top)
+                val vx = bx - view.left
+                val vy = by - view.top
+                val offset = view.getOffsetForPosition(vx, vy)
+                // tryb nauki: dotknięcie SŁOWA w oryginale otwiera podpowiedź (znaczenie, dodanie do powtórek); gdzie indziej przewija jak dotąd
+                if (learnActive() && !inTranslation) {
+                    val span = PiterfyLearnWords.wordAt(view.text, offset)
+                    if (span != null && touchesWord(view, span, vx, vy)) {
+                        holder.touchX = -1f
+                        openWord(index, block, span)
+                        return
+                    }
+                }
                 val k = PiterfyTranscriptReader.segmentAt(block, offset)
                 if (k >= 0) segment = p.first + k
             }
@@ -720,10 +963,42 @@ class PiterfyTranscriptPanel private constructor(
         return true
     }
 
-    private inner class Holder(val row: LinearLayout, val caption: TextView, val text: TextView, val translation: TextView) : RecyclerView.ViewHolder(row) {
+    /** Tryb nauki: stuknięcie znacznika „▶ 3:07” nad akapitem przewija odtwarzanie na jego początek (stuknięcie w słowo otwiera podpowiedź). */
+    private fun onCaptionClick(holder: Holder) {
+        val t = transcript ?: return
+        val index = holder.bindingAdapterPosition.takeIf { it in paragraphs.indices } ?: return
+        val segment = paragraphs[index].first
+        val target = PiterfyTranscriptModel.seekTarget(t, segment) ?: return
+        PiterfyHaptics.tick(holder.row)
+        seek.accept(target)
+        clearFocus()
+        follow = true; updateBackButton()
+        setActive(segment)
+    }
+
+    private inner class Holder(
+        val row: LinearLayout, val caption: TextView, val body: LinearLayout, val text: TextView, val translation: TextView,
+    ) : RecyclerView.ViewHolder(row) {
         var touchX = -1f
         var touchY = -1f
         var boundIndex = -1
+        /** Układ `body`: obok siebie (tryb nauki na szerokim ekranie) albo jedno pod drugim. */
+        var wide = false
+    }
+
+    private fun applyBodyLayout(holder: Holder, wide: Boolean) {
+        if (holder.wide == wide) return
+        holder.wide = wide
+        holder.body.orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        if (wide) {
+            holder.text.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            holder.translation.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) }
+            holder.translation.setPadding(0, 0, 0, 0)
+        } else {
+            holder.text.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            holder.translation.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            holder.translation.setPadding(0, dp(6), 0, 0)
+        }
     }
 
     private fun weight(value: Int): Typeface =
@@ -764,8 +1039,15 @@ class PiterfyTranscriptPanel private constructor(
                 setPadding(0, dp(6), 0, 0)
                 visibility = View.GONE
             }
-            row.addView(caption); row.addView(text); row.addView(translation)
-            val holder = Holder(row, caption, text, translation)
+            // tekst i tłumaczenie w jednym kontenerze: jedno pod drugim albo (tryb nauki, szeroki ekran) w dwóch kolumnach
+            val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            body.addView(text, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            body.addView(translation, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            row.addView(caption)
+            row.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val holder = Holder(row, caption, body, text, translation)
+            caption.setOnClickListener { onCaptionClick(holder) }
+            caption.isClickable = false
             row.setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) { holder.touchX = event.x; holder.touchY = event.y }
                 false
@@ -784,17 +1066,29 @@ class PiterfyTranscriptPanel private constructor(
             val original = originalBlock(position)
             val translated = translationBlock(position)
 
-            val caption = PiterfyTranscriptReader.caption(p, PiterfyTranscriptReader.showWho(paragraphs, position))
+            val learn = learnActive()
+            val wide = wideLayout()
+            applyBodyLayout(holder, wide)
+            var caption = PiterfyTranscriptReader.caption(p, PiterfyTranscriptReader.showWho(paragraphs, position))
+            // tryb nauki: znacznik czasu jest przyciskiem „▶ 3:07” (przewija odtwarzanie na początek akapitu), więc jest zawsze
+            val playable = learn && t.timed && p.startMs != null
+            if (playable) caption = "▶  " + (caption ?: PiterfyTranscriptModel.formatTime(p.startMs ?: 0L))
             holder.caption.visibility = if (caption != null) View.VISIBLE else View.GONE
             if (caption != null) { holder.caption.text = caption; holder.caption.setTextColor(accent) }
+            holder.caption.isClickable = playable
+            holder.caption.isFocusable = playable
+            holder.caption.minHeight = if (playable) dp(40) else 0
+            holder.caption.gravity = if (playable) Gravity.CENTER_VERTICAL else Gravity.START
+            holder.caption.setPadding(0, 0, if (playable) dp(16) else 0, dp(4))
+            holder.caption.contentDescription = if (playable) context.getString(R.string.learn_play_from_cd, PiterfyTranscriptModel.formatTime(p.startMs ?: 0L)) else null
 
             holder.text.setTextSize(TypedValue.COMPLEX_UNIT_SP, PiterfyTranscriptReader.textSizeSp(sizeStep, tv))
-            holder.text.text = styledOriginal(p, original, isActive, currentSegment)
+            holder.text.text = styledOriginal(position, p, original, isActive, currentSegment)
             if (translated != null) {
                 holder.translation.visibility = View.VISIBLE
                 holder.translation.setTextSize(TypedValue.COMPLEX_UNIT_SP, PiterfyTranscriptReader.translationSizeSp(sizeStep, tv))
                 holder.translation.text = styledTranslation(p, translated, isActive)
-            } else holder.translation.visibility = View.GONE
+            } else holder.translation.visibility = if (wide) View.INVISIBLE else View.GONE
 
             // aktywny akapit w pełnej jasności, pozostałe przygaszone (jak w tekście piosenki); bez znaczników czasu wszystkie czytelne
             val target = if (!t.timed || isActive || currentMatch) 1f else 0.55f
@@ -824,10 +1118,15 @@ class PiterfyTranscriptPanel private constructor(
      * Tekst akapitu: w aktywnym akapicie bieżąca wypowiedź jest w pełnej jasności, a pozostałe lekko przygaszone; trafienia szukanego
      * tekstu są zaznaczone (bieżące trafienie mocniej).
      */
-    private fun styledOriginal(p: PiterfyTranscriptReader.Paragraph, block: PiterfyTranscriptReader.Block, isActive: Boolean, currentSegment: Int): CharSequence {
+    private fun styledOriginal(index: Int, p: PiterfyTranscriptReader.Paragraph, block: PiterfyTranscriptReader.Block, isActive: Boolean, currentSegment: Int): CharSequence {
         val dimSegments = isActive && p.count > 1
-        if (!dimSegments && query.isEmpty()) return block.text
+        val picked = index == pickPara && pickEnd > pickStart && pickEnd <= block.text.length
+        if (!dimSegments && query.isEmpty() && !picked) return block.text
         val out = SpannableString(block.text)
+        if (picked) {   // słowo z otwartej podpowiedzi trybu nauki
+            out.setSpan(BackgroundColorSpan(ColorUtils.setAlphaComponent(accent, 110)), pickStart, pickEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            out.setSpan(android.text.style.UnderlineSpan(), pickStart, pickEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         if (dimSegments) {
             val dim = ColorUtils.setAlphaComponent(Color.WHITE, 150)
             for (k in 0 until block.size) {
@@ -873,6 +1172,8 @@ class PiterfyTranscriptPanel private constructor(
         private const val SEARCH_DEBOUNCE_MS = 200L
         private const val FADE_MS = 180L
         private const val TRANSLATION_ALPHA = 165
+        /** Lista słówek nie starsza niż to nie jest pobierana ponownie przy wejściu do trybu nauki. */
+        private const val VOCAB_FRESH_MS = 60_000L
 
         /** Odstęp nad tytułem do górnej krawędzi karty odtwarzacza (wewnętrzny margines karty), dp. */
         private const val CARD_PADDING_DP = 36

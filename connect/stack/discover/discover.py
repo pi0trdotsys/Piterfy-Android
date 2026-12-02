@@ -41,6 +41,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr
 import report_formatter
+import lastfm_status
 from pathlib import Path
 
 
@@ -426,6 +427,7 @@ class LastFm:
 
     denied = 0            # stan wspólny dla wszystkich egzemplarzy (kod tworzy je przy każdym wyszukiwaniu)
     blocked_until = 0.0
+    last_code = None      # ostatni kod HTTP odmowy (401/403), do karty „Stan serwera” (lastfm_status.py)
 
     def call(self, method, **params):
         if time.time() < LastFm.blocked_until:
@@ -438,14 +440,18 @@ class LastFm:
             health.api_record("lastfm", False, f"{method}: {e}")
             if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
                 LastFm.denied += 1
+                LastFm.last_code = e.code
                 if LastFm.denied >= self.BLOCK_AFTER:
                     LastFm.blocked_until = time.time() + self.BLOCK_FOR_S
                     LastFm.denied = 0
                     log(f"   Last.fm odrzuca klucz (HTTP {e.code}): pauza {self.BLOCK_FOR_S // 3600} h, sprawdź LASTFM_API_KEY")
+                lastfm_status.save(DATA_DIR, LastFm.denied, LastFm.blocked_until, LastFm.last_code)
             return {}
         finally:
             time.sleep(0.25)
-        LastFm.denied = 0
+        if LastFm.denied or LastFm.last_code:   # po odmowach przyszła poprawna odpowiedź: karta wraca do normy
+            LastFm.denied, LastFm.last_code = 0, None
+            lastfm_status.save(DATA_DIR, 0, LastFm.blocked_until, None)
         # błędy klucza i limitu (nie „brak wykonawcy”) liczą się jako awaria usługi
         fatal = isinstance(data, dict) and data.get("error") in (4, 8, 9, 10, 11, 16, 26, 29)
         health.api_record("lastfm", not fatal, f"{method}: błąd {data.get('error')} {data.get('message', '')}".strip() if fatal else None)
@@ -2679,6 +2685,8 @@ def main():
     transcripts.register_routes(profile_api, MUSIC_DIR, DATA_DIR, log)
     import podcast_api  # odtwarzacz podcastów: …/transcript/<id>/translate, …/podcast/<id>/chapters, …/podcast/<id>/skips
     podcast_api.register_routes(profile_api, MUSIC_DIR, DATA_DIR, log)
+    import lang_api  # tryb nauki języków: GET /piterfy-api/lang/lookup (znaczenie słowa) i GET/POST /piterfy-api/vocab (słowniczek, powtórki SM-2)
+    lang_api.register_routes(profile_api, DATA_DIR, log)
     import audit_api  # audyt biblioteki: GET /piterfy-api/audit, POST …/audit/preview|fix|undo (tagi i okładki zapisuje kontener beets)
     audit_api.register_routes(profile_api, log)
     import heartbeat  # zewnętrzny puls: wątek tła pinguje usługę poza serwerem, która alarmuje, gdy pingi znikną (DISCOVER_HEARTBEAT_URL)

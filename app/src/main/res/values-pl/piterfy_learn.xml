@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: tryb nauki języków (transkrypcja z tłumaczeniem, słówka, pętla zdania, powtórki). -->
+<resources>
+    <string name="learn_mode">Tryb nauki</string>
+    <string name="learn_mode_cd">Tryb nauki: tłumaczenie obok tekstu, dotknięcie słowa pokazuje jego znaczenie</string>
+    <string name="learn_loop_sentence">Powtarzaj zdanie</string>
+    <string name="learn_loop_chapter">Powtarzaj rozdział</string>
+    <string name="learn_loop_status_sentence">Pętla: zdanie %1$d ×%2$d</string>
+    <string name="learn_loop_status_chapter">Pętla: rozdział %1$d ×%2$d</string>
+    <string name="learn_loop_no_chapters">Ten odcinek nie ma rozdziałów</string>
+    <string name="learn_loop_untimed">Pętla wymaga transkrypcji ze znacznikami czasu</string>
+    <string name="learn_review">Powtórki</string>
+    <string name="learn_review_count">Powtórki (%1$d)</string>
+    <string name="learn_play_from_cd">Odtwórz od %1$s</string>
+
+    <string name="learn_word_meaning">Znaczenie</string>
+    <string name="learn_word_alternatives">Inne znaczenia</string>
+    <string name="learn_word_loading">Szukam znaczenia…</string>
+    <string name="learn_word_unavailable">Brak tłumaczenia (serwer nie ma na to słownika).</string>
+    <string name="learn_word_no_alternatives">Brak innych znaczeń</string>
+    <string name="learn_word_context">W zdaniu</string>
+    <string name="learn_word_add">Dodaj do powtórek</string>
+    <string name="learn_word_added">Dodano</string>
+    <string name="learn_word_have">Już masz</string>
+    <string name="learn_word_adding">Dodaję…</string>
+    <string name="learn_word_add_failed">Nie udało się dodać słówka</string>
+    <string name="learn_word_play_sentence">Odtwórz zdanie</string>
+
+    <string name="learn_review_title">Powtórki</string>
+    <string name="learn_review_due">Do powtórki: %1$d</string>
+    <string name="learn_review_loading">Wczytuję słówka…</string>
+    <string name="learn_review_reveal">Odsłoń</string>
+    <string name="learn_review_again">Znów</string>
+    <string name="learn_review_hard">Trudne</string>
+    <string name="learn_review_good">Dobrze</string>
+    <string name="learn_review_easy">Łatwe</string>
+    <string name="learn_review_empty">Nic do powtórki. Wróć później albo dodaj słówka w trybie nauki.</string>
+    <string name="learn_review_empty_total">Masz %1$d słówek na liście</string>
+    <string name="learn_review_done">Na teraz koniec: %1$d ocen</string>
+    <string name="learn_review_remove">Usuń słówko</string>
+    <string name="learn_review_play">Odtwórz zdanie</string>
+    <string name="learn_review_retry">Spróbuj ponownie</string>
+    <string name="learn_review_unavailable">Serwer nie obsługuje powtórek.</string>
+    <string name="learn_review_error">Nie udało się zapisać oceny</string>
+</resources>

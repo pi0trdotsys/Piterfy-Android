@@ -460,6 +460,33 @@ Zmienne środowiskowe tłumaczenia transkrypcji (poza ustawieniami silników z `
 
 Uwaga: samo MyMemory (domyślny silnik) ma limit ok. 5 tys. znaków dziennie (z `MYMEMORY_EMAIL` ok. 50 tys.), a transkrypcja godzinnego odcinka to
 50–70 tys. znaków; do podcastów potrzebna jest własna instancja LibreTranslate (`LIBRETRANSLATE_URL`) albo Ollama (`OLLAMA_URL`, `OLLAMA_MODEL`).
+## Tryb nauki języków: znaczenie słowa i słowniczek z powtórkami
+
+Trzy trasy z tokenem Navidrome (moduły `lang_lookup.py`, `vocab.py`, `lang_api.py`), dla trybu nauki w transkrypcie podcastu (aplikacja i strona).
+
+| Trasa | Odpowiedź |
+|---|---|
+| `GET /piterfy-api/lang/lookup?word=…&sentence=…&from=es&to=pl` | `{"word","from","to","translation","alternatives":[…],"status":"ready\|unavailable"}` |
+| `GET /piterfy-api/vocab` | `{"items":[{"id","word","translation","sentence","lang","episode","startMs","added","due","interval","ease","reps"}],"due":N}` |
+| `POST /piterfy-api/vocab` | JSON z polem `action` (poniżej) |
+
+`lookup`: `word` ≤ 40 znaków (małe litery, interpunkcja na brzegach jest zdejmowana), `sentence` opcjonalne (do 300 znaków, jako kontekst), `from`
+wymagane (znane kody: pl, en, es, de, fr, it, pt, ru, uk, ja, ko, zh, nl, tr, sv, cs, ar, el, ca, no, da, fi, hu, ro), `to` domyślnie `pl`. Tłumaczy ten sam
+silnik co teksty piosenek i transkrypcje (LibreTranslate → MyMemory → Ollama, patrz „Ustawienia”), wynik trafia do cache
+(`DATA_DIR/lang-lookup/`). Brak silnika, awaria, limit szybkości (60 zapytań na minutę na użytkownika) i ten sam język źródłowy i docelowy to NIE błąd:
+200 ze statusem `unavailable` i pustym `translation`. Złe parametry: 400. Przy podanym zdaniu `alternatives` może zawierać słowo z przekładu zdania stojące
+w tym samym względnym miejscu (heurystyka, nie wyrównanie słów: `translation` zawsze pochodzi z tłumaczenia samego słowa).
+
+`POST /piterfy-api/vocab`:
+- `{"action":"add","word","translation","sentence","lang","episode","startMs"}` → `{"ok":true,"item":{…},"added":true|false,"due":N}`; ta sama para (język, słowo) się nie dubluje,
+- `{"action":"remove","id"}` → `{"ok":true,"removed":true|false,"due":N}`,
+- `{"action":"review","id","grade":0-5}` → `{"ok":true,"item":{…},"due":N}`; powtórki SM-2: ocena poniżej 3 zeruje serię i ustawia odstęp 1 dzień, od 3 odstęp rośnie 1 → 6 → odstęp × `ease`
+  (`ease` ≥ 1,3, start 2,5), `due` to czas (epoch, sekundy) następnej powtórki,
+- `{"action":"list","due":true}` → `{"items":[…tylko do powtórki…],"due":N}` (bez `due` albo z `false`: cała lista, jak `GET`).
+
+`items` są ułożone od najstarszej zaległości, `due` to liczba pozycji do powtórki teraz (nowa pozycja jest do powtórki od razu). Zły `grade` albo dane: 400, pełny
+słowniczek (5000 pozycji na użytkownika): 409, nieznane `id` przy powtórce: 404. Słowniczek leży w `DATA_DIR/vocab/<skrót loginu>.json` (zapis atomowy).
+
 ## Audyt biblioteki
 
 Raz na dobę discover przegląda utwory z Navidrome (tylko odczyt) i szuka trzech rzeczy: **duplikatów** (ten sam utwór w kilku plikach, np. FLAC i MP3 albo pobrany dwa razy; wersje live, remix, acoustic i instrumental to osobne utwory), **albumów bez okładki** oraz **błędnych tagów** (ten sam wykonawca lub album zapisany na kilka sposobów, album rozbity na kilka albumów, wpisy „Unknown”). Wynik leży w `audit.json` i jest pod `GET /piterfy-api/audit` dla strony „Audyt biblioteki”.

@@ -438,6 +438,21 @@
   document.addEventListener('loadedmetadata', schedule, true);
   document.addEventListener('emptied', schedule, true);
   setInterval(schedule, 500);
-  window.PiterfyPodcastUx = { openChapters, core, state: () => ({ episodes: episodes.size }) };
+  /** Rozdziały bieżącego odcinka (znormalizowane: {start, end, title, …}); pusta lista bez danych. Czyta je tryb nauki (pętla rozdziału). */
+  function chaptersFor(id) { const ep = episodes.get(String(id)); return ep ? ep.chapters.slice() : []; }
+  /** Przewija na polecenie innego modułu (pętla zdania/rozdziału): to nie jest przewinięcie użytkownika, więc bez „Wróć do…”, a pomijanie
+   * reklam nie zjada miejsca docelowego. */
+  function seekQuiet(seconds) {
+    const playing = now(), ep = playing ? episodes.get(playing.id) : null;
+    if (ep) {
+      try {
+        ep.engine = core.markAround(ep.engine, ep.skips.segments, seconds);
+        ep.watch = core.watchExpect(ep.watch, seconds, Date.now());
+        ep.hold = null;
+      } catch (_) { /* przewinięcie i tak się wykona */ }
+    }
+    seekTo(seconds);
+  }
+  window.PiterfyPodcastUx = { openChapters, chapters: chaptersFor, seekQuiet, core, state: () => ({ episodes: episodes.size }) };
   schedule();
 })();

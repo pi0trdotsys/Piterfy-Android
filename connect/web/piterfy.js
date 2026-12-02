@@ -2040,7 +2040,8 @@
     if (!document.getElementById("pf-dj-flow-css")) { const link = document.createElement("link"); link.rel = "stylesheet"; link.id = "pf-dj-flow-css"; link.href = "/piterfy-ui/dj-flow.css" + v; document.head.appendChild(link); }
     load("dj-core.js").then(() => load("dj-flow.js"));
   }
-  load("transcript-core.js").then(() => load("transcript.js"));
+  // tryb nauki języków (lang-core.js + lang.js) dokłada się do okna transkrypcji: dwie kolumny, słowo → tłumaczenie → powtórki, pętla zdania i rozdziału
+  load("transcript-core.js").then(() => load("transcript.js")).then(() => load("lang-core.js")).then(() => load("lang.js"));
 })();
 // piterfy-flow-loader-end
 // piterfy-audit-loader

@@ -19,6 +19,7 @@ from dj_reviews import Reviews
 from dj_scripts import compose
 from connect_core import Rejected
 import radio_core
+import dj_status
 
 ROOT = Path(os.environ.get('DJ_STATE_DIR', '/state/dj'))
 sessions = Sessions(ROOT)
@@ -294,9 +295,11 @@ def library_block(job):
 
 welcome_key=None
 generic_keys={}
+loop_beat={'at':0.0}      # ostatni obieg pętli roboczych (karta „Stan serwera”)
 
 def fast_work():
     while True:
+        loop_beat['at']=time.time()
         job=sessions.take('library')
         if not job:time.sleep(.5);continue      # rzadsze odpytywanie: każde otwarcie bazy to koszt zapisu (patrz dj_core)
         try:library_block(job)
@@ -400,6 +403,7 @@ def work():
         interrupted=list(db.execute("SELECT id,owner,mode,session FROM jobs WHERE state='running'"))
     for job in interrupted:sessions.finish(job,error='interrupted')
     while True:
+        loop_beat['at'] = time.time()
         job = sessions.take()
         if not job: time.sleep(2); continue
         try: run_job(job)
@@ -453,4 +457,7 @@ if __name__ == '__main__':
     threading.Thread(target=voice_work,daemon=True).start()
     threading.Thread(target=fast_work,daemon=True).start()
     threading.Thread(target=work, daemon=True).start()
+    threading.Thread(target=dj_status.run_forever, daemon=True, args=(dj_status.Reporter(
+        ROOT, lambda: loop_beat['at'],
+        lambda: (getattr(music.LastFm, 'blocked_until', 0), getattr(music.LastFm, 'denied', 0))),)).start()
     ThreadingHTTPServer(('0.0.0.0', 8092), Handler).serve_forever()

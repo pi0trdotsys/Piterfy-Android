@@ -101,7 +101,7 @@
   }
 
   // ── okno „Transkrypcja” ──
-  let dialog, titleNode, statusNode, content, followButton, searchInput, countNode, launcher, trButton, sizeDown, sizeUp;
+  let dialog, titleNode, statusNode, content, followButton, searchInput, countNode, launcher, trButton, sizeDown, sizeUp, footerNode;
   let shown = { id: '', data: null }, rows = [], active = -2, follow = true, flat = [], cur = -1, marked = new Set(), timer = 0, searchTimer = 0;
   let baseStatus = '', sizeLevel = core.clampSize(read('pf-transcript-size') || null);
   // tłumaczenie bieżącego odcinka: idle | loading | pending | ready | unavailable | stalled | error
@@ -109,6 +109,16 @@
   const trCache = new Map();           // id → { id segmentu → tekst PL } (gotowe tłumaczenia; kilka ostatnich odcinków)
   const translateOn = () => read('pf-transcript-translate') === '1';
   let pendingFocus = null;             // { id, at } — „Tekst” przy rozdziale w Spisie treści: otwórz transkrypt przewinięty do tego miejsca
+
+  // Tryb nauki języków (lang.js, ładowany zaraz po tym pliku): dostaje dostęp do okna i bieżącego odcinka, a sam niczego tu nie zmienia.
+  // Wołany po zbudowaniu okna (`mount`), po narysowaniu odcinka albo komunikatu o braku transkrypcji (`rendered`) i po zamknięciu (`closed`).
+  const langApi = {
+    get dialog() { return dialog; }, get footer() { return footerNode; }, get content() { return content; }, get rows() { return rows; },
+    get shown() { return shown; }, get active() { return active; },
+    now, seekTo, translateOn, ensureTranslation: () => ensureTranslation(),
+    pauseFollow: () => { follow = false; controls(); },     // czytane słowo nie ucieka za odtwarzaniem; „Wróć do bieżącego” włącza śledzenie
+  };
+  function langHook(name) { try { const lang = window.PiterfyLang; if (lang && typeof lang[name] === 'function') lang[name](langApi); } catch (_) { /* dodatek nigdy nie psuje okna */ } }
 
   function paintText(i) {                                  // tekst segmentu z podświetleniami szukanego tekstu
     const row = rows[i], seg = shown.data.segments[i];
@@ -310,6 +320,7 @@
     searchInput.value = ''; countNode.textContent = '';
     setStatus(); controls(); paintActive(true); ensureTranslation();
     if (focus) focusAt(focus.at);
+    langHook('mount'); langHook('rendered');
   }
   /** Pokazuje miejsce odcinka (np. początek rozdziału): przewija okno i podświetla zdanie, bez ruszania odtwarzania. */
   function focusAt(seconds) {
@@ -352,7 +363,7 @@
     content = el('div', '', dialog, 'pf-tr-content');
     ['wheel', 'touchmove'].forEach((type) => content.addEventListener(type, () => { follow = false; controls(); }, { passive: true }));
     content.addEventListener('keydown', (event) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key)) { follow = false; controls(); } });
-    const footer = el('footer', '', dialog);
+    const footer = el('footer', '', dialog); footerNode = footer;
     followButton = button('Wróć do bieżącego', footer, () => { follow = true; controls(); paintActive(true); });
     followButton.hidden = true;
     const sizes = el('span', '', footer, 'pf-tr-sizes'); sizes.setAttribute('role', 'group'); sizes.setAttribute('aria-label', 'Rozmiar tekstu');
@@ -361,7 +372,8 @@
     trButton = button('Tłumaczenie PL', footer, () => { write('pf-transcript-translate', translateOn() ? '0' : '1'); ensureTranslation(); });
     trButton.hidden = true; trButton.setAttribute('aria-pressed', 'false');
     applySize();
-    dialog.addEventListener('close', () => { clearTimeout(timer); timer = 0; clearTimeout(searchTimer); cancelTranslation(); });
+    langHook('mount');
+    dialog.addEventListener('close', () => { clearTimeout(timer); timer = 0; clearTimeout(searchTimer); cancelTranslation(); langHook('closed'); });
   }
   async function openFor(id) {
     build();
@@ -369,6 +381,7 @@
     if (entry.state !== 'ready') {
       titleNode.textContent = 'Transkrypcja'; content.replaceChildren(); content.classList.remove('pf-tr-bi'); shown = { id, data: null };
       pendingFocus = null; cancelTranslation(); baseStatus = 'Dla tego odcinka nie ma transkrypcji.'; tr.note = ''; setStatus(); controls(); translationControls();
+      langHook('rendered');
       return;
     }
     const song = currentSong();

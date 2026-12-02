@@ -6,7 +6,7 @@
 #   ops/deploy.sh deploy [--dry-run] [opcje]      wdrożenie zmian od ostatnio wdrożonej wersji
 #   ops/deploy.sh rollback [STAMP]                cofnięcie wdrożenia (domyślnie ostatniego niecofniętego)
 #
-# Opcje deploy:  --dry-run  tylko plan (tylko odczyt na serwerze)     --only web|server|all   zakres (domyślnie all)
+# Opcje deploy:  --dry-run  tylko plan (tylko odczyt na serwerze)     --only web|server|dj|all   zakres (domyślnie all)
 #                --base REV  baza zamiast .deployed-rev na serwerze    --target REV            wdrażana wersja (domyślnie HEAD)
 #                --dirty     wdróż pliki z katalogu roboczego (też niezacommitowane)   --force  mimo rozjazdu (kopie i tak powstają)
 #
@@ -17,12 +17,18 @@
 # podmienia pliki przez mv, potem porównuje sumy md5; (6) restartuje tylko to, co trzeba (discover/*.py → piterfy-discover,
 # beets/* → piterfy-beets); (7) testy po restarcie (kontenery, składnia, --health-check, --discovery-stats, trasa fal);
 # (8) przy porażce sam cofa wdrożenie i sprawdza stan jeszcze raz; (9) zapisuje wdrożoną wersję w .deployed-rev.
-# Caddyfile, compose.yaml, .env i pliki Dockerfile NIE są wdrażane automatycznie: skrypt tylko głośno o nich przypomina.
+# Kod DJ (connect/server/*.py → discover/connectserver/ na serwerze): kontener piterfy-dj ma kod WBUDOWANY w obraz (Dockerfile.dj:
+# COPY *.py), więc samo skopiowanie plików nic w nim nie zmienia. Skrypt po podmianie plików przebudowuje obraz i odtwarza
+# kontener (docker compose z plikami -f odczytanymi z etykiety kontenera), restartuje piterfy-connect (ten sam katalog jako /app:ro),
+# a testy po wdrożeniu sprawdzają, że KOD W KONTENERZE (md5 /app/*.py) jest taki jak pliki na serwerze. Rollback przywraca pliki
+# i też przebudowuje obraz. Przy braku zmian w connect/server nic się nie buduje.
+# Caddyfile, compose.yaml, .env i pliki Dockerfile (także Dockerfile.dj) NIE są wdrażane automatycznie: skrypt tylko głośno o nich przypomina.
 #
 # Ustawienia (zmienne środowiska):
 #   PITERFY_HOST (thinkcentre)  PITERFY_DIR (~/piterfy-stack, ścieżka na serwerze)  PITERFY_REPO (korzeń repozytorium)
 #   PITERFY_SSH (ssh)  PITERFY_SCP (scp)  — podmieniane w testach na atrapy   PITERFY_KEEP_STAMPS (10)
 #   PITERFY_DISCOVER_CONTAINER (piterfy-discover)  PITERFY_BEETS_CONTAINER (piterfy-beets)
+#   PITERFY_DJ_CONTAINER (piterfy-dj)  PITERFY_CONNECT_CONTAINER (piterfy-connect)
 #   PITERFY_SMOKE_TIMEOUT (90 s)  PITERFY_SMOKE_INTERVAL (3 s)  PITERFY_BEETS_READY_RE (pilnuj)
 # Kody wyjścia: 0 ok; 1 błąd użycia lub kontroli lokalnej; 2 rozjazd (nic nie zmieniono); 3 test po wdrożeniu nie przeszedł,
 # wdrożenie cofnięte; 4 cofnięcie się nie udało albo nie przeszło testów (sprawdź ręcznie).
@@ -37,6 +43,8 @@ SSH=${PITERFY_SSH:-ssh}
 SCP=${PITERFY_SCP:-scp}
 DISCOVER_C=${PITERFY_DISCOVER_CONTAINER:-piterfy-discover}
 BEETS_C=${PITERFY_BEETS_CONTAINER:-piterfy-beets}
+DJ_C=${PITERFY_DJ_CONTAINER:-piterfy-dj}
+CONNECT_C=${PITERFY_CONNECT_CONTAINER:-piterfy-connect}
 KEEP=${PITERFY_KEEP_STAMPS:-10}
 SMOKE_TIMEOUT=${PITERFY_SMOKE_TIMEOUT:-90}
 SMOKE_INTERVAL=${PITERFY_SMOKE_INTERVAL:-3}
@@ -82,7 +90,7 @@ DRY=0; ONLY=all; BASE_ARG=""; TARGET_ARG=HEAD; DIRTY=0; FORCE=0; ROLL_STAMP=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;;
-    --only) shift; ONLY=${1:-}; case "$ONLY" in web|server|all) ;; *) die 1 "--only przyjmuje web, server albo all" ;; esac ;;
+    --only) shift; ONLY=${1:-}; case "$ONLY" in web|server|dj|all) ;; *) die 1 "--only przyjmuje web, server, dj albo all" ;; esac ;;
     --base) shift; BASE_ARG=${1:-}; [ -n "$BASE_ARG" ] || die 1 "--base wymaga rewizji" ;;
     --target) shift; TARGET_ARG=${1:-}; [ -n "$TARGET_ARG" ] || die 1 "--target wymaga rewizji" ;;
     --dirty) DIRTY=1 ;;
@@ -136,6 +144,12 @@ map_path() {
       rest=${p#connect/stack/discover/beets/}
       case "$rest" in test_*|*/*) return ;; esac
       printf 'beets\tdiscover/beets/%s\n' "$rest"; return ;;
+    connect/server/Dockerfile.dj|connect/server/compose.service.yml)
+      echo manual; return ;;
+    connect/server/*.py)
+      rest=${p#connect/server/}
+      case "$rest" in test_*|*/*) return ;; esac
+      printf 'dj\tdiscover/connectserver/%s\n' "$rest"; return ;;
     connect/stack/discover/podcasts.txt) printf 'data\tdiscover/podcasts.txt\n'; return ;;
     connect/stack/discover/*.py)
       rest=${p#connect/stack/discover/}
@@ -157,6 +171,7 @@ scope_ok() {  # kategoria → 0, jeśli mieści się w --only
   case "$ONLY" in
     all) return 0 ;;
     web) [ "$1" = web ] ;;
+    dj) [ "$1" = dj ] ;;
     server) [ "$1" != web ] ;;
   esac
 }
@@ -168,6 +183,7 @@ MANUAL="$WORK/manual.txt"
 DELETED="$WORK/deleted.txt"
 NEWMD="$WORK/newmd.tsv"      # rel<TAB>md5 wdrażanej treści
 RESTART=""
+DJ_REBUILD=0                 # 1, gdy w planie są pliki connect/server: trzeba przebudować obraz piterfy-dj
 DRIFT=0
 
 resolve_revs() {
@@ -208,17 +224,17 @@ build_plan() {
   rm -rf "$STAGE"; mkdir -p "$STAGE"
   local raw="$WORK/changed.raw" st path m cat_ rel
   if [ "$DIRTY" = 1 ]; then
-    { git_repo diff --name-status --no-renames "$REV_BASE" -- connect/stack connect/web
-      git_repo ls-files --others --exclude-standard -- connect/stack connect/web | sed 's/^/A\t/'; } > "$raw"
+    { git_repo diff --name-status --no-renames "$REV_BASE" -- connect/stack connect/web connect/server
+      git_repo ls-files --others --exclude-standard -- connect/stack connect/web connect/server | sed 's/^/A\t/'; } > "$raw"
   else
-    git_repo diff --name-status --no-renames "$REV_BASE" "$REV_TARGET" -- connect/stack connect/web > "$raw"
+    git_repo diff --name-status --no-renames "$REV_BASE" "$REV_TARGET" -- connect/stack connect/web connect/server > "$raw"
     local dirty_mapped=""
     while IFS= read -r path; do
       [ -n "$path" ] || continue
       m=$(map_path "$path")
       case "$m" in ""|manual) continue ;; esac
       dirty_mapped="$dirty_mapped $path"
-    done < <(git_repo status --porcelain -- connect/stack connect/web | sed -E 's/^.{3}//')
+    done < <(git_repo status --porcelain -- connect/stack connect/web connect/server | sed -E 's/^.{3}//')
     [ -z "$dirty_mapped" ] || warn "niezacommitowane zmiany nie zostaną wdrożone (użyj --dirty):$dirty_mapped"
   fi
 
@@ -291,15 +307,20 @@ plan_to_deploy() {  # pliki, które naprawdę pojadą (status "do wdrożenia" al
   awk -F'\t' -v force="$FORCE" '$3=="do wdrożenia" || $3=="znacznik" || ($3=="ROZJAZD" && force==1) {print}' "$PLAN"
 }
 
-compute_restart() {  # które kontenery trzeba zrestartować
-  local d=0 b=0 cat_ rel
+compute_restart() {  # które kontenery trzeba zrestartować (DJ_REBUILD=1: dodatkowo przebudować obraz piterfy-dj)
+  local d=0 b=0 j=0 cat_ rel
   while IFS=$'\t' read -r cat_ rel _; do
-    case "$cat_" in discover) d=1 ;; beets) b=1 ;; esac
+    case "$cat_" in discover) d=1 ;; beets) b=1 ;; dj) j=1 ;; esac
   done < <(plan_to_deploy)
-  RESTART=""
+  RESTART=""; DJ_REBUILD=$j
   [ "$b" = 1 ] && RESTART="$BEETS_C"
   if [ "$d" = 1 ]; then RESTART="${RESTART:+$RESTART,}$DISCOVER_C"; fi
+  if [ "$j" = 1 ]; then RESTART="${RESTART:+$RESTART,}$CONNECT_C"; fi   # piterfy-connect czyta ten sam katalog jako /app (bind mount)
   return 0
+}
+
+dj_plan_files() {  # pliki kodu DJ z planu, względem /app w kontenerze (jedna nazwa na linię)
+  plan_to_deploy | awk -F'\t' '$1=="dj" {sub(/^discover\/connectserver\//, "", $2); print $2}'
 }
 
 print_plan() {
@@ -320,6 +341,9 @@ print_plan() {
   fi
   compute_restart
   say "Restart: ${RESTART:-nic} ;  testy po wdrożeniu: $( [ -n "$RESTART" ] && echo 'kontenery, składnia, --health-check, --discovery-stats, trasa fal' || echo 'kontener discover działa')"
+  if [ "$DJ_REBUILD" = 1 ]; then
+    say "Restart/przebudowa: $DJ_C (obraz), $CONNECT_C ;  test: kod w kontenerze zgodny z plikami na serwerze, log bez Traceback"
+  fi
 }
 
 # ── testy po wdrożeniu ───────────────────────────────────────────────────────
@@ -341,10 +365,11 @@ print("trasa fal: HTTP", status)
 sys.exit(0 if status in (200, 202) else 1)
 '
 
-# smoke_run SINCE DISCOVER_RESTARTED BEETS_RESTARTED PYFILES(\n) → 0, gdy wszystko przeszło (wyniki na stdout)
+# smoke_run SINCE DISCOVER_RESTARTED BEETS_RESTARTED PYFILES(\n) [DJ_REBUILT DJFILES(\n)] → 0, gdy wszystko przeszło (wyniki na stdout)
 smoke_run() {
-  local since=$1 dr=$2 br=$3 pyfiles=$4
+  local since=$1 dr=$2 br=$3 pyfiles=$4 djr=${5:-0} djfiles=${6:-}
   rscript R="$RDIR" SINCE="$since" DC="$DISCOVER_C" BC="$BEETS_C" DR="$dr" BR="$br" PYF="$pyfiles" \
+          DJC="$DJ_C" CC="$CONNECT_C" DJR="$djr" DJF="$djfiles" \
           TO="$SMOKE_TIMEOUT" IV="$SMOKE_INTERVAL" BRE="$BEETS_RE" PROBE="$PROBE_PY" <<'EOF'
 fail=0
 check() {
@@ -364,6 +389,18 @@ ast_all()  { local f; printf '%s\n' "$PYF" | while IFS= read -r f; do [ -n "$f" 
 health()   { docker exec "$DC" python /app/discover.py --health-check; }
 stats()    { docker exec "$DC" python /app/discover.py --discovery-stats >/dev/null; }
 peaks()    { printf '%s\n' "$PROBE" | docker exec -i "$DC" python -; }
+# kod DJ jest wbudowany w obraz: po samym skopiowaniu plików kontener nadal ma starą wersję, więc porównujemy sumy md5
+# /app/<plik> w kontenerze z plikiem w katalogu serwera, z którego budowany jest obraz (i który jest bind mountem piterfy-connect)
+djcode()   { local c=$1 f hm cm bad=0
+             while IFS= read -r f; do
+               [ -n "$f" ] || continue
+               [ -f "$R/discover/connectserver/$f" ] || continue
+               hm=$(md5sum "$R/discover/connectserver/$f" | cut -d' ' -f1)
+               cm=$(docker exec "$c" md5sum "/app/$f" 2>/dev/null | cut -d' ' -f1)
+               if [ "$hm" != "$cm" ]; then echo "niezgodny kod w kontenerze $c: $f (kontener ${cm:-brak}, serwer $hm)"; bad=1; fi
+             done < <(printf '%s\n' "$DJF")
+             [ "$bad" = 0 ]; }
+djlog()    { ! docker logs --since "$SINCE" "$DJC" 2>&1 | grep -q 'Traceback'; }
 
 check "kontener $DC działa" running "$DC"
 if [ "$DR" = 1 ]; then
@@ -378,7 +415,31 @@ if [ "$BR" = 1 ]; then
   check "beets wystartował (log ~ $BRE)" ready_b
   [ "$DR" = 1 ] || [ -z "$PYF" ] || check "składnia wdrożonych plików py (python -I ast)" ast_all
 fi
+if [ "$DJR" = 1 ]; then
+  check "kontener $DJC działa" running "$DJC"
+  check "kontener $CC działa" running "$CC"
+  [ -z "$DJF" ] || check "kod w kontenerze $DJC zgodny z plikami na serwerze" djcode "$DJC"
+  [ -z "$DJF" ] || check "kod w kontenerze $CC zgodny z plikami na serwerze" djcode "$CC"
+  check "log startu $DJC bez Traceback" djlog
+fi
 exit $fail
+EOF
+}
+
+# rebuild_dj → przebudowuje obraz piterfy-dj i odtwarza kontener. Pliki compose bierze z etykiet kontenera
+# (com.docker.compose.project.config_files: usługa jest zdefiniowana w kilku plikach -f), więc działa bez zgadywania nazw.
+rebuild_dj() {
+  rscript R="$RDIR" DJC="$DJ_C" <<'EOF'
+cd "$R" || exit 1
+files=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$DJC" 2>/dev/null || true)
+svc=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$DJC" 2>/dev/null || true)
+[ -n "$files" ] || { echo "brak etykiety com.docker.compose.project.config_files na $DJC (kontener nie pochodzi z docker compose albo nie istnieje)"; exit 1; }
+args=(); IFS=, read -ra fl <<< "$files"
+for f in "${fl[@]}"; do args+=(-f "$f"); done
+svc=${svc:-$DJC}
+out=$(docker compose "${args[@]}" build "$svc" 2>&1) || { printf '%s\n' "$out" | tail -8; echo "docker compose build $svc nie powiódł się"; exit 1; }
+out=$(docker compose "${args[@]}" up -d --no-deps "$svc" 2>&1) || { printf '%s\n' "$out" | tail -8; echo "docker compose up $svc nie powiódł się"; exit 1; }
+echo "obraz $svc przebudowany, kontener odtworzony"
 EOF
 }
 
@@ -394,8 +455,8 @@ printf '%s\n' "$since"
 EOF
 }
 
-py_container_paths() {  # pliki .py z planu → ścieżki względem /app (discover/ → /app/)
-  plan_to_deploy | awk -F'\t' '$2 ~ /^discover\/.*\.py$/ {sub(/^discover\//, "", $2); print $2}'
+py_container_paths() {  # pliki .py z planu → ścieżki względem /app (discover/ → /app/); kod DJ ma własne testy (md5 w kontenerze)
+  plan_to_deploy | awk -F'\t' '$2 ~ /^discover\/.*\.py$/ && $2 !~ /^discover\/connectserver\// {sub(/^discover\//, "", $2); print $2}'
 }
 
 # ── cofanie ──────────────────────────────────────────────────────────────────
@@ -412,6 +473,7 @@ EOF
   [ -n "$meta" ] || { warn "brak kopii zapasowej deploy-$stamp na serwerze"; return 1; }
   restart=$(printf '%s\n' "$meta" | sed -n 's/^restart=//p')
   prev=$(printf '%s\n' "$meta" | sed -n 's/^prev_rev=//p')
+  local rebuild; rebuild=$(printf '%s\n' "$meta" | sed -n 's/^rebuild_dj=//p')
   if ! rscript R="$RDIR" S="$stamp" FORCE="$force" <<EOF
 $REMOTE_LIB
 set -o pipefail
@@ -433,12 +495,23 @@ exit \$bad
 EOF
   then return 1; fi
   local since; since=$(restart_services "$restart") || return 1
-  local rc=0
+  local rc=0 djfiles=""
+  if [ "$rebuild" = 1 ]; then
+    say "Przebudowa obrazu $DJ_C po cofnięciu…"
+    local rb_rc=0
+    rebuild_dj > "$WORK/rebuild.out" 2>&1 || rb_rc=$?
+    sed 's/^/   /' "$WORK/rebuild.out"
+    [ "$rb_rc" = 0 ] || { warn "przebudowa obrazu $DJ_C po cofnięciu nie powiodła się"; rc=1; }
+    djfiles=$(rscript R="$RDIR" S="$stamp" <<'EOF'
+awk -F'\t' '$1 ~ /^discover\/connectserver\// && $2==1 {sub(/^discover\/connectserver\//, "", $1); print $1}' "$R/discover/backups/deploy-$S/manifest.tsv" 2>/dev/null || true
+EOF
+)
+  fi
   say "Test po cofnięciu:"
   local rd=0 rb=0
   csv_has "$restart" "$DISCOVER_C" && rd=1
   csv_has "$restart" "$BEETS_C" && rb=1
-  smoke_run "$since" "$rd" "$rb" "" | sed 's/^/   /' || rc=1
+  smoke_run "$since" "$rd" "$rb" "" "${rebuild:-0}" "$djfiles" | sed 's/^/   /' || rc=1
   rscript R="$RDIR" S="$stamp" PREV="$prev" <<'EOF'
 [ -z "$PREV" ] || printf '%s\n' "$PREV" > "$R/.deployed-rev"
 printf '%s\trollback\t%s\t%s\n' "$S" "$PREV" "$(date '+%Y-%m-%d %H:%M:%S')" >> "$R/.deployed-history"
@@ -481,8 +554,8 @@ true
 EOF
   say ""
   say "Kontenery:"
-  rscript DC="$DISCOVER_C" BC="$BEETS_C" <<'EOF'
-for c in "$DC" "$BC"; do printf '  %s: %s\n' "$c" "$(docker inspect -f '{{.State.Status}}' "$c" 2>/dev/null || echo brak)"; done
+  rscript DC="$DISCOVER_C" BC="$BEETS_C" DJC="$DJ_C" CC="$CONNECT_C" <<'EOF'
+for c in "$DC" "$BC" "$DJC" "$CC"; do printf '  %s: %s\n' "$c" "$(docker inspect -f '{{.State.Status}}' "$c" 2>/dev/null || echo brak)"; done
 EOF
   [ "$DRIFT" = 0 ] || return 2
 }
@@ -542,7 +615,7 @@ EOF
 
   compute_restart
   local list; list=$(cat "$NEWMD")
-  if ! rscript R="$RDIR" S="$stamp" REV="$REV_TARGET" PREV="$prev_rev" RST="$RESTART" LIST="$list" KEEP="$KEEP" <<EOF
+  if ! rscript R="$RDIR" S="$stamp" REV="$REV_TARGET" PREV="$prev_rev" RST="$RESTART" DJR="$DJ_REBUILD" LIST="$list" KEEP="$KEEP" <<EOF
 $REMOTE_LIB
 set -o pipefail
 DEP="\$R/discover/backups/deploy-\$S"; INC="\$R/.deploy-incoming/\$S"
@@ -552,7 +625,7 @@ printf '%s\n' "\$LIST" | while IFS=\$'\t' read -r rel newmd; do
   if [ -f "\$R/\$rel" ]; then mkdir -p "\$DEP/files/\$(dirname "\$rel")"; cp -p "\$R/\$rel" "\$DEP/files/\$rel"; old=\$(rmd5 "\$R/\$rel"); ex=1; else old=-; ex=0; fi
   printf '%s\t%s\t%s\t%s\n' "\$rel" "\$ex" "\$old" "\$newmd" >> "\$DEP/manifest.tsv"
 done
-{ echo "rev=\$REV"; echo "prev_rev=\$PREV"; echo "restart=\$RST"; echo "time=\$(date '+%Y-%m-%d %H:%M:%S')"; } > "\$DEP/meta"
+{ echo "rev=\$REV"; echo "prev_rev=\$PREV"; echo "restart=\$RST"; echo "rebuild_dj=\$DJR"; echo "time=\$(date '+%Y-%m-%d %H:%M:%S')"; } > "\$DEP/meta"
 echo "kopia zapasowa: \$DEP"
 # podmiana plików (mv w obrębie jednego systemu plików, więc atomowo)
 printf '%s\n' "\$LIST" | while IFS=\$'\t' read -r rel newmd; do
@@ -577,12 +650,23 @@ EOF
   local since="" pyf
   if [ -n "$RESTART" ]; then say "Restart: $RESTART"; since=$(restart_services "$RESTART") || { warn "restart nie powiódł się — cofam."; restore_deploy "$stamp" 1 || exit 4; exit 3; }
   else since=$(restart_services ""); fi
+  if [ "$DJ_REBUILD" = 1 ]; then
+    say "Przebudowa obrazu $DJ_C (kod DJ jest wbudowany w obraz)…"
+    local rb_rc=0
+    rebuild_dj > "$WORK/rebuild.out" 2>&1 || rb_rc=$?      # (przy pipefail status potoku „| sed” zgubiłby wynik przebudowy)
+    sed 's/^/   /' "$WORK/rebuild.out"
+    if [ "$rb_rc" != 0 ]; then
+      warn "przebudowa obrazu $DJ_C nie powiodła się — cofam."
+      if restore_deploy "$stamp" 1; then warn "Cofnięto wdrożenie $stamp; serwer wrócił do wersji ${prev_rev:0:10}."; exit 3; fi
+      warn "COFNIĘCIE SIĘ NIE UDAŁO — sprawdź serwer ręcznie: ops/deploy.sh status ; docker logs $DJ_C"; exit 4
+    fi
+  fi
   pyf=$(py_container_paths)
   say "Testy po wdrożeniu:"
   local dr=0 br=0
   case ",$RESTART," in *",$DISCOVER_C,"*) dr=1 ;; esac
   case ",$RESTART," in *",$BEETS_C,"*) br=1 ;; esac
-  if smoke_run "$since" "$dr" "$br" "$pyf" | sed 's/^/   /'; then
+  if smoke_run "$since" "$dr" "$br" "$pyf" "$DJ_REBUILD" "$(dj_plan_files)" | sed 's/^/   /'; then
     # wersja bazowa przesuwa się tylko po pełnym wdrożeniu z commita: --only i --dirty zostawiają starą bazę, a kolejne wdrożenie
     # i tak pominie pliki, które na serwerze są już w wersji docelowej
     local advance=0

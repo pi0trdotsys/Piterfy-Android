@@ -1,0 +1,70 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import dj_status
+
+
+class RateTest(unittest.TestCase):
+    def test_rate_between_samples(self):
+        self.assertEqual(dj_status.rate_kbps((100.0, 0), 60 * 1024 * 400, 160.0), 400.0)
+
+    def test_no_previous_sample_or_counter_reset_gives_none(self):
+        self.assertIsNone(dj_status.rate_kbps(None, 100, 10.0))
+        self.assertIsNone(dj_status.rate_kbps((10.0, 500), 100, 20.0))      # licznik się cofnął (restart)
+        self.assertIsNone(dj_status.rate_kbps((10.0, 0), 100, 10.0))        # zerowy odstęp
+        self.assertIsNone(dj_status.rate_kbps((10.0, 0), None, 20.0))
+
+    def test_read_write_bytes_parses_proc_io(self):
+        folder = tempfile.mkdtemp()
+        path = Path(folder) / 'io'
+        path.write_text('rchar: 1\nwchar: 2\nwrite_bytes: 4096\ncancelled_write_bytes: 0\n')
+        self.assertEqual(dj_status.read_write_bytes(path), 4096)
+        self.assertIsNone(dj_status.read_write_bytes(Path(folder) / 'brak'))
+
+
+class ReporterTest(unittest.TestCase):
+    def make(self, clock, counter, lastfm=(0, 0)):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__('shutil').rmtree(folder, True))
+        reporter = dj_status.Reporter(folder, lambda: 123.4, lambda: lastfm, now=lambda: clock['t'], read_bytes=lambda: counter['b'])
+        return folder, reporter
+
+    def test_samples_accumulate_and_are_capped(self):
+        clock, counter = {'t': 1000.0}, {'b': 0}
+        _, reporter = self.make(clock, counter)
+        first = reporter.snapshot()
+        self.assertIsNone(first['write_kbps'])
+        for _ in range(20):
+            clock['t'] += 60.0
+            counter['b'] += 60 * 1024 * 5
+            snap = reporter.snapshot()
+        self.assertEqual(snap['write_kbps'], 5.0)
+        self.assertEqual(snap['samples'], [5.0] * dj_status.SAMPLES)
+
+    def test_write_creates_status_json_atomically(self):
+        clock, counter = {'t': 50.0}, {'b': 10}
+        folder, reporter = self.make(clock, counter, lastfm=(9999.0, 2))
+        reporter.write()
+        data = json.loads((Path(folder) / 'status.json').read_text())
+        self.assertEqual((data['loop_at'], data['lastfm_blocked_until'], data['lastfm_denied']), (123.4, 9999.0, 2))
+        self.assertFalse((Path(folder) / 'status.json.tmp').exists())
+
+    def test_run_forever_survives_write_errors(self):
+        class Boom:
+            def write(self):
+                raise OSError('dysk')
+        calls = []
+
+        def sleep(_):
+            calls.append(1)
+            if len(calls) >= 3:
+                raise StopIteration
+        with self.assertRaises(StopIteration):
+            dj_status.run_forever(Boom(), every=0, sleep=sleep)
+        self.assertEqual(len(calls), 3)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,92 @@
+/* Piterfy — tryb nauki języków (lang.js): dwie kolumny w transkrypcie, arkusz słowa, pętla i okno „Powtórki”.
+ * Bez zagnieżdżonego CSS i bez color-mix (Safari 15). Tryb Lite (html[data-pf-lite]): duże cele dotykowe i brak przejść. */
+
+/* ── transkrypcja w trybie nauki: oryginał po lewej, tłumaczenie po prawej, zdanie przy zdaniu; na wąskim oknie jedno pod drugim ── */
+#pf-transcript-dialog.pf-learn .pf-tr-seg .pf-tr-text{cursor:text}
+#pf-transcript-dialog.pf-learn .pf-tr-seg .pf-tr-text:hover{text-decoration:underline dotted #9cc7ae;text-underline-offset:4px}
+#pf-transcript-dialog.pf-learn .pf-tr-seg.pf-tr-loop{background:#1ed76026;box-shadow:0 0 0 2px #1ed76066}
+@media(min-width:720px){
+  #pf-transcript-dialog.pf-learn{width:min(1180px,calc(100vw - 24px))}
+  #pf-transcript-dialog.pf-learn .pf-tr-para{max-width:none;padding:0 8px}
+  #pf-transcript-dialog.pf-learn .pf-tr-bi .pf-tr-seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  #pf-transcript-dialog.pf-learn .pf-tr-bi .pf-tr-seg .pf-tr-pl{margin-top:0;padding-left:16px;border-left:2px solid #ffffff22;font-size:.95em}
+}
+
+/* ── przyciski w stopce okna transkrypcji ── */
+.pf-lang-loopinfo{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 14px;border-radius:24px;background:#1ed76026;border:1px solid #1ed76088;font:600 13px system-ui;color:#dff3e6}
+.pf-lang-loopinfo[hidden]{display:none}
+#pf-transcript-dialog footer .pf-lang-loopstop{min-width:44px;min-height:44px;padding:0 10px}
+
+/* ── arkusz słowa: u dołu okna transkrypcji, nad stopką ── */
+.pf-lang-sheet{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;box-sizing:border-box;max-height:70%;overflow-y:auto;padding:16px 18px;border-radius:20px;border:1px solid #426750;background:#0c1f15;color:#fff;box-shadow:0 12px 40px #000a}
+.pf-lang-sheet[hidden]{display:none}
+.pf-lang-head,.pf-lang-cardhead{display:flex;align-items:center;gap:10px}
+.pf-lang-word{font:700 24px/1.2 system-ui;overflow-wrap:anywhere}
+.pf-lang-tag{padding:2px 8px;border-radius:999px;border:1px solid #ffffff30;color:#bed9c8;font:600 11px/1.6 system-ui;letter-spacing:.06em}
+.pf-lang-step,.pf-lang-close{min-width:44px;min-height:44px;border-radius:24px;border:1px solid #ffffff30;background:#ffffff12;color:inherit;font:600 14px system-ui;cursor:pointer}
+.pf-lang-head .pf-lang-step:first-of-type{margin-left:auto}
+.pf-lang-step:disabled{opacity:.4;cursor:default}
+.pf-lang-meaning{display:flex;flex-direction:column;gap:6px;margin:10px 0 6px;min-height:28px}
+.pf-lang-translation{font:600 20px/1.3 system-ui;color:#dff3e6;overflow-wrap:anywhere}
+.pf-lang-alts{display:flex;flex-wrap:wrap;gap:6px}
+.pf-lang-alt{padding:3px 10px;border-radius:999px;background:#ffffff14;color:#cfe5d7;font:500 13px/1.5 system-ui}
+.pf-lang-note{margin:0;color:#b8c9bf;font:500 13px/1.45 system-ui}
+.pf-lang-own{box-sizing:border-box;width:100%;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid #ffffff30;background:#ffffff0f;color:#fff;font:500 15px system-ui}
+.pf-lang-context{margin:8px 0 12px;color:#9fc3ae;font:500 15px/1.55 system-ui;overflow-wrap:anywhere}
+.pf-lang-hit{background:#ffd54a;color:#1a1a1a;border-radius:4px;padding:0 3px}
+.pf-lang-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pf-lang-actions button,.pf-lang-btn,.pf-lang-reveal,.pf-lang-play{min-height:44px;padding:10px 16px;border-radius:24px;border:1px solid #ffffff30;background:#ffffff12;color:inherit;font:600 13px system-ui;cursor:pointer}
+.pf-lang-actions .pf-lang-add{background:#1ed760;border-color:transparent;color:#04170c}
+.pf-lang-actions .pf-lang-add:disabled{background:#ffffff12;border-color:#ffffff30;color:#bed9c8;opacity:.8;cursor:default}
+.pf-lang-actions button[aria-pressed="true"]{background:#1ed76033;border-color:#1ed760}
+.pf-lang-error{margin:8px 0 0;min-height:0;color:#ffb4a8;font:500 13px/1.45 system-ui}
+.pf-lang-error:empty{display:none}
+.pf-lang-sheet button:focus-visible,.pf-lang-sheet input:focus-visible,.pf-lang-review button:focus-visible,#pf-transcript-dialog footer .pf-lang-btn:focus-visible,.pf-lang-card button:focus-visible{outline:2px solid #1ed760;outline-offset:3px}
+
+/* ── okno „Powtórki” ── */
+.pf-lang-review{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:88vh;padding:22px 24px 20px;border:1px solid #426750;border-radius:24px;background:#10281c;color:#fff;overflow-y:auto}
+.pf-lang-review::backdrop{background:#000b}
+html:not([data-pf-lite]) .pf-lang-review::backdrop{backdrop-filter:blur(8px)}
+.pf-lang-review header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.pf-lang-review h2{margin:0;font-size:20px}
+.pf-lang-tabs{display:flex;gap:8px;margin:0 0 14px}
+.pf-lang-tab{min-height:44px;padding:8px 16px;border-radius:24px;border:1px solid #ffffff30;background:transparent;color:inherit;font:600 13px system-ui;cursor:pointer}
+.pf-lang-tab[aria-selected="true"]{background:#1ed760;border-color:transparent;color:#04170c}
+.pf-lang-card-front{padding:18px;border-radius:18px;background:#ffffff0d}
+.pf-lang-counter{margin:0 0 8px;color:#b8c9bf;font:600 12px system-ui}
+.pf-lang-card-front .pf-lang-word{font-size:30px}
+.pf-lang-card-front .pf-lang-translation{margin:12px 0 4px}
+.pf-lang-reveal{margin-top:6px;background:#1ed760;border-color:transparent;color:#04170c}
+.pf-lang-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 8px}
+.pf-lang-grade{min-height:52px;border-radius:16px;border:1px solid #ffffff30;background:#ffffff12;color:inherit;font:700 14px system-ui;cursor:pointer}
+.pf-lang-grade:disabled{opacity:.5;cursor:default}
+.pf-lang-grade-again{border-color:#ff7a66}
+.pf-lang-grade-hard{border-color:#ffb74a}
+.pf-lang-grade-good{border-color:#1ed760}
+.pf-lang-grade-easy{border-color:#4aa8ff}
+.pf-lang-empty{padding:22px 8px;text-align:center}
+.pf-lang-empty strong{font-size:18px}
+.pf-lang-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pf-lang-list li{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;border-radius:12px;background:#ffffff0d}
+.pf-lang-list-text{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.pf-lang-remove{min-width:64px;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff30;background:transparent;color:inherit;font:600 13px system-ui;cursor:pointer}
+.pf-lang-remove:disabled{opacity:.5}
+
+/* ── karta „Nauka języków” na stronie „Podcasty” ── */
+.pf-lang-card{margin:16px 0;padding:16px;border-radius:16px;border:1px solid #ffffff1f;background:#ffffff0a}
+.pf-lang-card h2{margin:0 0 6px;font-size:18px}
+
+@media(max-width:600px){
+  .pf-lang-sheet{left:8px;right:8px;bottom:8px;padding:14px;max-height:78%}
+  .pf-lang-word{font-size:22px}
+  .pf-lang-grades{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-lang-review{width:100vw;max-height:none;height:100vh;border-radius:0;padding:16px 16px max(14px,env(safe-area-inset-bottom))}
+}
+@supports (height:1dvh){@media(max-width:600px){.pf-lang-review{height:100dvh}}}
+
+/* ── tryb Lite: duże cele dotykowe, bez cieni i przejść ── */
+html[data-pf-lite] .pf-lang-sheet{box-shadow:none}
+html[data-pf-lite] .pf-lang-step,html[data-pf-lite] .pf-lang-close,html[data-pf-lite] .pf-lang-actions button,html[data-pf-lite] .pf-lang-btn,html[data-pf-lite] .pf-lang-tab,html[data-pf-lite] .pf-lang-remove,html[data-pf-lite] .pf-lang-reveal,html[data-pf-lite] .pf-lang-play,html[data-pf-lite] .pf-lang-own{min-height:48px}
+html[data-pf-lite] .pf-lang-grade{min-height:56px}
+html[data-pf-lite] #pf-transcript-dialog.pf-learn .pf-tr-seg{transition:none}
+html[data-pf-motion="reduced"] .pf-lang-sheet,html[data-pf-motion="reduced"] .pf-lang-grade{transition:none}

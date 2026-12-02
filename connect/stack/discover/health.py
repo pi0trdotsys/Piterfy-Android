@@ -16,6 +16,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import health_background
+
 RANK = {"ok": 0, "warn": 1, "crit": 2}
 GB = 1024 ** 3
 FREE_CRIT_PCT, FREE_CRIT_GB, FREE_WARN_PCT = 5.0, 10.0, 15.0   # wolne miejsce w bibliotece
@@ -399,6 +401,13 @@ def evaluate(r, now=None):
     if isinstance(check, dict) and check.get("checked"):
         add(_containers_item(check, now))
 
+    # praca w tle (health_background.py): kolejki i tętno workerów beets, zapis dysku DJ, Last.fm, obciążenie hosta
+    background = r.get("background")
+    if isinstance(background, dict):
+        extra_items, extra_alerts = health_background.evaluate(background, now)
+        items.extend(extra_items)
+        alerts.extend(extra_alerts)
+
     status = "ok"
     for alert in alerts:
         status = _worse(status, alert["level"])
@@ -471,6 +480,14 @@ def read_json_file(data_dir, name):
     return data if isinstance(data, dict) else None
 
 
+def read_background(data_dir, env=None):
+    """Odczyty pracy w tle (pliki innych kontenerów); błąd odczytu nie może zepsuć karty."""
+    try:
+        return health_background.read(data_dir, env)
+    except Exception:
+        return None
+
+
 def read_backup(data_dir):
     path = Path(data_dir) / "backup-status.json"
     if not path.is_file():
@@ -518,6 +535,7 @@ def report(music_dir, data_dir, stats_generated=None, files=None, now=None, env=
         "budget": read_budget(data_dir),
         "heartbeat": read_json_file(data_dir, "heartbeat-status.json"),
         "containers": read_json_file(data_dir, "containers-check.json"),
+        "background": read_background(data_dir, env),
         "expect_separate": str(env.get("HEALTH_LIBRARY_SEPARATE", "")).strip().lower() in ("1", "true", "yes", "tak"),
     }
     result = evaluate(readings, now)
