@@ -298,7 +298,7 @@ generic_keys={}
 def fast_work():
     while True:
         job=sessions.take('library')
-        if not job:time.sleep(.2);continue
+        if not job:time.sleep(.5);continue      # rzadsze odpytywanie: każde otwarcie bazy to koszt zapisu (patrz dj_core)
         try:library_block(job)
         except Exception:sessions.finish(job,error='temporarily_unavailable')
 

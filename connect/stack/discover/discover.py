@@ -419,16 +419,33 @@ def lastfm_scrobbles(since):
 class LastFm:
     """track.getSimilar + artist.getSimilar + artist.getTopTracks."""
 
+    # Odmowa klucza (401/403) nie mija sama po sekundzie: po kilku z rzędu przestajemy pytać na kilka godzin, zamiast wysyłać
+    # setki zapytań dziennie (w grudniu 2026 klucz dostawał 403 na każde z nich).
+    BLOCK_AFTER = 3
+    BLOCK_FOR_S = 6 * 3600
+
+    denied = 0            # stan wspólny dla wszystkich egzemplarzy (kod tworzy je przy każdym wyszukiwaniu)
+    blocked_until = 0.0
+
     def call(self, method, **params):
+        if time.time() < LastFm.blocked_until:
+            return {}
         params.update(method=method, api_key=LASTFM_API_KEY, format="json", autocorrect=1)
         try:
             data = http("GET", "https://ws.audioscrobbler.com/2.0/", params=params)
         except (urllib.error.URLError, ValueError, OSError) as e:  # OSError: m.in. przekroczony czas odpowiedzi
             log(f"   Last.fm {method}: {e}")
             health.api_record("lastfm", False, f"{method}: {e}")
+            if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
+                LastFm.denied += 1
+                if LastFm.denied >= self.BLOCK_AFTER:
+                    LastFm.blocked_until = time.time() + self.BLOCK_FOR_S
+                    LastFm.denied = 0
+                    log(f"   Last.fm odrzuca klucz (HTTP {e.code}): pauza {self.BLOCK_FOR_S // 3600} h, sprawdź LASTFM_API_KEY")
             return {}
         finally:
             time.sleep(0.25)
+        LastFm.denied = 0
         # błędy klucza i limitu (nie „brak wykonawcy”) liczą się jako awaria usługi
         fatal = isinstance(data, dict) and data.get("error") in (4, 8, 9, 10, 11, 16, 26, 29)
         health.api_record("lastfm", not fatal, f"{method}: błąd {data.get('error')} {data.get('message', '')}".strip() if fatal else None)

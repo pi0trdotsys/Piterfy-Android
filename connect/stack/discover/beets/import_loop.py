@@ -54,6 +54,8 @@ try:
     djfeatures.start_background(log=log)
 except Exception as e:  # nie mogą zatrzymać importu muzyki
     log(f"Cechy audio nie wystartowały: {e}")
+
+try:
     import audit_worker  # audyt biblioteki: osobny wątek zapisuje tagi i okładki na prośbę discovera (pliki w /config/audit)
     audit_worker.start_background(log=log)
 except Exception as e:  # audyt nie może zatrzymać importu muzyki

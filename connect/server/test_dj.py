@@ -1,7 +1,23 @@
+import os
 import tempfile
 import unittest
 from dj_core import Sessions
 from connect_core import Rejected
+
+
+class WalChurnTest(unittest.TestCase):
+    """Krótkie połączenia wątków roboczych nie mogą za każdym razem tworzyć i kasować plików -wal/-shm (to był ciągły zapis na dysk)."""
+
+    def test_wal_files_survive_short_connections(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sessions = Sessions(folder)
+            for _ in range(5):
+                with sessions.db() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    db.execute('SELECT 1').fetchone()
+            names = os.listdir(folder)
+            self.assertIn('dj.sqlite-wal', names)
+            self.assertIn('dj.sqlite-shm', names)
 
 
 class DJTest(unittest.TestCase):

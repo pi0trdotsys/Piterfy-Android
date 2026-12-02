@@ -21,6 +21,7 @@ Czyste funkcje dają się testować na sygnałach syntetycznych (test_dj_feature
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -339,8 +340,33 @@ def decode(path, timeout=DECODE_TIMEOUT_S, max_seconds=MAX_DECODE_S):
     return np.frombuffer(data[:len(data) - len(data) % 2], dtype="<i2").astype(np.float32) / 32768.0
 
 
-def compute(path):
+ANALYSIS_TIMEOUT_S = 120          # jedna analiza dłuższa niż to jest przerywana, a plik oznaczany jako zły
+STALL_S = 900                     # wątek bez oznaki życia tak długo restartuje proces (patrz `watch`)
+
+
+def compute_here(path):
+    """Analiza w tym procesie (używana przez podproces `--analyze` i w testach)."""
     return analyze(decode(path))
+
+
+def compute(path, timeout=ANALYSIS_TIMEOUT_S):
+    """Analiza w OSOBNYM procesie z limitem czasu, ze zmniejszonym priorytetem. Zapętlona albo zawieszona analiza (29.11 jeden wątek
+    kręcił się na 100% rdzenia przez ponad dwie doby i zatrzymał całą kolejkę) nie może zablokować pracy: podproces da się zabić.
+    Rzuca ValueError/OSError jak `decode`."""
+    cmd = [sys.executable, str(Path(__file__).resolve()), "--analyze", str(path)]
+    nice = shutil.which("nice")
+    if nice:
+        cmd = [nice, "-n", "15", *cmd]
+    try:
+        done = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f"analiza trwa dłużej niż {timeout} s")
+    if done.returncode != 0:
+        raise ValueError((done.stderr.decode("utf-8", "replace").strip().splitlines() or ["analiza się nie udała"])[-1][:160])
+    try:
+        return json.loads(done.stdout.decode("utf-8"))
+    except ValueError:
+        raise ValueError("analiza zwróciła nieczytelny wynik")
 
 
 class Worker:
@@ -349,6 +375,7 @@ class Worker:
     def __init__(self, music, directory, log=print, compute_fn=compute):
         self.music, self.directory, self.log, self.compute = Path(music), Path(directory), log, compute_fn
         self.todo, self.scanned_at, self.since_dist = [], 0.0, 0
+        self.heartbeat = time.time()          # ostatnia oznaka życia wątku (czyta `watch`)
 
     def key_for(self, rel):
         try:
@@ -425,10 +452,27 @@ class Worker:
         self.log("cechy audio (tempo, tonacja, energia): pilnuję kolejki i liczę zaległości")
         while True:
             try:
-                time.sleep(busy if self.step() else idle)
+                self.heartbeat = time.time()
+                busy_now = self.step()
+                self.heartbeat = time.time()
+                time.sleep(busy if busy_now else idle)
             except Exception as e:   # wątek tła nie może paść od jednego złego pliku
                 self.log(f"cechy audio: {e}")
                 time.sleep(30)
+
+
+def watch(worker, log=print, stall_s=STALL_S, every=60.0, exit_fn=None, sleep=time.sleep, now=time.time):
+    """Strażnik: gdy wątek roboczy nie daje znaku życia przez `stall_s` sekund (zapętlenie poza analizą, której podproces i tak
+    przerywa), kończy proces. Kontener beets ma `restart: unless-stopped`, więc wstaje od nowa i kolejka rusza dalej. Zwraca po
+    wykonaniu `exit_fn` (w testach); w produkcji `os._exit` nie wraca."""
+    exit_fn = exit_fn or (lambda code: os._exit(code))
+    while True:
+        sleep(every)
+        silent = now() - worker.heartbeat
+        if silent > stall_s:
+            log(f"cechy audio: wątek nie odpowiada od {int(silent)} s, restartuję proces")
+            exit_fn(3)
+            return
 
 
 def start_background(music="/music", directory=None, log=print):
@@ -439,4 +483,15 @@ def start_background(music="/music", directory=None, log=print):
     directory = directory or os.environ.get("FEATURES_DIR") or "/config/features"
     worker = Worker(os.environ.get("MUSIC_DIR", music), directory, log)
     threading.Thread(target=worker.run_forever, name="djfeatures", daemon=True).start()
+    threading.Thread(target=watch, args=(worker, log), name="djfeatures-watch", daemon=True).start()
     return worker
+
+
+if __name__ == "__main__":
+    # podproces analizy: `python djfeatures.py --analyze <plik>` wypisuje wynik jako JSON (kod 2 i krótki komunikat na stderr przy błędzie)
+    if len(sys.argv) == 3 and sys.argv[1] == "--analyze":
+        try:
+            print(json.dumps(compute_here(Path(sys.argv[2])), default=float))
+        except (ValueError, OSError, MemoryError) as e:
+            print(str(e)[:200] or e.__class__.__name__, file=sys.stderr)
+            sys.exit(2)

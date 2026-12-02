@@ -646,6 +646,74 @@ class PickWithEnergy(unittest.TestCase):
 # ── ffmpeg: prawdziwe dekodowanie ──
 
 @unittest.skipUnless(HAVE_NUMPY and shutil.which("ffmpeg"), "brak numpy albo ffmpeg")
+@unittest.skipUnless(HAVE_NUMPY, "wymaga numpy")
+class IsolationAndWatchdog(unittest.TestCase):
+    """Zapętlona analiza nie może zatrzymać kolejki na stałe (incydent 29.11: wątek kręcił się na 100% rdzenia ponad dwie doby)."""
+
+    def test_timeout_becomes_a_value_error_and_kills_the_child(self):
+        seen = {}
+
+        def fake_run(cmd, **kw):
+            seen.update(cmd=cmd, timeout=kw.get("timeout"))
+            raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+        original = dj.subprocess.run
+        dj.subprocess.run = fake_run
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                dj.compute("/music/x.flac", timeout=7)
+        finally:
+            dj.subprocess.run = original
+        self.assertEqual(seen["timeout"], 7)
+        self.assertIn("--analyze", seen["cmd"])
+        self.assertIn("7 s", str(ctx.exception))
+
+    def test_child_failure_message_is_passed_on(self):
+        original = dj.subprocess.run
+        dj.subprocess.run = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 2, b"", b"brak dzwieku w pliku\n")
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                dj.compute("/music/x.flac")
+        finally:
+            dj.subprocess.run = original
+        self.assertIn("brak dzwieku", str(ctx.exception))
+
+    def test_child_result_is_parsed(self):
+        original = dj.subprocess.run
+        dj.subprocess.run = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, b'{"v": 1, "bpm": 120.0}', b"")
+        try:
+            self.assertEqual(dj.compute("/music/x.flac")["bpm"], 120.0)
+        finally:
+            dj.subprocess.run = original
+
+    def test_watchdog_exits_only_after_a_long_silence(self):
+        worker = dj.Worker("/music", tempfile.mkdtemp(), lambda m: None, compute_fn=lambda p: {})
+        clock = {"t": 1000.0}
+        worker.heartbeat = 1000.0
+        exits, logs = [], []
+        ticks = iter([100, 100, 100])             # co tyle „sekund” mija przy każdym śnie strażnika
+
+        def sleep(_):
+            clock["t"] += next(ticks)
+        dj.watch(worker, log=logs.append, stall_s=250, every=60, exit_fn=exits.append, sleep=sleep, now=lambda: clock["t"])
+        self.assertEqual(exits, [3])              # po 300 s ciszy (> 250) proces się kończy
+        self.assertTrue(any("nie odpowiada" in line for line in logs))
+
+    def test_watchdog_stays_quiet_while_the_worker_lives(self):
+        worker = dj.Worker("/music", tempfile.mkdtemp(), lambda m: None, compute_fn=lambda p: {})
+        clock = {"t": 0.0}
+        exits, steps = [], {"n": 0}
+
+        def sleep(_):
+            clock["t"] += 100
+            worker.heartbeat = clock["t"]          # wątek żyje
+            steps["n"] += 1
+            if steps["n"] > 20:
+                raise StopIteration
+        with self.assertRaises(StopIteration):
+            dj.watch(worker, stall_s=250, exit_fn=exits.append, sleep=sleep, now=lambda: clock["t"])
+        self.assertEqual(exits, [])
+
+
 class FfmpegIntegration(unittest.TestCase):
     def make(self, expr, name, seconds=30):
         path = Path(self.dir) / name

@@ -30,6 +30,11 @@ class Sessions:
                 CREATE TABLE IF NOT EXISTS speech_memory(owner TEXT, key TEXT, data TEXT, at REAL,
                     PRIMARY KEY(owner,key));
             ''')
+        # Stałe, bezczynne połączenie. Wątki robocze otwierają i zamykają połączenia kilka razy na sekundę; gdy zamyka się OSTATNIE,
+        # SQLite w trybie WAL robi punkt kontrolny i kasuje pliki -wal/-shm, a następne otwarcie tworzy je od nowa. To dawało
+        # ciągły zapis ok. 400 KB/s (150 GB w 5 dni) bez żadnej zmiany danych. Otwarte połączenie utrzymuje te pliki przy życiu.
+        self._keeper = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
+        self._keeper.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchall()
 
     @contextmanager
     def db(self):

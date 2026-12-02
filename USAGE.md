@@ -783,3 +783,7 @@ Na listach utworów (album, playlista, wyszukiwarka, wykonawca) przeciągnięcie
 #### Przewijanie w podcastach
 
 W trakcie odcinka podcastu „następny” i „poprzedni” z powiadomienia, ekranu blokady, słuchawek, Android Auto i widgetu przewijają o 10 sekund (do przodu i do tyłu), zamiast przeskakiwać do kolejnego odcinka; powiadomienie pokazuje wtedy przyciski „−10 s” i „+10 s”. Przyciski przewijania w odtwarzaczu też przewijają o równe 10 s. Do innego odcinka przechodzi się przeciągnięciem okładki, z kolejki, albo samoczynnie po końcu odcinka. W muzyce „następny/poprzedni” działa jak dotąd. Dolny zapas listy w transkrypcji rośnie teraz z wysokością okna, więc ostatnie akapity da się przewinąć w górę widoku.
+
+#### Stabilność serwera (4.29.0-piterfy.42)
+
+Analiza DJ (tempo, tonacja, energia) działa w osobnym procesie z limitem 120 s, więc jeden uszkodzony lub dziwny plik nie zatrzyma kolejki; strażnik restartuje kontener beets, gdy wątek analizy milczy dłużej niż 15 minut (kontener ma `restart: unless-stopped`). Wątek audytu biblioteki startuje zawsze. Proces DJ nie zapisuje już ciągle na dysk (stałe połączenie z bazą i odpytywanie co 0,5 s zamiast 0,2 s). Po trzech odmowach klucza Last.fm (HTTP 401/403) serwer na 6 godzin przestaje pytać i zapisuje w logu: sprawdź `LASTFM_API_KEY`.
