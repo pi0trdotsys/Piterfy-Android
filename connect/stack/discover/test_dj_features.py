@@ -645,7 +645,6 @@ class PickWithEnergy(unittest.TestCase):
 
 # ── ffmpeg: prawdziwe dekodowanie ──
 
-@unittest.skipUnless(HAVE_NUMPY and shutil.which("ffmpeg"), "brak numpy albo ffmpeg")
 @unittest.skipUnless(HAVE_NUMPY, "wymaga numpy")
 class IsolationAndWatchdog(unittest.TestCase):
     """Zapętlona analiza nie może zatrzymać kolejki na stałe (incydent 29.11: wątek kręcił się na 100% rdzenia ponad dwie doby)."""
@@ -714,6 +713,7 @@ class IsolationAndWatchdog(unittest.TestCase):
         self.assertEqual(exits, [])
 
 
+@unittest.skipUnless(HAVE_NUMPY and shutil.which("ffmpeg"), "brak numpy albo ffmpeg")
 class FfmpegIntegration(unittest.TestCase):
     def make(self, expr, name, seconds=30):
         path = Path(self.dir) / name
