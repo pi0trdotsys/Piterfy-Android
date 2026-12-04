@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Piterfy: nagłówek grupy w Ustawieniach: ikona grupy, tytuł, krótki opis i strzałka rozwijania. Identyfikatory android:id/* są wymagane
-     przez PreferenceViewHolder (ikona, tytuł, opis). -->
+     przez PreferenceViewHolder (ikona, tytuł, opis). Odstępy i tekst z tokenów (piterfy_tokens.xml), kolory z motywu (jasny, ciemny, OLED). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="64dp"
+    android:background="?android:attr/selectableItemBackground"
     android:gravity="center_vertical"
+    android:minHeight="64dp"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="10dp"
-    android:background="?android:attr/selectableItemBackground">
+    android:paddingStart="@dimen/piterfy_space_l"
+    android:paddingTop="@dimen/piterfy_space_m"
+    android:paddingEnd="@dimen/piterfy_space_m"
+    android:paddingBottom="@dimen/piterfy_space_m">
 
     <ImageView
         android:id="@android:id/icon"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="@dimen/piterfy_space_l"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter" />
 
@@ -31,25 +32,24 @@
             android:id="@android:id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="16sp"
+            android:textAppearance="@style/TextAppearance.Piterfy.Body"
+            android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
 
         <TextView
             android:id="@android:id/summary"
+            style="@style/Widget.Piterfy.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="13sp" />
+            android:layout_marginTop="@dimen/piterfy_space_xs" />
     </LinearLayout>
 
     <ImageView
         android:id="@+id/piterfy_group_chevron"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="@dimen/piterfy_space_s"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_expand_more"
-        android:tint="?android:attr/textColorSecondary" />
+        app:tint="?attr/piterfyColorMuted" />
 </LinearLayout>

@@ -169,3 +169,7 @@ The web layer adds, for podcast episodes: a readable transcript (paragraphs by s
 ## Language learning mode and background-work health
 
 The web transcript has a **Tryb nauki** switch: original and Polish translation side by side (stacked on narrow windows), tap a word for its meaning (`GET /piterfy-api/lang/lookup`), add it to a spaced-repetition list (`/piterfy-api/vocab`, SM-2, per account), loop the sentence or the chapter, and a **Powtórki** window to review due words. Safari 15 and Lite mode are covered by the same tests as before. The server health card has a **Praca w tle** group (queue age, worker heartbeat, DJ write rate, Last.fm status, host load) fed by small status files written by the beets and DJ workers; see `stack/discover/README.md`. `stack/ops/deploy.sh` also ships the DJ container code (`--only dj`).
+
+## News notifications and Last.fm fallback
+
+The server exposes `GET /piterfy-api/notify/feed` and `GET/POST /piterfy-api/notify/settings` (new episodes of favourite shows, new albums of favourite artists, "discovery ready"); the web layer shows a **Nowości** bell with the list, mutes and group switches, and the Android app polls the feed and posts local notifications (no push, so it works without Google services). When Last.fm rejects the key the recommender falls back to Deezer and the health card shows a warning instead of a critical alert; see `stack/discover/README.md`.

@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Piterfy: szczegóły odcinka podcastu (arkusz na telefonie, prawy panel na szerokim ekranie): okładka, opis, spis treści, podgląd transkrypcji. -->
+<!-- Piterfy: szczegóły odcinka podcastu (arkusz na telefonie, prawy panel na szerokim ekranie): okładka, opis, spis treści, podgląd transkrypcji.
+     Odstępy, tekst i cel dotyku z tokenów (piterfy_tokens.xml); kolory z motywu (jasny, ciemny, OLED). -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
-    android:paddingBottom="140dp">
+    android:paddingBottom="@dimen/global_padding_bottom">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="16dp">
+        android:paddingHorizontal="@dimen/piterfy_space_l"
+        android:paddingTop="@dimen/piterfy_space_l">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -29,35 +30,34 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="@dimen/piterfy_space_l"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/piterfy_detail_title"
-                    style="@style/LabelMedium"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:maxLines="4"
                     android:ellipsize="end"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:maxLines="4"
+                    android:textAppearance="@style/TextAppearance.Piterfy.Title"
+                    android:textColor="?attr/colorOnSurface" />
 
                 <TextView
                     android:id="@+id/piterfy_detail_show"
-                    style="@style/LabelSmall"
+                    style="@style/Widget.Piterfy.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/piterfy_space_xs"
                     android:ellipsize="end"
                     android:singleLine="true" />
 
                 <TextView
                     android:id="@+id/piterfy_detail_meta"
-                    style="@style/LabelSmall"
+                    style="@style/Widget.Piterfy.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="@dimen/piterfy_space_xs" />
             </LinearLayout>
         </LinearLayout>
 
@@ -65,22 +65,23 @@
             android:id="@+id/piterfy_detail_play"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/piterfy_space_l"
             android:text="@string/piterfy_episode_play"
+            android:textAppearance="@style/TextAppearance.Piterfy.Label"
             app:icon="@drawable/ic_play" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/piterfy_space_s"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/piterfy_detail_download"
                 style="@style/Widget.Material3.Button.OutlinedButton.Icon"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="4dp"
+                android:layout_height="@dimen/piterfy_touch_min"
+                android:layout_marginEnd="@dimen/piterfy_space_xs"
                 android:layout_weight="1"
                 android:text="@string/piterfy_episode_download"
                 app:icon="@drawable/ic_download" />
@@ -89,8 +90,8 @@
                 android:id="@+id/piterfy_detail_played"
                 style="@style/Widget.Material3.Button.OutlinedButton.Icon"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="4dp"
+                android:layout_height="@dimen/piterfy_touch_min"
+                android:layout_marginStart="@dimen/piterfy_space_xs"
                 android:layout_weight="1"
                 android:text="@string/piterfy_episode_mark_played"
                 app:icon="@drawable/ic_check_circle" />
@@ -98,44 +99,45 @@
 
         <TextView
             android:id="@+id/piterfy_detail_description_title"
-            style="@style/LabelMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="@dimen/piterfy_space_xl"
             android:text="@string/piterfy_episode_description"
-            android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.Piterfy.Label"
+            android:textColor="?attr/colorOnSurface"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/piterfy_detail_description"
-            style="@style/LabelSmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="@dimen/piterfy_space_s"
             android:ellipsize="end"
-            android:lineSpacingExtra="3dp"
+            android:lineSpacingExtra="@dimen/piterfy_space_xs"
+            android:textAppearance="@style/TextAppearance.Piterfy.Body"
+            android:textColor="?attr/colorOnSurface"
             android:textIsSelectable="false"
-            android:textSize="14sp"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/piterfy_detail_more"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="@dimen/piterfy_touch_min"
             android:background="?attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:text="@string/piterfy_episode_more_text"
+            android:textAppearance="@style/TextAppearance.Piterfy.Label"
             android:textColor="?attr/colorPrimary"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/piterfy_detail_chapters_title"
-            style="@style/LabelMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/piterfy_space_l"
             android:text="@string/piterfy_episode_chapters"
-            android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.Piterfy.Label"
+            android:textColor="?attr/colorOnSurface"
             android:visibility="gone" />
 
         <LinearLayout
@@ -147,30 +149,30 @@
 
         <TextView
             android:id="@+id/piterfy_detail_transcript_title"
-            style="@style/LabelMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="@dimen/piterfy_space_l"
             android:text="@string/piterfy_episode_transcript"
-            android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.Piterfy.Label"
+            android:textColor="?attr/colorOnSurface"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/piterfy_detail_transcript"
-            style="@style/LabelSmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:lineSpacingExtra="3dp"
-            android:textSize="14sp"
+            android:layout_marginTop="@dimen/piterfy_space_s"
+            android:lineSpacingExtra="@dimen/piterfy_space_xs"
+            android:textAppearance="@style/TextAppearance.Piterfy.Body"
+            android:textColor="?attr/piterfyColorMuted"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/piterfy_detail_transcript_open"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.Piterfy.Button.Tonal"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
+            android:layout_height="@dimen/piterfy_touch_min"
+            android:layout_marginTop="@dimen/piterfy_space_s"
             android:text="@string/piterfy_episode_transcript_open"
             android:visibility="gone" />
 

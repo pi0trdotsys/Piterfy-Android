@@ -25,7 +25,6 @@
     <string name="piterfy_sort_newest">Newest first</string>
     <string name="piterfy_sort_oldest">Oldest first</string>
 
-    <string name="piterfy_show_empty_all">No episodes yet.</string>
     <string name="piterfy_show_empty_probe">Checking episodes…</string>
     <string name="piterfy_show_empty_unplayed">You have played every episode.</string>
     <string name="piterfy_show_empty_downloaded">No downloaded episodes.</string>

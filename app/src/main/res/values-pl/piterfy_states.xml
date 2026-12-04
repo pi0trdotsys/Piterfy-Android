@@ -30,4 +30,23 @@
     <string name="piterfy_state_discoveries_message">Zmień poziom eksperymentowania i spróbuj ponownie.</string>
     <string name="piterfy_state_reviews_title">Nic do powtórki</string>
     <string name="piterfy_state_reviews_message">Dodawaj słówka w trybie nauki, a wrócą tu, gdy przyjdzie na nie czas.</string>
+
+    <string name="piterfy_state_action_clear_filters">Wyczyść filtry</string>
+    <string name="piterfy_state_action_refresh">Odśwież</string>
+
+    <string name="piterfy_state_filtered_title">Nic nie pasuje do filtrów</string>
+    <string name="piterfy_state_filtered_message">Poluzuj albo wyczyść filtry, żeby zobaczyć więcej.</string>
+    <string name="piterfy_state_filtered_search_message">Nic nie pasuje do szukania i filtrów razem.</string>
+    <string name="piterfy_state_home_title">Strona główna jest pusta</string>
+    <string name="piterfy_state_home_message">Odtwórz coś, zasubskrybuj podcast albo przejrzyj bibliotekę, a ta strona się zapełni.</string>
+    <string name="piterfy_state_podcast_shows_title">Brak audycji</string>
+    <string name="piterfy_state_podcast_shows_message">Dopisz audycje w pliku podcasts.txt na serwerze Piterfy i odśwież listę.</string>
+    <string name="piterfy_state_podcast_episodes_title">Brak odcinków</string>
+    <string name="piterfy_state_podcast_episodes_message">Ta audycja nie ma jeszcze odcinków na serwerze.</string>
+    <string name="piterfy_state_library_albums_title">Brak albumów w bibliotece</string>
+    <string name="piterfy_state_library_albums_message">Serwer nie zwrócił albumów. Może pomóc ponowne skanowanie biblioteki.</string>
+    <string name="piterfy_state_library_artists_title">Brak wykonawców w bibliotece</string>
+    <string name="piterfy_state_library_artists_message">Serwer nie zwrócił wykonawców. Może pomóc ponowne skanowanie biblioteki.</string>
+    <string name="piterfy_state_settings_search_title">Żadne ustawienie nie pasuje</string>
+    <string name="piterfy_state_settings_search_message">Spróbuj krótszej frazy, innego słowa albo nazwy grupy.</string>
 </resources>

@@ -1,28 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: zakładka Podcasty: siatka audycji. Pusto, ładowanie i błąd bez treści rysuje wspólny PiterfyStateView (wstawiany w kodzie w miejsce
+     siatki); belka błędu poniżej zostaje dla odświeżenia, które się nie udało, gdy zapamiętane audycje są na ekranie. Wartości z tokenów. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
- android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
- <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/piterfy_podcast_heading"
- android:textSize="28sp" android:fontFamily="@font/figtree_family" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="20dp"/>
- <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/piterfy_podcast_subtitle"
- android:textSize="14sp" android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="12dp"/>
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
- <com.google.android.material.chip.Chip android:id="@+id/piterfy_podcast_filter"
- android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="16dp"
- android:text="@string/piterfy_downloaded" android:checkable="true" android:minHeight="48dp"/>
- <com.google.android.material.button.MaterialButton android:id="@+id/piterfy_podcast_subscriptions"
-  style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Subskrypcje" />
- </LinearLayout>
- <LinearLayout android:id="@+id/piterfy_podcast_error" android:layout_width="match_parent" android:layout_height="wrap_content"
- android:paddingHorizontal="20dp" android:orientation="vertical" android:visibility="gone">
- <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/piterfy_network_error"/>
- <com.google.android.material.button.MaterialButton android:id="@+id/piterfy_podcast_retry" style="@style/Widget.Material3.Button.TextButton"
- android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/piterfy_retry"/>
- </LinearLayout>
- <TextView android:id="@+id/piterfy_podcast_continue_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="20dp" android:text="@string/piterfy_continue_episode" android:textStyle="bold" android:textSize="18sp" android:visibility="gone"/>
- <androidx.recyclerview.widget.RecyclerView android:id="@+id/piterfy_podcast_continue" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:visibility="gone"/>
- <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/piterfy_podcast_refresh" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
- <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
- <androidx.recyclerview.widget.RecyclerView android:id="@+id/piterfy_podcast_recycler_view" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:padding="12dp"/>
- <TextView android:id="@+id/piterfy_podcast_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:padding="32dp" android:gravity="center" android:text="@string/piterfy_podcasts_empty" android:visibility="gone"/>
- </FrameLayout></androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/piterfy_space_l"
+        android:paddingTop="@dimen/piterfy_space_l"
+        android:paddingEnd="@dimen/piterfy_space_l"
+        android:text="@string/piterfy_podcast_heading"
+        android:textAppearance="@style/TextAppearance.Piterfy.Display"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/piterfy_space_l"
+        android:paddingTop="@dimen/piterfy_space_s"
+        android:paddingEnd="@dimen/piterfy_space_l"
+        android:paddingBottom="@dimen/piterfy_space_m"
+        android:text="@string/piterfy_podcast_subtitle"
+        android:textAppearance="@style/TextAppearance.Piterfy.Body"
+        android:textColor="?attr/piterfyColorMuted" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/piterfy_podcast_filter"
+            style="@style/Widget.Piterfy.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/piterfy_space_l"
+            android:checkable="true"
+            android:text="@string/piterfy_downloaded" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/piterfy_podcast_subscriptions"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/piterfy_touch_min"
+            android:text="Subskrypcje" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/piterfy_podcast_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/piterfy_space_l"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/piterfy_network_error"
+            android:textAppearance="@style/TextAppearance.Piterfy.Body"
+            android:textColor="?attr/piterfyColorMuted" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/piterfy_podcast_retry"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/piterfy_touch_min"
+            android:text="@string/piterfy_retry" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/piterfy_podcast_continue_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/piterfy_space_l"
+        android:text="@string/piterfy_continue_episode"
+        android:textAppearance="@style/TextAppearance.Piterfy.Title"
+        android:textColor="?attr/colorOnSurface"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/piterfy_podcast_continue"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/piterfy_space_l"
+        android:visibility="gone" />
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/piterfy_podcast_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/piterfy_podcast_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="@dimen/piterfy_space_m" />
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </LinearLayout>

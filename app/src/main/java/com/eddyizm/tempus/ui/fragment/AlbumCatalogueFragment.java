@@ -36,6 +36,10 @@ import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.ui.components.PiterfyLetterIndex;
 import com.eddyizm.tempus.ui.components.PiterfyLibraryBar;
+import com.eddyizm.tempus.ui.components.PiterfyStateView;
+import com.eddyizm.tempus.util.PiterfyConnectionMonitor;
+import com.eddyizm.tempus.util.PiterfyErrorExplainer;
+import com.eddyizm.tempus.util.PiterfyStatePlan;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.eddyizm.tempus.util.PiterfyLibraryPlan;
@@ -76,6 +80,11 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     // Piterfy: pasek filtrów i przełącznik siatka/lista, pasek liter, sortowanie i filtry liczone poza głównym wątkiem
     private PiterfyLibraryBar libraryBar;
     private PiterfyLetterIndex letterIndex;
+    // Piterfy: pusto, filtr bez wyników, błąd i offline w jednym wspólnym wyglądzie (PiterfyStateView); ładowanie zostaje szkieletem siatki
+    private PiterfyStateView albumsState;
+    private SearchView searchView;
+    private String searchQuery = "";
+    private boolean catalogueFailed = false;
     private GridLayoutManager layoutManager;
     private GridItemDecoration gridDecoration;
     private PiterfyLibraryPlan.Layout layoutMode = PiterfyLibraryPlan.Layout.GRID;
@@ -83,6 +92,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     private long randomSeed = System.nanoTime();
     private List<PiterfyLibraryPlan.Genre> genreList = Collections.emptyList();
     private int refreshGeneration = 0;
+    private int deliveredGeneration = 0;      // ostatni przebieg filtrów, którego wynik trafił już do adaptera
     private final ExecutorService libraryWorker = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -143,6 +153,8 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        albumsState = null;
+        searchView = null;
         bind = null;
     }
 
@@ -185,6 +197,8 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         albumAdapter = new AlbumCatalogueAdapter(this, true);
         albumAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.albumCatalogueRecyclerView.setAdapter(albumAdapter);
+        albumsState = PiterfyStateView.twin(bind.albumCatalogueRecyclerView);
+        albumsState.setActionListener(this::onStateAction);
         // po każdej zmianie wyświetlanej listy (filtry, szukanie, sortowanie) odświeżamy pasek liter i licznik
         albumAdapter.setOnListChanged(this::updateIndexAndCount);
 
@@ -237,7 +251,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
             return kotlin.Unit.INSTANCE;
         });
         CoordinatorLayout.LayoutParams lp = new CoordinatorLayout.LayoutParams(
-                Math.round(26 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.MATCH_PARENT);
+                getResources().getDimensionPixelSize(R.dimen.piterfy_letter_index_width), ViewGroup.LayoutParams.MATCH_PARENT);
         lp.gravity = android.view.Gravity.END | android.view.Gravity.TOP;
         lp.setBehavior(new AppBarLayout.ScrollingViewBehavior());   // pod nagłówkiem, jak sama lista
         ((ViewGroup) bind.albumCatalogueRecyclerView.getParent()).addView(letterIndex, lp);
@@ -256,7 +270,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         int columns = list ? PiterfyLibraryPlan.listColumns(getResources().getConfiguration().screenWidthDp) : spanCount;
         layoutManager.setSpanCount(columns);
         if (gridDecoration != null) bind.albumCatalogueRecyclerView.removeItemDecoration(gridDecoration);
-        int spacing = list ? Math.round(8 * getResources().getDisplayMetrics().density) : tileSpacing;
+        int spacing = list ? getResources().getDimensionPixelSize(R.dimen.piterfy_space_s) : tileSpacing;
         gridDecoration = (list && columns == 1) ? null : new GridItemDecoration(columns, spacing, false);
         if (gridDecoration != null) bind.albumCatalogueRecyclerView.addItemDecoration(gridDecoration);
         albumAdapter.setListMode(list);
@@ -293,6 +307,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
                 for (PiterfyLibraryPlan.Entry e : sorted) result.add(source.get(e.getRef()));
                 mainHandler.post(() -> {
                     if (generation != refreshGeneration || bind == null || albumAdapter == null) return;
+                    deliveredGeneration = generation;
                     genreList = genres;
                     albumAdapter.setItems(result);   // adapter dokłada szukanie tekstowe i woła updateIndexAndCount
                 });
@@ -332,11 +347,50 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         for (AlbumID3 a : shown) labels.add(byArtist ? a.getArtist() : a.getName());
         List<PiterfyLibraryPlan.Stop> stops = PiterfyLibraryPlan.stops(labels, sort, true);
         letterIndex.setStops(stops);
-        float density = getResources().getDisplayMetrics().density;
-        bind.albumCatalogueRecyclerView.setPaddingRelative(Math.round(16 * density), bind.albumCatalogueRecyclerView.getPaddingTop(),
-                Math.round((stops.isEmpty() ? 16 : 36) * density), bind.albumCatalogueRecyclerView.getPaddingBottom());
+        // odstępy z tokenów: z paskiem liter prawy margines to jego szerokość plus mały odstęp
+        int edge = getResources().getDimensionPixelSize(R.dimen.piterfy_space_l);
+        int indexSpace = getResources().getDimensionPixelSize(R.dimen.piterfy_letter_index_width) + getResources().getDimensionPixelSize(R.dimen.piterfy_space_s);
+        bind.albumCatalogueRecyclerView.setPaddingRelative(edge, bind.albumCatalogueRecyclerView.getPaddingTop(),
+                stops.isEmpty() ? edge : indexSpace, bind.albumCatalogueRecyclerView.getPaddingBottom());
         libraryBar.setCount(shown.size(), originalAlbums == null ? 0 : originalAlbums.size(), getSortDisplayText(currentSortOrder));
         if (layoutManager != null) letterIndex.highlight(layoutManager.findFirstVisibleItemPosition());
+        updateState();
+    }
+
+    /**
+     * Jeden wybór stanu ekranu (PiterfyStatePlan): lista ma treść (stan się chowa), brak albumów, filtr albo szukanie bez wyników
+     * („Wyczyść filtry” / „Wyczyść szukanie”), błąd z opisem z PiterfyErrorExplainer albo offline. Dopóki trwa ładowanie, stan się nie
+     * pokazuje, bo pusty ekran zasłania szkielet siatki.
+     */
+    private void updateState() {
+        if (bind == null || albumsState == null || albumAdapter == null || libraryBar == null) return;
+        boolean online = !PiterfyConnectionMonitor.isUnavailable();
+        PiterfyErrorExplainer.Explanation why = catalogueFailed
+                ? PiterfyErrorExplainer.explain(PiterfyErrorExplainer.failureOf(PiterfyErrorExplainer.Source.LIST, null, online)) : null;
+        boolean libraryHasAlbums = originalAlbums != null && !originalAlbums.isEmpty();
+        PiterfyStatePlan.Narrowing narrowing = libraryHasAlbums
+                ? PiterfyStatePlan.Narrowing.Companion.of(libraryBar.filters().getActive(), !searchQuery.isEmpty())
+                : PiterfyStatePlan.Narrowing.NONE;
+        albumsState.render(PiterfyStatePlan.decideNarrowed(albumAdapter.getItemCount() > 0 || catalogueLoading || refreshGeneration != deliveredGeneration, false, why, online,
+                PiterfyStatePlan.Screen.LIBRARY_ALBUMS, narrowing, 0));
+    }
+
+    private void onStateAction(PiterfyStatePlan.Action action) {
+        if (bind == null) return;
+        switch (action) {
+            case CLEAR_FILTERS:
+                libraryBar.clearFilters(true);
+                break;
+            case CLEAR_SEARCH:
+                if (searchView != null) searchView.setQuery("", false);
+                break;
+            case RETRY:
+            case REFRESH:
+                albumCatalogueViewModel.loadAlbums();
+                break;
+            default:
+                break;
+        }
     }
 
     // Piterfy: szkielet siatki, dopóki trwa ładowanie, a lista jest jeszcze pusta (nie miga przy szybkim ładowaniu)
@@ -351,8 +405,13 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
     private void initProgressLoader() {
         initSkeleton();
+        albumCatalogueViewModel.getFailedStatus().observe(getViewLifecycleOwner(), failed -> {
+            catalogueFailed = Boolean.TRUE.equals(failed);
+            updateState();
+        });
         albumCatalogueViewModel.getLoadingStatus().observe(getViewLifecycleOwner(), isLoading -> {
             catalogueLoading = isLoading;
+            updateState();
             if (isLoading) {
                 bind.albumListSortImageView.setEnabled(false);
                 bind.albumListProgressLoader.setVisibility(View.VISIBLE);
@@ -400,7 +459,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
         MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
+        searchView = (SearchView) searchItem.getActionView();
         searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
@@ -411,6 +470,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
             @Override
             public boolean onQueryTextChange(String newText) {
+                searchQuery = newText == null ? "" : newText.trim();
                 albumAdapter.getFilter().filter(newText);
                 return false;
             }

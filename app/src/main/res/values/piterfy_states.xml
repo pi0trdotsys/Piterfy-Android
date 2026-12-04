@@ -31,4 +31,23 @@
     <string name="piterfy_state_discoveries_message">Change the exploration level and try again.</string>
     <string name="piterfy_state_reviews_title">Nothing to review</string>
     <string name="piterfy_state_reviews_message">Add words in learning mode and they come back here when it is time.</string>
+
+    <string name="piterfy_state_action_clear_filters">Clear filters</string>
+    <string name="piterfy_state_action_refresh">Refresh</string>
+
+    <string name="piterfy_state_filtered_title">Nothing matches the filters</string>
+    <string name="piterfy_state_filtered_message">Loosen or clear the filters to see more.</string>
+    <string name="piterfy_state_filtered_search_message">Nothing matches the search and the filters together.</string>
+    <string name="piterfy_state_home_title">Your home page is empty</string>
+    <string name="piterfy_state_home_message">Play something, follow a podcast or browse the library and this page fills up.</string>
+    <string name="piterfy_state_podcast_shows_title">No podcasts yet</string>
+    <string name="piterfy_state_podcast_shows_message">Add shows to podcasts.txt on the Piterfy server, then refresh the list.</string>
+    <string name="piterfy_state_podcast_episodes_title">No episodes yet</string>
+    <string name="piterfy_state_podcast_episodes_message">This show has no episodes on the server yet.</string>
+    <string name="piterfy_state_library_albums_title">No albums in the library</string>
+    <string name="piterfy_state_library_albums_message">The server returned no albums. A library rescan may help.</string>
+    <string name="piterfy_state_library_artists_title">No artists in the library</string>
+    <string name="piterfy_state_library_artists_message">The server returned no artists. A library rescan may help.</string>
+    <string name="piterfy_state_settings_search_title">No setting matches</string>
+    <string name="piterfy_state_settings_search_message">Try a shorter phrase, another word or a group name.</string>
 </resources>

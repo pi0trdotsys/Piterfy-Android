@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Piterfy: lewa część strony audycji (telefon: cała strona): nagłówek, chipy filtrów, sortowanie i lista odcinków. -->
+<!-- Piterfy: lewa część strony audycji (telefon: cała strona): nagłówek, chipy filtrów, sortowanie i lista odcinków. Pusto (także dla filtra
+     bez wyników z „Wyczyść filtry”), szkielet sprawdzania i błąd rysuje wspólny PiterfyStateView wstawiany w kodzie w miejsce listy.
+     Odstępy, tekst i kolory z tokenów (piterfy_tokens.xml). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -11,8 +13,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp">
+        android:paddingHorizontal="@dimen/piterfy_space_l"
+        android:paddingBottom="@dimen/piterfy_space_s">
 
         <ImageView
             android:id="@+id/piterfy_show_header_cover"
@@ -23,36 +25,35 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
+            android:layout_marginStart="@dimen/piterfy_space_l"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/piterfy_show_title"
-                style="@style/LabelMedium"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.Piterfy.Title"
+                android:textColor="?attr/colorOnSurface" />
 
             <TextView
                 android:id="@+id/piterfy_show_subtitle"
-                style="@style/LabelSmall"
+                style="@style/Widget.Piterfy.Caption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/piterfy_space_xs"
                 android:ellipsize="end"
                 android:maxLines="2" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/piterfy_show_play"
-                style="@style/Widget.Material3.Button.TonalButton.Icon"
+                style="@style/Widget.Piterfy.Button.Tonal"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginTop="6dp"
-                android:minWidth="48dp"
+                android:layout_height="@dimen/piterfy_touch_min"
+                android:layout_marginTop="@dimen/piterfy_space_s"
+                android:minWidth="@dimen/piterfy_touch_min"
                 android:text="@string/piterfy_show_play"
                 app:icon="@drawable/ic_play" />
         </LinearLayout>
@@ -67,49 +68,44 @@
             android:id="@+id/piterfy_show_filters"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="@dimen/piterfy_space_m"
             app:selectionRequired="true"
             app:singleLine="true"
             app:singleSelection="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/piterfy_chip_all"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Piterfy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
                 android:text="@string/piterfy_filter_all" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/piterfy_chip_unplayed"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Piterfy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
                 android:text="@string/piterfy_filter_unplayed" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/piterfy_chip_downloaded"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Piterfy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
                 android:text="@string/piterfy_filter_downloaded" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/piterfy_chip_chapters"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Piterfy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
                 android:text="@string/piterfy_filter_chapters" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/piterfy_chip_transcript"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Piterfy.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
                 android:text="@string/piterfy_filter_transcript" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
@@ -119,11 +115,11 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="@dimen/piterfy_space_l">
 
         <TextView
             android:id="@+id/piterfy_show_probe"
-            style="@style/LabelSmall"
+            style="@style/Widget.Piterfy.Caption"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -133,7 +129,7 @@
             android:id="@+id/piterfy_show_sort"
             style="@style/Widget.Material3.Button.TextButton.Icon"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="@dimen/piterfy_touch_min"
             android:text="@string/piterfy_sort_newest"
             app:icon="@drawable/ic_sort_list" />
     </LinearLayout>
@@ -148,17 +144,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="140dp" />
-
-        <TextView
-            android:id="@+id/piterfy_show_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="32dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone" />
+            android:paddingBottom="@dimen/global_padding_bottom" />
     </FrameLayout>
 
 </LinearLayout>

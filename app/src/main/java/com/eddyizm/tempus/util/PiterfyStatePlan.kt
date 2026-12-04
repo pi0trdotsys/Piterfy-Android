@@ -10,7 +10,8 @@ import com.eddyizm.tempus.R
  *
  * Zasady: gdy lista ma treść, stan nigdy jej nie zasłania (błąd odświeżania pokazuje pasek, jak dotąd); „ładowanie” tylko bez treści i bez
  * błędu; błąd sieciowy (albo brak sieci na ekranie, który jej wymaga) to „offline” z akcją „Spróbuj ponownie”; pozostałe błędy
- * opisuje [PiterfyErrorExplainer] (tytuł, wskazówka, kod, akcja); pusta lista dostaje tekst swojego ekranu.
+ * opisuje [PiterfyErrorExplainer] (tytuł, wskazówka, kod, akcja); pusta lista dostaje tekst swojego ekranu. Gdy listę zawęziły filtry albo
+ * szukanie ([Narrowing]), pusty wynik to „nic nie pasuje” z akcją zdjęcia zawężenia ([decideNarrowed]), a nie „pusto” ekranu.
  */
 object PiterfyStatePlan {
     enum class Kind { CONTENT, LOADING, EMPTY, ERROR, OFFLINE }
@@ -27,6 +28,25 @@ object PiterfyStatePlan {
         FREE_SPACE(R.string.piterfy_err_action_free_space),
         CLEAR_SEARCH(R.string.piterfy_state_action_clear_search),
         BROWSE_LIBRARY(R.string.piterfy_state_action_browse),
+        CLEAR_FILTERS(R.string.piterfy_state_action_clear_filters),
+        REFRESH(R.string.piterfy_state_action_refresh),
+    }
+
+    /** Co zawęziło listę: filtry (chipy), szukanie tekstowe albo oba naraz. */
+    enum class Narrowing {
+        NONE, FILTERS, SEARCH, BOTH;
+
+        val active: Boolean get() = this != NONE
+
+        companion object {
+            @JvmStatic
+            fun of(filtersActive: Boolean, searchActive: Boolean): Narrowing = when {
+                filtersActive && searchActive -> BOTH
+                filtersActive -> FILTERS
+                searchActive -> SEARCH
+                else -> NONE
+            }
+        }
     }
 
     /** Ekran, dla którego składamy stan: teksty pustej listy, ikona i to, czy bez sieci nic tu nie ma. */
@@ -49,6 +69,12 @@ object PiterfyStatePlan {
         ALBUM(true, R.drawable.ic_albums, R.string.piterfy_state_album_title, R.string.piterfy_state_album_message),
         DISCOVERIES(true, R.drawable.ic_albums, R.string.piterfy_state_discoveries_title, R.string.piterfy_state_discoveries_message, Action.RETRY),
         REVIEWS(true, R.drawable.ic_replay, R.string.piterfy_state_reviews_title, R.string.piterfy_state_reviews_message),
+        HOME(true, R.drawable.ic_home, R.string.piterfy_state_home_title, R.string.piterfy_state_home_message, Action.BROWSE_LIBRARY),
+        PODCAST_SHOWS(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_shows_title, R.string.piterfy_state_podcast_shows_message, Action.REFRESH),
+        PODCAST_EPISODES(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_episodes_title, R.string.piterfy_state_podcast_episodes_message),
+        LIBRARY_ALBUMS(true, R.drawable.ic_albums, R.string.piterfy_state_library_albums_title, R.string.piterfy_state_library_albums_message, Action.REFRESH),
+        LIBRARY_ARTISTS(true, R.drawable.ic_artists, R.string.piterfy_state_library_artists_title, R.string.piterfy_state_library_artists_message, Action.REFRESH),
+        SETTINGS_SEARCH(false, R.drawable.ic_search, R.string.piterfy_state_settings_search_title, R.string.piterfy_state_settings_search_message, Action.CLEAR_SEARCH),
     }
 
     /** Wynik: co pokazać. Dla [Kind.CONTENT] pozostałe pola są puste (widok się chowa). */
@@ -80,6 +106,22 @@ object PiterfyStatePlan {
         failure: PiterfyErrorExplainer.Explanation?,
         online: Boolean,
         screen: Screen,
+    ): Spec = decideNarrowed(hasContent, loading, failure, online, screen, Narrowing.NONE, 0)
+
+    /**
+     * Jak [decide], gdy listę mogły zawęzić filtry albo szukanie ([narrowing]). Kolejność jest ta sama (treść, błąd, ładowanie), a dalej:
+     * zawężona lista bez wyników to „nic nie pasuje” z akcją zdjęcia zawężenia, niezależnie od sieci (dane są, to zawężenie je chowa).
+     * [narrowedMessage] to opcjonalna, konkretniejsza wskazówka dla samych filtrów (np. „Wszystkie odcinki są odsłuchane”); 0 = ogólna.
+     */
+    @JvmStatic
+    fun decideNarrowed(
+        hasContent: Boolean,
+        loading: Boolean,
+        failure: PiterfyErrorExplainer.Explanation?,
+        online: Boolean,
+        screen: Screen,
+        narrowing: Narrowing,
+        @StringRes narrowedMessage: Int,
     ): Spec {
         if (hasContent) return NONE_SPEC
         if (failure != null) {
@@ -87,9 +129,37 @@ object PiterfyStatePlan {
             else Spec(Kind.ERROR, Tone.ERROR, R.drawable.ic_error, failure.titleRes, failure.hintRes, failure.code, actionOf(failure.action))
         }
         if (loading) return Spec(Kind.LOADING, Tone.NEUTRAL, screen.icon, R.string.piterfy_state_loading_title, R.string.piterfy_state_loading_message, null, Action.NONE)
+        when (narrowing) {
+            Narrowing.FILTERS -> return Spec(Kind.EMPTY, Tone.NEUTRAL, R.drawable.ic_filter_list, R.string.piterfy_state_filtered_title,
+                if (narrowedMessage != 0) narrowedMessage else R.string.piterfy_state_filtered_message, null, Action.CLEAR_FILTERS)
+            Narrowing.BOTH -> return Spec(Kind.EMPTY, Tone.NEUTRAL, R.drawable.ic_filter_list, R.string.piterfy_state_filtered_title,
+                R.string.piterfy_state_filtered_search_message, null, Action.CLEAR_FILTERS)
+            Narrowing.SEARCH -> return Spec(Kind.EMPTY, Tone.NEUTRAL, R.drawable.ic_search, R.string.piterfy_state_search_title,
+                R.string.piterfy_state_search_message, null, Action.CLEAR_SEARCH)
+            Narrowing.NONE -> Unit
+        }
         if (screen.needsNetwork && !online) return offline(null)
         return Spec(Kind.EMPTY, Tone.NEUTRAL, screen.icon, screen.emptyTitle, screen.emptyMessage, null, screen.emptyAction)
     }
+
+    /** Po tylu ms od wejścia na stronę główną uznajemy, że nic więcej nie dojdzie (tyle samo co limit szkieletu w [PiterfySkeletonPlan]). */
+    const val HOME_SETTLE_MS = PiterfySkeletonPlan.GIVE_UP_MS
+
+    /**
+     * Strona główna składa się z wielu niezależnych sekcji i nie ma jednego „załadowano”, więc „ładowanie” to czas: dopóki jest sieć, nic
+     * nie zawiodło i nie minął [HOME_SETTLE_MS], pusta strona jeszcze czeka (pokazuje ją szkielet ekranu, a stan się nie wtrąca). Bez sieci
+     * albo po porażce stan (offline, błąd) wchodzi od razu, a po limicie czasu bez treści pojawia się „strona jest pusta”.
+     */
+    @JvmStatic
+    fun homeLoading(elapsedMs: Long, online: Boolean, failed: Boolean): Boolean = online && !failed && elapsedMs < HOME_SETTLE_MS
+
+    /**
+     * Szkielet z własnym opisem dla czytników ekranu (np. „Sprawdzam odcinki…” przy filtrze, który wymaga sprawdzenia w tle), zamiast ogólnego
+     * „Ładuję…”. Widać tylko szkielet; tytuł trafia do opisu widoku.
+     */
+    @JvmStatic
+    fun checking(screen: Screen, @StringRes title: Int): Spec =
+        Spec(Kind.LOADING, Tone.NEUTRAL, screen.icon, title, R.string.piterfy_state_loading_message, null, Action.NONE)
 
     private fun offline(code: String?) = Spec(
         Kind.OFFLINE, Tone.WARNING, R.drawable.ic_state_offline,

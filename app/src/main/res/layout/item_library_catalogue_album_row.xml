@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Piterfy: album jako wiersz listy (te same identyfikatory co kafel item_library_catalogue_album) -->
+<!-- Piterfy: album jako wiersz listy (te same identyfikatory co kafel item_library_catalogue_album). Odstępy i tekst z tokenów. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:minHeight="72dp"
-    android:paddingHorizontal="6dp"
-    android:paddingVertical="8dp">
+    android:paddingHorizontal="@dimen/piterfy_space_s"
+    android:paddingVertical="@dimen/piterfy_space_s">
 
     <ImageView
         android:id="@+id/album_catalogue_cover_image_view"
@@ -20,12 +20,13 @@
 
     <TextView
         android:id="@+id/album_name_label"
-        style="@style/LabelMedium"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
         android:ellipsize="end"
         android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.Piterfy.Label"
+        android:textColor="?attr/colorOnSurface"
         app:layout_constraintBottom_toTopOf="@+id/artist_name_label"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/album_catalogue_cover_image_view"
@@ -34,10 +35,10 @@
 
     <TextView
         android:id="@+id/artist_name_label"
-        style="@style/LabelSmall"
+        style="@style/Widget.Piterfy.Caption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
         android:ellipsize="end"
         android:singleLine="true"
         app:layout_constraintBottom_toBottomOf="parent"

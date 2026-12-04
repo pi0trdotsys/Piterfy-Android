@@ -34,6 +34,10 @@ import android.util.Log;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.ui.components.PiterfyLetterIndex;
 import com.eddyizm.tempus.ui.components.PiterfyLibraryBar;
+import com.eddyizm.tempus.ui.components.PiterfyStateView;
+import com.eddyizm.tempus.util.PiterfyConnectionMonitor;
+import com.eddyizm.tempus.util.PiterfyErrorExplainer;
+import com.eddyizm.tempus.util.PiterfyStatePlan;
 import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.eddyizm.tempus.util.PiterfyLibraryPlan;
 import com.eddyizm.tempus.util.PiterfyLibraryPrefs;
@@ -68,6 +72,11 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     // Piterfy: pasek filtrów i przełącznik siatka/lista, pasek liter, zapamiętane sortowanie, filtry liczone poza głównym wątkiem
     private PiterfyLibraryBar libraryBar;
     private PiterfyLetterIndex letterIndex;
+    // Piterfy: ładowanie, pusto, filtr/szukanie bez wyników, błąd i offline w jednym wspólnym wyglądzie (PiterfyStateView)
+    private PiterfyStateView artistsState;
+    private SearchView searchView;
+    private boolean artistsLoading = true;
+    private boolean artistsFailed = false;
     private GridLayoutManager layoutManager;
     private GridItemDecoration gridDecoration;
     private PiterfyLibraryPlan.Layout layoutMode = PiterfyLibraryPlan.Layout.GRID;
@@ -75,6 +84,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     private long randomSeed = System.nanoTime();
     private String searchQuery = "";
     private int refreshGeneration = 0;
+    private int deliveredGeneration = 0;      // ostatni przebieg filtrów, którego wynik trafił już do adaptera
     private final ExecutorService libraryWorker = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -112,6 +122,8 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        artistsState = null;
+        searchView = null;
         bind = null;
     }
 
@@ -160,6 +172,8 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         artistAdapter = new ArtistCatalogueAdapter(this);
         artistAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.artistCatalogueRecyclerView.setAdapter(artistAdapter);
+        artistsState = PiterfyStateView.twin(bind.artistCatalogueRecyclerView);
+        artistsState.setActionListener(this::onStateAction);
         artistAdapter.setOnListChanged(this::updateIndexAndCount);
 
         initLibraryBar();
@@ -167,6 +181,14 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         applyLayout();
 
         artistCatalogueViewModel.getArtistList().observe(getViewLifecycleOwner(), artistList -> refresh());
+        artistCatalogueViewModel.getLoadingStatus().observe(getViewLifecycleOwner(), loading -> {
+            artistsLoading = Boolean.TRUE.equals(loading);
+            updateState();
+        });
+        artistCatalogueViewModel.getFailedStatus().observe(getViewLifecycleOwner(), failed -> {
+            artistsFailed = Boolean.TRUE.equals(failed);
+            updateState();
+        });
 
         bind.artistCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             hideKeyboard(v);
@@ -204,7 +226,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             return kotlin.Unit.INSTANCE;
         });
         CoordinatorLayout.LayoutParams lp = new CoordinatorLayout.LayoutParams(
-                Math.round(26 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.MATCH_PARENT);
+                getResources().getDimensionPixelSize(R.dimen.piterfy_letter_index_width), ViewGroup.LayoutParams.MATCH_PARENT);
         lp.gravity = android.view.Gravity.END | android.view.Gravity.TOP;
         lp.setBehavior(new AppBarLayout.ScrollingViewBehavior());   // pod nagłówkiem, jak sama lista
         ((ViewGroup) bind.artistCatalogueRecyclerView.getParent()).addView(letterIndex, lp);
@@ -223,7 +245,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         int columns = list ? PiterfyLibraryPlan.listColumns(getResources().getConfiguration().screenWidthDp) : spanCount;
         layoutManager.setSpanCount(columns);
         if (gridDecoration != null) bind.artistCatalogueRecyclerView.removeItemDecoration(gridDecoration);
-        int spacing = list ? Math.round(8 * getResources().getDisplayMetrics().density) : tileSpacing;
+        int spacing = list ? getResources().getDimensionPixelSize(R.dimen.piterfy_space_s) : tileSpacing;
         gridDecoration = (list && columns == 1) ? null : new GridItemDecoration(columns, spacing, false);
         if (gridDecoration != null) bind.artistCatalogueRecyclerView.addItemDecoration(gridDecoration);
         artistAdapter.setListMode(list);
@@ -259,6 +281,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
                 for (PiterfyLibraryPlan.Entry e : sorted) result.add(source.get(e.getRef()));
                 mainHandler.post(() -> {
                     if (generation != refreshGeneration || bind == null || artistAdapter == null) return;
+                    deliveredGeneration = generation;
                     artistAdapter.setItems(result);      // woła updateIndexAndCount
                 });
             });
@@ -286,12 +309,51 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         for (ArtistID3 a : shown) labels.add(a.getName());
         List<PiterfyLibraryPlan.Stop> stops = PiterfyLibraryPlan.stops(labels, sort, true);
         letterIndex.setStops(stops);
-        float density = getResources().getDisplayMetrics().density;
-        bind.artistCatalogueRecyclerView.setPaddingRelative(Math.round(16 * density), bind.artistCatalogueRecyclerView.getPaddingTop(),
-                Math.round((stops.isEmpty() ? 16 : 36) * density), bind.artistCatalogueRecyclerView.getPaddingBottom());
+        // odstępy z tokenów: z paskiem liter prawy margines to jego szerokość plus mały odstęp
+        int edge = getResources().getDimensionPixelSize(R.dimen.piterfy_space_l);
+        int indexSpace = getResources().getDimensionPixelSize(R.dimen.piterfy_letter_index_width) + getResources().getDimensionPixelSize(R.dimen.piterfy_space_s);
+        bind.artistCatalogueRecyclerView.setPaddingRelative(edge, bind.artistCatalogueRecyclerView.getPaddingTop(),
+                stops.isEmpty() ? edge : indexSpace, bind.artistCatalogueRecyclerView.getPaddingBottom());
         List<ArtistID3> loaded = artistCatalogueViewModel.getArtistList().getValue();
         libraryBar.setCount(shown.size(), loaded == null ? 0 : loaded.size(), sortLabel());
         if (layoutManager != null) letterIndex.highlight(layoutManager.findFirstVisibleItemPosition());
+        updateState();
+    }
+
+    /**
+     * Jeden wybór stanu ekranu (PiterfyStatePlan): szkielet na czas ładowania, brak wykonawców, filtr albo szukanie bez wyników
+     * („Wyczyść filtry” / „Wyczyść szukanie”), błąd z opisem z PiterfyErrorExplainer albo offline; lista z treścią zawsze zostaje na wierzchu.
+     */
+    private void updateState() {
+        if (bind == null || artistsState == null || artistAdapter == null || libraryBar == null) return;
+        boolean online = !PiterfyConnectionMonitor.isUnavailable();
+        PiterfyErrorExplainer.Explanation why = artistsFailed
+                ? PiterfyErrorExplainer.explain(PiterfyErrorExplainer.failureOf(PiterfyErrorExplainer.Source.LIST, null, online)) : null;
+        List<ArtistID3> loaded = artistCatalogueViewModel.getArtistList().getValue();
+        boolean libraryHasArtists = loaded != null && !loaded.isEmpty();
+        PiterfyStatePlan.Narrowing narrowing = libraryHasArtists
+                ? PiterfyStatePlan.Narrowing.Companion.of(libraryBar.filters().getActive(), !searchQuery.trim().isEmpty())
+                : PiterfyStatePlan.Narrowing.NONE;
+        artistsState.render(PiterfyStatePlan.decideNarrowed(artistAdapter.getItemCount() > 0, artistsLoading || refreshGeneration != deliveredGeneration, why, online,
+                PiterfyStatePlan.Screen.LIBRARY_ARTISTS, narrowing, 0));
+    }
+
+    private void onStateAction(PiterfyStatePlan.Action action) {
+        if (bind == null) return;
+        switch (action) {
+            case CLEAR_FILTERS:
+                libraryBar.clearFilters(true);
+                break;
+            case CLEAR_SEARCH:
+                if (searchView != null) searchView.setQuery("", false);
+                break;
+            case RETRY:
+            case REFRESH:
+                artistCatalogueViewModel.loadArtists();
+                break;
+            default:
+                break;
+        }
     }
 
     @Override
@@ -300,7 +362,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
 
         MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
+        searchView = (SearchView) searchItem.getActionView();
         searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
 
         searchView.setQueryHint(getString(R.string.filter_artist));

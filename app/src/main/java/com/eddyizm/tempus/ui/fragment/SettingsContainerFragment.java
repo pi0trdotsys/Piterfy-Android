@@ -152,6 +152,12 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
         if (view != null) {
             getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
+            searchState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(getListView());
+            searchState.setActionListener(action -> {
+                if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.CLEAR_SEARCH && getParentFragment() instanceof SettingsFragment) {
+                    ((SettingsFragment) getParentFragment()).clearSearch();
+                }
+            });
         }
 
         return view;
@@ -354,10 +360,10 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         if (!searchQuery.isEmpty()) {
             firstSearchMatch = null;
             boolean anyMatch = filterPreferences(screen);
-            updateNoResultsRow(screen, !anyMatch);
+            updateNoResults(!anyMatch);
             scrollToFirstMatch();
         } else {
-            updateNoResultsRow(screen, false);
+            updateNoResults(false);
             lastScrolledQuery = "";
             for (int i = 0; i < screen.getPreferenceCount(); i++) {
                 Preference pref = screen.getPreference(i);
@@ -402,7 +408,8 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     private final java.util.IdentityHashMap<Preference, CharSequence> searchOriginalTitles = new java.util.IdentityHashMap<>();
     private Preference firstSearchMatch = null;
     private String lastScrolledQuery = "";
-    private Preference noResultsRow = null;
+    // Piterfy: „żadne ustawienie nie pasuje” w jednym wspólnym wyglądzie (PiterfyStateView) zamiast dawnego wiersza w liście
+    private com.eddyizm.tempus.ui.components.PiterfyStateView searchState = null;
 
     private void restoreSearchTitles() {
         for (java.util.Map.Entry<Preference, CharSequence> entry : searchOriginalTitles.entrySet()) {
@@ -415,9 +422,13 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         java.util.List<kotlin.ranges.IntRange> ranges = PiterfySettingsSearch.highlight(searchQuery, title.toString());
         if (ranges.isEmpty()) return;
         android.text.SpannableString spanned = new android.text.SpannableString(title);
+        // kolory trafień z tokenów ostrzeżenia (kontener i tekst na nim): czytelne w trybie jasnym, ciemnym i OLED, bez stałej barwy
+        int mark = com.eddyizm.tempus.util.PiterfyTokens.color(requireContext(), R.attr.piterfyColorWarningContainer, 0x66FFC107);
+        int onMark = com.eddyizm.tempus.util.PiterfyTokens.color(requireContext(), R.attr.piterfyColorOnWarningContainer, 0xFF000000);
         for (kotlin.ranges.IntRange range : ranges) {
             int end = Math.min(range.getLast() + 1, spanned.length());
-            spanned.setSpan(new android.text.style.BackgroundColorSpan(0x66FFC107), range.getFirst(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            spanned.setSpan(new android.text.style.BackgroundColorSpan(mark), range.getFirst(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            spanned.setSpan(new android.text.style.ForegroundColorSpan(onMark), range.getFirst(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             spanned.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), range.getFirst(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         searchOriginalTitles.put(pref, title);
@@ -433,23 +444,11 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         });
     }
 
-    private void updateNoResultsRow(PreferenceScreen screen, boolean show) {
-        if (show) {
-            if (noResultsRow == null) {
-                noResultsRow = new Preference(requireContext());
-                noResultsRow.setKey("piterfy_no_results");
-                noResultsRow.setSelectable(false);
-                noResultsRow.setPersistent(false);
-            }
-            noResultsRow.setSummary(getString(R.string.ps_search_no_results, searchQuery));
-            if (screen.findPreference("piterfy_no_results") == null) {
-                noResultsRow.setOrder(Preference.DEFAULT_ORDER);
-                screen.addPreference(noResultsRow);
-            }
-            noResultsRow.setVisible(true);
-        } else if (noResultsRow != null && screen.findPreference("piterfy_no_results") != null) {
-            screen.removePreference(noResultsRow);
-        }
+    /** Pusty wynik wyszukiwania to stan ekranu z akcją „Wyczyść szukanie”; lista z trafieniami zawsze zostaje na wierzchu. */
+    private void updateNoResults(boolean show) {
+        if (searchState == null) return;
+        searchState.render(com.eddyizm.tempus.util.PiterfyStatePlan.decide(!show, false, null, true,
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SETTINGS_SEARCH));
     }
 
     private boolean filterPreferences(PreferenceGroup group) {

@@ -16,6 +16,7 @@ import com.eddyizm.tempus.util.PiterfyChapters
 import com.eddyizm.tempus.util.PiterfyMarkersClient
 import com.eddyizm.tempus.util.PiterfyPodcastData
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary
+import com.eddyizm.tempus.util.PiterfyTokens
 import com.eddyizm.tempus.util.PiterfyTranscriptClient
 
 /**
@@ -127,11 +128,10 @@ class PiterfyEpisodeDetail(private val context: Context, parent: ViewGroup?) {
     }
 
     private fun chapterRow(chapter: PiterfyChapters.Chapter, item: Item, actions: Actions): View {
-        val density = context.resources.displayMetrics.density
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            minimumHeight = (48 * density).toInt()
+            minimumHeight = PiterfyTokens.dimen(context, R.dimen.piterfy_touch_min)
             isClickable = true
             isFocusable = true
             val attrs = context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
@@ -141,12 +141,14 @@ class PiterfyEpisodeDetail(private val context: Context, parent: ViewGroup?) {
         }
         val time = TextView(context).apply {
             text = PiterfyChapters.formatTime(chapter.startMs)
-            setTextColor(com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-            minWidth = (56 * density).toInt()
+            setTextAppearance(R.style.TextAppearance_Piterfy_Label)
+            setTextColor(PiterfyTokens.accent(context))
+            minWidth = PiterfyTokens.dimen(context, R.dimen.piterfy_chapter_time_width)
         }
         val title = TextView(context).apply {
             text = if (chapter.auto) context.getString(R.string.piterfy_episode_chapter_auto, chapter.title) else chapter.title
-            setTextColor(com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
+            setTextAppearance(R.style.TextAppearance_Piterfy_Body)
+            setTextColor(PiterfyTokens.onSurface(context))
         }
         row.addView(time)
         row.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

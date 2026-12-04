@@ -13,6 +13,7 @@ import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.PiterfyPodcastData
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary
+import com.eddyizm.tempus.util.PiterfyTokens
 
 /**
  * Piterfy: siatka audycji podcastowych: okładka, nazwa, znaczek z liczbą nieodsłuchanych odcinków i podpis „N nowe” (odcinki
@@ -75,10 +76,10 @@ class PiterfyShowGridAdapter(private val click: ClickCallback) : RecyclerView.Ad
             val caption = item.piterfyShowCaption
             if (badge != null && badge.fresh > 0) {
                 caption.text = context.resources.getQuantityString(R.plurals.piterfy_show_new, badge.fresh, badge.fresh)
-                caption.setTextColor(com.google.android.material.color.MaterialColors.getColor(caption, androidx.appcompat.R.attr.colorPrimary))
+                caption.setTextColor(PiterfyTokens.accent(context))
             } else {
                 caption.text = if (episodes > 0) context.resources.getQuantityString(R.plurals.piterfy_show_episodes, episodes, episodes) else ""
-                caption.setTextColor(com.google.android.material.color.MaterialColors.getColor(caption, com.google.android.material.R.attr.colorOnSurfaceVariant))
+                caption.setTextColor(PiterfyTokens.muted(context))
             }
             itemView.contentDescription = if (unplayed > 0)
                 context.getString(R.string.piterfy_show_cd_unplayed, show.name ?: "", unplayed) else show.name

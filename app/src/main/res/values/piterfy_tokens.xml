@@ -33,6 +33,9 @@
     <dimen name="piterfy_state_illustration">88dp</dimen>
     <dimen name="piterfy_state_icon">40dp</dimen>
     <dimen name="piterfy_state_max_width">320dp</dimen>
+    <dimen name="piterfy_chapter_time_width">56dp</dimen>
+    <dimen name="piterfy_letter_index_width">26dp</dimen>
+    <dimen name="piterfy_letter_bubble">72dp</dimen>
     <dimen name="piterfy_state_illustration_compact">56dp</dimen>
     <dimen name="piterfy_state_icon_compact">28dp</dimen>
 
@@ -94,6 +97,14 @@
         <item name="android:textColor">?attr/piterfyColorMuted</item>
     </style>
     <style name="Widget.Piterfy.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Label</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Piterfy.Small</item>
+        <item name="chipMinHeight">@dimen/piterfy_touch_min</item>
+        <item name="chipStrokeWidth">@dimen/piterfy_stroke</item>
+        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    </style>
+    <!-- Chip filtru (przełączany, z ptaszkiem): te same tokeny co Widget.Piterfy.Chip; do pasków filtrów i grup chipów -->
+    <style name="Widget.Piterfy.Chip.Filter" parent="Widget.Material3.Chip.Filter">
         <item name="android:textAppearance">@style/TextAppearance.Piterfy.Label</item>
         <item name="shapeAppearance">@style/ShapeAppearance.Piterfy.Small</item>
         <item name="chipMinHeight">@dimen/piterfy_touch_min</item>

@@ -30,6 +30,7 @@ public class SettingsFragment extends Fragment {
 
     private MainActivity activity;
     private FragmentSettingsBinding bind;
+    private SearchView searchView;
     private boolean isLandscape;
 
     @Override
@@ -96,7 +97,7 @@ public class SettingsFragment extends Fragment {
         bind.settingsToolbar.inflateMenu(R.menu.settings_menu);
         MenuItem searchItem = bind.settingsToolbar.getMenu().findItem(R.id.action_search);
         if (searchItem != null) {
-            SearchView searchView = (SearchView) searchItem.getActionView();
+            searchView = (SearchView) searchItem.getActionView();
             if (searchView != null) {
                 searchView.setMaxWidth(Integer.MAX_VALUE);
                 searchView.setIconifiedByDefault(false);
@@ -125,6 +126,11 @@ public class SettingsFragment extends Fragment {
         bind.settingsToolbar.setNavigationOnClickListener(v -> {
             activity.navController.navigateUp();
         });
+    }
+
+    /** Czyści pole wyszukiwarki (akcja „Wyczyść szukanie” ze stanu „żadne ustawienie nie pasuje”); lista wraca przez zwykłe zdarzenie zmiany tekstu. */
+    public void clearSearch() {
+        if (searchView != null) searchView.setQuery("", false);
     }
 
     private void updateSearchQuery(String query) {

@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Piterfy: wiersz odcinka audycji: okładka z ✓ dla ukończonych, tytuł, data · czas · pobranie, pasek postępu i szybkie akcje. -->
+<!-- Piterfy: wiersz odcinka audycji: okładka z ✓ dla ukończonych, tytuł, data · czas · pobranie, pasek postępu i szybkie akcje. Odstępy, tekst i
+     cel dotyku z tokenów (piterfy_tokens.xml); kolory z motywu (jasny, ciemny, OLED). -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/piterfy_episode_row"
     android:minHeight="72dp"
-    android:paddingStart="16dp"
-    android:paddingEnd="4dp"
-    android:paddingVertical="8dp">
+    android:paddingStart="@dimen/piterfy_space_l"
+    android:paddingEnd="@dimen/piterfy_space_xs"
+    android:paddingVertical="@dimen/piterfy_space_s">
 
     <ImageView
         android:id="@+id/piterfy_ep_cover"
@@ -31,23 +32,24 @@
 
     <TextView
         android:id="@+id/piterfy_ep_title"
-        style="@style/LabelMedium"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
         android:ellipsize="end"
         android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.Piterfy.Label"
+        android:textColor="?attr/colorOnSurface"
         app:layout_constraintEnd_toStartOf="@id/piterfy_ep_play"
         app:layout_constraintStart_toEndOf="@id/piterfy_ep_cover"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
         android:id="@+id/piterfy_ep_meta"
-        style="@style/LabelSmall"
+        style="@style/Widget.Piterfy.Caption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="2dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
+        android:layout_marginTop="@dimen/piterfy_space_xs"
         android:ellipsize="end"
         android:singleLine="true"
         app:layout_constraintEnd_toStartOf="@id/piterfy_ep_play"
@@ -59,8 +61,8 @@
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="0dp"
         android:layout_height="4dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
+        android:layout_marginTop="@dimen/piterfy_space_s"
         android:max="1000"
         android:progressTint="?attr/colorPrimary"
         android:visibility="gone"
@@ -70,11 +72,11 @@
 
     <TextView
         android:id="@+id/piterfy_ep_remaining"
-        style="@style/LabelSmall"
+        style="@style/Widget.Piterfy.Caption"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="@dimen/piterfy_space_s"
+        android:layout_marginEnd="@dimen/piterfy_space_s"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/piterfy_ep_progress"
         app:layout_constraintEnd_toStartOf="@id/piterfy_ep_play"
@@ -83,8 +85,8 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/piterfy_ep_play"
         style="@style/Widget.Material3.Button.IconButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/piterfy_touch_min"
+        android:layout_height="@dimen/piterfy_touch_min"
         android:contentDescription="@string/piterfy_episode_play"
         app:icon="@drawable/ic_play"
         app:iconSize="24dp"
@@ -94,8 +96,8 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/piterfy_ep_more"
         style="@style/Widget.Material3.Button.IconButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/piterfy_touch_min"
+        android:layout_height="@dimen/piterfy_touch_min"
         android:contentDescription="@string/piterfy_episode_more"
         app:icon="@drawable/ic_more_vert"
         app:iconSize="24dp"

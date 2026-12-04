@@ -1,7 +1,6 @@
 package com.eddyizm.tempus.ui.components
 
 import android.content.Context
-import android.graphics.Color
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -16,16 +15,18 @@ import com.eddyizm.tempus.util.PiterfyHaptics
 import com.eddyizm.tempus.util.PiterfyLibraryPlan
 import com.eddyizm.tempus.util.PiterfyLibraryPlan.Filters
 import com.eddyizm.tempus.util.PiterfyLibraryPlan.Layout
+import com.eddyizm.tempus.util.PiterfyTokens
+import com.eddyizm.tempus.util.PiterfyTokens.Space
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipDrawable
-import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * Piterfy: pasek nad listą w Bibliotece: przełącznik siatka/lista, chipy filtrów łączonych (Pobrane, Z gwiazdką, Gatunek, Ostatnio
  * dodane), liczba wyników z opisem sortowania i przycisk „Wyczyść”. Filtruje i sortuje ekran ([onFiltersChanged]); tu jest tylko
  * stan i rysowanie, a reguły filtrów mieszczą się w [PiterfyLibraryPlan]. Budowany w kodzie, żeby dopiąć go do istniejących
- * układów bez zmian w XML.
+ * układów bez zmian w XML. Odstępy, cel dotyku, tekst i kolory z tokenów ([PiterfyTokens]), więc wygląda tak samo w trybie jasnym, ciemnym
+ * i OLED. Gdy filtry nic nie zostawiły, wyjaśnia to wspólny stan ekranu (PiterfyStateView), a tu zostaje licznik i „Wyczyść”.
  */
 class PiterfyLibraryBar(context: Context, private val features: Features) : LinearLayout(context) {
     /** Które chipy ma ekran (np. wykonawcy nie mają „Pobrane” ani gatunku). */
@@ -46,7 +47,6 @@ class PiterfyLibraryBar(context: Context, private val features: Features) : Line
     private var filters = Filters()
     private var silent = false                      // zmiany chipów robione przez kod nie przeliczają listy
     private var layout = Layout.GRID
-    private val density = resources.displayMetrics.density
 
     private val toggleButton = ImageButton(context)
     private val chipsRow = LinearLayout(context)
@@ -59,8 +59,8 @@ class PiterfyLibraryBar(context: Context, private val features: Features) : Line
 
     init {
         orientation = VERTICAL
-        setPadding(dp(12), dp(4), dp(12), dp(4))
-        setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT))
+        setPadding(space(Space.M), space(Space.XS), space(Space.M), space(Space.XS))
+        setBackgroundColor(PiterfyTokens.surface(context))
 
         val top = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (features.layoutToggle) {
@@ -68,14 +68,15 @@ class PiterfyLibraryBar(context: Context, private val features: Features) : Line
                 val outValue = TypedValue()
                 context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
                 setBackgroundResource(outValue.resourceId)
-                setColorFilter(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.WHITE))
+                setColorFilter(PiterfyTokens.onSurface(context))
                 scaleType = android.widget.ImageView.ScaleType.CENTER
                 setOnClickListener {
                     PiterfyHaptics.tick(it)
                     onToggleLayout?.invoke()
                 }
             }
-            top.addView(toggleButton, LayoutParams(dp(48), dp(48)))
+            val touch = PiterfyTokens.dimen(context, R.dimen.piterfy_touch_min)
+            top.addView(toggleButton, LayoutParams(touch, touch))
         }
 
         val scroll = HorizontalScrollView(context).apply {
@@ -94,20 +95,20 @@ class PiterfyLibraryBar(context: Context, private val features: Features) : Line
 
         val bottom = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         countView.apply {
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
-            alpha = 0.8f
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            setTextAppearance(R.style.TextAppearance_Piterfy_Caption)
+            setTextColor(PiterfyTokens.muted(context))
+            setPadding(space(Space.XS), space(Space.XS), space(Space.XS), space(Space.XS))
             maxLines = 2
         }
         clearView.apply {
-            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
+            setTextAppearance(R.style.TextAppearance_Piterfy_Label)
             text = context.getString(R.string.library_filter_clear)
             contentDescription = context.getString(R.string.library_filter_clear_cd)
-            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.WHITE))
-            minHeight = dp(48)
-            minWidth = dp(48)
+            setTextColor(PiterfyTokens.accent(context))
+            minHeight = PiterfyTokens.dimen(context, R.dimen.piterfy_touch_min)
+            minWidth = PiterfyTokens.dimen(context, R.dimen.piterfy_touch_min)
             gravity = Gravity.CENTER
-            setPadding(dp(12), 0, dp(12), 0)
+            setPadding(space(Space.M), 0, space(Space.M), 0)
             visibility = View.GONE
             isClickable = true
             isFocusable = true
@@ -123,17 +124,16 @@ class PiterfyLibraryBar(context: Context, private val features: Features) : Line
         setLayout(Layout.GRID)
     }
 
-    private fun dp(value: Int) = (value * density).toInt()
+    private fun space(step: Space) = PiterfyTokens.space(context, step)
 
     private fun newChip(textRes: Int): Chip = Chip(context).apply {
-        setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter))
+        setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, R.style.Widget_Piterfy_Chip_Filter))
         setText(textRes)
         isCheckable = true
         isCheckedIconVisible = true
-        // cel dotyku co najmniej 48 dp, także w trybie TV
-        minimumHeight = dp(40)
-        ensureAccessibleTouchTarget(dp(48))
-        chipsRow.addView(this, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+        // cel dotyku co najmniej 48 dp (token piterfy_touch_min), także w trybie TV
+        ensureAccessibleTouchTarget(PiterfyTokens.dimen(context, R.dimen.piterfy_touch_min))
+        chipsRow.addView(this, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = space(Space.S) })
     }
 
     private fun addToggleChip(textRes: Int, apply: (Boolean) -> Unit): Chip = newChip(textRes).also { chip ->
@@ -224,7 +224,6 @@ class PiterfyLibraryBar(context: Context, private val features: Features) : Line
     /** „Pokazano 12 z 345 · Nazwa”; bez filtrów i bez opisu sortowania sam licznik. */
     fun setCount(shown: Int, total: Int, sortLabel: String?) {
         countView.text = when {
-            total > 0 && shown == 0 && filters.active -> context.getString(R.string.library_empty_filtered)
             sortLabel.isNullOrBlank() -> context.getString(R.string.library_count, shown, total)
             else -> context.getString(R.string.library_count_sorted, shown, total, sortLabel)
         }

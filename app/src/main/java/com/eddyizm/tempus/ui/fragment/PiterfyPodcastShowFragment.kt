@@ -27,6 +27,7 @@ import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.ui.adapter.PiterfyEpisodeAdapter
 import com.eddyizm.tempus.ui.adapter.PiterfyEpisodeAdapter.Item
 import com.eddyizm.tempus.ui.components.PiterfyEpisodeDetail
+import com.eddyizm.tempus.ui.components.PiterfyStateView
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.DownloadUtil
 import com.eddyizm.tempus.util.ExternalAudioWriter
@@ -37,6 +38,8 @@ import com.eddyizm.tempus.util.PiterfyPodcastData
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary.Filter
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary.Order
+import com.eddyizm.tempus.util.PiterfyConnectionMonitor
+import com.eddyizm.tempus.util.PiterfyStatePlan
 import com.eddyizm.tempus.util.PiterfyTranscriptClient
 import com.eddyizm.tempus.util.PiterfyTranscriptJump
 import com.eddyizm.tempus.util.Preferences
@@ -66,6 +69,8 @@ class PiterfyPodcastShowFragment : Fragment(), PiterfyEpisodeAdapter.Listener, P
     private var order = Order.NEWEST
     private var probeToken = 0
     private var probing = false
+    private var episodesLoaded = false                    // pierwsza odpowiedź modelu już była (pusta lista przed nią to ładowanie, nie „brak odcinków”)
+    private var episodesState: PiterfyStateView? = null   // pusto, filtr bez wyników, sprawdzanie i brak sieci w jednym wspólnym wyglądzie
 
     private var detail: PiterfyEpisodeDetail? = null      // panel szczegółów (szeroki ekran)
     private var sheetDetail: PiterfyEpisodeDetail? = null // treść arkusza szczegółów (telefon)
@@ -105,6 +110,19 @@ class PiterfyPodcastShowFragment : Fragment(), PiterfyEpisodeAdapter.Listener, P
         adapter = PiterfyEpisodeAdapter(this)
         list.piterfyShowEpisodes.layoutManager = LinearLayoutManager(requireContext())
         list.piterfyShowEpisodes.adapter = adapter
+        episodesState = PiterfyStateView.twin(list.piterfyShowEpisodes).also { state ->
+            state.setActionListener { action ->
+                when (action) {
+                    PiterfyStatePlan.Action.CLEAR_FILTERS -> {
+                        filter = Filter.ALL
+                        PiterfyPodcastData.saveView(showId, filter, order)
+                        selectChip(filter); render(); startProbe()
+                    }
+                    PiterfyStatePlan.Action.RETRY -> load()
+                    else -> Unit
+                }
+            }
+        }
 
         selectChip(filter)
         val chips = mapOf(
@@ -124,8 +142,19 @@ class PiterfyPodcastShowFragment : Fragment(), PiterfyEpisodeAdapter.Listener, P
         list.piterfyShowPlay.setOnClickListener { playNext() }
 
         model = ViewModelProvider(this)[AlbumPageViewModel::class.java]
-        model.setAlbum(viewLifecycleOwner, show, args?.getBoolean("piterfy_downloaded_only", false) == true)
-        model.albumSongLiveList?.observe(viewLifecycleOwner) { loaded -> songs = loaded.orEmpty(); render(); startProbe() }
+        load()
+    }
+
+    /** Wczytuje odcinki audycji (też po „Spróbuj ponownie” przy braku sieci); model podaje nową listę, więc obserwujemy ją od nowa. */
+    private fun load() {
+        val show = album ?: return
+        episodesLoaded = false
+        model.setAlbum(viewLifecycleOwner, show, arguments?.getBoolean("piterfy_downloaded_only", false) == true)
+        model.albumSongLiveList?.observe(viewLifecycleOwner) { loaded ->
+            episodesLoaded = true
+            songs = loaded.orEmpty(); render(); startProbe()
+        }
+        render()
     }
 
     override fun onStart() {
@@ -151,6 +180,7 @@ class PiterfyPodcastShowFragment : Fragment(), PiterfyEpisodeAdapter.Listener, P
         sheet?.dismiss(); sheet = null
         sheetDetail?.release(); sheetDetail = null
         detail?.release(); detail = null
+        episodesState = null
         bind = null
         super.onDestroyView()
     }
@@ -190,19 +220,24 @@ class PiterfyPodcastShowFragment : Fragment(), PiterfyEpisodeAdapter.Listener, P
             resources.getQuantityString(R.plurals.piterfy_show_episodes, all.size, all.size),
             resources.getQuantityString(R.plurals.piterfy_show_unplayed, unplayed, unplayed))
         list.piterfyShowPlay.isEnabled = all.isNotEmpty()
-        val empty = list.piterfyShowEmpty
-        empty.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
-        empty.setText(when {
-            all.isEmpty() -> R.string.piterfy_show_empty_all
-            probing && (filter == Filter.CHAPTERS || filter == Filter.TRANSCRIPT) -> R.string.piterfy_show_empty_probe
-            filter == Filter.UNPLAYED -> R.string.piterfy_show_empty_unplayed
-            filter == Filter.DOWNLOADED -> R.string.piterfy_show_empty_downloaded
-            filter == Filter.CHAPTERS -> R.string.piterfy_show_empty_chapters
-            filter == Filter.TRANSCRIPT -> R.string.piterfy_show_empty_transcript
-            else -> R.string.piterfy_show_empty_all
-        })
+        // jeden wybór stanu (PiterfyStatePlan): brak odcinków, filtr bez wyników z „Wyczyść filtry”, sprawdzanie w tle i brak sieci
+        val checking = all.isNotEmpty() && probing && (filter == Filter.CHAPTERS || filter == Filter.TRANSCRIPT)
+        val narrowing = if (all.isEmpty()) PiterfyStatePlan.Narrowing.NONE else PiterfyStatePlan.Narrowing.of(filter != Filter.ALL, false)
+        episodesState?.render(
+            if (shown.isEmpty() && checking) PiterfyStatePlan.checking(PiterfyStatePlan.Screen.PODCAST_EPISODES, R.string.piterfy_show_empty_probe)
+            else PiterfyStatePlan.decideNarrowed(shown.isNotEmpty(), !episodesLoaded, null, !PiterfyConnectionMonitor.isUnavailable(),
+                PiterfyStatePlan.Screen.PODCAST_EPISODES, narrowing, narrowedMessage()))
         list.piterfyShowProbe.visibility = if (probing) View.VISIBLE else View.INVISIBLE
         list.piterfyShowProbe.setText(R.string.piterfy_show_empty_probe)
+    }
+
+    /** Konkretna wskazówka dla filtra, który nic nie zwrócił (0 = ogólna z PiterfyStatePlan). */
+    private fun narrowedMessage(): Int = when (filter) {
+        Filter.UNPLAYED -> R.string.piterfy_show_empty_unplayed
+        Filter.DOWNLOADED -> R.string.piterfy_show_empty_downloaded
+        Filter.CHAPTERS -> R.string.piterfy_show_empty_chapters
+        Filter.TRANSCRIPT -> R.string.piterfy_show_empty_transcript
+        Filter.ALL -> 0
     }
 
     // ── sprawdzanie rozdziałów i transkrypcji (serwer nie podaje listy odcinków, które je mają) ──

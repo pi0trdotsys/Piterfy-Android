@@ -26,10 +26,9 @@
             android:layout_weight="1" />
 
         <View
-            android:layout_width="1dp"
+            android:layout_width="@dimen/piterfy_stroke"
             android:layout_height="match_parent"
-            android:alpha="0.2"
-            android:background="?attr/colorOnSurface" />
+            android:background="?attr/colorOutlineVariant" />
 
         <FrameLayout
             android:id="@+id/piterfy_show_detail_pane"
@@ -43,9 +42,10 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:gravity="center"
-                android:padding="32dp"
+                android:padding="@dimen/piterfy_space_xxl"
                 android:text="@string/piterfy_episode_pick"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textAppearance="@style/TextAppearance.Piterfy.Body"
+                android:textColor="?attr/piterfyColorMuted" />
         </FrameLayout>
     </LinearLayout>
 

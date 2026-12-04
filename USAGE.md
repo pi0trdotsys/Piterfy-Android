@@ -806,3 +806,33 @@ Karta „Stan serwera” ma grupę **Praca w tle**: wiek najstarszej prośby w k
 #### Wdrażanie kodu DJ
 
 `ops/deploy.sh` wdraża też kod kontenera DJ (`connect/server/*.py`, kategoria `dj`, `--only dj`): kopia zapasowa, przebudowa obrazu i odtworzenie kontenera `piterfy-dj`, restart `piterfy-connect`, test zgodności kodu w kontenerze z repo oraz cofnięcie razem z przebudową. Zmiany `Dockerfile.dj` nadal trzeba skopiować na serwer ręcznie. Szczegóły: `connect/stack/ops/DEPLOY.md`.
+
+### Nowa strona główna, podcasty, biblioteka, ustawienia i powiadomienia (4.29.0-piterfy.44)
+
+#### Strona główna „Teraz dla Ciebie”
+
+Pod skrótami jest jedna lista w stałej kolejności: **Kontynuuj** (wyróżniona karta ostatniego odsłuchu z paskiem postępu i druga, mniejsza, dla drugiego rodzaju treści), **Nowe odcinki** ulubionych audycji, **Miks dnia** (miks kontekstowy dobrany do pory dnia, pozostałe jako chipy), **Odkrycia** i zwijane **Więcej** (listy przebojów, radar, półki biblioteki). Puste sekcje chowają się razem z nagłówkiem. Przycisk **Układ** pozwala wyłączać sekcje i zmieniać ich kolejność (strzałki góra/dół, „Domyślne”). Od 600 dp szerokości i w poziomie karty układają się w 2–3 kolumny.
+
+#### Podcasty
+
+Zakładka Podcasty pokazuje siatkę audycji ze znaczkiem liczby nieodsłuchanych odcinków (od 100 „99+”) i podpisem „N nowe” (ostatnie 7 dni). Strona audycji ma przycisk **Odtwórz** (zaczęty odcinek, a w serii najstarszy nieodsłuchany), filtry **Wszystkie / Nieodsłuchane / Pobrane / Z rozdziałami / Z transkrypcją** i sortowanie najnowsze/najstarsze, zapamiętane osobno dla każdej audycji. Lista odcinków pokazuje pasek postępu i „Zostało N min”, ukończone są przygaszone z ✓. Szczegóły odcinka (na telefonie arkusz, na tablecie panel obok listy) mają opis z linkami, spis treści i podgląd transkrypcji z „Otwórz pełną”. Postęp i stan „odsłuchany” są wspólne z biblioteką na serwerze i ze stroną. Znaczki nieodsłuchanych liczą się z indeksu budowanego w tle (tuż po instalacji ich nie ma, potem odświeżają się co 6 godzin), a filtry rozdziałów i transkrypcji sprawdzają do 25 najnowszych jeszcze niesprawdzonych odcinków.
+
+#### Biblioteka
+
+Listy albumów, wykonawców i playlist mają **pasek liter** (bez diakrytyków; „The ” pomijane; cyfry i inne pisma jako „#”), przełącznik **siatka/lista** (zapamiętany) i adaptacyjne kolumny. W Albumach działają łączone chipy **Pobrane**, **Z gwiazdką**, **Gatunek** i **Ostatnio dodane** (30 dni) z licznikiem „Pokazano N z M” i „Wyczyść”; wykonawcy mają filtr „Z gwiazdką”, a listy utworów „Pobrane” i „Z gwiazdką” na wczytanych utworach. Sortowanie jest zapamiętane na każdym ekranie.
+
+#### Ustawienia
+
+Ustawienia mają **wyszukiwarkę** (wszystkie słowa zapytania muszą wystąpić w tytule, opisie albo nazwie grupy; ignoruje wielkość liter i polskie znaki) oraz dziewięć grup: Wygląd, Odtwarzanie, Podcasty, Nauka, Powiadomienia, Pobieranie i pamięć, Serwer i połączenie, Konto i prywatność, Zaawansowane. Grupy zwijają się, a opcje mają krótkie opisy. Klucze i domyślne wartości opcji nie zmieniły się.
+
+#### Odtwarzacz na dużym ekranie, widżet i kafelki
+
+Od 600 × 480 dp (tablet, składany, nie TV) pełny odtwarzacz ma dwa panele: okładka i sterowanie po lewej, po prawej zakładki **Kolejka** i **Tekst** (w podcaście **Transkrypcja**); wybór zakładki i pozycja przewijania zostają po obrocie. Telefon w poziomie zachowuje dotychczasowy układ. **Widżet „Teraz gra”** ma pięć układów (od samej okładki z przyciskiem do dużego z paskiem postępu), kolory z okładki i dla podcastu bieżący rozdział oraz przyciski −10 s/+10 s (przełącznik w Ustawieniach → „Widżet i kafelki”). Kafelki szybkich ustawień: **Mix dla mnie** (miks kontekstowy jednym stuknięciem) i **Sleep timer** (15 → 30 → 60 min → do końca utworu → wyłączony).
+
+#### Powiadomienia o nowościach i Last.fm
+
+**Ustawienia → Powiadomienia o nowościach:** włącznik główny (domyślnie wyłączony do czasu zgody), przełączniki grup (nowe odcinki ulubionych audycji, nowe albumy ulubionych wykonawców, „odkrycie gotowe”), lista wyciszonych audycji i wykonawców, cisza nocna (domyślnie 22:00–07:00), częstotliwość sprawdzania (30 min, 1 h, 3 h, 12 h), „Sprawdź teraz” i „Wyślij próbne powiadomienie”. Aplikacja odpytuje serwer (bez FCM, więc działa też w wariancie degoogled), a powiadomienia mogą się spóźnić o okres sprawdzania i o oszczędzanie baterii producenta. „Ulubiona” audycja to oceniona jako lubiana albo z co najmniej dwoma odsłuchanymi odcinkami. Na stronie jest dzwonek **Nowości** z listą, oznaczaniem jako przeczytane, wyciszaniem i przełącznikami grup. Gdy Last.fm odrzuca klucz (403), serwer przechodzi na rekomendacje z Deezera i pokazuje w karcie zdrowia ostrzeżenie „Last.fm odrzuca klucz, używam Deezera” zamiast alarmu krytycznego; sprawdź wtedy `LASTFM_API_KEY`.
+
+#### Jeden system wyglądu
+
+Wspólne tokeny (odstępy 4–32 dp, promienie, typografia, kolory z wariantami jasny, ciemny i OLED oraz szklany i klasyczny) i wspólny wygląd stanów pustych, ładowania, błędu i braku sieci, każdy z jedną akcją. Belka „Brak połączenia” jest teraz bursztynowym ostrzeżeniem, a awaria serwera zostaje błędem.

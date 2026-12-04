@@ -38,6 +38,7 @@ import com.eddyizm.tempus.util.PiterfyHomePlan;
 import com.eddyizm.tempus.util.PiterfyMotion;
 import com.eddyizm.tempus.util.PiterfyRadarClient;
 import com.eddyizm.tempus.util.PiterfyRadarModel;
+import com.eddyizm.tempus.util.PiterfyTokens;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
@@ -60,8 +61,14 @@ import retrofit2.Response;
  */
 @androidx.media3.common.util.UnstableApi
 public final class PiterfyHomePanel extends LinearLayout implements DefaultLifecycleObserver {
-    private static final int TILE_COLOR = 0xFF202922;
-    private static final int GREEN = 0xFFA4EDC2;
+    // kolory z motywu (tokeny, PiterfyTokens): jasny, ciemny i OLED bez stałych barw; tekst na ściemnionej okładce (ON_SCRIM) zostaje biały w każdym motywie
+    private static final int ON_SCRIM = Color.WHITE;
+    private final int inkColor = PiterfyTokens.onSurface(getContext());
+    private final int mutedColor = PiterfyTokens.muted(getContext());
+    private final int accentColor = PiterfyTokens.accent(getContext());
+    private final int onAccentColor = PiterfyTokens.color(getContext(), com.google.android.material.R.attr.colorOnPrimary, 0xFF000000);
+    private final int tileColor = PiterfyTokens.color(getContext(), com.google.android.material.R.attr.colorSurfaceContainerHigh, 0xFF202922);
+    private final int tileHighColor = PiterfyTokens.color(getContext(), com.google.android.material.R.attr.colorSurfaceContainerHighest, 0xFF2A332C);
 
     private final Fragment host;
     private final Consumer<List<Child>> play;
@@ -90,6 +97,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     private Consumer<com.eddyizm.tempus.util.Preferences.ResumePoint> resumeAction = point -> { };
     private Consumer<PodcastEpisode> episodeAction = episode -> { };
     private Runnable moreListener = () -> { };
+    private Runnable hubChangedListener = () -> { };
+    private boolean loadFailed;
     private PiterfyHomePlan.ResumePick resumePick = new PiterfyHomePlan.ResumePick(null, null);
     private int episodeCount;
     private int mixCount;
@@ -114,37 +123,37 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         regular = ResourcesCompat.getFont(getContext(), R.font.figtree_family);
         bold = android.os.Build.VERSION.SDK_INT >= 28 ? Typeface.create(regular, 700, false) : Typeface.create(regular, Typeface.BOLD);
         setOrientation(VERTICAL);
-        setPadding(dp(12), dp(4), dp(12), dp(16));
+        setPadding(space(PiterfyTokens.Space.M), space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.M), space(PiterfyTokens.Space.L));
         host.getViewLifecycleOwner().getLifecycle().addObserver(this);
 
         // Piterfy: powitanie zależne od pory dnia (PiterfyHomePlan) nad skrótami
-        TextView greeting = text(getResources().getString(greetingRes(PiterfyHomePlan.part(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)))), 26, Color.WHITE, true);
-        greeting.setPadding(dp(4), dp(8), 0, dp(14));
+        TextView greeting = text(getResources().getString(greetingRes(PiterfyHomePlan.part(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)))), R.style.TextAppearance_Piterfy_Display, inkColor, true);
+        greeting.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.S), 0, space(PiterfyTokens.Space.L));
         if (!com.eddyizm.tempus.appearance.PiterfyAppearance.homeSmartEnabled()) greeting.setVisibility(GONE);
         addView(greeting);
         MaterialButton dj = new MaterialButton(getContext());
-        dj.setText("Piterfy DJ · Twoja audycja"); dj.setAllCaps(false);
-        dj.setTypeface(bold); dj.setTextSize(15); dj.setMinHeight(dp(52));
-        dj.setCornerRadius(dp(24)); dj.setTextColor(Color.BLACK);
-        glassTile(dj, GREEN, true);
+        dj.setText("Piterfy DJ · Twoja audycja"); dj.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        dj.setMinHeight(dp(52));
+        dj.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); dj.setTextColor(onAccentColor);
+        glassTile(dj, accentColor, true);
         dj.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyDJDialog.show(getContext(), play, "dj"));
         addView(dj, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         LinearLayout shortcuts = new LinearLayout(getContext());
         shortcuts.setOrientation(HORIZONTAL);
         addView(shortcuts);
         MaterialButton discovery = new MaterialButton(getContext());
-        discovery.setText("Odkrywaj"); discovery.setAllCaps(false); discovery.setTypeface(bold);
-        discovery.setMinHeight(dp(48)); discovery.setCornerRadius(dp(24));
-        discovery.setTextColor(Color.WHITE);
-        glassTile(discovery, TILE_COLOR, false);
+        discovery.setText("Odkrywaj"); discovery.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        discovery.setMinHeight(touch()); discovery.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L));
+        discovery.setTextColor(inkColor);
+        glassTile(discovery, tileColor, false);
         discovery.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyDiscoveryDialog.show(getContext(), play));
         LayoutParams discoveryParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-        discoveryParams.rightMargin = dp(8);
+        discoveryParams.rightMargin = space(PiterfyTokens.Space.S);
         shortcuts.addView(discovery, discoveryParams);
         MaterialButton taste = new MaterialButton(getContext());
-        taste.setText(R.string.piterfy_taste); taste.setAllCaps(false); taste.setTypeface(bold);
-        taste.setMinHeight(dp(48)); taste.setCornerRadius(dp(24)); taste.setTextColor(Color.WHITE);
-        glassTile(taste, TILE_COLOR, false);
+        taste.setText(R.string.piterfy_taste); taste.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        taste.setMinHeight(touch()); taste.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); taste.setTextColor(inkColor);
+        glassTile(taste, tileColor, false);
         // Piterfy: "Moj gust" to ekran w aplikacji (dane z publicznych plikow serwera), nie strona w przegladarce
         taste.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyTasteDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyTasteDialog.TAG));
@@ -154,23 +163,23 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout insights = new LinearLayout(getContext());
         insights.setOrientation(HORIZONTAL);
         MaterialButton nerdStats = new MaterialButton(getContext());
-        nerdStats.setText(R.string.stats_title); nerdStats.setAllCaps(false); nerdStats.setTypeface(bold);
-        nerdStats.setMinHeight(dp(48)); nerdStats.setCornerRadius(dp(24)); nerdStats.setTextColor(Color.WHITE);
-        glassTile(nerdStats, TILE_COLOR, false);
+        nerdStats.setText(R.string.stats_title); nerdStats.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        nerdStats.setMinHeight(touch()); nerdStats.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); nerdStats.setTextColor(inkColor);
+        glassTile(nerdStats, tileColor, false);
         nerdStats.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog.TAG));
         LayoutParams nerdParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-        nerdParams.rightMargin = dp(8);
+        nerdParams.rightMargin = space(PiterfyTokens.Space.S);
         insights.addView(nerdStats, nerdParams);
         MaterialButton wrapped = new MaterialButton(getContext());
-        wrapped.setText(R.string.stats_tab_wrapped); wrapped.setAllCaps(false); wrapped.setTypeface(bold);
-        wrapped.setMinHeight(dp(48)); wrapped.setCornerRadius(dp(24)); wrapped.setTextColor(Color.WHITE);
-        glassTile(wrapped, TILE_COLOR, false);
+        wrapped.setText(R.string.stats_tab_wrapped); wrapped.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        wrapped.setMinHeight(touch()); wrapped.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); wrapped.setTextColor(inkColor);
+        glassTile(wrapped, tileColor, false);
         wrapped.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog.TAG));
         insights.addView(wrapped, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         LayoutParams insightsParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        insightsParams.topMargin = dp(8);
+        insightsParams.topMargin = space(PiterfyTokens.Space.S);
         addView(insights, insightsParams);
 
         tiles = new LinearLayout(getContext());
@@ -238,8 +247,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         // Piterfy: listy przebojow (Top 100 Polska...) - serwer odswieza je sam, w kolejnosci rankingu
         LinearLayout chartSectionBox = new LinearLayout(getContext());
         chartSectionBox.setOrientation(VERTICAL);
-        TextView chartHeading = text(getResources().getString(R.string.piterfy_charts), 22, Color.WHITE, true);
-        chartHeading.setPadding(dp(4), dp(28), 0, dp(12));
+        TextView chartHeading = text(getResources().getString(R.string.piterfy_charts), R.style.TextAppearance_Piterfy_Title, inkColor, true);
+        chartHeading.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.XL), 0, space(PiterfyTokens.Space.M));
         chartSectionBox.addView(chartHeading);
         chartShelf = new LinearLayout(getContext());
         chartShelf.setOrientation(HORIZONTAL);
@@ -255,8 +264,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         // Piterfy: soundtracki z gier ("Soundtrack: Minecraft"...) - serwer odswieza je sam
         LinearLayout gameSectionBox = new LinearLayout(getContext());
         gameSectionBox.setOrientation(VERTICAL);
-        TextView gameHeading = text(getResources().getString(R.string.piterfy_games), 22, Color.WHITE, true);
-        gameHeading.setPadding(dp(4), dp(28), 0, dp(12));
+        TextView gameHeading = text(getResources().getString(R.string.piterfy_games), R.style.TextAppearance_Piterfy_Title, inkColor, true);
+        gameHeading.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.XL), 0, space(PiterfyTokens.Space.M));
         gameSectionBox.addView(gameHeading);
         gameShelf = new LinearLayout(getContext());
         gameShelf.setOrientation(HORIZONTAL);
@@ -272,8 +281,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         // Piterfy: nowosci od artystow z biblioteki (Deezer, przez serwer) z przyciskiem "Dociągnij" - radar.py po stronie serwera
         LinearLayout radarSectionBox = new LinearLayout(getContext());
         radarSectionBox.setOrientation(VERTICAL);
-        TextView radarHeading = text(getResources().getString(R.string.piterfy_radar), 22, Color.WHITE, true);
-        radarHeading.setPadding(dp(4), dp(28), 0, dp(12));
+        TextView radarHeading = text(getResources().getString(R.string.piterfy_radar), R.style.TextAppearance_Piterfy_Title, inkColor, true);
+        radarHeading.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.XL), 0, space(PiterfyTokens.Space.M));
         radarSectionBox.addView(radarHeading);
         radarShelf = new LinearLayout(getContext());
         radarShelf.setOrientation(HORIZONTAL);
@@ -312,6 +321,36 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         if (moreToggled != null) moreListener = moreToggled;
     }
 
+    /** Wołane, gdy zmieniła się zawartość strony albo porażka ładowania (fragment przelicza wtedy stan pustej strony). */
+    public void setHubChangedListener(Runnable listener) {
+        hubChangedListener = listener == null ? () -> { } : listener;
+    }
+
+    /** Czy panel ma cokolwiek do pokazania poza skrótami: sekcje centrum, listy przebojów, soundtracki albo radar nowości. */
+    public boolean hasHubContent() {
+        for (PiterfyHomePlan.Hub hub : PiterfyHomePlan.Hub.values()) {
+            if (hub != PiterfyHomePlan.Hub.MORE && hasContent(hub)) return true;
+        }
+        return chartShelf.getChildCount() > 0 || gameShelf.getChildCount() > 0 || !radarAlbums.isEmpty();
+    }
+
+    /** Czy ostatnie wczytanie playlist (źródło „Odkryć”, miksów i list przebojów) zawiodło. */
+    public boolean hasLoadFailed() {
+        return loadFailed;
+    }
+
+    /** „Spróbuj ponownie” ze stanu strony głównej: wczytuje od nowa playlisty, albumy i odcinki. */
+    public void reload() {
+        load();
+        loadRecentAlbums();
+        loadRadar();
+    }
+
+    /** Czy użytkownik ukrył w „Układ” wszystkie sekcje centrum (wtedy pusta strona to jego wybór, a nie brak danych). */
+    public boolean userHidAllHubSections() {
+        return PiterfyHomePlan.visibleHub(com.eddyizm.tempus.util.PiterfyHomeHubPrefs.layout(), hub -> true).isEmpty();
+    }
+
     /** Czy sekcja centrum jest teraz widoczna (fragment chowa wtedy dublujące się półki, np. „Kontynuuj”). */
     public boolean isHubSectionShown(PiterfyHomePlan.Hub hub) {
         return PiterfyHomePlan.visibleHub(com.eddyizm.tempus.util.PiterfyHomeHubPrefs.layout(), this::hasContent).contains(hub);
@@ -327,15 +366,15 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(4), dp(24), dp(4), dp(6));
-        TextView title = text(getResources().getString(titleRes), 20, Color.WHITE, true);
+        row.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.XL), space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.S));
+        TextView title = text(getResources().getString(titleRes), R.style.TextAppearance_Piterfy_Title, inkColor, true);
         androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
         row.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         if (actionRes != 0 && action != null) {
-            TextView more = text(getResources().getString(actionRes), 13, GREEN, true);
-            more.setMinHeight(dp(48));
+            TextView more = text(getResources().getString(actionRes), R.style.TextAppearance_Piterfy_Label, accentColor, true);
+            more.setMinHeight(touch());
             more.setGravity(Gravity.CENTER_VERTICAL);
-            more.setPadding(dp(8), 0, dp(4), 0);
+            more.setPadding(space(PiterfyTokens.Space.S), 0, space(PiterfyTokens.Space.XS), 0);
             more.setOnClickListener(action);
             more.setContentDescription(getResources().getString(actionRes) + ": " + getResources().getString(titleRes));
             row.addView(more);
@@ -347,14 +386,14 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(4), dp(28), dp(4), 0);
-        TextView title = text(getResources().getString(R.string.home_hub_title), 26, Color.WHITE, true);
+        row.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.XL), space(PiterfyTokens.Space.XS), 0);
+        TextView title = text(getResources().getString(R.string.home_hub_title), R.style.TextAppearance_Piterfy_Display, inkColor, true);
         androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
         row.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-        TextView layoutButton = text(getResources().getString(R.string.home_hub_layout), 13, GREEN, true);
-        layoutButton.setMinHeight(dp(48));
+        TextView layoutButton = text(getResources().getString(R.string.home_hub_layout), R.style.TextAppearance_Piterfy_Label, accentColor, true);
+        layoutButton.setMinHeight(touch());
         layoutButton.setGravity(Gravity.CENTER_VERTICAL);
-        layoutButton.setPadding(dp(8), 0, dp(4), 0);
+        layoutButton.setPadding(space(PiterfyTokens.Space.S), 0, space(PiterfyTokens.Space.XS), 0);
         layoutButton.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyHomeHubDialog.show(getContext(), () -> {
             applyHub();
             moreListener.run();
@@ -367,14 +406,14 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(4), dp(24), dp(4), dp(6));
-        TextView title = text(getResources().getString(R.string.home_hub_section_more), 20, Color.WHITE, true);
+        row.setPadding(space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.XL), space(PiterfyTokens.Space.XS), space(PiterfyTokens.Space.S));
+        TextView title = text(getResources().getString(R.string.home_hub_section_more), R.style.TextAppearance_Piterfy_Title, inkColor, true);
         androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
         row.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-        moreToggle = text("", 13, GREEN, true);
-        moreToggle.setMinHeight(dp(48));
+        moreToggle = text("", R.style.TextAppearance_Piterfy_Label, accentColor, true);
+        moreToggle.setMinHeight(touch());
         moreToggle.setGravity(Gravity.CENTER_VERTICAL);
-        moreToggle.setPadding(dp(8), 0, dp(4), 0);
+        moreToggle.setPadding(space(PiterfyTokens.Space.S), 0, space(PiterfyTokens.Space.XS), 0);
         moreToggle.setOnClickListener(v -> {
             com.eddyizm.tempus.util.PiterfyHomeHubPrefs.setMoreExpanded(!com.eddyizm.tempus.util.PiterfyHomeHubPrefs.moreExpanded());
             showMoreState();
@@ -425,6 +464,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         }
         for (PiterfyHomePlan.Hub hub : PiterfyHomePlan.Hub.values()) hubSection(hub).setVisibility(shown.contains(hub) ? VISIBLE : GONE);
         showMoreState();
+        hubChangedListener.run();
     }
 
     // „Kontynuuj”: wyróżniona karta (ostatni odsłuch) i mniejsza karta drugiego rodzaju (podcast vs muzyka)
@@ -451,12 +491,12 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout card = new LinearLayout(getContext());
         card.setOrientation(HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(surface(TILE_COLOR, 16));
-        int pad = dp(big ? 12 : 8);
+        card.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.M)));
+        int pad = big ? space(PiterfyTokens.Space.M) : space(PiterfyTokens.Space.S);
         card.setPadding(pad, pad, pad, pad);
 
         FrameLayout frame = new FrameLayout(getContext());
-        frame.setBackground(surface(0xFF2A332C, 10));
+        frame.setBackground(surface(tileHighColor, radiusDp(PiterfyTokens.Radius.S)));
         clipRounded(frame);
         ImageView image = new ImageView(getContext());
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -468,15 +508,15 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout info = new LinearLayout(getContext());
         info.setOrientation(VERTICAL);
         LayoutParams infoParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-        infoParams.leftMargin = dp(12);
-        infoParams.rightMargin = dp(8);
-        TextView title = text(point.getTitle() == null ? "" : point.getTitle(), big ? 16 : 14, Color.WHITE, true);
+        infoParams.leftMargin = space(PiterfyTokens.Space.M);
+        infoParams.rightMargin = space(PiterfyTokens.Space.S);
+        TextView title = text(point.getTitle() == null ? "" : point.getTitle(), big ? R.style.TextAppearance_Piterfy_Body : R.style.TextAppearance_Piterfy_Label, inkColor, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         info.addView(title);
         String subtitle = podcast || point.getAlbum() == null || point.getAlbum().isEmpty() ? point.getArtist() : point.getAlbum();
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView sub = text(subtitle, 12, 0xFFB3B3B3, false);
+            TextView sub = text(subtitle, R.style.TextAppearance_Piterfy_Caption, mutedColor, false);
             sub.setSingleLine(true);
             sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
             info.addView(sub);
@@ -486,17 +526,17 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             ProgressBar bar = new ProgressBar(getContext(), null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(1000);
             bar.setProgress(Math.round(fraction * 1000));
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
-            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x33FFFFFF));
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accentColor));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf((inkColor & 0x00FFFFFF) | 0x33000000));
             LayoutParams barParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(4));
-            barParams.topMargin = dp(8);
+            barParams.topMargin = space(PiterfyTokens.Space.S);
             info.addView(bar, barParams);
         }
         String position = com.eddyizm.tempus.util.PiterfyChapters.formatTime(point.getPosition());
         TextView where = text(point.getDurationMs() > 0
                 ? getResources().getString(R.string.home_hub_continue_progress, position, com.eddyizm.tempus.util.PiterfyChapters.formatTime(point.getDurationMs()))
-                : getResources().getString(R.string.home_hub_continue_from, position), 12, GREEN, false);
-        where.setPadding(0, dp(4), 0, 0);
+                : getResources().getString(R.string.home_hub_continue_from, position), R.style.TextAppearance_Piterfy_Caption, accentColor, false);
+        where.setPadding(0, space(PiterfyTokens.Space.XS), 0, 0);
         info.addView(where);
         card.addView(info, infoParams);
 
@@ -554,10 +594,10 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(surface(TILE_COLOR, 12));
-        row.setPadding(dp(8), dp(8), dp(8), dp(8));
+        row.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.S)));
+        row.setPadding(space(PiterfyTokens.Space.S), space(PiterfyTokens.Space.S), space(PiterfyTokens.Space.S), space(PiterfyTokens.Space.S));
         FrameLayout frame = new FrameLayout(getContext());
-        frame.setBackground(surface(0xFF2A332C, 8));
+        frame.setBackground(surface(tileHighColor, radiusDp(PiterfyTokens.Radius.S)));
         clipRounded(frame);
         ImageView image = new ImageView(getContext());
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -568,9 +608,9 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout info = new LinearLayout(getContext());
         info.setOrientation(VERTICAL);
         LayoutParams infoParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-        infoParams.leftMargin = dp(12);
-        infoParams.rightMargin = dp(8);
-        TextView title = text(episode.getTitle() == null ? "" : episode.getTitle(), 14, Color.WHITE, true);
+        infoParams.leftMargin = space(PiterfyTokens.Space.M);
+        infoParams.rightMargin = space(PiterfyTokens.Space.S);
+        TextView title = text(episode.getTitle() == null ? "" : episode.getTitle(), R.style.TextAppearance_Piterfy_Label, inkColor, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         info.addView(title);
@@ -581,7 +621,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         String meta = show == null || show.isEmpty() ? when
                 : when.isEmpty() ? show : getResources().getString(R.string.home_hub_episode_meta, show, when);
         if (!meta.isEmpty()) {
-            TextView metaView = text(meta, 12, 0xFFB3B3B3, false);
+            TextView metaView = text(meta, R.style.TextAppearance_Piterfy_Caption, mutedColor, false);
             metaView.setSingleLine(true);
             metaView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             info.addView(metaView);
@@ -605,11 +645,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             for (int i = 0; i < n; i++) {
                 View cell = start + i < items.size() ? items.get(start + i) : new View(getContext());
                 LayoutParams params = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-                if (i < n - 1) params.rightMargin = dp(8);
+                if (i < n - 1) params.rightMargin = space(PiterfyTokens.Space.S);
                 row.addView(cell, params);
             }
             LayoutParams rowParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            rowParams.bottomMargin = dp(8);
+            rowParams.bottomMargin = space(PiterfyTokens.Space.S);
             column.addView(row, rowParams);
         }
         return column;
@@ -619,7 +659,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
 
     private View featuredMixCard(Playlist p) {
         FrameLayout frame = new FrameLayout(getContext());
-        frame.setBackground(surface(TILE_COLOR, 16));
+        frame.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.M)));
         clipRounded(frame);
         frame.addView(new PiterfyGeneratedArtView(getContext(), PiterfyGeneratedArt.spec(p.getName(), PiterfyGeneratedArt.Kind.MIX)),
                 new FrameLayout.LayoutParams(-1, -1));
@@ -629,37 +669,37 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         frame.addView(shade, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout labels = new LinearLayout(getContext());
         labels.setOrientation(VERTICAL);
-        TextView now = text(getResources().getString(R.string.home_hub_mix_now).toUpperCase(java.util.Locale.getDefault()), 11, GREEN, true);
+        TextView now = text(getResources().getString(R.string.home_hub_mix_now).toUpperCase(java.util.Locale.getDefault()), R.style.TextAppearance_Piterfy_Caption, ON_SCRIM, true);
         now.setLetterSpacing(0.08f);
         labels.addView(now);
-        TextView name = text(p.getName() == null ? "" : p.getName(), 20, Color.WHITE, true);
+        TextView name = text(p.getName() == null ? "" : p.getName(), R.style.TextAppearance_Piterfy_Title, ON_SCRIM, true);
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(name);
         FrameLayout.LayoutParams labelParams = new FrameLayout.LayoutParams(-1, -2, Gravity.START | Gravity.BOTTOM);
-        labelParams.setMargins(dp(16), 0, dp(72), dp(14));
+        labelParams.setMargins(space(PiterfyTokens.Space.L), 0, dp(72), space(PiterfyTokens.Space.L));
         frame.addView(labels, labelParams);
         View play = playButton(48, v -> tracks(p, v, false));
         FrameLayout.LayoutParams playParams = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END | Gravity.BOTTOM);
-        playParams.setMargins(0, 0, dp(14), dp(14));
+        playParams.setMargins(0, 0, space(PiterfyTokens.Space.L), space(PiterfyTokens.Space.L));
         frame.addView(play, playParams);
         frame.setOnClickListener(v -> openPlaylist(p));
         PiterfyMotion.pressable(frame, 0.98f);
         frame.setContentDescription(p.getName());
         LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, dp(132));
-        params.bottomMargin = dp(10);
+        params.bottomMargin = space(PiterfyTokens.Space.M);
         frame.setLayoutParams(params);
         return frame;
     }
 
     private View mixChip(Playlist p) {
-        TextView chip = text(p.getName() == null ? "" : p.getName(), 13, Color.WHITE, true);
-        chip.setBackground(surface(TILE_COLOR, 20));
-        chip.setPadding(dp(16), dp(10), dp(16), dp(10));
+        TextView chip = text(p.getName() == null ? "" : p.getName(), R.style.TextAppearance_Piterfy_Label, inkColor, true);
+        chip.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.L)));
+        chip.setPadding(space(PiterfyTokens.Space.L), space(PiterfyTokens.Space.M), space(PiterfyTokens.Space.L), space(PiterfyTokens.Space.M));
         chip.setMinHeight(dp(44));
         chip.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams params = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        params.rightMargin = dp(8);
+        params.rightMargin = space(PiterfyTokens.Space.S);
         chip.setLayoutParams(params);
         chip.setOnClickListener(v -> openPlaylist(p));
         PiterfyMotion.pressable(chip, 0.96f);
@@ -685,13 +725,36 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private TextView text(CharSequence value, int sizeSp, int color, boolean strong) {
+    /** Tekst w jednym ze stylów tokenów (Display, Title, Body, Label, Caption); [strong] pogrubia także style, które domyślnie nie są pogrubione. */
+    private TextView text(CharSequence value, int appearance, int color, boolean strong) {
         TextView t = new TextView(getContext());
         t.setText(value);
-        t.setTypeface(strong ? bold : regular);
-        t.setTextSize(sizeSp);
+        t.setTextAppearance(appearance);
+        if (strong) t.setTypeface(bold);
         t.setTextColor(color);
         return t;
+    }
+
+    /** Tytuł porażki z PiterfyErrorExplainer („Brak internetu”, „Serwer nie odpowiada”...) do paska po nieudanej akcji. */
+    private String failureTitle(Throwable error) {
+        boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+        return getResources().getString(com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(
+                com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, error, online)).getTitleRes());
+    }
+
+    /** Odstęp z tokenów w pikselach. */
+    private int space(PiterfyTokens.Space step) {
+        return PiterfyTokens.space(getContext(), step);
+    }
+
+    /** Promień z tokenów w dp (dla tła kafelków, które przyjmuje dp). */
+    private int radiusDp(PiterfyTokens.Radius radius) {
+        return Math.round(PiterfyTokens.radius(getContext(), radius) / getResources().getDisplayMetrics().density);
+    }
+
+    /** Minimalny cel dotyku z tokenów w pikselach. */
+    private int touch() {
+        return PiterfyTokens.dimen(getContext(), R.dimen.piterfy_touch_min);
     }
 
     /**
@@ -700,8 +763,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
      */
     private void glassTile(MaterialButton button, int color, boolean accent) {
         android.graphics.drawable.Drawable glass = accent
-                ? PiterfyGlass.rippled(getContext(), 24f, color)
-                : PiterfyGlass.rippled(getContext(), 24f);
+                ? PiterfyGlass.rippled(getContext(), (float) radiusDp(PiterfyTokens.Radius.L), color)
+                : PiterfyGlass.rippled(getContext(), (float) radiusDp(PiterfyTokens.Radius.L));
         if (glass != null) {
             button.setBackgroundTintList(null);
             button.setBackground(glass);
@@ -749,11 +812,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
 
     private View playButton(int sizeDp, View.OnClickListener click) {
         FrameLayout button = new FrameLayout(getContext());
-        button.setBackground(rounded(GREEN, sizeDp / 2));
-        button.setElevation(dp(4));
+        button.setBackground(rounded(accentColor, radiusDp(PiterfyTokens.Radius.FULL)));
+        button.setElevation(PiterfyTokens.dimen(getContext(), R.dimen.piterfy_elevation_overlay));
         ImageView icon = new ImageView(getContext());
         icon.setImageResource(R.drawable.ic_play);
-        icon.setColorFilter(Color.BLACK);
+        icon.setColorFilter(onAccentColor);
         int inner = dp(sizeDp * 6 / 10);
         button.addView(icon, new FrameLayout.LayoutParams(inner, inner, Gravity.CENTER));
         button.setOnClickListener(v -> {
@@ -769,8 +832,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
 
     private void load() {
         shelf.removeAllViews();
-        ProgressBar progress = new ProgressBar(getContext());
-        shelf.addView(progress, new LayoutParams(dp(32), dp(32)));
+        loadFailed = false;     // ładowanie i błąd pokazuje stan całej strony (PiterfyStateView we fragmencie), nie lokalny spinner ani tekst w półce
         Call<ApiResponse> call = App.getSubsonicClientInstance(false).getPlaylistClient().getPlaylists();
         calls.add(call);
         call.enqueue(new Callback<ApiResponse>() {
@@ -803,9 +865,6 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
                 hasDiscover = !list.isEmpty();
                 applyHub();
                 shelf.removeAllViews();
-                if (list.isEmpty()) {
-                    shelf.addView(text(getResources().getString(R.string.piterfy_discover_empty), 14, 0xFFB3B3B3, false));
-                }
                 int cardIndex = 0;
                 for (Playlist p : list.subList(0, Math.min(7, list.size()))) {
                     View cardView = card(p);
@@ -976,11 +1035,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout card = new LinearLayout(getContext());
         card.setOrientation(VERTICAL);
         LayoutParams params = new LayoutParams(dp(148), -2);
-        params.rightMargin = dp(12);
+        params.rightMargin = space(PiterfyTokens.Space.M);
         card.setLayoutParams(params);
 
         FrameLayout frame = new FrameLayout(getContext());
-        frame.setBackground(surface(TILE_COLOR, 8));
+        frame.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.S)));
         clipRounded(frame);
         ImageView image = new ImageView(getContext());
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -992,63 +1051,61 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         frame.addView(image, new FrameLayout.LayoutParams(-1, -1));
         card.addView(frame, new LayoutParams(dp(148), dp(148)));
 
-        TextView name = text(album.getTitle(), 14, Color.WHITE, true);
+        TextView name = text(album.getTitle(), R.style.TextAppearance_Piterfy_Label, inkColor, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setPadding(0, dp(8), 0, 0);
+        name.setPadding(0, space(PiterfyTokens.Space.S), 0, 0);
         card.addView(name);
-        TextView artist = text(album.getArtist(), 12, 0xFFB3B3B3, false);
+        TextView artist = text(album.getArtist(), R.style.TextAppearance_Piterfy_Caption, mutedColor, false);
         artist.setSingleLine(true);
         artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(artist);
-        TextView meta = text(radarMeta(album), 12, 0xFFB3B3B3, false);
+        TextView meta = text(radarMeta(album), R.style.TextAppearance_Piterfy_Caption, mutedColor, false);
         meta.setMaxLines(1);
         meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(meta);
         if (!album.getNote().isEmpty() && !"queued".equals(album.getStatus())) {
-            TextView note = text(album.getNote(), 11, 0xFFB3B3B3, false);
+            TextView note = text(album.getNote(), R.style.TextAppearance_Piterfy_Caption, mutedColor, false);
             note.setMaxLines(3);
             card.addView(note);
         }
 
         PiterfyRadarModel.Action action = PiterfyRadarModel.actionOf(album, radarFill);
         MaterialButton button = new MaterialButton(getContext());
-        button.setAllCaps(false);
-        button.setTypeface(bold);
-        button.setTextSize(12);
+        button.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
         button.setSingleLine(true);
         button.setMinHeight(0);
         button.setMinimumHeight(dp(36));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setCornerRadius(dp(18));
-        int fill = TILE_COLOR, ink = Color.WHITE;
+        button.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.M));
+        int fill = tileColor, ink = inkColor;
         String label;
         switch (action) {
             case BUSY:
                 label = album.getTotal() > 0
                         ? getResources().getString(R.string.piterfy_radar_progress, album.getHave(), album.getTotal())
                         : getResources().getString(R.string.piterfy_radar_queued);
-                ink = 0xFFB3B3B3;
+                ink = mutedColor;
                 break;
             case DONE:
                 label = album.getTotal() > 0
                         ? getResources().getString(R.string.piterfy_radar_done_counts, album.getHave(), album.getTotal())
                         : getResources().getString(R.string.piterfy_radar_done);
-                ink = GREEN;
+                ink = accentColor;
                 break;
             case FAILED:
                 label = getResources().getString(R.string.piterfy_radar_retry);
-                fill = 0xFF3A3A3A;
+                fill = tileHighColor;
                 break;
             case OFF:
                 label = getResources().getString(R.string.piterfy_radar_off);
-                ink = 0xFFB3B3B3;
+                ink = mutedColor;
                 break;
             default:
                 label = getResources().getString(R.string.piterfy_radar_fetch);
-                fill = GREEN;
-                ink = Color.BLACK;
+                fill = accentColor;
+                ink = onAccentColor;
                 break;
         }
         button.setText(label);
@@ -1058,7 +1115,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         button.setEnabled(actionable);
         button.setOnClickListener(v -> requestRadar(album));
         LayoutParams buttonParams = new LayoutParams(-2, -2);
-        buttonParams.topMargin = dp(8);
+        buttonParams.topMargin = space(PiterfyTokens.Space.S);
         card.addView(button, buttonParams);
         card.setContentDescription(album.getArtist() + " - " + album.getTitle());
         return card;
@@ -1093,17 +1150,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         });
     }
 
+    /** Porażka ładowania playlist: panel tylko ją zapamiętuje, a opis i akcję „Spróbuj ponownie” pokazuje wspólny stan strony głównej. */
     private void error() {
         shelf.removeAllViews();
-        LinearLayout box = new LinearLayout(getContext());
-        box.setOrientation(VERTICAL);
-        box.addView(text(getResources().getString(R.string.piterfy_network_error), 14, 0xFFB3B3B3, false));
-        MaterialButton retry = new MaterialButton(getContext());
-        retry.setText(R.string.piterfy_retry);
-        retry.setAllCaps(false);
-        retry.setOnClickListener(v -> load());
-        box.addView(retry);
-        shelf.addView(box);
+        loadFailed = true;
+        hubChangedListener.run();
     }
 
     // ── kafelki szybkiego dostepu ──
@@ -1137,12 +1188,12 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         for (int i = 0; i < items.size(); i += 2) {
             LinearLayout row = new LinearLayout(getContext());
             LayoutParams rowParams = new LayoutParams(-1, dp(56));
-            rowParams.bottomMargin = dp(8);
+            rowParams.bottomMargin = space(PiterfyTokens.Space.S);
             for (int j = 0; j < 2; j++) {
                 View cell = i + j < items.size() ? items.get(i + j) : new View(getContext());
                 if (i + j < items.size()) PiterfyMotion.enter(cell, i + j, 10);
                 LayoutParams p = new LayoutParams(0, -1, 1);
-                if (j == 1) p.leftMargin = dp(8);
+                if (j == 1) p.leftMargin = space(PiterfyTokens.Space.S);
                 row.addView(cell, p);
             }
             tiles.addView(row, rowParams);
@@ -1153,7 +1204,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     private View tile(String title, String coverId, Integer plainColor, View.OnClickListener click) {
         LinearLayout tile = new LinearLayout(getContext());
         tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setBackground(surface(TILE_COLOR, 6));
+        tile.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.S)));
         clipRounded(tile);
         ImageView image = new ImageView(getContext());
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1163,13 +1214,13 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             image.setBackgroundColor(plainColor);
             image.setImageResource(R.drawable.ic_favorite);
             image.setScaleType(ImageView.ScaleType.CENTER);
-            image.setColorFilter(Color.WHITE);
+            image.setColorFilter(ON_SCRIM);
         }
         tile.addView(image, new LayoutParams(dp(56), dp(56)));
-        TextView label = text(title == null ? "" : title, 13, Color.WHITE, true);
+        TextView label = text(title == null ? "" : title, 13, plainColor == null ? inkColor : ON_SCRIM, true);
         label.setMaxLines(2);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        label.setPadding(dp(12), 0, dp(8), 0);
+        label.setPadding(space(PiterfyTokens.Space.M), 0, space(PiterfyTokens.Space.S), 0);
         tile.addView(label, new LayoutParams(0, -2, 1));
         tile.setOnClickListener(click);
         PiterfyMotion.pressable(tile, 0.97f);
@@ -1205,11 +1256,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout card = new LinearLayout(getContext());
         card.setOrientation(VERTICAL);
         LayoutParams params = new LayoutParams(dp(148), -2);
-        params.rightMargin = dp(12);
+        params.rightMargin = space(PiterfyTokens.Space.M);
         card.setLayoutParams(params);
 
         FrameLayout frame = new FrameLayout(getContext());
-        frame.setBackground(surface(TILE_COLOR, 8));
+        frame.setBackground(surface(tileColor, radiusDp(PiterfyTokens.Radius.S)));
         clipRounded(frame);
         if (art != null) {
             frame.addView(new PiterfyGeneratedArtView(getContext(), PiterfyGeneratedArt.spec(p.getName(), art)),
@@ -1222,19 +1273,19 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         }
         card.addView(frame, new LayoutParams(dp(148), dp(148)));
 
-        // zielony przycisk play w prawym dolnym rogu okladki
+        // przycisk play w kolorze akcentu w prawym dolnym rogu okladki
         View play = playButton(40, v -> tracks(p, v, false));
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.END | Gravity.BOTTOM);
-        pp.rightMargin = dp(8);
-        pp.bottomMargin = dp(8);
+        pp.rightMargin = space(PiterfyTokens.Space.S);
+        pp.bottomMargin = space(PiterfyTokens.Space.S);
         frame.addView(play, pp);
 
-        TextView name = text(title, 14, Color.WHITE, true);
+        TextView name = text(title, R.style.TextAppearance_Piterfy_Label, inkColor, true);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setPadding(0, dp(8), 0, 0);
+        name.setPadding(0, space(PiterfyTokens.Space.S), 0, 0);
         card.addView(name);
-        TextView count = text(subtitle != null ? subtitle : getResources().getString(R.string.piterfy_discover_count, p.getSongCount()), 12, 0xFFB3B3B3, false);
+        TextView count = text(subtitle != null ? subtitle : getResources().getString(R.string.piterfy_discover_count, p.getSongCount()), R.style.TextAppearance_Piterfy_Caption, mutedColor, false);
         count.setMaxLines(2);
         card.addView(count);
 
@@ -1264,7 +1315,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
                 List<Child> songs = sr.getPlaylist().getEntries();
                 if (download) DownloadUtil.downloadMissing(getContext(), songs, p.getId(), p.getName(), queued -> {
                     if (alive()) Snackbar.make(PiterfyHomePanel.this, queued < 0
-                            ? getResources().getString(R.string.piterfy_network_error)
+                            ? failureTitle(null)
                             : getResources().getString(R.string.piterfy_queued, queued), Snackbar.LENGTH_LONG).show();
                 });
                 else if (!songs.isEmpty()) play.accept(songs);
@@ -1278,7 +1329,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             }
 
             private void fail() {
-                Snackbar.make(PiterfyHomePanel.this, R.string.piterfy_network_error, Snackbar.LENGTH_LONG).show();
+                Snackbar.make(PiterfyHomePanel.this, failureTitle(null), Snackbar.LENGTH_LONG).show();
             }
         });
     }

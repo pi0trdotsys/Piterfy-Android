@@ -44,6 +44,8 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     private com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser> browser;
     private com.eddyizm.tempus.ui.adapter.PiterfyShowGridAdapter adapter;
     private com.eddyizm.tempus.viewmodel.PiterfyPodcastViewModel model;
+    // Piterfy: pusto, ładowanie i błąd bez treści w jednym wspólnym wyglądzie (PiterfyStateView) zamiast dawnego tekstu w siatce
+    private com.eddyizm.tempus.ui.components.PiterfyStateView showsState;
 
     @Nullable
     @Override
@@ -58,13 +60,20 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         bind.piterfyPodcastRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), Math.max(1, Math.min(4, (int)(getResources().getConfiguration().screenWidthDp / (160 * getResources().getConfiguration().fontScale))))));
         adapter = new com.eddyizm.tempus.ui.adapter.PiterfyShowGridAdapter(this);
         bind.piterfyPodcastRecyclerView.setAdapter(adapter);
+        showsState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.piterfyPodcastRecyclerView);
+        showsState.setActionListener(action -> {
+            if (bind == null || model == null) return;
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.CLEAR_FILTERS) bind.piterfyPodcastFilter.setChecked(false);
+            else if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY || action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.REFRESH) model.refresh(true);
+        });
         continueAdapter = new com.eddyizm.tempus.ui.adapter.ContinueListeningAdapter(null, true);
         bind.piterfyPodcastContinue.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(requireContext(), androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
         bind.piterfyPodcastContinue.setAdapter(continueAdapter);
         model = new androidx.lifecycle.ViewModelProvider(this).get(com.eddyizm.tempus.viewmodel.PiterfyPodcastViewModel.class);
         model.albums.observe(getViewLifecycleOwner(), ignored -> render());
         model.downloaded.observe(getViewLifecycleOwner(), ignored -> render());
-        model.loading.observe(getViewLifecycleOwner(), loading -> { if (bind != null) { bind.piterfyPodcastRefresh.setRefreshing(Boolean.TRUE.equals(loading)); render(); } });
+        // kółko odświeżania tylko nad listą, która już jest; bez audycji ładowanie pokazuje szkielet stanu
+        model.loading.observe(getViewLifecycleOwner(), loading -> { if (bind != null) { bind.piterfyPodcastRefresh.setRefreshing(Boolean.TRUE.equals(loading) && !visibleShows().isEmpty()); render(); } });
         model.failed.observe(getViewLifecycleOwner(), failed -> render());
         bind.piterfyPodcastRefresh.setOnRefreshListener(() -> model.refresh(true));
         bind.piterfyPodcastRetry.setOnClickListener(v -> model.refresh(true));
@@ -115,13 +124,18 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        showsState = null;
         bind = null;
+    }
+
+    private List<AlbumID3> visibleShows() {
+        List<AlbumID3> albums = (model.downloadedOnly ? model.downloaded : model.albums).getValue();
+        return albums == null ? new ArrayList<>() : albums;
     }
 
     private void render() {
         if (bind == null || model == null) return;
-        List<AlbumID3> albums = (model.downloadedOnly ? model.downloaded : model.albums).getValue();
-        if (albums == null) albums = new ArrayList<>();
+        List<AlbumID3> albums = visibleShows();
         adapter.setItems(albums);
         // Piterfy: indeks odcinków audycji (liczniki na siatce) uzupełnia się w tle, po jednej audycji naraz
         List<String> showIds = new ArrayList<>();
@@ -129,9 +143,19 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         com.eddyizm.tempus.util.PiterfyPodcastData.ensureIndex(showIds, () -> { if (adapter != null) adapter.refreshBadges(); return kotlin.Unit.INSTANCE; });
         boolean failed = Boolean.TRUE.equals(model.failed.getValue());
         boolean loading = Boolean.TRUE.equals(model.loading.getValue());
-        bind.piterfyPodcastEmpty.setText(model.downloadedOnly ? R.string.piterfy_no_downloaded_podcasts : R.string.piterfy_podcasts_empty);
-        bind.piterfyPodcastEmpty.setVisibility(albums.isEmpty() && !loading && (!failed || model.downloadedOnly) ? View.VISIBLE : View.GONE);
-        bind.piterfyPodcastError.setVisibility(failed && !model.downloadedOnly ? View.VISIBLE : View.GONE);
+        // Piterfy: jeden wybór stanu (PiterfyStatePlan): pusto z akcją „Odśwież”, filtr „Pobrane” bez wyników z „Wyczyść filtry”, szkielet i błąd
+        // z opisem z PiterfyErrorExplainer, offline; stan nigdy nie zasłania audycji, a nieudane odświeżenie nad nimi zostaje belką
+        boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+        boolean hasShows = !albums.isEmpty();
+        com.eddyizm.tempus.util.PiterfyErrorExplainer.Explanation why = failed && !model.downloadedOnly
+                ? com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(
+                        com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, null, online))
+                : null;
+        showsState.render(com.eddyizm.tempus.util.PiterfyStatePlan.decideNarrowed(hasShows, loading && !model.downloadedOnly, why, online,
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PODCAST_SHOWS,
+                com.eddyizm.tempus.util.PiterfyStatePlan.Narrowing.of(model.downloadedOnly, false),
+                R.string.piterfy_no_downloaded_podcasts));
+        bind.piterfyPodcastError.setVisibility(failed && !model.downloadedOnly && hasShows ? View.VISIBLE : View.GONE);
     }
 
     @Override

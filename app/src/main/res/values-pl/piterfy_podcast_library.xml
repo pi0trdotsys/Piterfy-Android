@@ -31,7 +31,6 @@
     <string name="piterfy_sort_newest">Najnowsze</string>
     <string name="piterfy_sort_oldest">Najstarsze</string>
 
-    <string name="piterfy_show_empty_all">Brak odcinków.</string>
     <string name="piterfy_show_empty_probe">Sprawdzam odcinki…</string>
     <string name="piterfy_show_empty_unplayed">Wszystkie odcinki odsłuchane.</string>
     <string name="piterfy_show_empty_downloaded">Brak pobranych odcinków.</string>

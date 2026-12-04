@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -18,6 +17,7 @@ import androidx.core.view.ViewCompat
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.PiterfyHaptics
 import com.eddyizm.tempus.util.PiterfyLibraryPlan
+import com.eddyizm.tempus.util.PiterfyTokens
 import com.google.android.material.color.MaterialColors
 
 /**
@@ -26,7 +26,8 @@ import com.google.android.material.color.MaterialColors
  * alfabetycznie albo ma jedną literę, przystanków nie ma i pasek jest ukryty ([setStops]). Które przystanki istnieją i dokąd prowadzą,
  * liczy [PiterfyLibraryPlan]; tu jest tylko rysowanie i dotyk.
  *
- * Pasek ma stałą szerokość, a dymek wystaje na lewo od niego (rodzic nie może przycinać dzieci do ramki paska).
+ * Pasek ma stałą szerokość, a dymek wystaje na lewo od niego (rodzic nie może przycinać dzieci do ramki paska). Wymiary, promień, elewacja
+ * i tekst dymka z tokenów (piterfy_tokens.xml), kolory z motywu (jasny, ciemny, OLED).
  */
 class PiterfyLetterIndex(context: Context) : FrameLayout(context) {
     var onJump: ((PiterfyLibraryPlan.Stop) -> Unit)? = null
@@ -41,25 +42,23 @@ class PiterfyLetterIndex(context: Context) : FrameLayout(context) {
         clipToPadding = false
         visibility = View.GONE
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO       // dostępność daje sam pasek
-        val density = resources.displayMetrics.density
-        addView(bar, LayoutParams((WIDTH_DP * density).toInt(), LayoutParams.MATCH_PARENT))
+        addView(bar, LayoutParams(PiterfyTokens.dimen(context, R.dimen.piterfy_letter_index_width), LayoutParams.MATCH_PARENT))
 
         bubble.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
-            typeface = Typeface.DEFAULT_BOLD
+            setTextAppearance(R.style.TextAppearance_Piterfy_Display)
             gravity = Gravity.CENTER
             visibility = View.GONE
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.BLACK))
             background = GradientDrawable().apply {
-                cornerRadius = 16f * density
+                cornerRadius = PiterfyTokens.radius(context, PiterfyTokens.Radius.M).toFloat()
                 setColor(MaterialColors.getColor(this@PiterfyLetterIndex, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY))
             }
-            elevation = 6f * density
+            elevation = PiterfyTokens.dimen(context, R.dimen.piterfy_elevation_overlay).toFloat()
         }
-        val size = (BUBBLE_DP * density).toInt()
+        val size = PiterfyTokens.dimen(context, R.dimen.piterfy_letter_bubble)
         addView(bubble, LayoutParams(size, size, Gravity.CENTER_VERTICAL or Gravity.START).apply { marginStart = 0 })
-        bubble.translationX = -(size + 8 * density)
+        bubble.translationX = -(size + PiterfyTokens.space(context, PiterfyTokens.Space.S)).toFloat()
     }
 
     /** Ustawia przystanki; pusta lista chowa pasek. */
@@ -169,8 +168,4 @@ class PiterfyLetterIndex(context: Context) : FrameLayout(context) {
         }
     }
 
-    companion object {
-        private const val WIDTH_DP = 26
-        private const val BUBBLE_DP = 72
-    }
 }

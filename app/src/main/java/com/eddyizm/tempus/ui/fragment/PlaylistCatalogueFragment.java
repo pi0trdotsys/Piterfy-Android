@@ -57,6 +57,9 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     private PiterfyLibraryBar countBar;
     private LinearLayoutManager layoutManager;
     private int totalPlaylists = 0;
+    private boolean playlistsLoaded = false;
+    private String searchQuery = "";
+    private SearchView searchView;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -88,6 +91,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        searchView = null;
         bind = null;
     }
 
@@ -136,12 +140,29 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
                 totalPlaylists = playlists.size();
                 playlistHorizontalAdapter.setItems(byNameIfNeeded(playlists));
                 playlistHorizontalAdapter.notifyDataSetChanged(); 
-                // filtr szukania działa w adapterze, a lista z modelu jest pełna, więc „brak playlist” to naprawdę brak playlist
-                playlistsState.bind(!playlists.isEmpty(), false, null,
-                        !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
-                        com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PLAYLISTS);
+                playlistsLoaded = true;
+                updateState();
             }
         });
+        playlistsState.setActionListener(action -> {
+            if (bind == null) return;
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.CLEAR_SEARCH && searchView != null) searchView.setQuery("", false);
+        });
+    }
+
+    /**
+     * Wspólny stan ekranu (PiterfyStatePlan): lista z modelu jest pełna, a szukanie działa w adapterze, więc „brak playlist” to naprawdę brak
+     * playlist, a pusty wynik szukania to „nic nie znaleziono” z akcją „Wyczyść szukanie”. Lista z treścią zawsze zostaje na wierzchu.
+     */
+    private void updateState() {
+        if (bind == null || playlistsState == null || playlistHorizontalAdapter == null || !playlistsLoaded) return;
+        com.eddyizm.tempus.util.PiterfyStatePlan.Narrowing narrowing = totalPlaylists > 0
+                ? com.eddyizm.tempus.util.PiterfyStatePlan.Narrowing.Companion.of(false, !searchQuery.isEmpty())
+                : com.eddyizm.tempus.util.PiterfyStatePlan.Narrowing.NONE;
+        playlistsState.render(com.eddyizm.tempus.util.PiterfyStatePlan.decideNarrowed(
+                playlistHorizontalAdapter.getItems() != null && !playlistHorizontalAdapter.getItems().isEmpty(), false, null,
+                !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PLAYLISTS, narrowing, 0));
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -225,7 +246,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
             return kotlin.Unit.INSTANCE;
         });
         CoordinatorLayout.LayoutParams lp = new CoordinatorLayout.LayoutParams(
-                Math.round(26 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.MATCH_PARENT);
+                getResources().getDimensionPixelSize(R.dimen.piterfy_letter_index_width), ViewGroup.LayoutParams.MATCH_PARENT);
         lp.gravity = Gravity.END | Gravity.TOP;
         lp.setBehavior(new AppBarLayout.ScrollingViewBehavior());   // pod nagłówkiem, jak sama lista
         ((ViewGroup) bind.playlistCatalogueRecyclerView.getParent()).addView(letterIndex, lp);
@@ -247,11 +268,14 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
             stops = PiterfyLibraryPlan.stops(labels, PiterfyLibraryPlan.Sort.NAME, true);
         }
         letterIndex.setStops(stops);
-        float density = getResources().getDisplayMetrics().density;
-        bind.playlistCatalogueRecyclerView.setPaddingRelative(Math.round(2 * density), bind.playlistCatalogueRecyclerView.getPaddingTop(),
-                Math.round((stops.isEmpty() ? 2 : 28) * density), bind.playlistCatalogueRecyclerView.getPaddingBottom());
+        // odstępy z tokenów: z paskiem liter prawy margines to jego szerokość plus mały odstęp
+        int edge = getResources().getDimensionPixelSize(R.dimen.piterfy_space_xs);
+        int indexSpace = getResources().getDimensionPixelSize(R.dimen.piterfy_letter_index_width) + edge;
+        bind.playlistCatalogueRecyclerView.setPaddingRelative(edge, bind.playlistCatalogueRecyclerView.getPaddingTop(),
+                stops.isEmpty() ? edge : indexSpace, bind.playlistCatalogueRecyclerView.getPaddingBottom());
         countBar.setCount(shown.size(), Math.max(totalPlaylists, shown.size()), sortLabel());
         if (layoutManager != null) letterIndex.highlight(layoutManager.findFirstVisibleItemPosition());
+        updateState();
     }
 
     @Override
@@ -260,7 +284,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
 
         MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
+        searchView = (SearchView) searchItem.getActionView();
         searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
@@ -271,6 +295,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
 
             @Override
             public boolean onQueryTextChange(String newText) {
+                searchQuery = newText == null ? "" : newText.trim();
                 playlistHorizontalAdapter.getFilter().filter(newText);
                 return false;
             }

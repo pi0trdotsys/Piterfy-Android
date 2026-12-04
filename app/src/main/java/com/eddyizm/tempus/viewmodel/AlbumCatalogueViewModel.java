@@ -21,6 +21,8 @@ import retrofit2.Callback;
 public class AlbumCatalogueViewModel extends AndroidViewModel {
     private final MutableLiveData<List<AlbumID3>> albumList = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> loading = new MutableLiveData<>(true);
+    // Piterfy: porażka ładowania dla wspólnego widoku stanów (błąd albo offline zamiast pustego ekranu)
+    private final MutableLiveData<Boolean> failed = new MutableLiveData<>(false);
 
     private int page = 0;
     private Status status = Status.STOPPED;
@@ -37,8 +39,14 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
         return loading;
     }
 
+    public LiveData<Boolean> getFailedStatus() {
+        return failed;
+    }
+
     public void loadAlbums() {
         page = 0;
+        failed.setValue(false);
+        loading.setValue(true);
         status = Status.RUNNING;
         albumList.setValue(new ArrayList<>());
         loadAlbums(500);
@@ -52,6 +60,9 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
         retrieveAlbums(new MediaCallback() {
             @Override
             public void onError(Exception exception) {
+                if (status == Status.STOPPED) return;
+                failed.setValue(true);
+                loading.setValue(false);
             }
 
             @Override
@@ -85,9 +96,12 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
-                            List<AlbumID3> albumList = new ArrayList<>(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
-                            callback.onLoadMedia(albumList);
+                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null) {
+                            // pusta biblioteka: serwer odpowiada bez listy albumów, co jest wynikiem (pustym), a nie porażką
+                            List<AlbumID3> received = response.body().getSubsonicResponse().getAlbumList2().getAlbums();
+                            callback.onLoadMedia(received == null ? new ArrayList<>() : new ArrayList<>(received));
+                        } else {
+                            callback.onError(new Exception("HTTP " + response.code()));
                         }
                     }
 

@@ -21,7 +21,6 @@
     <string name="ps_group_advanced_summary">Rarely needed options</string>
     <string name="ps_group_expand">%1$s: expand</string>
     <string name="ps_group_collapse">%1$s: collapse</string>
-    <string name="ps_search_no_results">No settings match “%1$s”</string>
     <string name="ps_sum_logout">Sign out of this server and return to the login screen</string>
     <string name="ps_sum_scan_library">Ask the server to rescan its music folders</string>
     <string name="ps_sum_active_music_folder_id">Which server music folder the app shows</string>

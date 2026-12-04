@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: kafel audycji w siatce: okładka, znaczek nieodsłuchanych, nazwa i podpis. Odstępy i tekst z tokenów, kolory z motywu. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="6dp"
-    android:paddingTop="6dp">
+    android:paddingHorizontal="@dimen/piterfy_space_s"
+    android:paddingTop="@dimen/piterfy_space_s">
 
     <ImageView
         android:id="@+id/piterfy_show_cover"
@@ -21,14 +22,14 @@
         android:id="@+id/piterfy_show_badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="6dp"
+        android:layout_margin="@dimen/piterfy_space_s"
         android:background="@drawable/piterfy_show_badge"
         android:gravity="center"
         android:minWidth="24dp"
-        android:paddingHorizontal="7dp"
-        android:paddingVertical="2dp"
+        android:paddingHorizontal="@dimen/piterfy_space_s"
+        android:paddingVertical="@dimen/piterfy_space_xs"
+        android:textAppearance="@style/TextAppearance.Piterfy.Caption"
         android:textColor="?attr/colorOnPrimary"
-        android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="@id/piterfy_show_cover"
@@ -36,12 +37,13 @@
 
     <TextView
         android:id="@+id/piterfy_show_name"
-        style="@style/LabelMedium"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="2"
-        android:paddingTop="8dp"
+        android:paddingTop="@dimen/piterfy_space_s"
+        android:textAppearance="@style/TextAppearance.Piterfy.Label"
+        android:textColor="?attr/colorOnSurface"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/piterfy_show_cover" />
@@ -49,7 +51,7 @@
     <!-- „2 nowe” (akcent) albo liczba odcinków -->
     <TextView
         android:id="@+id/piterfy_show_caption"
-        style="@style/LabelSmall"
+        style="@style/Widget.Piterfy.Caption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="end"
@@ -60,7 +62,7 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="16dp"
+        android:layout_height="@dimen/piterfy_space_l"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/piterfy_show_caption" />

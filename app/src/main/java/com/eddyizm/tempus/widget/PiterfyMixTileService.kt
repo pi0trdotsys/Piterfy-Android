@@ -1,10 +1,13 @@
 package com.eddyizm.tempus.widget
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.util.Constants
@@ -24,6 +27,9 @@ class PiterfyMixTileService : TileService() {
         tile.updateTile()
     }
 
+    // pod API 34 wołamy wersję z Intent (jedyna dostępna); od 34 idzie PendingIntent
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    @OptIn(UnstableApi::class)
     @Suppress("DEPRECATION")
     override fun onClick() {
         super.onClick()

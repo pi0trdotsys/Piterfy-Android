@@ -85,6 +85,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     private com.eddyizm.tempus.ui.components.PiterfyHomePanel piterfyPanel;
     private com.eddyizm.tempus.ui.components.PiterfySkeletonView piterfySkeleton;
+    // Piterfy: pusta strona (żadna sekcja nie ma treści), błąd i offline w jednym wspólnym wyglądzie (PiterfyStateView); sekcje chowają się same
+    private com.eddyizm.tempus.ui.components.PiterfyStateView homeState;
+    private long homeStartedAt;
+    private final android.os.Handler homeStateHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private FragmentHomeTabMusicBinding bind;
     private MainActivity activity;
     private HomeViewModel homeViewModel;
@@ -146,6 +150,21 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             activity.setBottomSheetInPeek(true);
         }, this::reorder);
         bind.homeLinearLayoutContainer.addView(piterfyPanel, 0);
+        homeStartedAt = android.os.SystemClock.elapsedRealtime();
+        homeState = new com.eddyizm.tempus.ui.components.PiterfyStateView(requireContext());
+        homeState.setActionListener(action -> {
+            if (bind == null || piterfyPanel == null) return;
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) {
+                homeStartedAt = android.os.SystemClock.elapsedRealtime();
+                piterfyPanel.reload();
+                updateHomeState();
+            } else if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.BROWSE_LIBRARY) {
+                Navigation.findNavController(requireView()).navigate(R.id.libraryFragment);
+            }
+        });
+        piterfyPanel.setHubChangedListener(this::updateHomeState);
+        // po limicie czasu bez treści „ładowanie” przechodzi w „strona jest pusta” (sekcje nie mają jednego sygnału „załadowano”)
+        homeStateHandler.postDelayed(this::updateHomeState, com.eddyizm.tempus.util.PiterfyStatePlan.HOME_SETTLE_MS + 200L);
         initSkeleton();
         initSyncStarredView();
         initSyncStarredAlbumsView();
@@ -207,6 +226,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        homeStateHandler.removeCallbacksAndMessages(null);
+        homeState = null;
         piterfyPanel = null;
         piterfySkeleton = null;
         bind = null;
@@ -337,15 +358,52 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         piterfySkeleton.watch(this::homeHasContent);
     }
 
-    private boolean homeHasContent() {
-        if (bind == null || homeViewModel == null) return true;
-        // wszystkie sekcje z serwera schowane w układzie użytkownika: nie ma czego się spodziewać
-        boolean expectsContent = !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)
+    /** Czy układ użytkownika zostawia jakąkolwiek sekcję z serwera (wszystkie schowane: nie ma czego się spodziewać). */
+    private boolean expectsHomeContent() {
+        return !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)
                 || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)
                 || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)
                 || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)
                 || !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED);
-        if (!expectsContent) return true;
+    }
+
+    /**
+     * Strona jest pusta, gdy ani centrum „Teraz dla Ciebie” (sekcje, listy przebojów, radar), ani żadna półka biblioteki nie ma treści, a użytkownik
+     * nie schował wszystkiego sam w układzie (to jego wybór, nie brak danych).
+     */
+    private boolean homeIsEmpty() {
+        if (bind == null || homeViewModel == null || piterfyPanel == null) return false;
+        if (piterfyPanel.hasHubContent() || piterfyPanel.userHidAllHubSections() || !expectsHomeContent()) return false;
+        View[] shelves = {bind.homeSyncStarredCard, bind.homeSyncStarredAlbumsCard, bind.homeSyncStarredArtistsCard,
+                bind.homeDiscoverSector, bind.homeContinueListeningSector, bind.homeSimilarTracksSector, bind.homeBestOfArtistSector,
+                bind.homeRadioArtistSector, bind.homeGridTracksSector, bind.starredTracksSector, bind.starredAlbumsSector,
+                bind.starredArtistsSector, bind.homeNewReleasesSector, bind.homeFlashbackSector, bind.homeMostPlayedAlbumsSector,
+                bind.homeRecentlyPlayedAlbumsSector, bind.homeRecentlyAddedAlbumsSector, bind.pinnedPlaylistsSector, bind.sharesSector};
+        for (View shelf : shelves) if (shelf.getVisibility() == View.VISIBLE) return false;
+        return true;
+    }
+
+    /**
+     * Jeden wybór stanu strony (PiterfyStatePlan): treść zawsze wygrywa; bez treści czeka szkielet ekranu, aż minie limit czasu, a bez sieci albo
+     * po porażce ładowania stan wchodzi od razu (offline albo opis błędu z PiterfyErrorExplainer, akcja „Spróbuj ponownie”).
+     */
+    private void updateHomeState() {
+        if (bind == null || homeState == null || piterfyPanel == null) return;
+        boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+        boolean failed = piterfyPanel.hasLoadFailed();
+        long elapsed = android.os.SystemClock.elapsedRealtime() - homeStartedAt;
+        com.eddyizm.tempus.util.PiterfyErrorExplainer.Explanation why = failed
+                ? com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(
+                        com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, null, online))
+                : null;
+        boolean settledContent = !homeIsEmpty() || com.eddyizm.tempus.util.PiterfyStatePlan.homeLoading(elapsed, online, failed);
+        homeState.render(com.eddyizm.tempus.util.PiterfyStatePlan.decide(settledContent, false, why, online,
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.HOME));
+    }
+
+    private boolean homeHasContent() {
+        if (bind == null || homeViewModel == null) return true;
+        if (!expectsHomeContent()) return true;
         View[] sectors = {bind.homeDiscoverSector, bind.homeNewReleasesSector, bind.homeMostPlayedAlbumsSector,
                 bind.homeRecentlyPlayedAlbumsSector, bind.homeRecentlyAddedAlbumsSector,
                 bind.starredTracksSector, bind.starredAlbumsSector, bind.starredArtistsSector};
@@ -1286,6 +1344,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     private void reorderNow() {
         if (bind == null || homeViewModel.getHomeSectorList() == null) return;
+        updateHomeState();   // półki dochodzą po kolei, więc po każdej zmianie sprawdzamy, czy strona nadal jest pusta
 
         ArrayList<View> desired = buildDesiredOrder();
 
@@ -1314,6 +1373,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         ArrayList<View> desired = new ArrayList<>();
         if (piterfyPanel != null) desired.add(piterfyPanel);
         if (piterfySkeleton != null) desired.add(piterfySkeleton);
+        if (homeState != null) desired.add(homeState);
 
         if (bind.homeSyncStarredCard.getVisibility() == View.VISIBLE) {
             desired.add(bind.homeSyncStarredCard);

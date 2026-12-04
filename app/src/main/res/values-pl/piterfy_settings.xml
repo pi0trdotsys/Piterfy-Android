@@ -21,7 +21,6 @@
     <string name="ps_group_advanced_summary">Rzadko potrzebne opcje</string>
     <string name="ps_group_expand">%1$s: rozwiń</string>
     <string name="ps_group_collapse">%1$s: zwiń</string>
-    <string name="ps_search_no_results">Żadne ustawienie nie pasuje do „%1$s”</string>
     <string name="ps_sum_logout">Wyloguj z tego serwera i wróć do ekranu logowania</string>
     <string name="ps_sum_scan_library">Poproś serwer o ponowne przeskanowanie folderów z muzyką</string>
     <string name="ps_sum_active_music_folder_id">Który folder z muzyką na serwerze pokazuje aplikacja</string>

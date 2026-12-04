@@ -15,7 +15,6 @@
     <string name="library_genre_item">%1$s (%2$d)</string>
     <string name="library_count">Pokazano %1$d z %2$d</string>
     <string name="library_count_sorted">Pokazano %1$d z %2$d · %3$s</string>
-    <string name="library_empty_filtered">Nic nie pasuje do wybranych filtrów</string>
     <string name="library_letter_index_cd">Skocz do litery</string>
     <string name="library_letter_current">Litera %1$s</string>
     <string name="library_letter_next">Następna litera</string>

@@ -33,10 +33,10 @@
                     style="@style/TitleLarge"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="16dp"
-                    android:paddingTop="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="24dp"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_l"
+                    android:paddingEnd="@dimen/piterfy_space_l"
+                    android:paddingBottom="@dimen/piterfy_space_xl"
                     android:text="@string/album_catalogue_title_expanded"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent" />
@@ -45,10 +45,10 @@
                     android:id="@+id/sort_container"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginStart="@dimen/piterfy_space_l"
+                    android:layout_marginTop="@dimen/piterfy_space_l"
+                    android:layout_marginEnd="@dimen/piterfy_space_l"
+                    android:layout_marginBottom="@dimen/piterfy_space_m"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -58,8 +58,9 @@
                         android:id="@+id/albumListSortTextView"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                        android:paddingEnd="8dp"
+                        android:textAppearance="@style/TextAppearance.Piterfy.Caption"
+                        android:textColor="?attr/piterfyColorMuted"
+                        android:paddingEnd="@dimen/piterfy_space_s"
                         android:visibility="gone" />
 
                     <Button
@@ -71,7 +72,7 @@
                         android:insetTop="0dp"
                         android:insetRight="0dp"
                         android:insetBottom="0dp"
-                        app:cornerRadius="30dp"
+                        app:cornerRadius="@dimen/piterfy_radius_full"
                         app:icon="@drawable/ic_sort_list" />
 
                 </LinearLayout>
@@ -80,10 +81,10 @@
                     android:id="@+id/album_list_progress_loader"
                     android:layout_width="52dp"
                     android:layout_height="52dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
+                    android:layout_marginStart="@dimen/piterfy_space_l"
+                    android:layout_marginTop="@dimen/piterfy_space_l"
+                    android:layout_marginEnd="@dimen/piterfy_space_l"
+                    android:layout_marginBottom="@dimen/piterfy_space_m"
                     android:visibility="visible"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"/>
@@ -96,9 +97,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipToPadding="false"
-            android:paddingTop="16dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:paddingTop="@dimen/piterfy_space_l"
+            android:paddingStart="@dimen/piterfy_space_l"
+            android:paddingEnd="@dimen/piterfy_space_l"
             android:paddingBottom="@dimen/global_padding_bottom"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 

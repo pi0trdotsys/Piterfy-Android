@@ -20,6 +20,9 @@ import retrofit2.Callback;
 
 public class ArtistCatalogueViewModel extends AndroidViewModel {
     private final MutableLiveData<List<ArtistID3>> artistList = new MutableLiveData<>(new ArrayList<>());
+    // Piterfy: stan ładowania i porażki dla wspólnego widoku stanów (pusta lista przed odpowiedzią to nie to samo co pusta biblioteka)
+    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(true);
+    private final MutableLiveData<Boolean> failed = new MutableLiveData<>(false);
 
     public ArtistCatalogueViewModel(@NonNull Application application) {
         super(application);
@@ -29,7 +32,17 @@ public class ArtistCatalogueViewModel extends AndroidViewModel {
         return artistList;
     }
 
+    public LiveData<Boolean> getLoadingStatus() {
+        return loading;
+    }
+
+    public LiveData<Boolean> getFailedStatus() {
+        return failed;
+    }
+
     public void loadArtists() {
+        loading.setValue(true);
+        failed.setValue(false);
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtists()
@@ -44,12 +57,17 @@ public class ArtistCatalogueViewModel extends AndroidViewModel {
                             }
 
                             artistList.setValue(artists);
+                            loading.setValue(false);
+                        } else {
+                            loading.setValue(false);
+                            failed.setValue(true);
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
+                        loading.setValue(false);
+                        failed.setValue(true);
                     }
                 });
     }

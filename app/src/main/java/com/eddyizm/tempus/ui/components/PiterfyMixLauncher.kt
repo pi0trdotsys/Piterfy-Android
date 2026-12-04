@@ -3,9 +3,11 @@ package com.eddyizm.tempus.ui.components
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.annotation.OptIn
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
+import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.PlaylistRepository
 import com.eddyizm.tempus.service.MediaManager
@@ -21,6 +23,7 @@ import java.util.Calendar
  * „Wieczór”), a gdy żaden nie pasuje, pierwszy w kolejności dla pory dnia ([PiterfyHomePlan.orderMixes]). Uruchamia go tak samo jak
  * przycisk „Odtwórz” na stronie playlisty. Bez miksu albo po błędzie sieci pokazuje krótki komunikat.
  */
+@OptIn(UnstableApi::class)
 object PiterfyMixLauncher {
     private const val TIMEOUT_MS = 20_000L
 
