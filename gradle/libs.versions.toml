@@ -19,7 +19,7 @@ material = "1.10.0"
 mediarouter = "1.8.1"
 
 # Third-party
-glide = "4.16.0"
+glide = "5.0.10"
 media3 = "1.9.2"
 retrofit = "2.11.0"
 okhttpLogging = "5.0.0-alpha.14"
