@@ -298,6 +298,11 @@
         android:label="PodcastChannelPageFragment"
         tools:layout="@layout/fragment_podcast_channel_page" />
     <fragment
+        android:id="@+id/piterfyPodcastShowFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.PiterfyPodcastShowFragment"
+        android:label="PiterfyPodcastShowFragment"
+        tools:layout="@layout/fragment_piterfy_podcast_show" />
+    <fragment
         android:id="@+id/directoryFragment"
         android:name="com.eddyizm.tempus.ui.fragment.DirectoryFragment"
         android:label="DirectoryFragment"

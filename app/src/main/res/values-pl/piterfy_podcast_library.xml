@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: siatka audycji, lista odcinków z filtrami i szczegóły odcinka. -->
+<resources>
+    <plurals name="piterfy_show_new">
+        <item quantity="one">%d nowy</item>
+        <item quantity="few">%d nowe</item>
+        <item quantity="many">%d nowych</item>
+        <item quantity="other">%d nowych</item>
+    </plurals>
+    <plurals name="piterfy_show_episodes">
+        <item quantity="one">%d odcinek</item>
+        <item quantity="few">%d odcinki</item>
+        <item quantity="many">%d odcinków</item>
+        <item quantity="other">%d odcinka</item>
+    </plurals>
+    <plurals name="piterfy_show_unplayed">
+        <item quantity="one">%d nieodsłuchany</item>
+        <item quantity="few">%d nieodsłuchane</item>
+        <item quantity="many">%d nieodsłuchanych</item>
+        <item quantity="other">%d nieodsłuchanego</item>
+    </plurals>
+    <string name="piterfy_show_cd_unplayed">%1$s, nieodsłuchanych: %2$d</string>
+    <string name="piterfy_show_counts">%1$s · %2$s</string>
+    <string name="piterfy_show_play">Odtwórz</string>
+
+    <string name="piterfy_filter_all">Wszystkie</string>
+    <string name="piterfy_filter_unplayed">Nieodsłuchane</string>
+    <string name="piterfy_filter_downloaded">Pobrane</string>
+    <string name="piterfy_filter_chapters">Z rozdziałami</string>
+    <string name="piterfy_filter_transcript">Z transkrypcją</string>
+    <string name="piterfy_sort_newest">Najnowsze</string>
+    <string name="piterfy_sort_oldest">Najstarsze</string>
+
+    <string name="piterfy_show_empty_all">Brak odcinków.</string>
+    <string name="piterfy_show_empty_probe">Sprawdzam odcinki…</string>
+    <string name="piterfy_show_empty_unplayed">Wszystkie odcinki odsłuchane.</string>
+    <string name="piterfy_show_empty_downloaded">Brak pobranych odcinków.</string>
+    <string name="piterfy_show_empty_chapters">Wśród najnowszych odcinków nie znaleziono odcinków z rozdziałami.</string>
+    <string name="piterfy_show_empty_transcript">Wśród najnowszych odcinków nie znaleziono odcinków z transkrypcją.</string>
+
+    <string name="piterfy_episode_pick">Wybierz odcinek, aby zobaczyć opis, rozdziały i transkrypcję.</string>
+    <string name="piterfy_episode_play">Odtwórz</string>
+    <string name="piterfy_episode_resume">Wznów</string>
+    <string name="piterfy_episode_more">Więcej opcji</string>
+    <string name="piterfy_episode_downloaded">Pobrane</string>
+    <string name="piterfy_episode_remaining">Zostało %d min</string>
+    <string name="piterfy_episode_cd_done">odsłuchany</string>
+    <string name="piterfy_episode_today">Dziś</string>
+    <string name="piterfy_episode_yesterday">Wczoraj</string>
+
+    <string name="piterfy_episode_download">Pobierz</string>
+    <string name="piterfy_episode_downloaded_full">Pobrano</string>
+    <string name="piterfy_episode_mark_played">Oznacz jako odsłuchany</string>
+    <string name="piterfy_episode_mark_unplayed">Oznacz jako nieodsłuchany</string>
+    <string name="piterfy_episode_description">Opis</string>
+    <string name="piterfy_episode_more_text">Więcej</string>
+    <string name="piterfy_episode_less_text">Mniej</string>
+    <string name="piterfy_episode_chapters">Spis treści</string>
+    <string name="piterfy_episode_chapter_n">Rozdział %d</string>
+    <string name="piterfy_episode_chapter_auto">%s · automatyczny</string>
+    <string name="piterfy_episode_chapter_cd">%1$s, od %2$s</string>
+    <string name="piterfy_episode_transcript">Transkrypcja</string>
+    <string name="piterfy_episode_transcript_open">Otwórz pełną transkrypcję</string>
+
+    <string name="piterfy_episode_menu_next">Odtwórz jako następny</string>
+    <string name="piterfy_episode_menu_queue">Dodaj do kolejki</string>
+    <string name="piterfy_episode_menu_details">Szczegóły</string>
+    <string name="piterfy_episode_queued">Dodano do kolejki</string>
+    <string name="piterfy_episode_download_started">Pobieranie rozpoczęte</string>
+    <string name="piterfy_episode_marked_played">Oznaczono jako odsłuchany</string>
+    <string name="piterfy_episode_marked_unplayed">Oznaczono jako nieodsłuchany</string>
+    <string name="piterfy_episode_mark_failed">Nie udało się zapisać na serwerze</string>
+</resources>

@@ -50,6 +50,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     private static final int REQUEST_CODE_PICK_DIRECTORY = 1002;
 
     private FragmentDownloadBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView downloadState;
     private MainActivity activity;
     private NavigationController navigationController;
 
@@ -116,6 +117,13 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     private void initDownloadedView() {
         bind.downloadedRecyclerView.setHasFixedSize(true);
 
+        // Piterfy: pusta lista pobranych w jednym wspólnym wyglądzie (PiterfyStateView), z akcją „Przeglądaj bibliotekę”
+        downloadState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.emptyDownloadLayout);
+        downloadState.setActionListener(action -> {
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.BROWSE_LIBRARY && isAdded())
+                Navigation.findNavController(requireView()).navigate(R.id.libraryFragment);
+        });
+
         downloadHorizontalAdapter = new DownloadHorizontalAdapter(this);
         bind.downloadedRecyclerView.setAdapter(downloadHorizontalAdapter);
 
@@ -123,6 +131,8 @@ public class DownloadFragment extends Fragment implements ClickCallback {
             if (songs != null) {
                 if (songs.isEmpty()) {
                     if (bind != null) {
+                        downloadState.bind(false, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.DOWNLOADS);
                         bind.emptyDownloadLayout.setVisibility(View.VISIBLE);
                         bind.downloadDownloadedSector.setVisibility(View.GONE);
                         bind.downloadedGroupByImageView.setVisibility(View.GONE);

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: najmniejszy układ „Teraz gra”: sama okładka na całym widżecie i okrągły przycisk odtwarzania w rogu. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_bg_shape" />
+
+    <ImageView
+        android:id="@+id/album_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="6dp"
+        android:scaleType="centerCrop"
+        android:contentDescription="@string/widget_content_desc_album_art" />
+
+    <ImageButton
+        android:id="@+id/btn_play_pause"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="10dp"
+        android:padding="10dp"
+        android:background="@drawable/widget_small_play_bg"
+        android:contentDescription="@string/widget_content_desc_play_pause"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_play" />
+
+    <!-- te identyfikatory istnieją w pozostałych układach; tu są ukryte, żeby wspólny kod widżetu nie musiał rozróżniać układów -->
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/subtitle"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+</FrameLayout>

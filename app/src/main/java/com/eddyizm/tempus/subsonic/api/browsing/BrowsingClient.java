@@ -55,6 +55,11 @@ public class BrowsingClient {
         return browsingService.getAlbum(subsonic.getParams(), id);
     }
 
+    /** Piterfy: surowa odpowiedź getSong (opis odcinka podcastu z pola „comment”). */
+    public Call<okhttp3.ResponseBody> getSongRaw(String id) {
+        return browsingService.getSongRaw(subsonic.getParams(), id);
+    }
+
     public Call<ApiResponse> getSong(String id) {
         Log.d(TAG, "getSong()");
         return browsingService.getSong(subsonic.getParams(), id);

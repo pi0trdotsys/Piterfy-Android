@@ -60,12 +60,29 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
                 playlists.addAll((List<Playlist>) results.values);
             }
             notifyDataSetChanged();
+            notifyListChanged();
         }
     };
 
     public PlaylistHorizontalAdapter(ClickCallback click) {
         this.click = click;
         this.playlists = Collections.emptyList();
+    }
+
+    // Piterfy: nasłuch zmiany wyświetlanej listy (pasek liter, licznik wyników) i dostęp do niej
+    private Runnable onListChanged;
+
+    public void setOnListChanged(Runnable onListChanged) {
+        this.onListChanged = onListChanged;
+    }
+
+    private void notifyListChanged() {
+        if (onListChanged != null) onListChanged.run();
+    }
+
+    /** Aktualnie wyświetlana lista (po szukaniu), w kolejności ekranu. */
+    public List<Playlist> getItems() {
+        return playlists;
     }
 
     @NonNull
@@ -100,9 +117,11 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
     }
 
     public void setItems(List<Playlist> playlists) {
-        this.playlists = playlists;
+        // kopia: szukanie czyści i dokłada elementy, więc nie może pracować na liście należącej do ViewModelu
+        this.playlists = new ArrayList<>(playlists);
         this.playlistsFull = new ArrayList<>(playlists);
         notifyDataSetChanged();
+        notifyListChanged();
     }
 
     @Override

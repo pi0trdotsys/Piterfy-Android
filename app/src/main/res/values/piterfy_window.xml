@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: układ dwupanelowy pełnego odtwarzacza na tablecie, składanym urządzeniu i dużym oknie. -->
+<resources>
+    <item name="player_side_panel" type="id" />
+    <item name="player_side_tabs" type="id" />
+    <item name="player_side_container" type="id" />
+    <string name="piterfy_side_panel_cd">Player side panel: queue and lyrics</string>
+    <string name="piterfy_side_tab_queue">Queue</string>
+    <string name="piterfy_side_tab_text">Lyrics</string>
+    <string name="piterfy_side_tab_transcript">Transcript</string>
+</resources>

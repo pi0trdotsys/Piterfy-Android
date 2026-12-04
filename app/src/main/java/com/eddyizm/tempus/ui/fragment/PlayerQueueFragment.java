@@ -54,6 +54,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     private static final String TAG = "PlayerQueueFragment";
 
     private InnerFragmentPlayerQueueBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView queueState;
 
     private com.google.android.material.floatingactionbutton.FloatingActionButton fabMenuToggle;
     private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabClearQueue;
@@ -165,6 +166,13 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         playerSongQueueAdapter.setMediaBrowserListenableFuture(mediaBrowserListenableFuture);
     }
 
+    /** Pusta kolejka to stan ekranu (wspólny PiterfyStateView), niepusta pokazuje listę. */
+    private void showQueueState(boolean hasItems) {
+        if (queueState == null) return;
+        queueState.bind(hasItems, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.QUEUE);
+    }
+
     private void initQueueRecyclerView() {
         bind.playerQueueRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.playerQueueRecyclerView.setHasFixedSize(true);
@@ -190,23 +198,32 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         playerSongQueueAdapter.setQueueAction(this::queueAction);
         com.eddyizm.tempus.util.PiterfyLibrary.refresh(ignored -> { if(bind!=null)playerSongQueueAdapter.notifyDataSetChanged(); });
         bind.playerQueueRecyclerView.setAdapter(playerSongQueueAdapter);
+        // Piterfy: pusta kolejka w jednym wspólnym wyglądzie (PiterfyStateView) zamiast pustej listy
+        queueState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.playerQueueRecyclerView);
         reapplyPlayback();
 
         playerBottomSheetViewModel.getQueueSong().observe(getViewLifecycleOwner(), queue -> {
             if (queue != null) {
                 localQueue = queue.stream().map(item -> (Child) item).collect(Collectors.toList());
-                if (!com.eddyizm.tempus.lan.LanRemoteSession.isActive()) playerSongQueueAdapter.setItems(new ArrayList<>(localQueue));
+                if (!com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+                    playerSongQueueAdapter.setItems(new ArrayList<>(localQueue));
+                    showQueueState(!localQueue.isEmpty());
+                }
                 reapplyPlayback();
             }
         });
         com.eddyizm.tempus.lan.LanRemoteSession.queueState().observe(getViewLifecycleOwner(), queue -> {
             if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
                 playerSongQueueAdapter.setItems(new ArrayList<>(queue));
+                showQueueState(!queue.isEmpty());
                 reapplyPlayback();
             }
         });
         com.eddyizm.tempus.lan.LanRemoteSession.state().observe(getViewLifecycleOwner(), state -> {
-            if (!state.getActive()) playerSongQueueAdapter.setItems(new ArrayList<>(localQueue));
+            if (!state.getActive()) {
+                playerSongQueueAdapter.setItems(new ArrayList<>(localQueue));
+                showQueueState(!localQueue.isEmpty());
+            }
             reapplyPlayback();
         });
 

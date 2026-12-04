@@ -102,7 +102,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition)
                 PiterfyQueues.save(player)
             }
-            updateWidget(player)
+            updateWidget(player, periodic = true)
             widgetUpdateHandler.postDelayed(this, WIDGET_UPDATE_INTERVAL_MS)
         }
     }
@@ -1117,7 +1117,21 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
     }
 
-    private fun updateWidget(player: Player) {
+    private var lastWidgetProgressAt = 0L
+
+    private fun screenOn(): Boolean =
+        runCatching { getSystemService(android.os.PowerManager::class.java)?.isInteractive ?: true }.getOrDefault(true)
+
+    /**
+     * [periodic]: odświeżenie postępu w trakcie grania. Dla niego (i tylko dla niego) oszczędzamy: bez widżetu na ekranie nic nie robi,
+     * przy wyłączonym ekranie też, a z włączonym raz na kilka sekund ([PiterfyWidgetPlan.UPDATE_EVERY_MS]), a nie co sekundę. Zmiany
+     * stanu (utwór, pauza, tryb) odświeżają widżet zawsze.
+     */
+    private fun updateWidget(player: Player, periodic: Boolean = false) {
+        if (!WidgetUpdateManager.hasWidgets(this)) return
+        val clock = SystemClock.elapsedRealtime()
+        if (periodic && !PiterfyWidgetPlan.progressDue(lastWidgetProgressAt, clock, player.isPlaying, screenOn())) return
+        lastWidgetProgressAt = clock
         val mi = player.currentMediaItem
         val title = mi?.mediaMetadata?.title?.toString()
             ?: mi?.mediaMetadata?.extras?.getString("title")
@@ -1148,7 +1162,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             duration,
             songLink,
             albumLink,
-            artistLink
+            artistLink,
+            PiterfyPodcastTransport.isPodcast(mi),
+            mi?.mediaId
         )
     }
 
@@ -1373,7 +1389,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     }
 }
 
-private const val WIDGET_UPDATE_INTERVAL_MS = 1000L
+private const val WIDGET_UPDATE_INTERVAL_MS = PiterfyWidgetPlan.UPDATE_EVERY_MS
 // How often to re-persist the resume point (and server bookmark) during playback, so a
 // force-close or stop mid-playback still lands within a few seconds of where you were.
 private const val RESUME_SAVE_INTERVAL_MS = 15000L

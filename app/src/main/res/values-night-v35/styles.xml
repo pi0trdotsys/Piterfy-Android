@@ -31,6 +31,13 @@
         <item name="colorSurfaceInverse">@color/md_theme_dark_inverseSurface</item>
         <item name="colorPrimaryInverse">@color/md_theme_dark_primaryInverse</item>
 
+        <!-- Piterfy: tokeny, kolory semantyczne -->
+        <item name="piterfyColorWarning">@color/piterfy_warning</item>
+        <item name="piterfyColorOnWarning">@color/piterfy_on_warning</item>
+        <item name="piterfyColorWarningContainer">@color/piterfy_warning_container</item>
+        <item name="piterfyColorOnWarningContainer">@color/piterfy_on_warning_container</item>
+        <item name="piterfyColorMuted">?attr/colorOnSurfaceVariant</item>
+
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>

@@ -128,12 +128,21 @@ public class PlayerControllerFragment extends Fragment {
     private boolean isServiceBound = false;
     // Piterfy: Liquid Glass — szklana karta sterowania w pelnym odtwarzaczu (null, gdy szklo wylaczone albo telewizor)
     private com.eddyizm.tempus.ui.components.PiterfyGlassPlayer.Handle glassPlayer;
+    // Piterfy: układ dwupanelowy (tablet, składane urządzenie, duże okno): to jest lewy panel, a kolejka i tekst są w panelu bocznym
+    private boolean splitPane;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
 
-        bind = InnerFragmentPlayerControllerBinding.inflate(inflater, container, false);
+        com.eddyizm.tempus.util.PiterfyWindowPlan.Layout windowLayout = com.eddyizm.tempus.ui.components.PiterfyWindow.layout(requireContext());
+        splitPane = windowLayout.getSplit();
+        // lewy panel jest połową okna: układ okładka-nad-sterowaniem w skali jego szerokości, nie układ poziomy ani tabletowy na cały ekran
+        LayoutInflater paneInflater = splitPane
+                ? com.eddyizm.tempus.ui.components.PiterfyWindow.paneInflater(inflater,
+                        com.eddyizm.tempus.ui.components.PiterfyWindow.leftWidthDp(requireContext(), windowLayout))
+                : inflater;
+        bind = InnerFragmentPlayerControllerBinding.inflate(paneInflater, container, false);
         View view = bind.getRoot();
 
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
@@ -469,11 +478,17 @@ public class PlayerControllerFragment extends Fragment {
             }
         });
         playerOpenLyricsButton.setOnClickListener(view -> {
+            if (splitPane) {   // panel boczny: przycisk przełącza zakładkę Tekst / Kolejka
+                PlayerBottomSheetFragment sheet = sheetFragment();
+                if (sheet != null) sheet.selectSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.toggled(sheet.getSideTab()));
+                return;
+            }
             int currentItem = playerMediaCoverViewPager.getCurrentItem();
+            boolean smooth = com.eddyizm.tempus.util.PiterfyMotion.enabled();   // przy ograniczonym ruchu strona zmienia się od razu
             if (currentItem == 0) {
-                playerMediaCoverViewPager.setCurrentItem(1, true);
+                playerMediaCoverViewPager.setCurrentItem(1, smooth);
             } else if (currentItem == 1) {
-                playerMediaCoverViewPager.setCurrentItem(0, true);
+                playerMediaCoverViewPager.setCurrentItem(0, smooth);
             }
         });
     }
@@ -1182,8 +1197,12 @@ public class PlayerControllerFragment extends Fragment {
 
     private void initCoverLyricsSlideView() {
         playerMediaCoverViewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
-        playerMediaCoverViewPager.setAdapter(new PlayerControllerHorizontalPager(this));
+        playerMediaCoverViewPager.setAdapter(new PlayerControllerHorizontalPager(this, !splitPane));   // dwupanelowo: tylko okładka, tekst jest w panelu bocznym
         playerMediaCoverViewPager.setUserInputEnabled(false);
+        if (splitPane) {
+            PlayerBottomSheetFragment sheet = sheetFragment();
+            if (sheet != null) updateLyricsButtonTint(sheet.isSideTextActive());   // po obrocie ekranu zakładka tekstu może być już otwarta
+        }
 
         playerMediaCoverViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -1450,7 +1469,22 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     public void goToLyricsPage() {
-        playerMediaCoverViewPager.setCurrentItem(1, true);
+        if (splitPane) {   // układ dwupanelowy: tekst to zakładka panelu bocznego
+            PlayerBottomSheetFragment sheet = sheetFragment();
+            if (sheet != null) sheet.selectSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.TEXT);
+            return;
+        }
+        playerMediaCoverViewPager.setCurrentItem(1, com.eddyizm.tempus.util.PiterfyMotion.enabled());
+    }
+
+    private PlayerBottomSheetFragment sheetFragment() {
+        androidx.fragment.app.FragmentActivity host = getActivity();
+        return host == null ? null : (PlayerBottomSheetFragment) host.getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
+    }
+
+    /** Wołane z panelu: przycisk „tekst” świeci, gdy zakładka tekstu panelu bocznego jest otwarta. */
+    public void setSideTextActive(boolean active) {
+        updateLyricsButtonTint(active);
     }
 
     private void checkAndSetRatingContainerVisibility() {

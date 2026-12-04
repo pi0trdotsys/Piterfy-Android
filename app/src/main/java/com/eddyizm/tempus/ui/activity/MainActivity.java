@@ -112,6 +112,7 @@ public class MainActivity extends BaseActivity {
     private Intent pendingDownloadPlaybackIntent;
     private Intent pendingNotifyPlay;                    // Piterfy: „Odtwórz” z powiadomienia o nowości (czeka na przeglądarkę mediów)
     private boolean pendingOpenNowPlaying = false;
+    private boolean pendingContextMix = false;   // Piterfy: kafelek „Mix dla mnie” prosi o miks kontekstowy
     private boolean retryAfterOutage = false;
 
     public ActivityMainBinding getBinding() {
@@ -301,6 +302,7 @@ public class MainActivity extends BaseActivity {
         initService();
         consumePendingPlaybackIntent();
         consumePendingNowPlayingIntent();
+        consumePendingContextMix();
         // Piterfy: po pominięciu utworu, którego długo słuchałeś, pasek „Cofnij” (wraca w to samo miejsce utworu)
         com.eddyizm.tempus.util.PiterfyPlayHistoryStore.setSkipListener(this::showSkipUndo);
     }
@@ -360,6 +362,7 @@ public class MainActivity extends BaseActivity {
         maybeSchedulePlaybackIntent(intent);
         consumePendingPlaybackIntent();
         consumePendingNowPlayingIntent();
+        consumePendingContextMix();
     }
 
     public void init() {
@@ -569,11 +572,22 @@ public class MainActivity extends BaseActivity {
     private final BottomSheetBehavior.BottomSheetCallback bottomSheetCallback =
             new BottomSheetBehavior.BottomSheetCallback() {
                 int navigationHeight;
+                // Piterfy: haptyka panelu odtwarzacza (PiterfySheetPlan): tyknięcie przy przeciągnięciu przez połowę drogi i potwierdzenie
+                // po ustaleniu się panelu rozwiniętego albo zwiniętego po ruchu użytkownika (nie przy odtworzeniu stanu po starcie)
+                int lastState = -1;
+                float lastOffset = -1f;
 
                 @Override
                 public void onStateChanged(@NonNull View view, int state) {
                     PlayerBottomSheetFragment playerBottomSheetFragment = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
                     if (playerBottomSheetFragment != null) playerBottomSheetFragment.onSheetStateChanged(state);  // Piterfy: Canvas
+                    boolean wasMoving = lastState == BottomSheetBehavior.STATE_DRAGGING || lastState == BottomSheetBehavior.STATE_SETTLING;
+                    if (com.eddyizm.tempus.util.PiterfySheetPlan.settledByUser(wasMoving,
+                            state == BottomSheetBehavior.STATE_EXPANDED, state == BottomSheetBehavior.STATE_COLLAPSED)) {
+                        com.eddyizm.tempus.util.PiterfyHaptics.gestureEnd(view);
+                    }
+                    if (state == BottomSheetBehavior.STATE_DRAGGING) lastOffset = -1f;   // nowy ruch palcem: pierwszy pomiar to tylko punkt wyjścia
+                    lastState = state;
 
                     switch (state) {
                         case BottomSheetBehavior.STATE_HIDDEN:
@@ -620,6 +634,11 @@ public class MainActivity extends BaseActivity {
                     if (!isLandscape) {
                          animateBottomNavigation(slideOffset, navigationHeight);
                     }
+                    if (lastState == BottomSheetBehavior.STATE_DRAGGING
+                            && com.eddyizm.tempus.util.PiterfySheetPlan.crossedThreshold(lastOffset, slideOffset)) {
+                        com.eddyizm.tempus.util.PiterfyHaptics.tick(view);
+                    }
+                    lastOffset = slideOffset;
                 }
             };
 
@@ -1146,6 +1165,10 @@ public class MainActivity extends BaseActivity {
             pendingOpenNowPlaying = true;
             intent.setAction(null);
         }
+        if (Constants.ACTION_PLAY_CONTEXT_MIX.equals(intent.getAction())) {
+            pendingContextMix = true;
+            intent.setAction(null);
+        }
         if (Constants.ACTION_PLAY_EXTERNAL_DOWNLOAD.equals(intent.getAction())
                 || intent.hasExtra(Constants.EXTRA_DOWNLOAD_URI)) {
             pendingDownloadPlaybackIntent = new Intent(intent);
@@ -1171,6 +1194,14 @@ public class MainActivity extends BaseActivity {
         Intent intent = pendingDownloadPlaybackIntent;
         pendingDownloadPlaybackIntent = null;
         playDownloadedMedia(intent);
+    }
+
+    /** Kafelek „Mix dla mnie”: po zalogowaniu wybiera miks kontekstowy i go gra (PiterfyMixLauncher). */
+    private void consumePendingContextMix() {
+        if (!pendingContextMix) return;
+        if (!isUserAuthenticated()) return;
+        pendingContextMix = false;
+        com.eddyizm.tempus.ui.components.PiterfyMixLauncher.start(this);
     }
 
     private void consumePendingNowPlayingIntent() {

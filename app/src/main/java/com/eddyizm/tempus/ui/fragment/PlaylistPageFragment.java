@@ -62,6 +62,7 @@ import kotlin.collections.ArrayDeque;
 @UnstableApi
 public class PlaylistPageFragment extends Fragment implements ClickCallback {
     private FragmentPlaylistPageBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView playlistState;
     private MainActivity activity;
     private PlaylistPageViewModel playlistPageViewModel;
     private PlaybackViewModel playbackViewModel;
@@ -534,10 +535,14 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         setMediaBrowserListenableFuture();
         reapplyPlayback();
 
+        // Piterfy: pusta playlista w jednym wspólnym wyglądzie (PiterfyStateView) zamiast dawnej etykiety
+        playlistState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.emptyPlaylistLabel, false);
+        bind.emptyPlaylistLabel.setVisibility(View.GONE);
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
             songHorizontalAdapter.setItems(songs);
             if (songs != null) {
-                bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
+                playlistState.bind(!songs.isEmpty(), false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                        com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PLAYLIST_PAGE);
                 bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
                 long totalDuration = songs.stream().mapToLong(s -> s.getDuration() != null ? s.getDuration() : 0).sum();
                 bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(totalDuration, false)));

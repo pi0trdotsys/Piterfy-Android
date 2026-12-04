@@ -44,7 +44,7 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
     private var rows: List<Row> = emptyList()
     private var adapter: Adapter? = null
     private var recycler: RecyclerView? = null
-    private var empty: TextView? = null
+    private var empty: com.eddyizm.tempus.ui.components.PiterfyStateView? = null
     private var banner: View? = null
     private var bannerText: TextView? = null
     private var bannerButton: MaterialButton? = null
@@ -97,11 +97,8 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
             bottomMargin = dp(4)
         })
 
-        empty = TextView(context).apply {
-            setText(R.string.piterfy_history_empty)
-            gravity = Gravity.CENTER
-            setPadding(dp(16), dp(32), dp(16), dp(32))
-        }
+        // pusta historia w jednym wspólnym wyglądzie (PiterfyStateView)
+        empty = com.eddyizm.tempus.ui.components.PiterfyStateView(context)
         column.addView(empty)
 
         val list = RecyclerView(context).apply {
@@ -156,7 +153,7 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
         }
         rows = built
         adapter?.notifyDataSetChanged()
-        empty?.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+        empty?.bind(entries.isNotEmpty(), false, null, true, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.HISTORY)
         recycler?.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         clearButton?.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
         showSkipBanner()

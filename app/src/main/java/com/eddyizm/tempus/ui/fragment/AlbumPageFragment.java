@@ -63,6 +63,7 @@ import java.util.stream.Collectors;
 @UnstableApi
 public class AlbumPageFragment extends Fragment implements ClickCallback {
     private FragmentAlbumPageBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView albumState;
     private MainActivity activity;
     private AlbumPageViewModel albumPageViewModel;
     private PlaybackViewModel playbackViewModel;
@@ -429,6 +430,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             if (bind != null && album != null) {
                 songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, false, false, album);
                 bind.songRecyclerView.setAdapter(songHorizontalAdapter);
+                // Piterfy: pusty album w jednym wspólnym wyglądzie (PiterfyStateView)
+                if (albumState == null) albumState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.songRecyclerView);
                 setMediaBrowserListenableFuture();
                 reapplyPlayback();
 
@@ -439,6 +442,10 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                         songs.sort(java.util.Comparator.comparing((com.eddyizm.tempus.subsonic.models.Child c) -> c.getTrack() == null ? 0 : c.getTrack()).reversed());
                     }
                     songHorizontalAdapter.setItems(songs);
+                    if (songs != null && albumState != null) {
+                        albumState.bind(!songs.isEmpty(), false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.ALBUM);
+                    }
                     reapplyPlayback();
                 });
             }

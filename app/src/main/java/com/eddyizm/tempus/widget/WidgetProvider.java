@@ -28,7 +28,20 @@ public class WidgetProvider extends AppWidgetProvider {
     public static final String ACT_CYCLE_REPEAT = "tempo.widget.REPEAT";
 
     @Override
+    public void onEnabled(Context ctx) {
+        super.onEnabled(ctx);
+        WidgetUpdateManager.invalidateWidgetCache();   // pierwszy widżet: serwis mediów ma zacząć go odświeżać
+    }
+
+    @Override
+    public void onDisabled(Context ctx) {
+        super.onDisabled(ctx);
+        WidgetUpdateManager.invalidateWidgetCache();   // ostatni usunięty: serwis przestaje pracować na widżet
+    }
+
+    @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
+        WidgetUpdateManager.invalidateWidgetCache();
         for (int id : ids) {
             RemoteViews rv = WidgetUpdateManager.chooseBuild(ctx, id);
             attachIntents(ctx, rv, id, null, null, null);

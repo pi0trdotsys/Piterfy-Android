@@ -19,6 +19,7 @@ import com.eddyizm.tempus.R
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.service.PiterfyPodcastPlayback
 import com.eddyizm.tempus.ui.dialog.PiterfyChaptersSheet
+import com.eddyizm.tempus.ui.fragment.PlayerBottomSheetFragment
 import com.eddyizm.tempus.ui.fragment.PlayerControllerFragment
 import com.eddyizm.tempus.ui.fragment.PlayerLyricsFragment
 import com.eddyizm.tempus.ui.dialog.PiterfyListenLaterSheet
@@ -338,10 +339,12 @@ class PiterfyPodcastControls(
         (fragment as? PlayerControllerFragment)?.goToLyricsPage()
         root.post {
             runCatching {
-                // ekran tekstu już istnieje: przewiń od razu (argument fragmentu po utworzeniu nie byłby czytany)
-                fragment.childFragmentManager.fragments.filterIsInstance<PlayerLyricsFragment>().forEach { lyrics ->
-                    lyrics.openTranscriptAt(startMs)
-                }
+                // ekran tekstu już istnieje: przewiń od razu (argument fragmentu po utworzeniu nie byłby czytany); w układzie
+                // dwupanelowym leży w panelu bocznym arkusza, w jednopanelowym w pagerze okładki
+                val sheet = fragment.requireActivity().supportFragmentManager.findFragmentByTag("PlayerBottomSheet") as? PlayerBottomSheetFragment
+                val lyrics = sheet?.findLyricsFragment()
+                    ?: fragment.childFragmentManager.fragments.filterIsInstance<PlayerLyricsFragment>().firstOrNull()
+                lyrics?.openTranscriptAt(startMs)
             }
         }
     }

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: stany ekranów (pusto, ładowanie, błąd, offline) — PiterfyStateView / PiterfyStatePlan. Offline i błędy biorą teksty z piterfy_errors.xml. -->
+<resources>
+    <string name="piterfy_state_loading_title">Loading…</string>
+    <string name="piterfy_state_loading_message">One moment, this is coming from the server.</string>
+
+    <string name="piterfy_state_action_clear_search">Clear search</string>
+    <string name="piterfy_state_action_browse">Browse the library</string>
+
+    <string name="piterfy_state_search_title">Nothing found</string>
+    <string name="piterfy_state_search_message">Try another word or check the spelling.</string>
+    <string name="piterfy_state_playlists_title">No playlists yet</string>
+    <string name="piterfy_state_playlists_message">Save the queue or add a track to a new playlist from its menu.</string>
+    <string name="piterfy_state_playlist_page_title">This playlist is empty</string>
+    <string name="piterfy_state_playlist_page_message">Add tracks from a track menu or from the queue.</string>
+    <string name="piterfy_state_song_list_title">Nothing here yet</string>
+    <string name="piterfy_state_song_list_message">No tracks match this list right now.</string>
+    <string name="piterfy_state_favorites_title">No favourites yet</string>
+    <string name="piterfy_state_favorites_message">Tap the heart on a track and it shows up here.</string>
+    <string name="piterfy_state_downloads_title">Nothing downloaded</string>
+    <string name="piterfy_state_downloads_message">Downloaded music and podcasts play without a connection.</string>
+    <string name="piterfy_state_queue_title">The queue is empty</string>
+    <string name="piterfy_state_queue_message">Add tracks from the library, a playlist or the history.</string>
+    <string name="piterfy_state_history_title">No history yet</string>
+    <string name="piterfy_state_history_message">Tracks and episodes you listen to show up here.</string>
+    <string name="piterfy_state_artist_title">No tracks to show</string>
+    <string name="piterfy_state_artist_message">This artist has no tracks on the server yet.</string>
+    <string name="piterfy_state_album_title">No tracks in this album</string>
+    <string name="piterfy_state_album_message">The album is empty on the server. A library rescan may fix it.</string>
+    <string name="piterfy_state_discoveries_title">No suggestions right now</string>
+    <string name="piterfy_state_discoveries_message">Change the exploration level and try again.</string>
+    <string name="piterfy_state_reviews_title">Nothing to review</string>
+    <string name="piterfy_state_reviews_message">Add words in learning mode and they come back here when it is time.</string>
+</resources>

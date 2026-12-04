@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="piterfy_state_loading_title">Ładuję…</string>
+    <string name="piterfy_state_loading_message">Chwila, dane idą z serwera.</string>
+
+    <string name="piterfy_state_action_clear_search">Wyczyść szukanie</string>
+    <string name="piterfy_state_action_browse">Przeglądaj bibliotekę</string>
+
+    <string name="piterfy_state_search_title">Nic nie znaleziono</string>
+    <string name="piterfy_state_search_message">Spróbuj innego słowa albo sprawdź pisownię.</string>
+    <string name="piterfy_state_playlists_title">Brak playlist</string>
+    <string name="piterfy_state_playlists_message">Zapisz kolejkę albo dodaj utwór do nowej playlisty z jego menu.</string>
+    <string name="piterfy_state_playlist_page_title">Ta playlista jest pusta</string>
+    <string name="piterfy_state_playlist_page_message">Dodaj utwory z menu utworu albo z kolejki.</string>
+    <string name="piterfy_state_song_list_title">Na razie pusto</string>
+    <string name="piterfy_state_song_list_message">Żaden utwór nie pasuje teraz do tej listy.</string>
+    <string name="piterfy_state_favorites_title">Brak ulubionych</string>
+    <string name="piterfy_state_favorites_message">Stuknij serce przy utworze, a pojawi się tutaj.</string>
+    <string name="piterfy_state_downloads_title">Nic nie pobrano</string>
+    <string name="piterfy_state_downloads_message">Pobrana muzyka i podcasty grają bez połączenia.</string>
+    <string name="piterfy_state_queue_title">Kolejka jest pusta</string>
+    <string name="piterfy_state_queue_message">Dodaj utwory z biblioteki, playlisty albo historii.</string>
+    <string name="piterfy_state_history_title">Brak historii</string>
+    <string name="piterfy_state_history_message">Tu pojawią się ostatnio odsłuchane utwory i odcinki.</string>
+    <string name="piterfy_state_artist_title">Brak utworów do pokazania</string>
+    <string name="piterfy_state_artist_message">Ten wykonawca nie ma jeszcze utworów na serwerze.</string>
+    <string name="piterfy_state_album_title">Brak utworów w albumie</string>
+    <string name="piterfy_state_album_message">Album jest pusty na serwerze. Pomóc może ponowne skanowanie biblioteki.</string>
+    <string name="piterfy_state_discoveries_title">Brak propozycji</string>
+    <string name="piterfy_state_discoveries_message">Zmień poziom eksperymentowania i spróbuj ponownie.</string>
+    <string name="piterfy_state_reviews_title">Nic do powtórki</string>
+    <string name="piterfy_state_reviews_message">Dodawaj słówka w trybie nauki, a wrócą tu, gdy przyjdzie na nie czas.</string>
+</resources>

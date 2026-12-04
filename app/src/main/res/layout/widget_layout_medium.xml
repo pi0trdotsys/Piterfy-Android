@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Piterfy: warstwa tła; kolor ustawia kod (kolor okładki albo kolor motywu systemu), kształt zostaje zaokrąglony -->
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_bg_shape" />
+
+    <LinearLayout
+    android:id="@+id/content_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:minHeight="120dp"
@@ -9,8 +23,7 @@
     android:paddingTop="8dp"
     android:paddingBottom="12dp"
     android:orientation="horizontal"
-    android:baselineAligned="false"
-    android:background="@drawable/widget_bg">
+    android:baselineAligned="false">
 
     <FrameLayout
         android:id="@+id/album_art_container"
@@ -109,6 +122,15 @@
             android:progress="0"
             android:progressBackgroundTint="@color/widget_subtitle"
             android:progressTint="@color/widget_icon_tint" />
+
+    <ImageView
+        android:id="@+id/progress_art"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_marginTop="4dp"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/timing"
@@ -214,3 +236,5 @@
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
+
+</FrameLayout>

@@ -13,6 +13,7 @@ import com.eddyizm.tempus.util.PiterfyLoopControl
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
 import com.eddyizm.tempus.ui.components.PiterfyErrorSnackbar
 import com.eddyizm.tempus.util.PiterfyErrorExplainer
+import com.eddyizm.tempus.util.PiterfyStatePlan
 import com.eddyizm.tempus.util.PiterfyHaptics
 import com.eddyizm.tempus.util.PiterfyLangClient
 import com.eddyizm.tempus.util.PiterfyLangModel
@@ -53,6 +54,8 @@ class PiterfyReviewSheet : BottomSheetDialogFragment() {
     private lateinit var toolsRow: LinearLayout
     private lateinit var playButton: MaterialButton
     private lateinit var retryButton: MaterialButton
+    private lateinit var stateView: com.eddyizm.tempus.ui.components.PiterfyStateView
+    private var explanation: PiterfyErrorExplainer.Explanation? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -153,6 +156,14 @@ class PiterfyReviewSheet : BottomSheetDialogFragment() {
             setOnClickListener { if (state == State.ERROR && session != null) { state = State.CARD; errorText = null; render() } else load() }
         }
         column.addView(retryButton)
+        // ładowanie, pusto, błąd i brak trasy w jednym wspólnym wyglądzie (PiterfyStateView); dawny tekst i przycisk zostają dla „Gotowe”
+        stateView = com.eddyizm.tempus.ui.components.PiterfyStateView(context)
+        stateView.setActionListener { action ->
+            if (action == PiterfyStatePlan.Action.RETRY) {
+                if (state == State.ERROR && session != null) { state = State.CARD; errorText = null; render() } else load()
+            }
+        }
+        column.addView(stateView)
         render()
         return column
     }
@@ -196,6 +207,7 @@ class PiterfyReviewSheet : BottomSheetDialogFragment() {
         val explanation = PiterfyErrorExplainer.explain(PiterfyErrorExplainer.Failure(
             PiterfyErrorExplainer.Source.LIST, error, status, online = CacheUtil.isConnected()))
         errorText = PiterfyErrorSnackbar.message(requireContext(), explanation)
+        this.explanation = explanation
         state = State.ERROR
     }
 
@@ -288,8 +300,18 @@ class PiterfyReviewSheet : BottomSheetDialogFragment() {
             State.ERROR -> errorText ?: getString(R.string.learn_review_error)
             State.CARD -> ""
         }
-        messageText.visibility = if (messageText.text.isNullOrEmpty()) View.GONE else View.VISIBLE
-        retryButton.visibility = if (state == State.ERROR) View.VISIBLE else View.GONE
+        val online = CacheUtil.isConnected()
+        val spec = when (state) {
+            State.LOADING -> PiterfyStatePlan.decide(false, true, null, online, PiterfyStatePlan.Screen.REVIEWS)
+            State.EMPTY -> PiterfyStatePlan.decide(false, false, null, online, PiterfyStatePlan.Screen.REVIEWS)
+            State.ERROR -> PiterfyStatePlan.decide(false, false, explanation, online, PiterfyStatePlan.Screen.REVIEWS)
+            State.UNAVAILABLE -> PiterfyStatePlan.Spec(PiterfyStatePlan.Kind.ERROR, PiterfyStatePlan.Tone.WARNING, R.drawable.ic_error,
+                R.string.piterfy_err_not_found_title, R.string.learn_review_unavailable, null, PiterfyStatePlan.Action.NONE)
+            else -> PiterfyStatePlan.decide(true, false, null, online, PiterfyStatePlan.Screen.REVIEWS)
+        }
+        stateView.render(spec)
+        messageText.visibility = if (spec.visible || messageText.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        retryButton.visibility = View.GONE
     }
 
     companion object {

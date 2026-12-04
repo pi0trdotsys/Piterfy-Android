@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: semantyczne kolory spoza Material3 (ostrzeżenie, przygaszony). Wartości w motywach: jasny, ciemny, OLED. -->
+<resources>
+    <attr name="piterfyColorWarning" format="color" />
+    <attr name="piterfyColorOnWarning" format="color" />
+    <attr name="piterfyColorWarningContainer" format="color" />
+    <attr name="piterfyColorOnWarningContainer" format="color" />
+    <!-- Tekst i ikony drugorzędne (podtytuły, opisy, stany puste); podąża za motywem Wyglądu przez colorOnSurfaceVariant. -->
+    <attr name="piterfyColorMuted" format="color" />
+</resources>

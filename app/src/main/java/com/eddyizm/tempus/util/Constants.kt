@@ -93,6 +93,8 @@ object Constants {
     const val DOWNLOAD_URI = "rest/download"
     const val ACTION_PLAY_EXTERNAL_DOWNLOAD = "com.eddyizm.tempus.action.PLAY_EXTERNAL_DOWNLOAD"
     const val ACTION_OPEN_NOW_PLAYING = "com.eddyizm.tempus.action.OPEN_NOW_PLAYING"
+    /** Kafelek „Mix dla mnie”: otwiera aplikację i gra miks kontekstowy (pora dnia, słuchawki, samochód). */
+    const val ACTION_PLAY_CONTEXT_MIX = "com.eddyizm.tempus.action.PLAY_CONTEXT_MIX"
     const val EXTRA_DOWNLOAD_URI = "EXTRA_DOWNLOAD_URI"
     const val EXTRA_DOWNLOAD_MEDIA_ID = "EXTRA_DOWNLOAD_MEDIA_ID"
     const val EXTRA_DOWNLOAD_TITLE = "EXTRA_DOWNLOAD_TITLE"

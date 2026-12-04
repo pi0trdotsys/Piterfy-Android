@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: kolory semantyczne spoza Material3 — ciemny motyw. -->
+<resources>
+    <color name="piterfy_warning">#FFB95C</color>
+    <color name="piterfy_on_warning">#4A2800</color>
+    <color name="piterfy_warning_container">#5D3A00</color>
+    <color name="piterfy_on_warning_container">#FFDDB3</color>
+    <!-- OLED: kontener ostrzeżenia prawie czarny (czerń zostaje czernią, akcent niesie bursztynowy tekst) -->
+    <color name="piterfy_warning_container_amoled">#241500</color>
+</resources>

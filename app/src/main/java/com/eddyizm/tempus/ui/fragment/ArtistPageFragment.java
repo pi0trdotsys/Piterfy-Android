@@ -324,20 +324,31 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     private static final long TOP_SONGS_TIMEOUT = 3000;
     private final Handler emptyTopSongsTimerHandler = new Handler(Looper.getMainLooper());
+    private com.eddyizm.tempus.ui.components.PiterfyStateView topSongsState;
     private final Runnable emptyTopSongsTimerRunnable = () -> {
         bind.artistPageTopSongsSector.setVisibility(View.VISIBLE);
         bind.mostStreamedSongRecyclerContainer.setVisibility(View.GONE);
         bind.mostStreamedSongRecyclerView.setVisibility(View.GONE);
         bind.mostStreamedSongRecyclerPlaceholder.setVisibility(View.GONE);
-        bind.mostStreamedSongRecyclerEmpty.setVisibility(View.VISIBLE);
+        showTopSongsEmpty(true);
         bind.mostStreamedSongTextViewClickable.setVisibility(View.GONE);
     };
+
+    /** Brak popularnych utworów to zwarty stan sekcji (wspólny PiterfyStateView) zamiast dawnej, gołej etykiety. */
+    private void showTopSongsEmpty(boolean empty) {
+        bind.mostStreamedSongRecyclerEmpty.setVisibility(View.GONE);
+        if (topSongsState == null) return;
+        topSongsState.bind(!empty, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.ARTIST);
+    }
 
     private void initTopSongsView() {
         bind.mostStreamedSongRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, true, true, null);
         bind.mostStreamedSongRecyclerView.setAdapter(songHorizontalAdapter);
+        topSongsState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.mostStreamedSongRecyclerEmpty, false);
+        topSongsState.setCompact(true);
         setMediaBrowserListenableFuture();
         reapplyPlayback();
 
@@ -352,7 +363,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                         bind.mostStreamedSongRecyclerContainer.setVisibility(View.GONE);
                         bind.mostStreamedSongRecyclerView.setVisibility(View.GONE);
                         bind.mostStreamedSongRecyclerPlaceholder.setVisibility(View.VISIBLE);
-                        bind.mostStreamedSongRecyclerEmpty.setVisibility(View.GONE);
+                        showTopSongsEmpty(false);
                         // Start timeout to get out of placeholder
                         emptyTopSongsTimerHandler.postDelayed(emptyTopSongsTimerRunnable, TOP_SONGS_TIMEOUT);
                         return;
@@ -364,7 +375,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                     bind.mostStreamedSongRecyclerContainer.setVisibility(View.VISIBLE);
                     bind.mostStreamedSongRecyclerView.setVisibility(View.VISIBLE);
                     bind.mostStreamedSongRecyclerPlaceholder.setVisibility(View.GONE);
-                    bind.mostStreamedSongRecyclerEmpty.setVisibility(View.GONE);
+                    showTopSongsEmpty(false);
                     bind.mostStreamedSongTextViewClickable.setVisibility(
                             songs.size() > 3 ? View.VISIBLE : View.GONE);
 

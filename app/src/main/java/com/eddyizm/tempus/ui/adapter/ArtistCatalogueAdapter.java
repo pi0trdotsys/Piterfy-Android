@@ -2,14 +2,17 @@ package com.eddyizm.tempus.ui.adapter;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Filter;
 import android.widget.Filterable;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.eddyizm.tempus.databinding.ItemLibraryCatalogueArtistBinding;
+import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
@@ -52,11 +55,40 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
             artists.clear();
             if (results.count > 0) artists.addAll((List) results.values);
             notifyDataSetChanged();
+            notifyListChanged();
         }
     };
 
     private List<ArtistID3> artists;
     private List<ArtistID3> artistFull;
+
+    // Piterfy: tryb listy (wiersz zamiast kafla) i nasłuch zmiany wyświetlanej listy (pasek liter, licznik wyników)
+    private boolean listMode = false;
+    private Runnable onListChanged;
+
+    public void setListMode(boolean listMode) {
+        if (this.listMode == listMode) return;
+        this.listMode = listMode;
+        notifyDataSetChanged();
+    }
+
+    public void setOnListChanged(Runnable onListChanged) {
+        this.onListChanged = onListChanged;
+    }
+
+    private void notifyListChanged() {
+        if (onListChanged != null) onListChanged.run();
+    }
+
+    /** Aktualnie wyświetlana lista w kolejności ekranu. */
+    public List<ArtistID3> getItems() {
+        return artists;
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return listMode ? 1 : 0;
+    }
 
     public ArtistCatalogueAdapter(ClickCallback click) {
         this.click = click;
@@ -66,7 +98,8 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemLibraryCatalogueArtistBinding view = ItemLibraryCatalogueArtistBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
+        View view = LayoutInflater.from(parent.getContext()).inflate(
+                viewType == 1 ? R.layout.item_library_catalogue_artist_row : R.layout.item_library_catalogue_artist, parent, false);
         return new ViewHolder(view);
     }
 
@@ -74,7 +107,7 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
     public void onBindViewHolder(ViewHolder holder, int position) {
         ArtistID3 artist = artists.get(position);
 
-        holder.item.artistNameLabel.setText(artist.getName());
+        holder.name.setText(artist.getName());
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
@@ -82,7 +115,7 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
                 .round()
                 .build()
                 .circleCrop()
-                .into(holder.item.artistCatalogueCoverImageView);
+                .into(holder.cover);
     }
 
     @Override
@@ -95,9 +128,11 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
     }
 
     public void setItems(List<ArtistID3> artists) {
-        this.artists = artists;
+        // kopia: sortowanie i szukanie nie mogą zmieniać listy należącej do ViewModelu
+        this.artists = new ArrayList<>(artists);
         this.artistFull = new ArrayList<>(artists);
         notifyDataSetChanged();
+        notifyListChanged();
     }
 
     @Override
@@ -111,14 +146,16 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemLibraryCatalogueArtistBinding item;
+        final ImageView cover;
+        final TextView name;
 
-        ViewHolder(ItemLibraryCatalogueArtistBinding item) {
-            super(item.getRoot());
+        ViewHolder(View root) {
+            super(root);
 
-            this.item = item;
+            cover = root.findViewById(R.id.artist_catalogue_cover_image_view);
+            name = root.findViewById(R.id.artist_name_label);
 
-            item.artistNameLabel.setSelected(true);
+            name.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
             itemView.setOnLongClickListener(v -> onLongClick());

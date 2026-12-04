@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Piterfy: warstwa tła; kolor ustawia kod (kolor okładki albo kolor motywu systemu), kształt zostaje zaokrąglony -->
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_bg_shape" />
+
+    <LinearLayout
+    android:id="@+id/content_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:minHeight="172dp"
     android:padding="16dp"
-    android:orientation="vertical"
-    android:background="@drawable/widget_bg">
+    android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/header"
@@ -82,6 +95,20 @@
                 android:includeFontPadding="false"
                 android:freezesText="true"
                 android:visibility="invisible" />
+
+            <!-- Piterfy: bieżący rozdział podcastu (tylko odcinek z rozdziałami i włączone w Ustawieniach) -->
+            <TextView
+                android:id="@+id/chapter_line"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_subtitle"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
@@ -96,6 +123,15 @@
         android:progress="0"
         android:progressBackgroundTint="@color/widget_subtitle"
         android:progressTint="@color/widget_icon_tint" />
+
+    <ImageView
+        android:id="@+id/progress_art"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="12dp"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/timing"
@@ -196,3 +232,5 @@
     </LinearLayout>
 
 </LinearLayout>
+
+</FrameLayout>

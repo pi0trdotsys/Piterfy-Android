@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: podcast show grid, episode list with filters and the episode details. -->
+<resources>
+    <plurals name="piterfy_show_new">
+        <item quantity="one">%d new</item>
+        <item quantity="other">%d new</item>
+    </plurals>
+    <plurals name="piterfy_show_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="piterfy_show_unplayed">
+        <item quantity="one">%d unplayed</item>
+        <item quantity="other">%d unplayed</item>
+    </plurals>
+    <string name="piterfy_show_cd_unplayed">%1$s, %2$d unplayed</string>
+    <string name="piterfy_show_counts">%1$s · %2$s</string>
+    <string name="piterfy_show_play">Play</string>
+
+    <string name="piterfy_filter_all">All</string>
+    <string name="piterfy_filter_unplayed">Unplayed</string>
+    <string name="piterfy_filter_downloaded">Downloaded</string>
+    <string name="piterfy_filter_chapters">With chapters</string>
+    <string name="piterfy_filter_transcript">With transcript</string>
+    <string name="piterfy_sort_newest">Newest first</string>
+    <string name="piterfy_sort_oldest">Oldest first</string>
+
+    <string name="piterfy_show_empty_all">No episodes yet.</string>
+    <string name="piterfy_show_empty_probe">Checking episodes…</string>
+    <string name="piterfy_show_empty_unplayed">You have played every episode.</string>
+    <string name="piterfy_show_empty_downloaded">No downloaded episodes.</string>
+    <string name="piterfy_show_empty_chapters">No episodes with chapters found among the latest ones.</string>
+    <string name="piterfy_show_empty_transcript">No episodes with a transcript found among the latest ones.</string>
+
+    <string name="piterfy_episode_pick">Pick an episode to see its description, chapters and transcript.</string>
+    <string name="piterfy_episode_play">Play</string>
+    <string name="piterfy_episode_resume">Resume</string>
+    <string name="piterfy_episode_more">More options</string>
+    <string name="piterfy_episode_downloaded">Downloaded</string>
+    <string name="piterfy_episode_remaining">%d min left</string>
+    <string name="piterfy_episode_cd_done">played</string>
+    <string name="piterfy_episode_today">Today</string>
+    <string name="piterfy_episode_yesterday">Yesterday</string>
+
+    <string name="piterfy_episode_download">Download</string>
+    <string name="piterfy_episode_downloaded_full">Downloaded</string>
+    <string name="piterfy_episode_mark_played">Mark as played</string>
+    <string name="piterfy_episode_mark_unplayed">Mark as unplayed</string>
+    <string name="piterfy_episode_description">Description</string>
+    <string name="piterfy_episode_more_text">More</string>
+    <string name="piterfy_episode_less_text">Less</string>
+    <string name="piterfy_episode_chapters">Contents</string>
+    <string name="piterfy_episode_chapter_n">Chapter %d</string>
+    <string name="piterfy_episode_chapter_auto">%s · automatic</string>
+    <string name="piterfy_episode_chapter_cd">%1$s, starts at %2$s</string>
+    <string name="piterfy_episode_transcript">Transcript</string>
+    <string name="piterfy_episode_transcript_open">Open the full transcript</string>
+
+    <string name="piterfy_episode_menu_next">Play next</string>
+    <string name="piterfy_episode_menu_queue">Add to queue</string>
+    <string name="piterfy_episode_menu_details">Details</string>
+    <string name="piterfy_episode_queued">Added to the queue</string>
+    <string name="piterfy_episode_download_started">Download started</string>
+    <string name="piterfy_episode_marked_played">Marked as played</string>
+    <string name="piterfy_episode_marked_unplayed">Marked as unplayed</string>
+    <string name="piterfy_episode_mark_failed">Could not save to the server</string>
+</resources>

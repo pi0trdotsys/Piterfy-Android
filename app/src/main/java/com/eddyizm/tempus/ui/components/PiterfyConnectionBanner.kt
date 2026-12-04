@@ -2,7 +2,7 @@ package com.eddyizm.tempus.ui.components
 
 import android.content.Context
 import android.util.AttributeSet
-import android.util.TypedValue
+import android.graphics.Typeface
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -11,8 +11,8 @@ import androidx.core.view.WindowInsetsCompat
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.PiterfyConnectionPlan.Banner
 import com.eddyizm.tempus.util.PiterfyMotion
+import com.eddyizm.tempus.util.PiterfyTokens
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.color.MaterialColors
 
 /**
  * Piterfy: jedna belka stanu u góry ekranu: „Brak połączenia” albo „Serwer nie odpowiada”, z przyciskiem „Spróbuj ponownie”
@@ -30,12 +30,13 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
     var onRetry: (() -> Unit)? = null
     var onDownloads: (() -> Unit)? = null
 
-    private val rowHeight = dp(40)
+    private val rowHeight = PiterfyTokens.dimen(context, R.dimen.piterfy_banner_row)
     private var statusInset = 0
     private var shown: Banner = Banner.HIDDEN
 
     private val message = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextAppearance(R.style.TextAppearance_Piterfy_Caption)
+        typeface = Typeface.DEFAULT_BOLD
         maxLines = 1
         ellipsize = android.text.TextUtils.TruncateAt.END
     }
@@ -46,7 +47,7 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         visibility = GONE
-        setPadding(dp(16), 0, dp(4), 0)
+        setPadding(PiterfyTokens.space(context, PiterfyTokens.Space.L), 0, PiterfyTokens.space(context, PiterfyTokens.Space.XS), 0)
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
         addView(message, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(downloads, LayoutParams(LayoutParams.WRAP_CONTENT, rowHeight))
@@ -64,12 +65,13 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
         MaterialButton(context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             setText(label)
             isAllCaps = false
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextAppearance(R.style.TextAppearance_Piterfy_Caption)
+            typeface = Typeface.DEFAULT_BOLD
             minimumWidth = 0
             minimumHeight = 0
             insetTop = 0
             insetBottom = 0
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(PiterfyTokens.space(context, PiterfyTokens.Space.S), 0, PiterfyTokens.space(context, PiterfyTokens.Space.S), 0)
             setOnClickListener { onClick() }
         }
 
@@ -86,12 +88,14 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
             return
         }
 
-        val (container, content) = when (banner) {
-            Banner.RECOVERED -> com.google.android.material.R.attr.colorPrimaryContainer to com.google.android.material.R.attr.colorOnPrimaryContainer
-            else -> com.google.android.material.R.attr.colorErrorContainer to com.google.android.material.R.attr.colorOnErrorContainer
+        // brak sieci to ostrzeżenie (bursztyn), awaria serwera błąd, powrót połączenia akcent
+        val tone = when (banner) {
+            Banner.RECOVERED -> PiterfyTokens.Tone.ACCENT
+            Banner.OFFLINE -> PiterfyTokens.Tone.WARNING
+            else -> PiterfyTokens.Tone.ERROR
         }
-        setBackgroundColor(MaterialColors.getColor(this, container))
-        val onColor = MaterialColors.getColor(this, content)
+        setBackgroundColor(PiterfyTokens.container(context, tone))
+        val onColor = PiterfyTokens.onContainer(context, tone)
         message.setTextColor(onColor)
         downloads.setTextColor(onColor)
         retry.setTextColor(onColor)
@@ -127,6 +131,4 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
         super.onAttachedToWindow()
         ViewCompat.requestApplyInsets(this)
     }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

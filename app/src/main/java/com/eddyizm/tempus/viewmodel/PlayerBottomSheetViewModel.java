@@ -48,6 +48,17 @@ import java.util.stream.Collectors;
 public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private static final String TAG = "PlayerBottomSheetViewModel";
 
+    // Piterfy: wybrana zakładka panelu bocznego pełnego odtwarzacza (układ dwupanelowy); ViewModel przeżywa obrót ekranu, -1 = brak wyboru
+    private int sideTab = -1;
+
+    public int getSideTab() {
+        return sideTab;
+    }
+
+    public void setSideTab(int sideTab) {
+        this.sideTab = sideTab;
+    }
+
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;

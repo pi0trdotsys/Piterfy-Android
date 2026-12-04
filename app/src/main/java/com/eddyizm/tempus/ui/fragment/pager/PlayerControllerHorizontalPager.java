@@ -13,8 +13,16 @@ import com.eddyizm.tempus.ui.fragment.PlayerLyricsFragment;
 public class PlayerControllerHorizontalPager extends FragmentStateAdapter {
     private static final String TAG = "PlayerControllerHorizontalPager";
 
+    // Piterfy: w układzie dwupanelowym tekst jest w panelu bocznym, więc pager okładki ma tylko stronę okładki
+    private final boolean lyricsPage;
+
     public PlayerControllerHorizontalPager(@NonNull Fragment fragment) {
+        this(fragment, true);
+    }
+
+    public PlayerControllerHorizontalPager(@NonNull Fragment fragment, boolean lyricsPage) {
         super(fragment);
+        this.lyricsPage = lyricsPage;
     }
 
     @NonNull
@@ -32,6 +40,6 @@ public class PlayerControllerHorizontalPager extends FragmentStateAdapter {
 
     @Override
     public int getItemCount() {
-        return 2;
+        return lyricsPage ? 2 : 1;
     }
 }

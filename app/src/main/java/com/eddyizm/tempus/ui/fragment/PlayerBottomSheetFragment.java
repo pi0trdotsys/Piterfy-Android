@@ -59,6 +59,13 @@ public class PlayerBottomSheetFragment extends Fragment {
     private Handler progressBarHandler;
     private Runnable progressBarRunnable;
 
+    // Piterfy: układ dwupanelowy (tablet, składane urządzenie, duże okno): po lewej okładka i sterowanie, po prawej zakładki Kolejka / Tekst
+    private com.eddyizm.tempus.util.PiterfyWindowPlan.Layout windowLayout;
+    private android.widget.LinearLayout sidePanel;
+    private com.google.android.material.tabs.TabLayout sideTabs;
+    private com.eddyizm.tempus.util.PiterfyWindowPlan.Tab sideTab;
+    private boolean sideTabsReady;           // zakładki zbudowane; zmiany zaznaczenia od tej chwili pochodzą od użytkownika
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -67,8 +74,10 @@ public class PlayerBottomSheetFragment extends Fragment {
 
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
 
+        windowLayout = com.eddyizm.tempus.ui.components.PiterfyWindow.layout(requireContext());
         customizeBottomSheetAction();
         initViewPager();
+        initSidePanel(inflater);
         // Piterfy: kolor z okladki jak w Spotify - karta mini-odtwarzacza i gradient pelnego odtwarzacza
         com.eddyizm.tempus.util.PiterfyAmbient.observe(getViewLifecycleOwner(), color -> {
             ambient = color;
@@ -123,6 +132,12 @@ public class PlayerBottomSheetFragment extends Fragment {
             progressBarHandler.removeCallbacks(progressBarRunnable);
         }
         if (coverMorph != null) { coverMorph.end(); coverMorph = null; }
+        sidePanel = null;
+        sideTabs = null;
+        sideTabsReady = false;
+        sideQueue = null;
+        sideText = null;
+        sideTab = null;
         remoteVisible = false;
         remoteCover = null;
         remoteMediaSignature = null;
@@ -220,6 +235,15 @@ public class PlayerBottomSheetFragment extends Fragment {
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                     new int[]{cardColor, surfaceColor, surfaceColor}));
         }
+        if (sidePanel != null) {   // panel boczny ma to samo tło co lewy panel, więc obie połowy tworzą jedną powierzchnię
+            if (canvasActive || glassBackdrop) {
+                sidePanel.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            } else {
+                sidePanel.setBackground(new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{cardColor, surfaceColor, surfaceColor}));
+            }
+        }
     }
 
     private void customizeBottomSheetAction() {
@@ -228,8 +252,220 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void initViewPager() {
-        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
-        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setAdapter(new PlayerControllerVerticalPager(this));
+        ViewPager2 pager = bind.playerBodyLayout.playerBodyBottomSheetViewPager;
+        boolean split = isSplit();
+        pager.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
+        // w układzie dwupanelowym kolejka jest w panelu bocznym, a pionowy pager ma tylko stronę sterowania (bez przesuwania palcem)
+        pager.setAdapter(new PlayerControllerVerticalPager(this, !split));
+        if (split) {
+            pager.setUserInputEnabled(false);
+            ViewGroup.LayoutParams params = pager.getLayoutParams();
+            params.width = leftPaneWidthPx();
+            if (params instanceof android.widget.FrameLayout.LayoutParams) {
+                ((android.widget.FrameLayout.LayoutParams) params).gravity = android.view.Gravity.START;
+            }
+            pager.setLayoutParams(params);
+        }
+    }
+
+    // ── Piterfy: układ dwupanelowy ──
+
+    private static final String TAG_SIDE_QUEUE = "pf_side_queue";
+    private static final String TAG_SIDE_TEXT = "pf_side_text";
+    private Fragment sideQueue;
+    private Fragment sideText;
+
+    public boolean isSplit() {
+        return windowLayout != null && windowLayout.getSplit();
+    }
+
+    /** Zaznaczona zakładka panelu bocznego (null poza układem dwupanelowym). */
+    @Nullable
+    public com.eddyizm.tempus.util.PiterfyWindowPlan.Tab getSideTab() {
+        return isSplit() ? sideTab : null;
+    }
+
+    private int leftPaneWidthPx() {
+        int windowPx = Math.round(getResources().getConfiguration().screenWidthDp * getResources().getDisplayMetrics().density);
+        return com.eddyizm.tempus.util.PiterfyWindowPlan.leftWidthPx(windowPx, windowLayout);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** Buduje prawy panel: zakładki (chipsy jak na stronie głównej) i kontener na kolejkę albo tekst. Zawartość wybiera się po utworzeniu widoku. */
+    private void initSidePanel(LayoutInflater inflater) {
+        if (!isSplit()) {
+            removeStaleSideFragments();
+            return;
+        }
+        android.content.Context context = requireContext();
+        sidePanel = new android.widget.LinearLayout(context);
+        sidePanel.setId(R.id.player_side_panel);
+        sidePanel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        sidePanel.setContentDescription(getString(R.string.piterfy_side_panel_cd));
+        sidePanel.setPadding(dp(8), dp(8), dp(8), 0);
+
+        sideTabs = (com.google.android.material.tabs.TabLayout) inflater.inflate(R.layout.piterfy_chips_tabs, sidePanel, false);
+        sideTabs.setId(R.id.player_side_tabs);
+        sideTabs.setPadding(dp(8), 0, dp(8), dp(8));
+        for (com.eddyizm.tempus.util.PiterfyWindowPlan.Tab tab : com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.values()) {
+            com.google.android.material.tabs.TabLayout.Tab view = sideTabs.newTab();
+            view.setCustomView(R.layout.piterfy_chip_tab);   // tekst chipsa na środku, jak w zakładkach strony głównej
+            view.setText(sideTabLabel(tab, false));
+            sideTabs.addTab(view, false);
+        }
+        sideTabs.addOnTabSelectedListener(new com.google.android.material.tabs.TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(com.google.android.material.tabs.TabLayout.Tab tab) {
+                if (sideTabsReady) com.eddyizm.tempus.util.PiterfyHaptics.tick(sideTabs);
+                showSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.values()[tab.getPosition()]);
+            }
+
+            @Override
+            public void onTabUnselected(com.google.android.material.tabs.TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(com.google.android.material.tabs.TabLayout.Tab tab) {
+            }
+        });
+        sidePanel.addView(sideTabs, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        androidx.fragment.app.FragmentContainerView content = new androidx.fragment.app.FragmentContainerView(context);
+        content.setId(R.id.player_side_container);
+        sidePanel.addView(content, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, android.view.Gravity.END);
+        params.setMarginStart(leftPaneWidthPx());
+        // pod nagłówkiem mini odtwarzacza, który zasłania panel, dopóki ten jest zwinięty
+        int headerIndex = bind.getRoot().indexOfChild(bind.playerHeaderLayout.getRoot());
+        bind.getRoot().addView(sidePanel, headerIndex < 0 ? bind.getRoot().getChildCount() : headerIndex, params);
+        paintAmbient();
+
+        // zawartość dopiero po utworzeniu widoku: dzieci odtworzone po obrocie ekranu muszą już być podpięte do kontenera
+        bind.getRoot().post(() -> {
+            if (bind == null || sideTabs == null) return;
+            com.eddyizm.tempus.util.PiterfyWindowPlan.Tab initial = com.eddyizm.tempus.util.PiterfyWindowPlan.initialTab(
+                    com.eddyizm.tempus.util.PiterfyWindowPlan.decode(playerBottomSheetViewModel.getSideTab()), false, false);
+            sideTabsReady = false;
+            sideQueue = getChildFragmentManager().findFragmentByTag(TAG_SIDE_QUEUE);
+            sideText = getChildFragmentManager().findFragmentByTag(TAG_SIDE_TEXT);
+            sideTab = null;   // wymusza zbudowanie zawartości także dla zapamiętanej zakładki
+            com.google.android.material.tabs.TabLayout.Tab target = sideTabs.getTabAt(initial.ordinal());
+            if (target != null) target.select();
+            showSideTab(initial);
+            sideTabsReady = true;
+        });
+    }
+
+    /**
+     * Po złożeniu składanego urządzenia (albo zmianie rozmiaru okna poniżej progu) aktywność jest odtwarzana w układzie
+     * jednopanelowym, a menedżer fragmentów odtwarza jeszcze fragmenty panelu bocznego, dla których nie ma już kontenera: usuwamy je.
+     */
+    private void removeStaleSideFragments() {
+        androidx.fragment.app.FragmentManager manager = getChildFragmentManager();
+        Fragment queue = manager.findFragmentByTag(TAG_SIDE_QUEUE);
+        Fragment text = manager.findFragmentByTag(TAG_SIDE_TEXT);
+        if (queue == null && text == null) return;
+        androidx.fragment.app.FragmentTransaction transaction = manager.beginTransaction().setReorderingAllowed(true);
+        if (queue != null) transaction.remove(queue);
+        if (text != null) transaction.remove(text);
+        transaction.commitAllowingStateLoss();
+    }
+
+    private String sideTabLabel(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab tab, boolean podcast) {
+        if (tab == com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.QUEUE) return getString(R.string.piterfy_side_tab_queue);
+        return getString(podcast ? R.string.piterfy_side_tab_transcript : R.string.piterfy_side_tab_text);
+    }
+
+    /** Dla podcastów druga zakładka nazywa się „Transkrypcja”, dla muzyki „Tekst” (to ten sam ekran). */
+    private void updateSideTabLabels(boolean podcast) {
+        if (sideTabs == null || !isAdded()) return;
+        com.google.android.material.tabs.TabLayout.Tab tab = sideTabs.getTabAt(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.TEXT.ordinal());
+        if (tab != null) tab.setText(sideTabLabel(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.TEXT, podcast));
+    }
+
+    /** Przełącza zakładkę panelu bocznego (z przycisków „kolejka” i „tekst” w sterowaniu, z rozdziałów podcastu). */
+    public void selectSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab tab) {
+        if (sideTabs == null) return;
+        com.google.android.material.tabs.TabLayout.Tab target = sideTabs.getTabAt(tab.ordinal());
+        if (target != null) target.select();
+    }
+
+    /**
+     * Pokazuje zawartość zakładki. Obie zakładki zostają w pamięci (ukryta ma ograniczony cykl życia do STARTED), więc przełączanie
+     * nie gubi pozycji przewijania kolejki ani transkrypcji; po obrocie ekranu odtwarza je menedżer fragmentów (znajdowane po tagu).
+     */
+    private void showSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab tab) {
+        if (bind == null || !isAdded() || getView() == null) return;
+        com.eddyizm.tempus.util.PiterfyWindowPlan.Tab previous = sideTab;
+        if (!com.eddyizm.tempus.util.PiterfyWindowPlan.needsSwitch(previous, tab)) return;
+        sideTab = tab;
+        playerBottomSheetViewModel.setSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.encode(tab));
+        androidx.fragment.app.FragmentManager manager = getChildFragmentManager();
+        androidx.fragment.app.FragmentTransaction transaction = manager.beginTransaction().setReorderingAllowed(true);
+        boolean queue = tab == com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.QUEUE;
+        Fragment shown = queue ? sideQueue : sideText;
+        Fragment hidden = queue ? sideText : sideQueue;
+        if (shown == null) {
+            shown = queue ? new PlayerQueueFragment() : new PlayerLyricsFragment();
+            if (queue) sideQueue = shown; else sideText = shown;
+            transaction.add(R.id.player_side_container, shown, queue ? TAG_SIDE_QUEUE : TAG_SIDE_TEXT);
+        } else {
+            transaction.show(shown);
+        }
+        transaction.setMaxLifecycle(shown, androidx.lifecycle.Lifecycle.State.RESUMED);
+        if (hidden != null) {
+            transaction.hide(hidden);
+            transaction.setMaxLifecycle(hidden, androidx.lifecycle.Lifecycle.State.STARTED);
+        }
+        transaction.commitAllowingStateLoss();
+        setSideTextActive(!queue);
+        if (previous != null && com.eddyizm.tempus.util.PiterfyMotion.enabled()) {
+            final Fragment fading = shown;
+            bind.getRoot().post(() -> {
+                View content = fading.getView();
+                if (content == null) return;
+                content.setAlpha(0f);
+                content.animate().alpha(1f).setDuration(com.eddyizm.tempus.util.PiterfyMotion.FAST).start();
+            });
+        }
+    }
+
+    /** Przycisk „tekst” w sterowaniu świeci, gdy zakładka tekstu jest otwarta (jak strona tekstu w układzie jednopanelowym). */
+    private void setSideTextActive(boolean active) {
+        PlayerControllerFragment controller = registeredController();
+        if (controller != null) controller.setSideTextActive(active);
+    }
+
+    @Nullable
+    private PlayerControllerFragment registeredController() {
+        if (bind == null) return null;
+        androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter = bind.playerBodyLayout.playerBodyBottomSheetViewPager.getAdapter();
+        if (adapter instanceof PlayerControllerVerticalPager) {
+            Fragment fragment = ((PlayerControllerVerticalPager) adapter).getRegisteredFragment(0);
+            if (fragment instanceof PlayerControllerFragment) return (PlayerControllerFragment) fragment;
+        }
+        return null;
+    }
+
+    public boolean isSideTextActive() {
+        return isSplit() && sideTab == com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.TEXT;
+    }
+
+    /** Ekran tekstu (piosenki albo transkrypcja podcastu): w panelu bocznym albo, w układzie jednopanelowym, na stronie okładki. */
+    @Nullable
+    public PlayerLyricsFragment findLyricsFragment() {
+        if (sideText instanceof PlayerLyricsFragment) return (PlayerLyricsFragment) sideText;
+        PlayerControllerFragment controller = registeredController();
+        if (controller == null || !controller.isAdded()) return null;
+        for (Fragment child : controller.getChildFragmentManager().getFragments()) {
+            if (child instanceof PlayerLyricsFragment) return (PlayerLyricsFragment) child;
+        }
+        return null;
     }
 
     private void initializeMediaBrowser() {
@@ -320,6 +556,7 @@ public class PlayerBottomSheetFragment extends Fragment {
             // Piterfy: bez okładki tło odtwarzacza bierze barwę zastępczej okładki (ten sam odcień co kafel)
             boolean ambientPodcast = Objects.equals(type, Constants.MEDIA_TYPE_PODCAST)
                     || com.eddyizm.tempus.util.PiterfyMedia.isPodcast(mediaMetadata.extras.getString("genre"));
+            updateSideTabLabels(ambientPodcast);   // układ dwupanelowy: zakładka „Tekst” albo „Transkrypcja”
             Integer ambientFallback = (ambientCover == null && !Objects.equals(type, Constants.MEDIA_TYPE_RADIO))
                     ? com.eddyizm.tempus.util.PiterfyCoverArt.ambientColor(
                             ambientPodcast ? com.eddyizm.tempus.util.PiterfyCoverArt.Kind.PODCAST : com.eddyizm.tempus.util.PiterfyCoverArt.Kind.SONG,
@@ -546,6 +783,10 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     public void goToLyricsPage() {
         if (getContext() == null || !isAdded() || getView() == null) return;
+        if (isSplit()) {   // układ dwupanelowy: tekst to zakładka panelu bocznego
+            selectSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.TEXT);
+            return;
+        }
         PlayerControllerVerticalPager playerControllerVerticalPager = (PlayerControllerVerticalPager) bind.playerBodyLayout.playerBodyBottomSheetViewPager.getAdapter();
         if (playerControllerVerticalPager != null) {
             PlayerControllerFragment playerControllerFragment = (PlayerControllerFragment) playerControllerVerticalPager.getRegisteredFragment(0);
@@ -557,7 +798,12 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     public void goToQueuePage() {
         if (getContext() == null || !isAdded() || getView() == null) return;
-        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(1, true);
+        if (isSplit()) {   // układ dwupanelowy: kolejka to zakładka panelu bocznego
+            selectSideTab(com.eddyizm.tempus.util.PiterfyWindowPlan.Tab.QUEUE);
+            return;
+        }
+        // przy ograniczonym ruchu strona zmienia się od razu, bez przewijania
+        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setCurrentItem(1, com.eddyizm.tempus.util.PiterfyMotion.enabled());
     }
 
     public boolean closeTvPlayerPanel() {
@@ -579,6 +825,7 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     public void setPlayerControllerVerticalPagerDraggableState(Boolean isDraggable) {
+        if (isSplit()) return;   // jedna strona w pionowym pagerze: nie ma czego przesuwać
         ViewPager2 playerControllerVerticalPager = (ViewPager2) bind.playerBodyLayout.playerBodyBottomSheetViewPager;
         playerControllerVerticalPager.setUserInputEnabled(isDraggable);
     }

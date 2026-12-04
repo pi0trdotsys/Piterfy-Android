@@ -48,6 +48,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     private final android.os.Handler suggestionHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private Runnable pendingSuggestion;
     private FragmentSearchBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView searchState;
     private MainActivity activity;
     private SearchViewModel searchViewModel;
     private PlaybackViewModel playbackViewModel;
@@ -79,13 +80,32 @@ public class SearchFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, state);
         initSearchResultView();
         initSearchView();
+        // Piterfy: pusty wynik, błąd i offline w jednym wspólnym wyglądzie (PiterfyStateView) zamiast dawnego, ręcznego kontenera
+        searchState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.emptyResponseContainer);
+        searchState.setActionListener(action -> {
+            if (bind == null) return;
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) search(searchViewModel.getQuery());
+            else if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.CLEAR_SEARCH) {
+                bind.searchBar.setText("");
+                bind.emptyResponseContainer.setVisibility(View.GONE);
+                bind.searchView.show();
+            }
+        });
         searchViewModel.getRecentSearchSuggestion().observe(getViewLifecycleOwner(), recent -> {
             if (bind != null && bind.searchView.getText().length() < 2) renderRecentSuggestions(recent);
         });
         searchViewModel.getError().observe(getViewLifecycleOwner(), failed -> {
-            if (Boolean.TRUE.equals(failed) && bind != null)
-                com.google.android.material.snackbar.Snackbar.make(bind.getRoot(), R.string.piterfy_network_error, com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
-                    .setAction(R.string.piterfy_retry, v -> search(searchViewModel.getQuery())).show();
+            if (Boolean.TRUE.equals(failed) && bind != null) {
+                // bez żadnego wyniku na ekranie błąd jest stanem ekranu (offline albo opis błędu z jedną akcją), a nie tylko paskiem
+                boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+                com.eddyizm.tempus.util.PiterfyErrorExplainer.Explanation why = com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(
+                        com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, null, online));
+                searchState.bind(false, false, why, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
+                bind.searchArtistSector.setVisibility(View.GONE);
+                bind.searchAlbumSector.setVisibility(View.GONE);
+                bind.searchSongSector.setVisibility(View.GONE);
+                bind.emptyResponseContainer.setVisibility(View.VISIBLE);
+            }
         });
         searchViewModel.getLoadingAll().observe(getViewLifecycleOwner(), loading -> {
             if (bind == null) return;
@@ -313,6 +333,8 @@ public class SearchFragment extends Fragment implements ClickCallback {
                 }
 
                 if (sectionsThatMatchedTheQuery == 0) {
+                    searchState.bind(false, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                            com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
                     bind.emptyResponseContainer.setVisibility(View.VISIBLE);
                 } else {
                     bind.emptyResponseContainer.setVisibility(View.GONE);

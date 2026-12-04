@@ -284,6 +284,29 @@
                 android:resource="@xml/widget_info"/>
         </receiver>
 
+        <!-- Piterfy: kafelki szybkich ustawień (oba warianty; TileService nie wymaga usług Google) -->
+        <service
+            android:name=".widget.PiterfyMixTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_mix"
+            android:label="@string/tile_mix_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".widget.PiterfySleepTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_sleep"
+            android:label="@string/tile_sleep_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.update.fileprovider"

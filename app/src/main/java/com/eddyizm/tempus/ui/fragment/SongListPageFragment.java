@@ -36,11 +36,17 @@ import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
+import com.eddyizm.tempus.ui.components.PiterfyLibraryBar;
 import com.eddyizm.tempus.util.Constants;
+import com.eddyizm.tempus.util.DownloadUtil;
+import com.eddyizm.tempus.util.FavoriteRegistry;
+import com.eddyizm.tempus.util.PiterfyLibraryPlan;
+import com.google.android.material.appbar.AppBarLayout;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
 import com.eddyizm.tempus.viewmodel.SongListPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -49,6 +55,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     private static final String TAG = "SongListPageFragment";
 
     private FragmentSongListPageBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView songListState;
     private MainActivity activity;
     private SongListPageViewModel songListPageViewModel;
     private PlaybackViewModel playbackViewModel;
@@ -58,6 +65,11 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     private boolean isLoading = true;
+
+    // Piterfy: filtry "Pobrane" i "Z gwiazdką" na wczytanych dotąd utworach (lista jest dociągana stronami, a jej kolejność ma znaczenie:
+    // ostatnio odtwarzane, najczęściej odtwarzane...), więc bez paska liter i bez zmiany sortowania
+    private PiterfyLibraryBar filterBar;
+    private List<Child> loadedSongs = Collections.emptyList();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -211,11 +223,16 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
         songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, true, false, null);
         bind.songListRecyclerView.setAdapter(songHorizontalAdapter);
+        // Piterfy: pusta lista (ulubione, pobrane, inne listy utworów) w jednym wspólnym wyglądzie (PiterfyStateView)
+        songListState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.songListRecyclerView);
+        initFilterBar();
         setMediaBrowserListenableFuture();
         reapplyPlayback();
         songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), songs -> {
             isLoading = false;
-            songHorizontalAdapter.setItems(songs);
+            loadedSongs = songs == null ? Collections.emptyList() : songs;
+            applyFilters();
+            showSongListState(songs);
             reapplyPlayback();
             setSongListPageSubtitle(songs);
         });
@@ -239,6 +256,43 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.songListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_song_popup_menu));
+    }
+
+    // ── Piterfy: filtry nad listą utworów ──
+
+    private void initFilterBar() {
+        filterBar = new PiterfyLibraryBar(requireContext(), new PiterfyLibraryBar.Features(true, true, false, false, false));
+        filterBar.setOnFiltersChanged(filters -> {
+            applyFilters();
+            return kotlin.Unit.INSTANCE;
+        });
+        AppBarLayout.LayoutParams lp = new AppBarLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setScrollFlags(0);                                  // pasek zostaje przypięty pod zwiniętym nagłówkiem
+        bind.appBarLayout.addView(filterBar, lp);
+    }
+
+    /**
+     * Stosuje filtry do wczytanych utworów. "Pobrany" zgadza się z indeksem Media3 (DownloadTracker), "z gwiazdką" z rejestrem ulubionych
+     * (lokalne zmiany widać od razu). Dociąganie kolejnych stron działa dalej: przewinięcie przefiltrowanej listy do końca wczytuje następne.
+     */
+    private void applyFilters() {
+        if (bind == null || songHorizontalAdapter == null || filterBar == null) return;
+        PiterfyLibraryPlan.Filters filters = filterBar.filters();
+        List<Child> shown = loadedSongs;
+        if (filters.getActive()) {
+            var tracker = DownloadUtil.getDownloadTracker(requireContext());
+            long now = System.currentTimeMillis();
+            shown = new ArrayList<>();
+            for (int i = 0; i < loadedSongs.size(); i++) {
+                Child song = loadedSongs.get(i);
+                PiterfyLibraryPlan.Entry entry = new PiterfyLibraryPlan.Entry(i, song.getTitle(), null, 0, null, 0L, 0L, 0L,
+                        FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null),
+                        song.getId() != null && tracker.isDownloaded(song.getId()), 0);
+                if (PiterfyLibraryPlan.matches(entry, filters, now)) shown.add(song);
+            }
+        }
+        songHorizontalAdapter.setItems(shown);
+        filterBar.setCount(shown.size(), loadedSongs.size(), null);
     }
 
     @Override
@@ -389,9 +443,19 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         songListPageViewModel.getSongList().observe(lifecycleOwner, songs -> {
             isLoading = false;
             songHorizontalAdapter.setItems(songs);
+            showSongListState(songs);
             reapplyPlayback();
             setSongListPageSubtitle(songs);
         });
 
+    }
+
+    private void showSongListState(List<Child> songs) {
+        if (songListState == null || songs == null) return;
+        com.eddyizm.tempus.util.PiterfyStatePlan.Screen screen =
+                Constants.MEDIA_STARRED.equals(songListPageViewModel.title) ? com.eddyizm.tempus.util.PiterfyStatePlan.Screen.FAVORITES
+                : Constants.MEDIA_DOWNLOADED.equals(songListPageViewModel.title) ? com.eddyizm.tempus.util.PiterfyStatePlan.Screen.DOWNLOADS
+                : com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SONG_LIST;
+        songListState.bind(!songs.isEmpty(), false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(), screen);
     }
 }

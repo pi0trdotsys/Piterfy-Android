@@ -318,6 +318,16 @@
         android:title="@string/lan_title"
         android:icon="@drawable/ic_navigate_next" />
 
+    <PreferenceCategory
+        android:key="piterfy_widget_category"
+        android:title="@string/settings_widget_title">
+        <SwitchPreference
+            android:title="@string/settings_widget_chapter"
+            android:defaultValue="true"
+            android:summary="@string/settings_widget_chapter_summary"
+            android:key="piterfy_widget_chapter" />
+    </PreferenceCategory>
+
     <com.eddyizm.tempus.util.ClickablePreferenceCategory
         android:key="piterfy_connect"
         android:title="Piterfy Connect"

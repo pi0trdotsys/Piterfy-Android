@@ -3,6 +3,7 @@ package com.eddyizm.tempus.ui.fragment;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -16,14 +17,25 @@ import android.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import com.eddyizm.tempus.R;
+import com.eddyizm.tempus.subsonic.models.Playlist;
+import com.eddyizm.tempus.ui.components.PiterfyLetterIndex;
+import com.eddyizm.tempus.ui.components.PiterfyLibraryBar;
+import com.eddyizm.tempus.util.PiterfyLibraryPlan;
+import com.eddyizm.tempus.util.Preferences;
+import com.google.android.material.appbar.AppBarLayout;
 import com.eddyizm.tempus.databinding.FragmentPlaylistCatalogueBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.ui.activity.MainActivity;
@@ -34,10 +46,17 @@ import com.eddyizm.tempus.viewmodel.PlaylistCatalogueViewModel;
 @UnstableApi
 public class PlaylistCatalogueFragment extends Fragment implements ClickCallback {
     private FragmentPlaylistCatalogueBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView playlistsState;
     private MainActivity activity;
     private PlaylistCatalogueViewModel playlistCatalogueViewModel;
 
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
+
+    // Piterfy: pasek liter (tylko przy sortowaniu po nazwie) i licznik wyników; reszta sortowań playlist zostaje jak była
+    private PiterfyLetterIndex letterIndex;
+    private PiterfyLibraryBar countBar;
+    private LinearLayoutManager layoutManager;
+    private int totalPlaylists = 0;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -109,22 +128,33 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Piterfy: brak playlist w jednym wspólnym wyglądzie (PiterfyStateView)
+        playlistsState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.playlistCatalogueRecyclerView);
         playlistCatalogueViewModel.getSortedPlaylistList().observe(getViewLifecycleOwner(), playlists -> {
             if (playlists != null) {
                 android.util.Log.d("TempusLog", "UI Update: Received " + playlists.size() + " items");
-                playlistHorizontalAdapter.setItems(playlists);
+                totalPlaylists = playlists.size();
+                playlistHorizontalAdapter.setItems(byNameIfNeeded(playlists));
                 playlistHorizontalAdapter.notifyDataSetChanged(); 
+                // filtr szukania działa w adapterze, a lista z modelu jest pełna, więc „brak playlist” to naprawdę brak playlist
+                playlistsState.bind(!playlists.isEmpty(), false, null,
+                        !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
+                        com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PLAYLISTS);
             }
         });
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void initPlaylistCatalogueView() {
-        bind.playlistCatalogueRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        layoutManager = new LinearLayoutManager(requireContext());
+        bind.playlistCatalogueRecyclerView.setLayoutManager(layoutManager);
         bind.playlistCatalogueRecyclerView.setHasFixedSize(true);
 
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
         bind.playlistCatalogueRecyclerView.setAdapter(playlistHorizontalAdapter);
+        playlistHorizontalAdapter.setOnListChanged(this::updateIndexAndCount);
+        initCountBar();
+        initLetterIndex();
 
         playlistCatalogueViewModel.getPlaylistList(getViewLifecycleOwner());
 
@@ -134,6 +164,94 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         });
 
         bind.playlistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_playlist_popup_menu));
+    }
+
+    // ── Piterfy: licznik wyników i pasek liter ──
+
+    private boolean sortedByName() {
+        return Constants.PLAYLIST_ORDER_BY_NAME.equals(Preferences.getHomeSortPlaylists());
+    }
+
+    /**
+     * Przy sortowaniu po nazwie układamy playlisty tą samą regułą co albumy (bez znaków diakrytycznych, bez "The ", cyfry i znaki na początku),
+     * żeby kolejność zgadzała się z literami paska; pozostałe sortowania (przypięte, data, liczba utworów...) zostają z repozytorium.
+     */
+    private List<Playlist> byNameIfNeeded(List<Playlist> playlists) {
+        if (!sortedByName()) return playlists;
+        List<PiterfyLibraryPlan.Entry> entries = new ArrayList<>(playlists.size());
+        for (int i = 0; i < playlists.size(); i++) entries.add(new PiterfyLibraryPlan.Entry(i, playlists.get(i).getName()));
+        List<Playlist> sorted = new ArrayList<>(playlists.size());
+        for (PiterfyLibraryPlan.Entry e : PiterfyLibraryPlan.sort(entries, PiterfyLibraryPlan.Sort.NAME, 0L, true)) sorted.add(playlists.get(e.getRef()));
+        return sorted;
+    }
+
+    private String sortLabel() {
+        String order = Preferences.getHomeSortPlaylists();
+        if (order == null) return null;
+        switch (order) {
+            case Constants.PLAYLIST_ORDER_BY_NAME:
+                return getString(R.string.menu_sort_name);
+            case Constants.PLAYLIST_ORDER_BY_RANDOM:
+                return getString(R.string.menu_sort_random);
+            case Constants.PLAYLIST_ORDER_BY_PINNED:
+                return getString(R.string.playlist_sort_pinned);
+            case Constants.PLAYLIST_ORDER_BY_DATE:
+                return getString(R.string.menu_sort_date_created);
+            case Constants.PLAYLIST_ORDER_BY_SONGS:
+                return getString(R.string.menu_sort_song_count);
+            case Constants.PLAYLIST_ORDER_BY_LAST_PLAYED:
+                return getString(R.string.playlist_sort_last_played);
+            case Constants.PLAYLIST_ORDER_BY_LAST_UPDATED:
+                return getString(R.string.playlist_sort_last_updated);
+            case Constants.PLAYLIST_ORDER_BY_BOTH:
+                return getString(R.string.playlist_sort_both);
+            default:
+                return null;
+        }
+    }
+
+    private void initCountBar() {
+        countBar = new PiterfyLibraryBar(requireContext(), new PiterfyLibraryBar.Features(false, false, false, false, false));
+        AppBarLayout.LayoutParams lp = new AppBarLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setScrollFlags(0);                                  // licznik zostaje przypięty pod zwiniętym nagłówkiem
+        bind.appBarLayout.addView(countBar, lp);
+    }
+
+    private void initLetterIndex() {
+        letterIndex = new PiterfyLetterIndex(requireContext());
+        letterIndex.setOnJump(stop -> {
+            bind.appBarLayout.setExpanded(false, true);         // lista ma dostać całą wysokość
+            layoutManager.scrollToPositionWithOffset(stop.getPosition(), 0);
+            return kotlin.Unit.INSTANCE;
+        });
+        CoordinatorLayout.LayoutParams lp = new CoordinatorLayout.LayoutParams(
+                Math.round(26 * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.MATCH_PARENT);
+        lp.gravity = Gravity.END | Gravity.TOP;
+        lp.setBehavior(new AppBarLayout.ScrollingViewBehavior());   // pod nagłówkiem, jak sama lista
+        ((ViewGroup) bind.playlistCatalogueRecyclerView.getParent()).addView(letterIndex, lp);
+        bind.playlistCatalogueRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                if (letterIndex != null && layoutManager != null) letterIndex.highlight(layoutManager.findFirstVisibleItemPosition());
+            }
+        });
+    }
+
+    private void updateIndexAndCount() {
+        if (bind == null || playlistHorizontalAdapter == null || letterIndex == null) return;
+        List<Playlist> shown = playlistHorizontalAdapter.getItems();
+        List<PiterfyLibraryPlan.Stop> stops = java.util.Collections.emptyList();
+        if (sortedByName()) {
+            List<String> labels = new ArrayList<>(shown.size());
+            for (Playlist p : shown) labels.add(p.getName());
+            stops = PiterfyLibraryPlan.stops(labels, PiterfyLibraryPlan.Sort.NAME, true);
+        }
+        letterIndex.setStops(stops);
+        float density = getResources().getDisplayMetrics().density;
+        bind.playlistCatalogueRecyclerView.setPaddingRelative(Math.round(2 * density), bind.playlistCatalogueRecyclerView.getPaddingTop(),
+                Math.round((stops.isEmpty() ? 2 : 28) * density), bind.playlistCatalogueRecyclerView.getPaddingBottom());
+        countBar.setCount(shown.size(), Math.max(totalPlaylists, shown.size()), sortLabel());
+        if (layoutManager != null) letterIndex.highlight(layoutManager.findFirstVisibleItemPosition());
     }
 
     @Override

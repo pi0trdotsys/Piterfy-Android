@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Piterfy: tokeny wyglądu. Jedno źródło prawdy dla odstępów, promieni, tekstu, elewacji i czasów animacji; opis w docs (UX tokeny).
+  Skala jest pilnowana testem PiterfyTokenScaleTest (ten plik musi zgadzać się z PiterfyTokenScale), a czasy animacji z
+  PiterfyMotionPlan. Kolory semantyczne: Material3 (powierzchnia, na-powierzchni, akcent, błąd) oraz piterfy_attrs.xml (ostrzeżenie,
+  przygaszony) w AppTheme jasnym, ciemnym i w nakładce OLED.
+-->
+<resources>
+    <!-- Odstępy (dp): xs s m l xl xxl -->
+    <dimen name="piterfy_space_xs">4dp</dimen>
+    <dimen name="piterfy_space_s">8dp</dimen>
+    <dimen name="piterfy_space_m">12dp</dimen>
+    <dimen name="piterfy_space_l">16dp</dimen>
+    <dimen name="piterfy_space_xl">24dp</dimen>
+    <dimen name="piterfy_space_xxl">32dp</dimen>
+
+    <!-- Promienie (dp): s m l xl full -->
+    <dimen name="piterfy_radius_s">12dp</dimen>
+    <dimen name="piterfy_radius_m">16dp</dimen>
+    <dimen name="piterfy_radius_l">24dp</dimen>
+    <dimen name="piterfy_radius_xl">28dp</dimen>
+    <dimen name="piterfy_radius_full">999dp</dimen>
+
+    <!-- Elewacja i obrys -->
+    <dimen name="piterfy_elevation_flat">0dp</dimen>
+    <dimen name="piterfy_elevation_raised">2dp</dimen>
+    <dimen name="piterfy_elevation_overlay">6dp</dimen>
+    <dimen name="piterfy_stroke">1dp</dimen>
+
+    <!-- Wymiary wspólnych elementów -->
+    <dimen name="piterfy_touch_min">48dp</dimen>
+    <dimen name="piterfy_banner_row">40dp</dimen>
+    <dimen name="piterfy_state_illustration">88dp</dimen>
+    <dimen name="piterfy_state_icon">40dp</dimen>
+    <dimen name="piterfy_state_max_width">320dp</dimen>
+    <dimen name="piterfy_state_illustration_compact">56dp</dimen>
+    <dimen name="piterfy_state_icon_compact">28dp</dimen>
+
+    <!-- Czasy animacji (ms), jak PiterfyMotionPlan.FAST_MS / NORMAL_MS / SLOW_MS -->
+    <integer name="piterfy_motion_fast">120</integer>
+    <integer name="piterfy_motion_normal">260</integer>
+    <integer name="piterfy_motion_slow">420</integer>
+
+    <!-- Tekst: display, title, body, label, caption (Figtree) -->
+    <style name="TextAppearance.Piterfy.Display" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/figtree_family</item>
+    </style>
+    <style name="TextAppearance.Piterfy.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/figtree_family</item>
+    </style>
+    <style name="TextAppearance.Piterfy.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">@font/figtree_family</item>
+    </style>
+    <style name="TextAppearance.Piterfy.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/figtree_family</item>
+        <item name="textAllCaps">false</item>
+    </style>
+    <style name="TextAppearance.Piterfy.Caption" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">@font/figtree_family</item>
+    </style>
+
+    <!-- Kształty komponentów -->
+    <style name="ShapeAppearance.Piterfy.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerSize">@dimen/piterfy_radius_s</item>
+    </style>
+    <style name="ShapeAppearance.Piterfy.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerSize">@dimen/piterfy_radius_m</item>
+    </style>
+    <style name="ShapeAppearance.Piterfy.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerSize">@dimen/piterfy_radius_xl</item>
+    </style>
+
+    <!-- Wspólne komponenty -->
+    <style name="Widget.Piterfy.SectionHeader" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Title</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:paddingStart">@dimen/piterfy_space_l</item>
+        <item name="android:paddingEnd">@dimen/piterfy_space_l</item>
+        <item name="android:paddingTop">@dimen/piterfy_space_l</item>
+        <item name="android:paddingBottom">@dimen/piterfy_space_s</item>
+    </style>
+    <style name="Widget.Piterfy.Caption" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Caption</item>
+        <item name="android:textColor">?attr/piterfyColorMuted</item>
+    </style>
+    <style name="Widget.Piterfy.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Label</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Piterfy.Small</item>
+        <item name="chipMinHeight">@dimen/piterfy_touch_min</item>
+        <item name="chipStrokeWidth">@dimen/piterfy_stroke</item>
+        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    </style>
+    <style name="Widget.Piterfy.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Label</item>
+        <item name="android:minHeight">@dimen/piterfy_touch_min</item>
+        <item name="cornerRadius">@dimen/piterfy_radius_l</item>
+    </style>
+    <style name="Widget.Piterfy.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">@dimen/piterfy_radius_m</item>
+        <item name="cardElevation">@dimen/piterfy_elevation_flat</item>
+        <item name="strokeWidth">@dimen/piterfy_elevation_flat</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+    </style>
+    <style name="Widget.Piterfy.BottomSheet.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:minHeight">@dimen/piterfy_touch_min</item>
+        <item name="android:paddingStart">@dimen/piterfy_space_l</item>
+        <item name="android:paddingEnd">@dimen/piterfy_space_l</item>
+        <item name="android:paddingTop">@dimen/piterfy_space_m</item>
+        <item name="android:paddingBottom">@dimen/piterfy_space_m</item>
+    </style>
+
+    <!-- Stan ekranu (PiterfyStateView) -->
+    <style name="Widget.Piterfy.State.Title" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Title</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Widget.Piterfy.State.Message" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Body</item>
+        <item name="android:textColor">?attr/piterfyColorMuted</item>
+        <item name="android:gravity">center</item>
+    </style>
+</resources>

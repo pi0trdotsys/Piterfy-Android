@@ -33,6 +33,16 @@ public final class PiterfyDiscoveryDialog {
         MaterialButton fresh = new MaterialButton(context); fresh.setText("Nowe utwory · niezależne pobieranie"); content.addView(fresh);
         fresh.setOnClickListener(v -> PiterfyDJDialog.show(context, play, "discover"));
         LinearLayout results = new LinearLayout(context); results.setOrientation(LinearLayout.VERTICAL); content.addView(results);
+        // Piterfy: ładowanie, brak propozycji i błąd w jednym wspólnym wyglądzie (PiterfyStateView)
+        com.eddyizm.tempus.ui.components.PiterfyStateView stateView = new com.eddyizm.tempus.ui.components.PiterfyStateView(context);
+        content.addView(stateView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        java.util.function.Consumer<Throwable> fail = error -> {
+            boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+            stateView.bind(false, false, com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(
+                    com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, error, online)),
+                    online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.DISCOVERIES);
+            status.setText("");
+        };
         ScrollView scroll = new ScrollView(context); scroll.addView(content);
         var dialog = new MaterialAlertDialogBuilder(context).setTitle("Odkrywaj").setView(scroll).setNegativeButton("Zamknij",null).create();
         Runnable update = () -> value.setText(exploration.getProgress() + "% · " + (exploration.getProgress()<35?"Blisko Twojego gustu":exploration.getProgress()>65?"Szukamy nowych brzmień":"Równowaga"));
@@ -45,10 +55,11 @@ public final class PiterfyDiscoveryDialog {
         PiterfyLibrary.refresh(state->{if(dialog.isShowing()){exploration.setProgress(state.optInt("exploration",50));update.run();}});
         refresh.setOnClickListener(v->{
             refresh.setEnabled(false); status.setText("Dobieram muzykę…"); results.removeAllViews();
+            stateView.bind(false, true, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(), com.eddyizm.tempus.util.PiterfyStatePlan.Screen.DISCOVERIES);
             Call<ApiResponse> call=App.getSubsonicClientInstance(false).getAlbumSongListClient().getRandomSongs(150,null,null);
             dialog.setOnDismissListener(ignored->call.cancel());
             call.enqueue(new Callback<ApiResponse>() {
-                public void onFailure(@NonNull Call<ApiResponse> c,@NonNull Throwable error){if(dialog.isShowing()){status.setText("Nie udało się pobrać propozycji. Spróbuj ponownie.");refresh.setEnabled(true);}}
+                public void onFailure(@NonNull Call<ApiResponse> c,@NonNull Throwable error){if(dialog.isShowing()){fail.accept(error);refresh.setEnabled(true);}}
                 public void onResponse(@NonNull Call<ApiResponse> c,@NonNull Response<ApiResponse> response){
                     if(!dialog.isShowing())return;
                     var sr=response.body()==null?null:response.body().getSubsonicResponse();
@@ -61,6 +72,7 @@ public final class PiterfyDiscoveryDialog {
                         PiterfyLibrary.request(new JSONObject().put("action","rank").put("items",candidates), ranked->{
                             if(!dialog.isShowing())return;
                             refresh.setEnabled(true);status.setText("Propozycje uwzględniają Twoje reakcje i wczesne pominięcia.");
+                            stateView.bind(true, false, null, true, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.DISCOVERIES);
                             JSONArray rows=ranked.optJSONArray("items"); Map<String,String> reasons=new HashMap<>(); if(rows!=null)for(int i=0;i<rows.length();i++)reasons.put(rows.optJSONObject(i).optString("id"),rows.optJSONObject(i).optString("reason")); List<Child> playlist=new ArrayList<>();
                             if(rows!=null)for(int i=0;i<Math.min(20,rows.length());i++){Child song=songs.get(rows.optJSONObject(i).optString("id"));if(song!=null)playlist.add(song);}
                             try {
@@ -74,12 +86,13 @@ public final class PiterfyDiscoveryDialog {
                                 LinearLayout controls=new LinearLayout(context);results.addView(controls);
                                 for(int vote:new int[]{1,-1}){MaterialButton button=new MaterialButton(context,null,com.google.android.material.R.attr.borderlessButtonStyle);button.setText(vote==1?"Więcej takich":"Mniej takich");button.setOnClickListener(b->PiterfyFeedback.show(context,song,vote,ignored->{status.setText("Zapisano — uwzględnię to w kolejnych propozycjach");button.setEnabled(false);},status::setText));controls.addView(button,new LinearLayout.LayoutParams(0,-2,1));}
                             }
-                            if(playlist.isEmpty())status.setText("Brak propozycji. Zmień poziom eksperymentowania i spróbuj ponownie.");
-                        },message->{status.setText(message);refresh.setEnabled(true);});
+                            if(playlist.isEmpty()){status.setText("");stateView.bind(false,false,null,!com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),com.eddyizm.tempus.util.PiterfyStatePlan.Screen.DISCOVERIES);}
+                        },message->{fail.accept(null);refresh.setEnabled(true);});
                     } catch(JSONException error){onFailure(c,error);}
                 }
             });
         });
+        stateView.setActionListener(action -> { if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) refresh.performClick(); });
         dialog.show();
     }
 }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: Biblioteka — pasek liter, siatka/lista, filtry, sortowanie. -->
+<resources>
+    <string name="library_layout_to_list">Switch to list view</string>
+    <string name="library_layout_to_grid">Switch to grid view</string>
+    <string name="library_filter_downloaded">Downloaded</string>
+    <string name="library_filter_starred">Starred</string>
+    <string name="library_filter_genre">Genre</string>
+    <string name="library_filter_genre_value">Genre: %1$s</string>
+    <string name="library_filter_recent">Recently added</string>
+    <string name="library_filter_clear">Clear</string>
+    <string name="library_filter_clear_cd">Clear all filters</string>
+    <string name="library_genre_pick_title">Choose a genre</string>
+    <string name="library_genre_none">No genres on this list</string>
+    <string name="library_genre_item">%1$s (%2$d)</string>
+    <string name="library_count">Showing %1$d of %2$d</string>
+    <string name="library_count_sorted">Showing %1$d of %2$d · %3$s</string>
+    <string name="library_empty_filtered">Nothing matches these filters</string>
+    <string name="library_letter_index_cd">Jump to letter</string>
+    <string name="library_letter_current">Letter %1$s</string>
+    <string name="library_letter_next">Next letter</string>
+    <string name="library_letter_previous">Previous letter</string>
+</resources>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: wiersz odcinka audycji: okładka z ✓ dla ukończonych, tytuł, data · czas · pobranie, pasek postępu i szybkie akcje. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/piterfy_episode_row"
+    android:minHeight="72dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="4dp"
+    android:paddingVertical="8dp">
+
+    <ImageView
+        android:id="@+id/piterfy_ep_cover"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/piterfy_ep_done"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_check_circle"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/piterfy_ep_cover"
+        app:layout_constraintEnd_toEndOf="@id/piterfy_ep_cover"
+        app:tint="?attr/colorPrimary" />
+
+    <TextView
+        android:id="@+id/piterfy_ep_title"
+        style="@style/LabelMedium"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        app:layout_constraintEnd_toStartOf="@id/piterfy_ep_play"
+        app:layout_constraintStart_toEndOf="@id/piterfy_ep_cover"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/piterfy_ep_meta"
+        style="@style/LabelSmall"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        app:layout_constraintEnd_toStartOf="@id/piterfy_ep_play"
+        app:layout_constraintStart_toEndOf="@id/piterfy_ep_cover"
+        app:layout_constraintTop_toBottomOf="@id/piterfy_ep_title" />
+
+    <ProgressBar
+        android:id="@+id/piterfy_ep_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="0dp"
+        android:layout_height="4dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
+        android:max="1000"
+        android:progressTint="?attr/colorPrimary"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/piterfy_ep_remaining"
+        app:layout_constraintStart_toEndOf="@id/piterfy_ep_cover"
+        app:layout_constraintTop_toBottomOf="@id/piterfy_ep_meta" />
+
+    <TextView
+        android:id="@+id/piterfy_ep_remaining"
+        style="@style/LabelSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/piterfy_ep_progress"
+        app:layout_constraintEnd_toStartOf="@id/piterfy_ep_play"
+        app:layout_constraintTop_toTopOf="@id/piterfy_ep_progress" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/piterfy_ep_play"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/piterfy_episode_play"
+        app:icon="@drawable/ic_play"
+        app:iconSize="24dp"
+        app:layout_constraintEnd_toStartOf="@id/piterfy_ep_more"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/piterfy_ep_more"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/piterfy_episode_more"
+        app:icon="@drawable/ic_more_vert"
+        app:iconSize="24dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

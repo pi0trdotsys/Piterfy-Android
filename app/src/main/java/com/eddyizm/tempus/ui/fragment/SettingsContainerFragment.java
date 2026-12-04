@@ -67,6 +67,7 @@ import com.eddyizm.tempus.util.ClickablePreferenceCategory;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.subsonic.models.MusicFolder;
 import com.eddyizm.tempus.util.ExternalAudioReader;
+import com.eddyizm.tempus.util.PiterfySettingsSearch;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.UIUtil;
 import com.eddyizm.tempus.viewmodel.MainViewModel;
@@ -247,6 +248,9 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.global_preferences, rootKey);
         com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.install(getPreferenceScreen());
+        // Piterfy: porządek w Ustawieniach: opcje według zadań (Wygląd, Odtwarzanie, Podcasty, ...), klucze preferencji bez zmian
+        com.eddyizm.tempus.ui.components.PiterfySettingsLayout.regroup(getPreferenceScreen());
+        com.eddyizm.tempus.ui.components.PiterfySettingsLayout.applySummaries(getPreferenceScreen());
 
         // Piterfy: aktualizacja z poziomu aplikacji dotyczy obu wariantów (oba APK są w wydaniu GitHuba)
         setupUpdateCheck();
@@ -338,6 +342,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         if (screen == null) return;
 
         resetVisibility(screen);
+        restoreSearchTitles();
 
         checkSystemEqualizer();
         checkCacheStorage();
@@ -347,14 +352,23 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         checkMusicLibrary();
 
         if (!searchQuery.isEmpty()) {
-            filterPreferences(screen);
+            firstSearchMatch = null;
+            boolean anyMatch = filterPreferences(screen);
+            updateNoResultsRow(screen, !anyMatch);
+            scrollToFirstMatch();
         } else {
+            updateNoResultsRow(screen, false);
+            lastScrolledQuery = "";
             for (int i = 0; i < screen.getPreferenceCount(); i++) {
                 Preference pref = screen.getPreference(i);
                 if (pref instanceof PreferenceCategory) {
                     PreferenceCategory category = (PreferenceCategory) pref;
                     boolean expanded = expandedCategories.contains(category.getKey());
-                    category.setIcon(expanded ? R.drawable.ic_arrow_down : R.drawable.ic_navigate_next);
+                    if (category instanceof ClickablePreferenceCategory && ((ClickablePreferenceCategory) category).isGroupHeader()) {
+                        ((ClickablePreferenceCategory) category).setExpanded(expanded);
+                    } else {
+                        category.setIcon(expanded ? R.drawable.ic_arrow_down : R.drawable.ic_navigate_next);
+                    }
                     if (!expanded) {
                         for (int j = 0; j < category.getPreferenceCount(); j++) {
                             category.getPreference(j).setVisible(false);
@@ -373,7 +387,8 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             Preference pref = group.getPreference(i);
             pref.setVisible(true);
-            if (pref instanceof PreferenceCategory) {
+            if (pref instanceof PreferenceCategory
+                    && !(pref instanceof ClickablePreferenceCategory && ((ClickablePreferenceCategory) pref).isGroupHeader())) {
                 pref.setIcon(null);
             }
             if (pref instanceof PreferenceGroup) {
@@ -382,32 +397,95 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         }
     }
 
-    private boolean filterPreferences(PreferenceGroup group) {
-        return filterPreferences(group, false);
+    // Piterfy: wyszukiwarka (PiterfySettingsSearch): wszystkie słowa zapytania muszą wystąpić w tytule, opisie albo nazwie grupy, bez względu
+    // na wielkość liter i znaki diakrytyczne; trafienia są podświetlone w tytule, a lista przewija się do pierwszego z nich.
+    private final java.util.IdentityHashMap<Preference, CharSequence> searchOriginalTitles = new java.util.IdentityHashMap<>();
+    private Preference firstSearchMatch = null;
+    private String lastScrolledQuery = "";
+    private Preference noResultsRow = null;
+
+    private void restoreSearchTitles() {
+        for (java.util.Map.Entry<Preference, CharSequence> entry : searchOriginalTitles.entrySet()) {
+            entry.getKey().setTitle(entry.getValue());
+        }
+        searchOriginalTitles.clear();
     }
 
-    private boolean filterPreferences(PreferenceGroup group, boolean forceVisible) {
+    private void highlightTitle(Preference pref, CharSequence title) {
+        java.util.List<kotlin.ranges.IntRange> ranges = PiterfySettingsSearch.highlight(searchQuery, title.toString());
+        if (ranges.isEmpty()) return;
+        android.text.SpannableString spanned = new android.text.SpannableString(title);
+        for (kotlin.ranges.IntRange range : ranges) {
+            int end = Math.min(range.getLast() + 1, spanned.length());
+            spanned.setSpan(new android.text.style.BackgroundColorSpan(0x66FFC107), range.getFirst(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            spanned.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), range.getFirst(), end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        searchOriginalTitles.put(pref, title);
+        pref.setTitle(spanned);
+    }
+
+    private void scrollToFirstMatch() {
+        if (firstSearchMatch == null || searchQuery.equals(lastScrolledQuery)) return;
+        lastScrolledQuery = searchQuery;
+        final Preference target = firstSearchMatch;
+        if (getListView() != null) getListView().post(() -> {
+            if (isAdded()) scrollToPreference(target);
+        });
+    }
+
+    private void updateNoResultsRow(PreferenceScreen screen, boolean show) {
+        if (show) {
+            if (noResultsRow == null) {
+                noResultsRow = new Preference(requireContext());
+                noResultsRow.setKey("piterfy_no_results");
+                noResultsRow.setSelectable(false);
+                noResultsRow.setPersistent(false);
+            }
+            noResultsRow.setSummary(getString(R.string.ps_search_no_results, searchQuery));
+            if (screen.findPreference("piterfy_no_results") == null) {
+                noResultsRow.setOrder(Preference.DEFAULT_ORDER);
+                screen.addPreference(noResultsRow);
+            }
+            noResultsRow.setVisible(true);
+        } else if (noResultsRow != null && screen.findPreference("piterfy_no_results") != null) {
+            screen.removePreference(noResultsRow);
+        }
+    }
+
+    private boolean filterPreferences(PreferenceGroup group) {
+        return filterPreferences(group, false, "");
+    }
+
+    private boolean filterPreferences(PreferenceGroup group, boolean forceVisible, String groupTitle) {
         boolean hasVisibleChild = false;
         boolean isRoot = group == getPreferenceScreen();
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             Preference pref = group.getPreference(i);
             boolean matches = forceVisible;
+            CharSequence rawTitle = pref.getTitle();
 
             if (!matches) {
-                String title = pref.getTitle() != null ? UIUtil.normalizeForSearch(pref.getTitle().toString()) : "";
-                String summary = pref.getSummary() != null ? UIUtil.normalizeForSearch(pref.getSummary().toString()) : "";
-                if (title.contains(searchQuery) || summary.contains(searchQuery)) {
-                    matches = true;
-                }
+                PiterfySettingsSearch.Entry entry = new PiterfySettingsSearch.Entry(
+                        pref.getKey() != null ? pref.getKey() : "",
+                        rawTitle != null ? rawTitle.toString() : "",
+                        // opis nagłówka grupy nie bierze udziału w wyszukiwaniu (zbyt ogólny: „listy”, „motyw” pokazałyby całą grupę)
+                        pref instanceof PreferenceGroup ? "" : (pref.getSummary() != null ? pref.getSummary().toString() : ""),
+                        groupTitle, "");
+                matches = PiterfySettingsSearch.match(searchQuery, entry) != null;
             }
 
             if (pref instanceof PreferenceGroup) {
                 boolean wasVisible = pref.isVisible();
-                boolean childMatches = filterPreferences((PreferenceGroup) pref, matches && wasVisible);
+                String childGroupTitle = isRoot && rawTitle != null ? rawTitle.toString() : groupTitle;
+                boolean childMatches = filterPreferences((PreferenceGroup) pref, matches && wasVisible, childGroupTitle);
                 boolean groupVisible = (matches || childMatches) && wasVisible;
                 pref.setVisible(groupVisible);
                 if (pref instanceof PreferenceCategory && isRoot) {
-                    pref.setIcon(R.drawable.ic_arrow_down);
+                    if (pref instanceof ClickablePreferenceCategory && ((ClickablePreferenceCategory) pref).isGroupHeader()) {
+                        ((ClickablePreferenceCategory) pref).setExpanded(true);
+                    } else {
+                        pref.setIcon(R.drawable.ic_arrow_down);
+                    }
                 }
                 if (groupVisible) {
                     hasVisibleChild = true;
@@ -418,6 +496,11 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                 pref.setVisible(shouldBeVisible);
                 if (shouldBeVisible) {
                     hasVisibleChild = true;
+                    if (rawTitle != null && PiterfySettingsSearch.match(searchQuery,
+                            new PiterfySettingsSearch.Entry("", rawTitle.toString(), "", "", "")) != null) {
+                        highlightTitle(pref, rawTitle);
+                        if (firstSearchMatch == null) firstSearchMatch = pref;
+                    }
                 }
             }
         }

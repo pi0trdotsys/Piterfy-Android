@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: kolory semantyczne spoza Material3 — jasny motyw (ciemny: values-night, OLED: nakładka AppTheme.Amoled.SurfacesOnly). -->
+<resources>
+    <color name="piterfy_warning">#8A5100</color>
+    <color name="piterfy_on_warning">#FFFFFF</color>
+    <color name="piterfy_warning_container">#FFDDB3</color>
+    <color name="piterfy_on_warning_container">#2D1600</color>
+    <!-- Jasny motyw nie ma OLED; wartość istnieje, żeby nakładka mogła się do niej odwołać w każdej konfiguracji -->
+    <color name="piterfy_warning_container_amoled">#241500</color>
+</resources>

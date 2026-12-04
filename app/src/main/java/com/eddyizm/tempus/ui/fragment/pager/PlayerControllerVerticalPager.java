@@ -14,11 +14,18 @@ import java.util.HashMap;
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerControllerVerticalPager extends FragmentStateAdapter {
     private final HashMap<Integer, Fragment> maps;
+    // Piterfy: w układzie dwupanelowym kolejka jest w panelu bocznym, więc pionowy pager ma tylko stronę sterowania
+    private final boolean queuePage;
 
     public PlayerControllerVerticalPager(@NonNull Fragment fragment) {
+        this(fragment, true);
+    }
+
+    public PlayerControllerVerticalPager(@NonNull Fragment fragment, boolean queuePage) {
         super(fragment);
 
         this.maps = new HashMap<>();
+        this.queuePage = queuePage;
     }
 
     @NonNull
@@ -42,7 +49,7 @@ public class PlayerControllerVerticalPager extends FragmentStateAdapter {
 
     @Override
     public int getItemCount() {
-        return 2;
+        return queuePage ? 2 : 1;
     }
 
     public Fragment getRegisteredFragment(int position) {

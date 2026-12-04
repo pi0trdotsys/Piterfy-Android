@@ -19,7 +19,6 @@ import com.eddyizm.tempus.databinding.FragmentHomeTabPiterfyPodcastBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
-import com.eddyizm.tempus.ui.adapter.AlbumCatalogueAdapter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +42,7 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     private FragmentHomeTabPiterfyPodcastBinding bind;
     private com.eddyizm.tempus.ui.adapter.ContinueListeningAdapter continueAdapter;
     private com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser> browser;
-    private AlbumCatalogueAdapter adapter;
+    private com.eddyizm.tempus.ui.adapter.PiterfyShowGridAdapter adapter;
     private com.eddyizm.tempus.viewmodel.PiterfyPodcastViewModel model;
 
     @Nullable
@@ -57,7 +56,7 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         bind.piterfyPodcastRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), Math.max(1, Math.min(4, (int)(getResources().getConfiguration().screenWidthDp / (160 * getResources().getConfiguration().fontScale))))));
-        adapter = new AlbumCatalogueAdapter(this, false);
+        adapter = new com.eddyizm.tempus.ui.adapter.PiterfyShowGridAdapter(this);
         bind.piterfyPodcastRecyclerView.setAdapter(adapter);
         continueAdapter = new com.eddyizm.tempus.ui.adapter.ContinueListeningAdapter(null, true);
         bind.piterfyPodcastContinue.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(requireContext(), androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
@@ -84,6 +83,9 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         super.onResume();
         model.refresh(false);
         refreshResumeCards();
+        // Piterfy: postęp odcinków z biblioteki (wspólnej z serwerem) odświeża znaczki „nieodsłuchane” na siatce
+        com.eddyizm.tempus.util.PiterfyLibrary.refresh(result -> { if (bind != null) bind.getRoot().post(() -> { if (adapter != null) adapter.refreshBadges(); }); });
+        if (adapter != null) adapter.refreshBadges();
         if (!com.eddyizm.tempus.util.NetworkUtil.isOffline())
             new com.eddyizm.tempus.repository.QueueRepository().syncBookmarksFromServer(() -> { if (bind != null) refreshResumeCards(); });
     }
@@ -120,7 +122,11 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         if (bind == null || model == null) return;
         List<AlbumID3> albums = (model.downloadedOnly ? model.downloaded : model.albums).getValue();
         if (albums == null) albums = new ArrayList<>();
-        adapter.setItemsWithoutFilter(albums);
+        adapter.setItems(albums);
+        // Piterfy: indeks odcinków audycji (liczniki na siatce) uzupełnia się w tle, po jednej audycji naraz
+        List<String> showIds = new ArrayList<>();
+        for (AlbumID3 album : albums) if (album.getId() != null) showIds.add(album.getId());
+        com.eddyizm.tempus.util.PiterfyPodcastData.ensureIndex(showIds, () -> { if (adapter != null) adapter.refreshBadges(); return kotlin.Unit.INSTANCE; });
         boolean failed = Boolean.TRUE.equals(model.failed.getValue());
         boolean loading = Boolean.TRUE.equals(model.loading.getValue());
         bind.piterfyPodcastEmpty.setText(model.downloadedOnly ? R.string.piterfy_no_downloaded_podcasts : R.string.piterfy_podcasts_empty);
@@ -131,7 +137,7 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     @Override
     public void onAlbumClick(Bundle bundle) {
         bundle.putBoolean("piterfy_downloaded_only", model.downloadedOnly);
-        com.eddyizm.tempus.ui.components.PiterfyTransitions.navigate(requireView(), R.id.albumPageFragment, bundle);
+        com.eddyizm.tempus.ui.components.PiterfyTransitions.navigate(requireView(), R.id.piterfyPodcastShowFragment, bundle);
     }
 
     @Override

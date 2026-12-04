@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: tło wiersza odcinka: zaznaczony (dwupanelowy układ) ma barwę akcentu, pozostałe standardowe podświetlenie dotyku. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/colorSecondaryContainer" />
+        </shape>
+    </item>
+    <item android:drawable="?attr/selectableItemBackground" />
+</selector>

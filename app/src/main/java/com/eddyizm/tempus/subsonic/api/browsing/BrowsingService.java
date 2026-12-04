@@ -34,6 +34,10 @@ public interface BrowsingService {
     @GET("getSong")
     Call<ApiResponse> getSong(@QueryMap Map<String, String> params, @Query("id") String id);
 
+    /** Piterfy: ta sama odpowiedź jako surowy JSON (model Child nie ma pola „comment” z opisem odcinka podcastu). */
+    @GET("getSong")
+    Call<okhttp3.ResponseBody> getSongRaw(@QueryMap Map<String, String> params, @Query("id") String id);
+
     @GET("getVideos")
     Call<ApiResponse> getVideos(@QueryMap Map<String, String> params);
 

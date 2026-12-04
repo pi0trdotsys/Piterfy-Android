@@ -261,7 +261,8 @@ public class SleepTimerManager {
     // Internal helpers
     // -------------------------------------------------------------------------
 
-    private long getRemainingMs() {
+    /** Remaining countdown time in ms (0 when inactive or in end-of-track mode); used by the quick settings tile. */
+    public long getRemainingMs() {
         if (!active || endOfTrack) return 0;
         return Math.max(0, endTimeMs - System.currentTimeMillis());
     }

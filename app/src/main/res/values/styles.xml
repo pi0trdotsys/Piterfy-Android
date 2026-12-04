@@ -35,6 +35,13 @@
         <item name="colorSurfaceInverse">@color/md_theme_light_inverseSurface</item>
         <item name="colorPrimaryInverse">@color/md_theme_light_primaryInverse</item>
 
+        <!-- Piterfy: tokeny, kolory semantyczne -->
+        <item name="piterfyColorWarning">@color/piterfy_warning</item>
+        <item name="piterfyColorOnWarning">@color/piterfy_on_warning</item>
+        <item name="piterfyColorWarningContainer">@color/piterfy_warning_container</item>
+        <item name="piterfyColorOnWarningContainer">@color/piterfy_on_warning_container</item>
+        <item name="piterfyColorMuted">?attr/colorOnSurfaceVariant</item>
+
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
@@ -91,16 +98,17 @@
         <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:paddingStart">20dp</item>
-        <item name="android:paddingTop">12dp</item>
-        <item name="android:paddingEnd">20dp</item>
-        <item name="android:paddingBottom">12dp</item>
+        <item name="android:minHeight">@dimen/piterfy_touch_min</item>
+        <item name="android:paddingStart">@dimen/piterfy_space_l</item>
+        <item name="android:paddingTop">@dimen/piterfy_space_m</item>
+        <item name="android:paddingEnd">@dimen/piterfy_space_l</item>
+        <item name="android:paddingBottom">@dimen/piterfy_space_m</item>
     </style>
 
     <style name="BottomSheetIconRowIcon">
         <item name="android:layout_width">24dp</item>
         <item name="android:layout_height">24dp</item>
-        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:layout_marginEnd">@dimen/piterfy_space_l</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
@@ -110,10 +118,13 @@
          the theme it sits on, true black included. -->
     <style name="Widget.App.Snackbar" parent="Widget.Material3.Snackbar">
         <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Piterfy.Small</item>
+        <item name="android:layout_margin">@dimen/piterfy_space_s</item>
     </style>
 
     <style name="Widget.App.Snackbar.TextView" parent="Widget.Material3.Snackbar.TextView">
         <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textAppearance">@style/TextAppearance.Piterfy.Body</item>
     </style>
 
     <style name="ThemeOverlay.App.Snackbar.Button" parent="ThemeOverlay.Material3.Button.TextButton.Snackbar">
