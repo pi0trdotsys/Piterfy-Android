@@ -13,6 +13,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       android: 'false'
+      macos: 'false'
     permissions:
       contents: read
   release:

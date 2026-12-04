@@ -16,6 +16,10 @@ on:
         description: "'false' pomija job android (wywołujący sam buduje i testuje Androida, np. wydanie)"
         type: string
         default: 'true'
+      macos:
+        description: "'false' pomija informacyjny job macOS (wydanie nie ma czekać na zajęte runnery macOS)"
+        type: string
+        default: 'true'
 
 permissions:
   contents: read
@@ -184,7 +188,7 @@ jobs:
   ops:
     name: Skrypty operacyjne (macOS, informacyjnie)
     needs: changes
-    if: needs.changes.outputs.ops == 'true'
+    if: needs.changes.outputs.ops == 'true' && inputs.macos != 'false'
     runs-on: macos-latest
     timeout-minutes: 20
     continue-on-error: true
