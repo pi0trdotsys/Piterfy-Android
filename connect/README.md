@@ -177,3 +177,7 @@ The server exposes `GET /piterfy-api/notify/feed` and `GET/POST /piterfy-api/not
 ## Backups, network resilience, service status and CI
 
 `stack/ops/backup.sh` / `restore.sh` take and restore verified nightly snapshots (SQLite via the backup API, retention 7 daily + 4 weekly, optional remote copy); the health card warns after 36 h and alerts after 72 h without a backup. `deploy.sh`/`update.sh` try several server addresses and verify identity before using one. `GET /piterfy-api/services` and the "Usługi zewnętrzne" card section report the state of Last.fm, Deezer, translation engines, Telegram, mail, DJ speech, Navidrome and slskd. The web layer now has the "Teraz dla Ciebie" home and a podcast grid/show/episode view with a morning briefing button. GitHub Actions run the test gates on every push and pull request (`docs/ci.md`).
+
+## Mail design, Resend and Lite captions
+
+All server mail uses one branded template (`discover/mail_theme.py`, `mail_templates.py`, `mail_send.py`; logo embedded as a CID image; sender via `MAIL_FROM_*`). `stack/ops/setup-resend.sh` configures sending through Resend for `prosinski.eu` (domain, Cloudflare DNS records, verification, a sending-only key) and `set-smtp.sh` writes the SMTP settings into the server `.env`. Lite mode gained captions with translation and tracking and a touch volume control (Web Audio on iOS), and its startup budget is guarded by `lite-budget.test.cjs`.

@@ -223,6 +223,11 @@ services:
       SMTP_FROM: "${SMTP_FROM}"
       SMTP_TLS: "${SMTP_TLS}"
       SMTP_TLS_STARTTLS: "${SMTP_TLS_STARTTLS}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-}"
+      MAIL_FROM_ADDR: "${MAIL_FROM_ADDR:-}"
+      MAIL_REPLY_TO: "${MAIL_REPLY_TO:-}"
+      PITERFY_SERVER_NAME: "${PITERFY_SERVER_NAME:-}"
+      PITERFY_PUBLIC_URL: "${PITERFY_PUBLIC_URL:-}"
       TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN}"
       TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID}"
       DJ_VOICE_ENGINE: "${DJ_VOICE_ENGINE:-multilingual}"
@@ -230,6 +235,10 @@ services:
       CONNECT_STATE_DIR: /connect
       MSMTPRC: /config/msmtprc
       PITERFY_PUBLIC_URL: "${PITERFY_PUBLIC_URL:-http://localhost:8080}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-}"
+      MAIL_FROM_ADDR: "${MAIL_FROM_ADDR:-}"
+      MAIL_REPLY_TO: "${MAIL_REPLY_TO:-}"
+      PITERFY_SERVER_NAME: "${PITERFY_SERVER_NAME:-}"
     volumes:
       - ./discover:/legacy:ro
       - ./discover/dj-state:/state/dj

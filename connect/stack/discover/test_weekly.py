@@ -250,7 +250,7 @@ class Rendering(unittest.TestCase):
         html = weekly.render_html(data)
         self.assertNotIn("<script>", html)
         self.assertIn("&lt;script&gt;", html)
-        self.assertIn("PITERFY / WEEKLY", html)
+        self.assertIn("cid:piterfy-logo", html)
 
     def test_polish_plural_rules(self):
         self.assertEqual([weekly.plural(n, "a", "b", "c") for n in (0, 1, 2, 4, 5, 11, 12, 14, 22, 25)],

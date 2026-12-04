@@ -198,7 +198,7 @@ class CheckHealthLoop(unittest.TestCase):
         self.sent, self.deliver, self.report = [], True, crit("usb")
         self.saved = (discover.health.report, discover.notify, discover.log, discover.os.environ.get("HEALTH_NOTIFY_CONFIRM"))
         discover.health.report = lambda *a, **k: self.report
-        discover.notify = lambda subject, body: (self.sent.append(subject), self.deliver)[1]
+        discover.notify = lambda subject, body, *rich: (self.sent.append(subject), self.deliver)[1]
         discover.log = lambda message: None
         discover.os.environ["HEALTH_NOTIFY_CONFIRM"] = "1"
 

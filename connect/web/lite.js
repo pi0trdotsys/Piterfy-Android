@@ -1,13 +1,18 @@
 /* Piterfy — tryb Lite: prosty, szybki interfejs dla słabych urządzeń (np. iPad mini 4, Safari 15) z DUŻYMI przyciskami sterowania muzyką.
  *
- * Ten moduł ładuje się zawsze (loader w piterfy.js), ale robi co innego zależnie od atrybutu <html data-pf-lite>:
- *   • bez Lite — tylko na urządzeniu, które wygląda na słabe i gdy nikt jeszcze nie wybrał trybu, pokazuje JEDNĄ podpowiedź
- *     „włączyć tryb Lite?” (nigdy nie włącza go sam),
- *   • z Lite — buduje własny duży odtwarzacz (dolny pasek + pełny ekran „Teraz gra”), a natywny panel odtwarzacza Navidrome
+ * Ten moduł ładuje loader w piterfy.js tylko w trybie Lite (atrybut <html data-pf-lite>); w pełnej wersji ładuje się mały lite-hint.js
+ * (jednorazowa podpowiedź „włączyć tryb Lite?” na słabym urządzeniu, nigdy nie włącza trybu sam). Tu:
+ *   • budujemy własny duży odtwarzacz (dolny pasek + pełny ekran „Teraz gra”), a natywny panel odtwarzacza Navidrome
  *     zostaje w DOM, tylko schowany poza ekranem (sterujemy nim jego własnymi przyciskami i elementem <audio>, więc cała logika kolejki,
  *     scrobblingu, DJ-a i Connect działa bez zmian), oraz odchudza stronę startową (mniej półek).
  * Atrybut data-pf-lite-player pojawia się dopiero po zbudowaniu odtwarzacza; gdyby coś poszło nie tak, zostaje natywny panel
- * (powiększony przez lite.css), więc muzyką da się sterować zawsze. Logika bez DOM: lite-core.js (testy: lite-core.test.cjs). */
+ * (powiększony przez lite.css), więc muzyką da się sterować zawsze. Logika bez DOM: lite-core.js (testy: lite-core.test.cjs).
+ *
+ * Dotykowa głośność (pasek i „Teraz gra”): suwak, −/+ i wyciszenie. Na iPhone i iPadzie `audio.volume` jest tylko do odczytu, więc tam głośność
+ * idzie przez Web Audio (GainNode): graf powstaje dopiero po dotyku użytkownika (iOS tego wymaga) i tylko gdy poziom jest inny niż pełny albo
+ * użytkownik sam ruszy suwakiem; przy pełnej głośności Web Audio w ogóle nie jest dotykane. Gdy się nie da (obce źródło dźwięku, brak
+ * AudioContext), suwak jest wyłączony z uczciwą podpowiedzią o przyciskach z boku urządzenia.
+ * Napisy (tekst piosenki albo transkrypcja, ze śledzeniem i tłumaczeniem): lite-captions.js, ładowany dopiero przy pierwszym otwarciu. */
 (() => {
   "use strict";
   if (window.PiterfyLite) return;
@@ -16,12 +21,10 @@
   const root = document.documentElement;
   const isLite = root.hasAttribute("data-pf-lite");
   const NS = "http://www.w3.org/2000/svg";
+  const VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1] || "";   // do dociągania napisów
 
   const read = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* bez zapisu działa do odświeżenia */ } };
-  const environment = () => ({
-    ua: navigator.userAgent, touchPoints: navigator.maxTouchPoints, deviceMemory: navigator.deviceMemory, cores: navigator.hardwareConcurrency,
-  });
   const reload = () => { try { location.reload(); } catch (e) { /* ręczne odświeżenie */ } };
 
   function setLite(on) {
@@ -48,6 +51,11 @@
     queue: "M4 6h12M4 12h12M4 18h8M19 13v6M16 16h6",
     close: "M6 6l12 12M18 6 6 18",
     down: "M6 9l6 6 6-6",
+    vol: "M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13",
+    mute: "M11 5 6 9H3v6h3l5 4zM16 9.5l5 5M21 9.5l-5 5",
+    minus: "M5 12h14",
+    plus: "M12 5v14M5 12h14",
+    caps: "M4 4h16v12H8l-4 4zM8 9h8M8 12h5",
   };
   const FILLED = { play: true, pause: true, prev: true, next: true };
 
@@ -71,49 +79,15 @@
     return b;
   }
 
-  // ── podpowiedź w pełnej wersji ──────────────────────────────────────────
-  function hint() {
-    if (document.getElementById("pf-lite-hint")) return;
-    const style = el("style", "", document.head);
-    style.id = "pf-lite-hint-css";
-    style.textContent = "#pf-lite-hint{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;padding:16px;border-radius:14px;" +
-      "background:#1f1f1f;color:#fff;font:15px/1.45 -apple-system,system-ui,sans-serif;border:1px solid rgba(255,255,255,.18)}" +
-      "#pf-lite-hint p{margin:0 0 12px}#pf-lite-hint small{display:block;margin-top:4px;color:#b3b3b3}" +
-      "#pf-lite-hint button{min-height:48px;padding:0 20px;margin-right:10px;border:0;border-radius:24px;font:700 16px -apple-system,system-ui,sans-serif;background:#2a2a2a;color:#fff}" +
-      "#pf-lite-hint button.pf-lite-yes{background:#1db954;color:#000}";
-    const box = el("div", "", document.body);
-    box.id = "pf-lite-hint";
-    box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", "Tryb Lite");
-    const p = el("p", "", box, "Wygląda na to, że to wolne urządzenie — włączyć tryb Lite?");
-    el("small", "", p, "Prostszy wygląd, duże przyciski sterowania muzyką, bez rozmyć i animacji. Zmienisz to w „Wygląd Piterfy”.");
-    const yes = el("button", "pf-lite-yes", box, "Włącz Lite");
-    yes.type = "button";
-    const no = el("button", "", box, "Nie, dziękuję");
-    no.type = "button";
-    const done = () => { write(core.HINT_KEY, "1"); box.remove(); style.remove(); };
-    yes.addEventListener("click", () => { write(core.HINT_KEY, "1"); setLite(true); });
-    no.addEventListener("click", done);
-    yes.focus();
-  }
-
-  if (!isLite) {
-    const run = () => {
-      try {
-        if (core.shouldSuggest(read(core.KEY), read(core.HINT_KEY), environment())) setTimeout(hint, 2500);
-      } catch (e) { /* podpowiedź jest dodatkiem */ }
-    };
-    if (document.body) run(); else document.addEventListener("DOMContentLoaded", run);
-    window.PiterfyLite = { on: false, setLite, hint };
-    return;
-  }
+  // Poza trybem Lite ten plik nic nie robi: podpowiedź „włączyć Lite?” jest w lite-hint.js (pełna wersja nie pobiera całego odtwarzacza Lite).
+  if (!isLite) return;
 
   // ── Lite: duży odtwarzacz ───────────────────────────────────────────────
   const store = () => { try { return window.PiterfyLibrary && window.PiterfyLibrary.store && window.PiterfyLibrary.store(); } catch (e) { return null; } };
   const playerState = () => { const s = store(); try { return s ? s.getState().player : null; } catch (e) { return null; } };
   const audioEl = () => document.querySelector("audio.music-player-audio, .react-jinke-music-player-main audio");
   const nativeControl = (selector) => document.querySelector(".react-jinke-music-player-main " + selector + ", .react-jinke-music-player-mobile " + selector);
-  const iOS = core.parseBrowser(navigator.userAgent, navigator.maxTouchPoints).ios; // na iOS głośność jest tylko sprzętowa
+  const iOS = core.needsGainNode(core.parseBrowser(navigator.userAgent, navigator.maxTouchPoints)); // na iOS audio.volume jest tylko do odczytu
 
   const ui = {};
   let liked = false, likedFor = "", seeking = false, lastUuid = "", open = false;
@@ -123,6 +97,237 @@
       u: read("username") || "", t: read("subsonic-token") || "", s: read("subsonic-salt") || "", v: "1.16.1", c: "PiterfyLite", f: "json",
     }, extra));
     return fetch("/rest/" + command + "?" + params).then((r) => r.json()).then((j) => j["subsonic-response"] || {}).catch(() => ({}));
+  }
+
+  // ── głośność ────────────────────────────────────────────────────────────
+  // tryby: "element" (audio.volume), "pending" (iOS: Web Audio jeszcze nie ruszone), "gain" (iOS: GainNode działa), "off" (się nie da)
+  const savedLevel = read(core.VOLUME_KEY);
+  const vol = { level: savedLevel === null ? null : core.clampLevel(savedLevel), muted: read(core.MUTE_KEY) === "1", mode: iOS ? "pending" : "element", ctx: null, gain: null, el: null, note: "" };
+  const widgets = [];
+  const HINT_OFF = "Ta przeglądarka nie pozwala regulować głośności z aplikacji — użyj przycisków głośności na boku urządzenia.";
+
+  function level() {
+    if (vol.level !== null) return vol.level;
+    const a = audioEl();
+    return !iOS && a && Number.isFinite(a.volume) ? core.gainToLevel(a.volume) : 1;
+  }
+
+  function disableVolume(note) {
+    vol.mode = "off"; vol.note = note || HINT_OFF;
+    vol.level = 1; vol.muted = false;   // nic nie zostało zmienione w dźwięku: suwak pokazuje pełną głośność, a zapamiętany poziom nie wraca
+    write(core.VOLUME_KEY, "1"); write(core.MUTE_KEY, "0");
+    paintVolume();
+  }
+
+  function applyVolume() {
+    const gain = core.effectiveGain(level(), vol.muted);
+    if (vol.mode === "element") {
+      const a = audioEl();
+      if (a && (vol.level !== null || vol.muted)) { try { a.volume = gain; } catch (e) { /* element tylko do odczytu: zostaje poprzednia głośność */ } }
+    } else if (vol.mode === "gain" && vol.gain && vol.ctx) {
+      try { vol.gain.gain.setTargetAtTime(gain, vol.ctx.currentTime, 0.03); } catch (e) { vol.gain.gain.value = gain; }
+    }
+    paintVolume();
+  }
+
+  // Podpięcie elementu pod GainNode: dźwięk zaczyna iść przez graf, więc robimy to dopiero, gdy AudioContext na pewno gra (inaczej zapadłaby cisza),
+  // tylko dla własnego strumienia (obce źródło bez CORS milknie po podpięciu) i tylko raz na element (createMediaElementSource wolno wywołać raz).
+  function attachGraph() {
+    if (!iOS || vol.mode === "off" || !vol.ctx || vol.ctx.state !== "running") return;
+    const a = audioEl();
+    if (!a || (vol.el === a && vol.mode === "gain")) return;
+    if (!core.canUseWebAudio(a.currentSrc || a.src, location.origin)) { disableVolume(HINT_OFF); return; }
+    try {
+      let source = a.__pfSource;
+      if (!source) { source = vol.ctx.createMediaElementSource(a); a.__pfSource = source; }
+      source.connect(vol.gain);
+      vol.el = a; vol.mode = "gain"; vol.note = "";
+    } catch (e) { disableVolume(HINT_OFF); return; }
+    applyVolume();
+  }
+
+  // Wołane z obsługi dotyku/kliknięcia: iOS uruchamia Web Audio tylko w reakcji na gest użytkownika.
+  function ensureGraph() {
+    if (!iOS || vol.mode === "off") return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { disableVolume(HINT_OFF); return; }
+    try {
+      if (!vol.ctx) {
+        vol.ctx = new AC();
+        vol.gain = vol.ctx.createGain();
+        vol.gain.connect(vol.ctx.destination);
+        vol.ctx.onstatechange = () => { if (vol.ctx.state === "running") attachGraph(); };
+      }
+      const resumed = vol.ctx.state === "running" ? Promise.resolve() : Promise.resolve(vol.ctx.resume());
+      resumed.then(() => {
+        if (vol.ctx.state === "running") { vol.note = ""; attachGraph(); } else { vol.note = "Dotknij jeszcze raz, aby włączyć regulację głośności."; paintVolume(); }
+      }, () => { vol.note = "Dotknij jeszcze raz, aby włączyć regulację głośności."; paintVolume(); });
+    } catch (e) { disableVolume(HINT_OFF); }
+  }
+
+  // Po zapisanym poziomie < 100% albo wyciszeniu pierwszy dotyk w dowolnym miejscu przywraca głośność (iOS nie pozwala zrobić tego bez gestu).
+  function armGesture() {
+    if (!iOS || !core.needsGestureApply(vol.level, vol.muted)) return;
+    const once = () => { document.removeEventListener("touchend", once, true); document.removeEventListener("click", once, true); ensureGraph(); };
+    document.addEventListener("touchend", once, true);
+    document.addEventListener("click", once, true);
+  }
+  // Gdy system wstrzyma AudioContext (rozmowa, blokada), dźwięk przez graf milknie, dopóki ktoś go nie wznowi: robi to pierwszy dotyk.
+  function keepAlive() {
+    if (!iOS) return;
+    const wake = () => { if (vol.mode === "gain" && vol.ctx && vol.ctx.state !== "running") { try { vol.ctx.resume(); } catch (e) { /* następny dotyk */ } } };
+    document.addEventListener("touchend", wake, true);
+    document.addEventListener("click", wake, true);
+  }
+
+  function setLevel(next, commit) {
+    vol.level = core.clampLevel(next);
+    if (vol.muted && vol.level > 0) { vol.muted = false; write(core.MUTE_KEY, "0"); }
+    if (commit) write(core.VOLUME_KEY, String(vol.level));
+    applyVolume();
+  }
+  function setMuted(next) {
+    vol.muted = !!next;
+    write(core.MUTE_KEY, vol.muted ? "1" : "0");
+    applyVolume();
+  }
+
+  function paintVolume() {
+    const l = level(), silent = vol.muted || l <= 0.001, off = vol.mode === "off", label = core.volumeLabel(l, vol.muted);
+    const shownLevel = silent ? 0 : l;
+    widgets.forEach((w) => {
+      w.fill.style.transform = "scaleX(" + shownLevel.toFixed(3) + ")";
+      w.slider.style.setProperty("--p", shownLevel.toFixed(3));
+      w.slider.setAttribute("aria-valuenow", String(Math.round(l * 100)));
+      w.slider.setAttribute("aria-valuetext", label);
+      w.slider.setAttribute("aria-disabled", off ? "true" : "false");
+      w.mute.setAttribute("aria-label", silent ? "Włącz dźwięk" : "Wycisz");
+      w.mute.setAttribute("aria-pressed", silent ? "true" : "false");
+      w.mute.classList.toggle("pf-on", silent);
+      const path = w.mute.querySelector("path");
+      if (path) path.setAttribute("d", silent ? ICON.mute : ICON.vol);
+      w.label.textContent = silent ? "Wyciszono" : Math.round(l * 100) + "%";
+      [w.mute, w.minus, w.plus].forEach((b) => { b.disabled = off; });
+      w.root.classList.toggle("pf-off", off);
+      w.note.textContent = vol.note;
+      w.note.hidden = !vol.note;
+    });
+    if (ui.volBtn) {
+      const path = ui.volBtn.querySelector("path");
+      if (path) path.setAttribute("d", silent ? ICON.mute : ICON.vol);
+      ui.volBtn.setAttribute("aria-label", "Głośność: " + label);
+    }
+  }
+
+  function bindLevelSlider(slider) {
+    let dragging = false;
+    const at = (event) => { const r = slider.getBoundingClientRect(); return core.fractionAt(event.clientX, r.left, r.width); };
+    slider.addEventListener("pointerdown", (event) => {
+      if (vol.mode === "off") return;
+      dragging = true;
+      try { slider.setPointerCapture(event.pointerId); } catch (e) { /* bez przechwytywania działa na ekranie */ }
+      setLevel(at(event), false);
+      event.preventDefault();
+    });
+    slider.addEventListener("pointermove", (event) => { if (dragging) setLevel(at(event), false); });
+    const finish = (event) => {
+      if (!dragging) return;
+      dragging = false;
+      setLevel(at(event), true);
+      ensureGraph();
+    };
+    slider.addEventListener("pointerup", finish);
+    slider.addEventListener("pointercancel", () => { dragging = false; setLevel(level(), true); });
+    slider.addEventListener("touchend", () => ensureGraph());   // gest dla iOS także, gdy pointerup nie liczy się jako gest użytkownika
+    slider.addEventListener("keydown", (event) => {
+      if (vol.mode === "off") return;
+      const direction = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
+      if (!direction) return;
+      ensureGraph();
+      setLevel(core.stepLevel(level(), direction), true);
+      event.preventDefault();
+    });
+  }
+
+  function volumeWidget(parent, cls) {
+    const root = el("div", "pf-lite-volw " + cls, parent);
+    const head = el("div", "pf-lite-volhead", root);
+    el("span", "", head, "Głośność");
+    const label = el("b", "pf-lite-vollabel", head);
+    const row = el("div", "pf-lite-volrow", root);
+    const mute = button("pf-lite-btn pf-lite-small pf-lite-mute", "Wycisz", "vol", row);
+    const minus = button("pf-lite-btn pf-lite-small pf-lite-vstep", "Ciszej", "minus", row);
+    const slider = el("div", "pf-lite-slider pf-lite-vslider", row);
+    slider.setAttribute("role", "slider");
+    slider.setAttribute("aria-label", "Głośność");
+    slider.setAttribute("aria-valuemin", "0");
+    slider.setAttribute("aria-valuemax", "100");
+    slider.tabIndex = 0;
+    el("i", "pf-lite-rail", slider);
+    const fill = el("i", "pf-lite-fill", slider);
+    const plus = button("pf-lite-btn pf-lite-small pf-lite-vstep", "Głośniej", "plus", row);
+    const note = el("p", "pf-lite-volnote", root);
+    note.setAttribute("role", "status");
+    note.hidden = true;
+    mute.addEventListener("click", () => { ensureGraph(); setMuted(!(vol.muted || level() <= 0.001)); });
+    minus.addEventListener("click", () => { ensureGraph(); setLevel(core.stepLevel(level(), -1), true); });
+    plus.addEventListener("click", () => { ensureGraph(); setLevel(core.stepLevel(level(), 1), true); });
+    bindLevelSlider(slider);
+    widgets.push({ root, label, mute, minus, plus, slider, fill, note });
+    return root;
+  }
+
+  // ── napisy (ładowane dopiero przy pierwszym otwarciu) ───────────────────
+  let view = "player", capsPromise = null, capsMounted = false;
+
+  function loadCaptions() {
+    if (capsPromise) return capsPromise;
+    const base = "/piterfy-ui/", query = VERSION ? "?v=" + VERSION : "";
+    const load = (name, ready) => new Promise((resolve, reject) => {
+      if (ready()) { resolve(); return; }
+      const script = document.createElement("script");
+      script.src = base + name + query;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error(name));
+      document.head.appendChild(script);
+    });
+    capsPromise = Promise.all([
+      load("transcript-core.js", () => window.PiterfyTranscriptCore),
+      load("lyrics-core.js", () => window.PiterfyLyricsTiming),
+      load("lite-captions-core.js", () => window.PiterfyLiteCaptionsCore),
+    ]).then(() => load("lite-captions.js", () => window.PiterfyLiteCaptions)).then(() => window.PiterfyLiteCaptions);
+    capsPromise.catch(() => { capsPromise = null; });   // następna próba pobierze pliki od nowa
+    return capsPromise;
+  }
+
+  function panelMessage(text, retry) {
+    ui.cap.textContent = "";
+    el("p", "pf-lite-cap-status", ui.cap, text);
+    if (retry) { const b = el("button", "pf-lite-cap-btn", ui.cap, "Spróbuj ponownie"); b.type = "button"; b.addEventListener("click", retry); }
+    const back = el("button", "pf-lite-cap-btn", ui.cap, "Okładka");
+    back.type = "button";
+    back.addEventListener("click", () => setView("player"));
+  }
+
+  function setView(next, at) {
+    if (!ui.wrap) return;
+    view = next;
+    ui.wrap.setAttribute("data-view", next);
+    ui.caps.setAttribute("aria-pressed", next === "captions" ? "true" : "false");
+    if (next === "captions") {
+      if (!capsMounted) panelMessage("Wczytuję napisy…");
+      loadCaptions().then((c) => {
+        if (view !== "captions") return;
+        if (!capsMounted) { c.mount(ui.cap, { onClose: () => setView("player") }); capsMounted = true; }
+        c.show({ at });
+      }).catch(() => { if (view === "captions" && !capsMounted) panelMessage("Nie udało się wczytać napisów.", () => setView("captions", at)); });
+    } else if (capsMounted && window.PiterfyLiteCaptions) window.PiterfyLiteCaptions.hide();
+  }
+
+  function showCaptions(at) {
+    if (!ui.wrap) return;
+    setOpen(true);
+    setView("captions", at);
   }
 
   function build() {
@@ -140,10 +345,17 @@
     const meta = el("span", "pf-lite-meta", expand);
     ui.barTitle = el("b", "pf-lite-title", meta);
     ui.barArtist = el("span", "pf-lite-artist", meta);
+    ui.volBtn = button("pf-lite-btn pf-lite-volbtn", "Głośność", "vol", bar);
     ui.barPlay = button("pf-lite-play pf-lite-play-bar", "Odtwórz", "play", bar);
     ui.barProgress = el("i", "pf-lite-bar-progress", bar);
     ui.expand = expand;
     expand.addEventListener("click", () => setOpen(true));
+    ui.pop = el("div", "pf-lite-volpop", wrap);   // suwak głośności nad paskiem
+    ui.pop.hidden = true;
+    volumeWidget(ui.pop, "pf-lite-volw-pop");
+    ui.volBtn.setAttribute("aria-haspopup", "true");
+    ui.volBtn.setAttribute("aria-expanded", "false");
+    ui.volBtn.addEventListener("click", () => setPop(ui.pop.hidden));
 
     // pełny ekran „Teraz gra”
     const sheet = el("div", "pf-lite-sheet", wrap);
@@ -156,6 +368,7 @@
     const info = el("div", "pf-lite-info", sheet);
     ui.title = el("b", "pf-lite-title", info);
     ui.artist = el("span", "pf-lite-artist", info);
+    ui.cap = el("div", "pf-lite-cap", sheet);   // napisy: zawartość buduje lite-captions.js po pierwszym otwarciu
 
     const seek = el("div", "pf-lite-seek", sheet);
     ui.cur = el("span", "pf-lite-time", seek, "0:00");
@@ -180,31 +393,41 @@
     el("b", "pf-lite-one", ui.repeat, "1");
     ui.like = button("pf-lite-btn pf-lite-small pf-lite-like", "Polub utwór", "heart", sub);
     ui.queue = button("pf-lite-btn pf-lite-small", "Kolejka", "queue", sub);
+    ui.caps = button("pf-lite-btn pf-lite-small pf-lite-capsbtn", "Napisy", "caps", sub);
+    ui.caps.setAttribute("aria-pressed", "false");
 
-    if (!iOS) {
-      const vol = el("label", "pf-lite-vol", sheet);
-      el("span", "", vol, "Głośność");
-      ui.vol = el("input", "", vol);
-      ui.vol.type = "range"; ui.vol.min = "0"; ui.vol.max = "100"; ui.vol.step = "1"; ui.vol.setAttribute("aria-label", "Głośność");
-      ui.vol.addEventListener("input", () => { const a = audioEl(); if (a) a.volume = Number(ui.vol.value) / 100; });
-    }
+    volumeWidget(sheet, "pf-lite-vol");
     const off = el("button", "pf-lite-off", sheet, "Wyłącz tryb Lite (pełna wersja)");
     off.type = "button";
     off.addEventListener("click", () => setLite(false));
 
     // sterowanie
-    const toggle = () => { const a = audioEl(); if (!a) return; if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } else a.pause(); };
+    const toggle = () => {
+      const a = audioEl();
+      if (!a) return;
+      if (vol.mode === "gain" && vol.ctx && vol.ctx.state !== "running") { try { vol.ctx.resume(); } catch (e) { /* następny dotyk */ } }   // po przerwie systemowej graf bez wznowienia milczy
+      if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } else a.pause();
+    };
     ui.play.addEventListener("click", toggle);
     ui.barPlay.addEventListener("click", toggle);
     ui.prev.addEventListener("click", () => { const c = nativeControl(".prev-audio"); if (c) c.click(); });
     ui.next.addEventListener("click", () => { const c = nativeControl(".next-audio"); if (c) c.click(); });
     ui.queue.addEventListener("click", () => { const c = nativeControl(".audio-lists-btn"); if (c) { setOpen(false); c.click(); } });
+    ui.caps.addEventListener("click", () => setView(view === "captions" ? "player" : "captions"));
     ui.shuffle.addEventListener("click", () => setMode(core.toggleShuffle((playerState() || {}).mode)));
     ui.repeat.addEventListener("click", () => setMode(core.nextRepeat((playerState() || {}).mode)));
     ui.like.addEventListener("click", toggleLike);
     bindSlider(slider);
-    document.addEventListener("keydown", (event) => { if (open && event.key === "Escape") setOpen(false); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") { if (!ui.pop.hidden) setPop(false); else if (open) setOpen(false); } });
+    // dotknięcie poza suwakiem głośności zamyka go
+    document.addEventListener("pointerdown", (event) => { if (!ui.pop.hidden && !ui.pop.contains(event.target) && !ui.volBtn.contains(event.target)) setPop(false); }, true);
     return wrap;
+  }
+
+  function setPop(value) {
+    ui.pop.hidden = !value;
+    ui.volBtn.setAttribute("aria-expanded", value ? "true" : "false");
+    if (value) paintVolume();
   }
 
   function setMode(mode) {
@@ -218,7 +441,9 @@
     open = value;
     ui.wrap.setAttribute("data-open", value ? "1" : "0");
     root.toggleAttribute("data-pf-lite-open", value);
+    if (value) setPop(false);
     if (value) { syncMeta(true); paintAll(); } else if (ui.expand) ui.expand.focus();
+    if (capsMounted && window.PiterfyLiteCaptions) { if (value && view === "captions") window.PiterfyLiteCaptions.show(); else if (!value) window.PiterfyLiteCaptions.hide(); }   // napisy liczą tylko na widoku
   }
 
   function bindSlider(slider) {
@@ -273,6 +498,7 @@
     const uuid = c ? String(c.uuid || c.name || "") : "";
     if (!force && uuid === lastUuid) return;
     lastUuid = uuid;
+    if (capsMounted && window.PiterfyLiteCaptions) window.PiterfyLiteCaptions.refresh();
     const title = c ? (c.song && c.song.title) || c.name || "" : "";
     const artist = c ? (c.song && c.song.artist) || c.singer || "" : "";
     [ui.title, ui.barTitle].forEach((n) => { n.textContent = title; });
@@ -344,7 +570,6 @@
     paintPlaying();
     paintModes();
     if (!seeking) paintProgress(a ? a.currentTime : 0, a ? a.duration : 0);
-    if (ui.vol && a) ui.vol.value = String(Math.round((a.volume == null ? 1 : a.volume) * 100));
   }
 
   const MEDIA = ["play", "playing", "pause", "ended", "emptied", "durationchange", "loadedmetadata", "volumechange", "seeked", "loadstart"];
@@ -362,6 +587,8 @@
     }, true);
     MEDIA.forEach((name) => document.addEventListener(name, (event) => {
       if (!(event.target && event.target.tagName === "AUDIO")) return;
+      if (name === "loadstart") { if (iOS) attachGraph(); else if (vol.level !== null || vol.muted) applyVolume(); }   // nowy utwór: głośność zostaje
+      if (name === "volumechange") paintVolume();
       syncMeta(false);
       paintAll();
     }, true));
@@ -390,8 +617,11 @@
     try {
       build();
       listen();
+      armGesture();
+      keepAlive();
       syncMeta(true);
       paintAll();
+      if (!iOS && (vol.level !== null || vol.muted)) applyVolume(); else paintVolume();
       root.setAttribute("data-pf-lite-player", "1");
       window.PiterfyHomeExtras = window.PiterfyHomeExtras || [];
       window.PiterfyHomeExtras.push((box) => { try { trimHome(box); } catch (e) { /* strona zostaje pełna */ } });
@@ -410,6 +640,16 @@
     }
   }
 
-  window.PiterfyLite = { on: true, setLite, setOpen: (v) => ui.wrap && setOpen(v), refresh: () => { syncMeta(true); paintAll(); } };
+  // Zamiast okna „Transkrypcja” (transcript.js, w Lite nieładowanego): przyciski „Tekst” przy rozdziałach i „Otwórz pełną” otwierają napisy.
+  if (!window.PiterfyTranscript) {
+    window.PiterfyTranscript = {
+      open: () => showCaptions(),
+      openAt: (seconds) => showCaptions(Number(seconds) || 0),
+      has: (id) => (window.PiterfyLiteCaptions ? window.PiterfyLiteCaptions.transcriptHas(id) : null),
+      available: (id) => loadCaptions().then((c) => c.transcriptAvailable(id)).catch(() => false),
+      get core() { return window.PiterfyTranscriptCore; },   // rdzeń ładuje loader w piterfy.js, więc może dojść po lite.js
+    };
+  }
+  window.PiterfyLite = { on: true, setLite, setOpen: (v) => ui.wrap && setOpen(v), refresh: () => { syncMeta(true); paintAll(); }, showCaptions, volume: () => ({ level: level(), muted: vol.muted, mode: vol.mode }) };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

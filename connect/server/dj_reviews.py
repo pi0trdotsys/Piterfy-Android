@@ -110,4 +110,9 @@ class Reviews:
         tracks='\n'.join('• '+t.get('artist','')+' — '+t.get('title','') for t in block.get('tracks',[]))
         plain=f'Piterfy DJ · {title}\n\n{tracks}\n\nJak było? Oceń blok: {link}'
         html=f'''<!doctype html><html lang="pl"><meta charset="utf-8"><body style="background:#101719;color:#edf8f3;font:16px/1.6 Arial;padding:24px"><main style="max-width:600px;margin:auto"><p style="color:#a4edc2">PITERFY DJ / PODSUMOWANIE BLOKU</p><h1>{escape(title)}</h1><p style="white-space:pre-line">{escape(tracks)}</p><p>Jak Ci się słuchało? Twój głos pomoże dobrać kolejne odkrycia.</p><a style="display:inline-block;background:#b7f3ce;color:#12241a;border-radius:24px;padding:14px 24px;text-decoration:none" href="{escape(link,quote=True)}">Oceń ten blok</a></main></body></html>'''
+        try:  # wspólny szablon maili Piterfy (kod discovera jest w kontenerze pod /legacy); bez niego zostaje prosty układ powyżej
+            import mail_templates
+            html,plain=mail_templates.dj_block_mail(block,link,base)
+        except Exception:
+            pass
         return plain,html,link

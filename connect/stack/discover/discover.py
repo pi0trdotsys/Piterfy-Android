@@ -38,9 +38,8 @@ import urllib.request
 import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
-from email.message import EmailMessage
-from email.utils import formataddr
-import report_formatter
+import mail_send
+import mail_templates
 import lastfm_fallback
 import lastfm_status
 import services_probe
@@ -1282,30 +1281,12 @@ def write_report(started, lines):
 
 def smtp_settings():
     """Konto SMTP z ~/.msmtprc (to samo, którego używa msmtp na serwerze); zmienne SMTP_* mają pierwszeństwo."""
-    accounts, current, default = {}, None, None
-    if MSMTPRC.is_file():
-        for line in MSMTPRC.read_text(encoding="utf-8").splitlines():
-            key, value = (re.split(r"\s+", line.strip(), maxsplit=1) + [""])[:2]
-            value = value.strip().strip('"')
-            if not key or key.startswith("#"):
-                continue
-            if key == "defaults":
-                current = accounts.setdefault("", {})
-            elif key == "account" and value.startswith("default") and ":" in value:
-                default = value.split(":", 1)[1].strip()
-            elif key == "account":
-                current = accounts.setdefault(value, {})
-            elif current is not None:
-                current[key] = value
-    name = default or ("default" if "default" in accounts else next((a for a in accounts if a), ""))
-    conf = {**accounts.get("", {}), **accounts.get(name, {})}
-    for key in ("host", "port", "user", "password", "from", "tls", "tls_starttls"):
-        conf[key] = os.environ.get(f"SMTP_{key.upper()}") or conf.get(key)
-    return conf
+    return mail_send.smtp_settings(MSMTPRC, os.environ)
 
 
 def send_mail(subject, body, html_body=None):
-    """Wysyła maila na MAIL_TO. Zwraca True, gdy poszedł (False: brak adresu, brak ustawień SMTP albo błąd wysyłki)."""
+    """Wysyła maila na MAIL_TO w jednolitym szablonie Piterfy (logo, nagłówek, stopka). `html_body` to gotowy HTML z `mail_templates`;
+    bez niego treść zwykłego tekstu jest układana w szablon ogólny. Zwraca True, gdy poszedł (False: brak adresu, ustawień SMTP albo błąd)."""
     if not MAIL_TO:
         return False
     conf = smtp_settings()
@@ -1315,26 +1296,11 @@ def send_mail(subject, body, html_body=None):
     if conf.get("passwordeval") and not conf.get("password"):
         log("Mail: msmtprc bierze hasło z passwordeval — ustaw SMTP_PASSWORD w .env.")
         return False
-    message = EmailMessage()
-    message["Subject"], message["To"] = subject, MAIL_TO
-    from_addr = conf.get("from") or conf.get("user") or MAIL_TO
-    message["From"] = formataddr(("Piterfy", from_addr))
-    message.set_content(body)
-    message.add_alternative(html_body or report_formatter.simple_html(subject, body), subtype="html")
-    tls = conf.get("tls") == "on"
-    starttls = (conf.get("tls_starttls") or "on") != "off"
-    port = int(conf.get("port") or (465 if tls and not starttls else 587 if tls else 25))
     try:
-        if tls and not starttls:
-            server = smtplib.SMTP_SSL(conf["host"], port, timeout=30)
-        else:
-            server = smtplib.SMTP(conf["host"], port, timeout=30)
-            if tls:
-                server.starttls()
-        with server:
-            if conf.get("user") and conf.get("auth") != "off":
-                server.login(conf["user"], conf.get("password") or "")
-            server.send_message(message)
+        if html_body is None:
+            html_body, body = mail_templates.generic_mail(subject, body, env=os.environ)
+        message = mail_send.build_message(subject, body, html_body, MAIL_TO, conf, os.environ)
+        mail_send.deliver(message, conf)
         log(f"Wysłany mail: {subject}")
         services_status.record("mail", True)
         return True
@@ -1344,8 +1310,9 @@ def send_mail(subject, body, html_body=None):
         return False
 
 
-def notify(subject, body):
-    """Powiadomienie o awarii wszystkimi skonfigurowanymi kanałami (mail, Telegram). Zwraca True, gdy dotarło choć jednym."""
+def notify(subject, body, html=None, mail_text=None):
+    """Powiadomienie o awarii wszystkimi skonfigurowanymi kanałami (mail, Telegram). Zwraca True, gdy dotarło choć jednym.
+    Telegram dostaje `body`; mail `html` (gotowy szablon) i `mail_text`, a bez nich szablon ogólny z `body`."""
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
     delivered = False
     if token and chat:
@@ -1355,7 +1322,7 @@ def notify(subject, body):
         else:
             log(f"Nie wysłałem Telegrama „{subject}”: {error}")
         delivered = ok
-    return send_mail(subject, body) or delivered
+    return send_mail(subject, mail_text or body, html) or delivered
 
 
 def check_health(state, dry_run=False):
@@ -1381,7 +1348,8 @@ def check_health(state, dry_run=False):
     new, action = health_alerts.decide(previous, result, now, conf["level"], conf["repeat_h"], conf["confirm"])
     if action and not dry_run:
         subject, body = health_alerts.format_message(action, result, now)
-        if not notify(subject, body):
+        html, mail_text = mail_templates.health_mail(action, result, now, env=os.environ)
+        if not notify(subject, body, html, mail_text):
             # nic nie dotarło (brak kanałów albo błąd sieci): nie uznajemy powiadomienia za wysłane, spróbujemy przy następnej kontroli
             new["notified_at"] = (previous or {}).get("notified_at")
             new["notified_codes"] = (previous or {}).get("notified_codes") or []
@@ -1427,16 +1395,15 @@ def check_slskd(state):
     services_status.record("slskd", ok, None if ok else problem)   # rejestr usług zewnętrznych (własny alarm slskd zostaje poniżej)
     if ok:
         if alerts.pop("slskd_alerted", None):
-            send_mail("✅ slskd znów połączony z Soulseek", "Połączenie wróciło, odkrywanie działa normalnie.")
+            html, text = mail_templates.slskd_mail(False, env=os.environ)
+            send_mail("✅ slskd znów połączony z Soulseek", text, html)
         alerts.pop("slskd_down_since", None)
         return
     minutes = int((time.time() - alerts.setdefault("slskd_down_since", time.time())) / 60)
     if minutes >= SLSKD_DOWN_ALERT_MIN and not alerts.get("slskd_alerted"):
         alerts["slskd_alerted"] = True
-        send_mail("⚠️ slskd nie jest połączony z Soulseek",
-                  f"slskd od {minutes} min nie jest zalogowany do Soulseek ({problem}), więc nic się nie pobiera.\n\n"
-                  "Sprawdź: docker logs --tail 50 piterfy-slskd\n"
-                  "„The wait timed out” zaraz po „Connected” zwykle oznacza czasową blokadę na serwerze Soulseek.")
+        html, text = mail_templates.slskd_mail(True, minutes, problem, env=os.environ)
+        send_mail("⚠️ slskd nie jest połączony z Soulseek", text, html)
 
 
 # ── przebieg ─────────────────────────────────────────────────────────────────
@@ -1534,7 +1501,8 @@ def run(dry_run=False):
     done = sum(j["status"] == "done" for j in jobs)
     subject = (f"⚠️ Odkrywaj {started:%d.%m}: za mało miejsca na dysku" if low_space
                else f"🎵 Odkrywaj {started:%d.%m}: nowe utwory — {done}")
-    send_mail(subject, report_formatter.generate_report_text(lines), report_formatter.generate_report_html(lines))
+    html, text = mail_templates.discovery_mail(lines, env=os.environ)
+    send_mail(subject, text, html)
     log(f"Gotowe — pobrane: {done}, w kolejce: {sum(j['status'] == 'pending' for j in jobs)}, "
         f"nieudane: {sum(j['status'] in ('failed', 'notfound') for j in jobs)}.")
 
@@ -2277,7 +2245,8 @@ def podcast_notify(kind, show, why=""):
     if PODCAST_DISCOVER_NOTIFY:
         text = podcast_taste.describe(kind, show, why)
         subject, _, body = text.partition("\n")
-        notify(subject, body.strip() or subject)
+        html, mail_text = mail_templates.podcast_mail(kind, show, why, env=os.environ)
+        notify(subject, body.strip() or subject, html, mail_text)
 
 
 def podcast_learn(state, songs, now=None, dry_run=False):
@@ -2682,7 +2651,8 @@ def main():
     if args.test_mail:
         if not MAIL_TO:
             raise SystemExit("Ustaw DISCOVER_MAIL_TO w .env.")
-        send_mail("🎵 piterfy-discover: próbny mail", "Jeśli to czytasz, powiadomienia działają.")
+        html, text = mail_templates.test_mail(smtp_settings(), env=os.environ)
+        send_mail("🎵 piterfy-discover: próbny mail", text, html)
         return
     if args.test_telegram:
         token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -2825,8 +2795,8 @@ def main():
                 if not state.setdefault("alerts", {}).get("run_failed"):  # jeden mail na serię niepowodzeń
                     state["alerts"]["run_failed"] = True
                     save_state(state)
-                    send_mail("❌ Odkrywanie nowej muzyki się nie udało",
-                              f"{e}\n\nSpróbuję ponownie za godzinę.\nLogi: docker logs --tail 100 piterfy-discover")
+                    html, text = mail_templates.run_failed_mail(e, env=os.environ)
+                    send_mail("❌ Odkrywanie nowej muzyki się nie udało", text, html)
         time.sleep(600)
 
 

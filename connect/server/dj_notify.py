@@ -11,6 +11,13 @@ from email.message import EmailMessage
 def email(music, subject, plain, html):
     conf=music.smtp_settings()
     if not music.MAIL_TO or not conf.get('host'):raise RuntimeError('mail_unconfigured')
+    try:  # wspólna wysyłka maili Piterfy: nadawca „Piterfy”, nagłówki i logo wbudowane (kod discovera jest w kontenerze pod /legacy)
+        import mail_send
+    except ImportError:
+        mail_send=None
+    if mail_send:
+        mail_send.deliver(mail_send.build_message(subject,plain,html,music.MAIL_TO,conf,os.environ),conf,timeout=20)
+        return
     message=EmailMessage()
     message['Subject']=subject;message['To']=music.MAIL_TO
     message['From']=conf.get('from') or conf.get('user') or music.MAIL_TO

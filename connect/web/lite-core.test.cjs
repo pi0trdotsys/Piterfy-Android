@@ -149,3 +149,95 @@ test("stripParam zdejmuje tylko parametr lite i nie zostawia śmieci w adresie",
   assert.equal(core.stripParam(""), "");
   assert.equal(core.stripParam(null), "");
 });
+
+// ── głośność ──
+
+test("clampLevel: zakres 0–1, brak i śmieci → pełna głośność (albo podany zapas)", () => {
+  assert.equal(core.clampLevel(undefined), 1);
+  assert.equal(core.clampLevel(null), 1);
+  assert.equal(core.clampLevel(""), 1);
+  assert.equal(core.clampLevel("abc"), 1);
+  assert.equal(core.clampLevel("abc", 0.5), 0.5);
+  assert.equal(core.clampLevel(-2), 0);
+  assert.equal(core.clampLevel(7), 1);
+  assert.equal(core.clampLevel("0.4"), 0.4);
+  assert.equal(core.clampLevel(0), 0);
+});
+
+test("levelToGain: 1 → 1, 0 → 0, rośnie monotonicznie, połowa suwaka jest wyraźnie ciszej niż połowa amplitudy", () => {
+  assert.equal(core.levelToGain(1), 1);
+  assert.equal(core.levelToGain(0), 0);
+  assert.equal(core.levelToGain(0.0005), 0);
+  let last = -1;
+  for (let l = 0; l <= 1.0001; l += 0.05) { const g = core.levelToGain(l); assert.ok(g >= last, "monotonicznie przy " + l); last = g; }
+  assert.ok(core.levelToGain(0.5) <= 0.1 + 1e-9);   // środek suwaka to −20 dB
+  assert.ok(core.levelToGain(0.9) > 0.5);
+});
+
+test("gainToLevel jest odwrotnością levelToGain", () => {
+  [0.1, 0.25, 0.5, 0.8, 1].forEach((l) => assert.ok(Math.abs(core.gainToLevel(core.levelToGain(l)) - l) < 1e-9, "poziom " + l));
+  assert.equal(core.gainToLevel(0), 0);
+  assert.equal(core.gainToLevel(2), 1);
+  assert.equal(core.gainToLevel("x"), 0);
+});
+
+test("stepLevel: kroki po 5%, trzyma się siatki i granic", () => {
+  assert.equal(core.stepLevel(0.5, 1), 0.55);
+  assert.equal(core.stepLevel(0.5, -1), 0.45);
+  assert.equal(core.stepLevel(0.52, 1), 0.55);       // niecałkowity poziom z przeciągnięcia wskakuje na siatkę
+  assert.equal(core.stepLevel(1, 1), 1);
+  assert.equal(core.stepLevel(0, -1), 0);
+  assert.equal(core.stepLevel(0.97, -1), 0.95);
+  assert.equal(core.stepLevel(0.5, 1, 0.1), 0.6);
+  let l = 0; for (let i = 0; i < 40; i++) l = core.stepLevel(l, 1);
+  assert.equal(l, 1);
+});
+
+test("effectiveGain: wyciszenie przebija poziom", () => {
+  assert.equal(core.effectiveGain(1, true), 0);
+  assert.equal(core.effectiveGain(1, false), 1);
+  assert.equal(core.effectiveGain(0.5, false), core.levelToGain(0.5));
+});
+
+test("volumeLabel po polsku", () => {
+  assert.equal(core.volumeLabel(0.6, false), "Głośność 60%");
+  assert.equal(core.volumeLabel(0.6, true), "Wyciszono");
+  assert.equal(core.volumeLabel(0, false), "Wyciszono");
+  assert.equal(core.volumeLabel(undefined, false), "Głośność 100%");
+});
+
+test("needsGainNode: tylko iOS/iPadOS (tam audio.volume jest tylko do odczytu), także iPad w trybie „komputer”", () => {
+  assert.equal(core.needsGainNode(core.parseBrowser(IPAD_MINI4_IPADOS15, 5)), true);
+  assert.equal(core.needsGainNode(core.parseBrowser(IPAD_MOBILE_UA, 5)), true);
+  assert.equal(core.needsGainNode(core.parseBrowser(IPHONE_IOS17, 5)), true);
+  assert.equal(core.needsGainNode(core.parseBrowser(MAC_SAFARI17, 0)), false);
+  assert.equal(core.needsGainNode(core.parseBrowser(CHROME_DESKTOP, 0)), false);
+  assert.equal(core.needsGainNode(core.parseBrowser(ANDROID_CHROME, 5)), false);
+  assert.equal(core.needsGainNode(null), false);
+});
+
+test("canUseWebAudio: własne źródło tak, obce (bez CORS po podpięciu milknie) nie", () => {
+  const origin = "https://muzyka.example";
+  assert.equal(core.canUseWebAudio("", origin), true);
+  assert.equal(core.canUseWebAudio("/rest/stream?id=1", origin), true);
+  assert.equal(core.canUseWebAudio("rest/stream?id=1", origin), true);
+  assert.equal(core.canUseWebAudio("https://muzyka.example/rest/stream?id=1", origin), true);
+  assert.equal(core.canUseWebAudio("HTTPS://MUZYKA.EXAMPLE/x", origin), true);
+  assert.equal(core.canUseWebAudio("blob:https://muzyka.example/abc", origin), true);
+  assert.equal(core.canUseWebAudio("https://obcy.example/stream.mp3", origin), false);
+  assert.equal(core.canUseWebAudio("//obcy.example/stream.mp3", origin), false);
+  assert.equal(core.canUseWebAudio("https://muzyka.example.evil.pl/x", origin), false);
+  assert.equal(core.canUseWebAudio("https://obcy.example/x", ""), false);
+});
+
+test("needsGestureApply: pełna głośność nie wymaga ruszania Web Audio", () => {
+  assert.equal(core.needsGestureApply(1, false), false);
+  assert.equal(core.needsGestureApply(undefined, false), false);
+  assert.equal(core.needsGestureApply(0.7, false), true);
+  assert.equal(core.needsGestureApply(1, true), true);
+});
+
+test("klucze głośności są stałe", () => {
+  assert.equal(core.VOLUME_KEY, "pf-lite-volume");
+  assert.equal(core.MUTE_KEY, "pf-lite-mute");
+});

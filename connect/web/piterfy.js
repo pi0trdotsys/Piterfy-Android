@@ -1927,6 +1927,7 @@
 
 // piterfy-lyrics-loader
 ;(() => {
+  if (document.documentElement.hasAttribute('data-pf-lite')) return;  // tryb Lite: napisy (teksty piosenek i transkrypcje) robi lite-captions.js, dociągany przy pierwszym otwarciu
   const version = Math.floor(Date.now()/6e5);
   const core = document.createElement('script');
   core.src = '/piterfy-ui/lyrics-core.js?v=' + version;
@@ -1999,14 +2000,54 @@
 })();
 // piterfy-crossfade-loader-end
 
+// piterfy-defer-loader
+;(() => {
+  // Tryb Lite oszczędza start słabego urządzenia: dodatki, których nie widać na pierwszym ekranie, ładują się dopiero po załadowaniu strony i chwili
+  // spokoju (albo od razu przy pierwszym dotyku), a strony „Statystyki”, „Wrapped” i „Audyt” dopiero, gdy ktoś na nie wejdzie (ich trasy i tak czekają
+  // na moduł do 15 s). Poza trybem Lite wszystko ładuje się od razu, jak dotąd. Bez timerów cyklicznych: jeden setTimeout albo jeden nasłuch.
+  const lite = document.documentElement.hasAttribute('data-pf-lite');
+  const EVENTS = ['pointerdown', 'touchstart', 'keydown'];
+  const later = (fn, ms) => {
+    if (!lite) { fn(); return; }
+    let done = false, timer = 0;
+    const run = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      EVENTS.forEach((name) => window.removeEventListener(name, run, true));
+      try { fn(); } catch (e) { /* dodatek nigdy nie psuje strony */ }
+    };
+    EVENTS.forEach((name) => window.addEventListener(name, run, { capture: true, passive: true }));
+    const arm = () => { timer = setTimeout(run, ms > 0 ? ms : 4000); };
+    if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true });
+  };
+  const route = (pattern, fn) => {
+    if (!lite) { fn(); return; }
+    let done = false;
+    const check = () => {
+      if (done || !pattern.test(location.hash || '')) return;
+      done = true;
+      window.removeEventListener('hashchange', check);
+      try { fn(); } catch (e) { /* strona i tak pokaże, że modułu brak */ }
+    };
+    window.addEventListener('hashchange', check);
+    check();
+  };
+  window.PiterfyDefer = { later, route };
+})();
+// piterfy-defer-loader-end
+
 // piterfy-stats-loader
 ;(() => {
   const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
   const v = "?v=" + (m ? m[1] : "1");
-  const core = document.createElement('script');
-  core.src = '/piterfy-ui/stats-core.js' + v;
-  core.onload = () => { const ui = document.createElement('script'); ui.src = '/piterfy-ui/stats.js' + v; document.head.appendChild(ui); };
-  document.head.appendChild(core);
+  const start = () => {
+    const core = document.createElement('script');
+    core.src = '/piterfy-ui/stats-core.js' + v;
+    core.onload = () => { const ui = document.createElement('script'); ui.src = '/piterfy-ui/stats.js' + v; document.head.appendChild(ui); };
+    document.head.appendChild(core);
+  };
+  window.PiterfyDefer.route(/^#\/(statystyki|wrapped)(\/|\?|$)/, start);   // Lite: dopiero na stronach Statystyki i Wrapped
 })();
 // piterfy-stats-loader-end
 
@@ -2088,7 +2129,10 @@
     load("dj-core.js").then(() => load("dj-flow.js"));
   }
   // tryb nauki języków (lang-core.js + lang.js) dokłada się do okna transkrypcji: dwie kolumny, słowo → tłumaczenie → powtórki, pętla zdania i rozdziału
-  load("transcript-core.js").then(() => load("transcript.js")).then(() => load("lang-core.js")).then(() => load("lang.js"));
+  // Lite: bez okna transkrypcji i trybu nauki (transcript.js, lang-core.js, lang.js: ~90 KB, stały licznik czasu); transkrypcje pokazują napisy z lite-captions.js
+  // (lite.js dodaje shim window.PiterfyTranscript), a rdzeń zostaje, bo korzysta z niego podgląd transkrypcji w hub.js
+  if (lite) load("transcript-core.js");
+  else load("transcript-core.js").then(() => load("transcript.js")).then(() => load("lang-core.js")).then(() => load("lang.js"));
 })();
 // piterfy-flow-loader-end
 // piterfy-notify-loader
@@ -2097,7 +2141,7 @@
   const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
   const v = "?v=" + (m ? m[1] : "1");
   const load = (name, next) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; if (next) el.onload = next; document.head.appendChild(el); };
-  load("notify-core.js", () => load("notify.js"));
+  window.PiterfyDefer.later(() => load("notify-core.js", () => load("notify.js")), 4000);   // Lite: dzwonek pojawia się po załadowaniu strony, nie przy starcie
 })();
 // piterfy-notify-loader-end
 // piterfy-audit-loader
@@ -2106,7 +2150,7 @@
   const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
   const v = "?v=" + (m ? m[1] : "1");
   const load = (name, next) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; if (next) el.onload = next; document.head.appendChild(el); };
-  load("audit-core.js", () => load("audit.js"));
+  window.PiterfyDefer.route(/^#\/audyt(\/|\?|$)/, () => load("audit-core.js", () => load("audit.js")));   // Lite: dopiero na stronie Audyt
 })();
 // piterfy-audit-loader-end
 
@@ -2140,7 +2184,7 @@
   const load = (name, next) => { const el = document.createElement('script'); el.src = '/piterfy-ui/' + name + v; if (next) el.onload = next; document.head.appendChild(el); };
   const lite = document.documentElement.hasAttribute('data-pf-lite');
   if (lite && !document.getElementById('pf-lite-css')) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'pf-lite-css'; link.href = '/piterfy-ui/lite.css' + v; document.head.appendChild(link); }
-  load('lite-core.js', () => load('lite.js'));  // Lite: duży odtwarzacz i odchudzenie strony; pełna wersja: jednorazowa podpowiedź na słabym urządzeniu
+  load('lite-core.js', () => load(lite ? 'lite.js' : 'lite-hint.js'));  // Lite: duży odtwarzacz, głośność i napisy; pełna wersja: tylko mały plik z jednorazową podpowiedzią na słabym urządzeniu
 })();
 // piterfy-lite-loader-end
 

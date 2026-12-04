@@ -9,7 +9,7 @@
 # po czym odtwarza kontenery piterfy-discover i piterfy-dj, żeby wczytały ustawienia. Z --test wysyła potem próbnego maila na
 # DISCOVER_MAIL_TO. --dry-run pokazuje, co by zrobił, i nic nie zmienia.
 # Wcześniej w panelu Resend: dodaj domenę (np. prosinski.eu), wpisz SPF/DKIM w DNS, poczekaj na „Verified”, utwórz klucz
-# „Sending access”. Adres nadawcy musi należeć do zweryfikowanej domeny.
+# „Sending access”. Adres nadawcy musi należeć do zweryfikowanej domeny. Wszystko to robi za Ciebie ops/setup-resend.sh.
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FROM="piterfy@prosinski.eu"; NAME="Piterfy"; RESTART=1; TEST=0; DRY=0
@@ -46,7 +46,7 @@ fi
 . "$SCRIPT_DIR/lib-host.sh"
 pf_select_host
 echo "Serwer: $HOST (${PF_WHO:-?})" >&2
-DIR=${PITERFY_DIR:-~/piterfy-stack}
+DIR=${PITERFY_DIR:-'~/piterfy-stack'}     # tyldę rozwija dopiero serwer (set-smtp.remote.sh)
 if [ "$DRY" = 1 ]; then
   echo "PLAN (--dry-run): w $HOST:$DIR/.env ustawię SMTP_HOST=smtp.resend.com SMTP_PORT=465 SMTP_USER=resend SMTP_PASSWORD=*** SMTP_FROM=$FROM MAIL_FROM_NAME=$NAME" >&2
   echo "PLAN: kopia .env.bak-smtp-<czas>; restart: $([ "$RESTART" = 1 ] && echo 'piterfy-discover, piterfy-dj' || echo 'brak')" >&2

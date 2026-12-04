@@ -96,9 +96,48 @@ Równoległe wdrożenia blokuje zamek `~/piterfy-stack/.deploy.lock` (zostaw go,
 Kody wyjścia: `0` ok · `1` błąd użycia / kontrola lokalna / zamek · `2` rozjazd (nic nie zmieniono) · `3` test nie przeszedł,
 wdrożenie cofnięte · `4` cofnięcie się nie udało albo nie przeszło testów (sprawdź ręcznie: `deploy.sh status`, `docker logs piterfy-discover`).
 
+## Maile przez Resend (`ops/setup-resend.sh`, `ops/set-smtp.sh`)
+
+Wysyłka maili Piterfy (domena `prosinski.eu`, nadawca `piterfy@prosinski.eu`) idzie przez Resend (`smtp.resend.com:465`). Jeden skrypt
+robi całą konfigurację, a Ty podajesz tylko dwa klucze (bez echa albo ze zmiennych środowiskowych, nigdy w czacie):
+
+```bash
+export RESEND_API_KEY=…            # https://resend.com/api-keys → Full access (tylko do konfiguracji)
+export CLOUDFLARE_API_TOKEN=…      # https://dash.cloudflare.com/profile/api-tokens → szablon „Edit zone DNS”, tylko strefa prosinski.eu
+bash connect/stack/ops/setup-resend.sh --dry-run   # najpierw sam odczyt: pokazuje plan, nic nie zmienia
+bash connect/stack/ops/setup-resend.sh --test      # pełna konfiguracja + próbny mail
+```
+
+Co robi (każdy krok jest idempotentny, drugi bieg niczego nie dubluje):
+
+1. znajduje domenę w Resend albo ją tworzy (region `eu-west-1`) i czyta wymagane rekordy DNS (DKIM, SPF, MX);
+2. w Cloudflare dopisuje te rekordy (`proxied=false`, TTL auto), a rekord Resend o innej treści aktualizuje. **Niczego nie usuwa i nie rusza
+   cudzych rekordów:** poczta OVH na domenie głównej (MX, SPF) zostaje. Jeśli Resend wymagałby zmiany na domenie głównej albo jest kilka
+   pasujących rekordów, skrypt zatrzymuje się **przed jakąkolwiek zmianą** (kod 5) i drukuje instrukcję ręczną;
+3. wywołuje weryfikację i czeka do 10 minut (co 15 s), wypisując, które rekordy jeszcze nie propagowały;
+4. tworzy klucz `piterfy-server` (`sending_access`, tylko ta domena; gdy nazwa istnieje, dopisuje datę, bo token widać tylko raz);
+5. przekazuje go do `set-smtp.sh`, który wpisuje `SMTP_*` i `MAIL_FROM_*` do `~/piterfy-stack/.env` na serwerze (kopia `.env.bak-smtp-<czas>`,
+   uprawnienia zachowane) i odtwarza `piterfy-discover` oraz `piterfy-dj`.
+
+Opcje: `--domain`, `--from`, `--name`, `--region`, `--host`, `--test`, `--no-restart`, `--dry-run`; `--print-records` (bez tokenu Cloudflare: tworzy
+domenę i drukuje rekordy do ręcznego wpisania), potem `--verify-only`; `--no-cloudflare` (DNS ręcznie, reszta automatycznie).
+`set-smtp.sh` działa też osobno (np. po wymianie klucza): `RESEND_API_KEY=… bash connect/stack/ops/set-smtp.sh --test`.
+
+Bezpieczeństwo: klucze są w środowisku procesu, nie w argumentach (`ps`), nie w plikach i nie w logach (każde wyjście jest maskowane); klucz
+jedzie na serwer wejściem ssh. Klucz Cloudflare nigdy nie trafia do `set-smtp.sh` ani na serwer.
+
+Kody wyjścia `setup-resend.sh`: `0` ok · `1` błąd użycia · `2` brak/zły klucz · `3` błąd Resend · `4` błąd Cloudflare (token, strefa) ·
+`5` konflikt DNS (ręcznie) · `6` weryfikacja nie przeszła w limicie czasu (dokończ: `--verify-only`) · `7` `set-smtp.sh` się nie udało
+(klucz wysyłkowy już istnieje w Resend: usuń go w panelu albo użyj od razu `set-smtp.sh`).
+
+Cofanie: `.env` wraca z kopii `.env.bak-smtp-<czas>` (`cp -p` i `docker compose up -d --no-deps piterfy-discover piterfy-dj`). Rekordy DNS i domenę
+usuwasz ręcznie (Cloudflare → DNS; Resend → Domains), skrypt niczego nie kasuje. Instrukcja dla użytkownika: `docs/wip/resend-setup.md`.
+
 ## Testy skryptu
 
 ```bash
+bash connect/stack/ops/setup-resend.test.sh  # Resend i Cloudflare to lokalna atrapa HTTP; set-smtp to atrapa; potrzebne python3 i curl
+bash connect/stack/ops/set-smtp.test.sh      # ssh i docker to atrapy; .env na katalogu tymczasowym (klucz poza argumentami, kopia, uprawnienia)
 bash connect/stack/ops/deploy.test.sh     # ssh, scp i docker to atrapy na lokalnym katalogu; potrzebne git, node, python3
 bash connect/stack/ops/backup.test.sh     # kopia zapasowa: backup, weryfikacja, przywracanie, retencja, crontab (zob. BACKUP.md)
 bash connect/stack/ops/hosts.test.sh      # lista adresów, where-is-server, check-server (histereza), netwatch; atrapy ssh/docker/tailscale/ip/ping

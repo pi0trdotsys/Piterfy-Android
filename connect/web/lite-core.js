@@ -166,8 +166,83 @@
     return w >= 900 ? { shelves: 5, perShelf: 8 } : { shelves: 4, perShelf: 6 };
   }
 
+  // ── głośność ──
+  // Na iPhone i iPadzie (iOS/iPadOS) `HTMLMediaElement.volume` jest tylko do odczytu (zawsze 1), więc tam głośność idzie przez Web Audio
+  // (GainNode); gdzie indziej wystarcza `audio.volume`. Poziom suwaka (0–1) jest liniowy dla palca, a wzmocnienie logarytmiczne dla ucha.
+  const VOLUME_KEY = "pf-lite-volume";
+  const MUTE_KEY = "pf-lite-mute";
+  const VOLUME_RANGE_DB = 40;     // dolny koniec suwaka to −40 dB (praktycznie cisza), środek −20 dB; 0 = wyciszenie
+  const VOLUME_STEP = 0.05;       // przyciski −/+ : 5% suwaka
+
+  /** Poziom suwaka z pamięci/zdarzenia → liczba 0–1; śmieci i brak wracają do pełnej głośności. */
+  function clampLevel(value, fallback) {
+    const def = fallback === undefined ? 1 : fallback;
+    if (value === null || value === undefined || String(value).trim() === "") return def;
+    const n = Number(value);
+    return Number.isFinite(n) ? clamp(n, 0, 1) : def;
+  }
+
+  /** Poziom suwaka (0–1) → wzmocnienie (0–1): krzywa logarytmiczna, 0 = cisza, 1 = bez zmiany. */
+  function levelToGain(level) {
+    const l = clampLevel(level);
+    if (l <= 0.001) return 0;
+    return Math.pow(10, ((l - 1) * VOLUME_RANGE_DB) / 20);
+  }
+
+  /** Odwrotność `levelToGain` (np. gdy wzmocnienie przychodzi z elementu audio). */
+  function gainToLevel(gain) {
+    const g = Number(gain);
+    if (!Number.isFinite(g) || g <= 0) return 0;
+    if (g >= 1) return 1;
+    return clamp(1 + (20 * Math.log10(g)) / VOLUME_RANGE_DB, 0, 1);
+  }
+
+  /** Krok przyciskiem −/+ (kierunek ±1): zaokrągla do kroku, żeby kolejne klikanie trafiało w równe wartości. */
+  function stepLevel(level, direction, step) {
+    const st = step > 0 ? step : VOLUME_STEP;
+    const l = clampLevel(level);
+    const slots = l / st;
+    const index = direction < 0 ? Math.ceil(slots - 1e-6) - 1 : Math.floor(slots + 1e-6) + 1;   // najbliższy punkt siatki w danym kierunku
+    return clamp(Math.round(index * st * 1000) / 1000, 0, 1);
+  }
+
+  /** Wzmocnienie, jakie ma faktycznie grać (wyciszenie = 0). */
+  const effectiveGain = (level, muted) => (muted ? 0 : levelToGain(level));
+
+  /** Opis do etykiet i czytników ekranu: „Głośność 60%” albo „Wyciszono”. */
+  function volumeLabel(level, muted) {
+    return muted || clampLevel(level) <= 0.001 ? "Wyciszono" : "Głośność " + Math.round(clampLevel(level) * 100) + "%";
+  }
+
+  /** Czy głośność trzeba robić przez Web Audio (iOS/iPadOS), a nie przez `audio.volume`. */
+  const needsGainNode = (browser) => !!(browser && browser.ios);
+
+  /**
+   * Czy wolno podpiąć element audio pod Web Audio: strumień z tego samego źródła (albo blob/data), bo dźwięk z innego źródła bez CORS
+   * po podpięciu milknie. Pusty adres (jeszcze nic nie gra) uznajemy za bezpieczny, bo podpięcie następuje przy pierwszym dotyku.
+   */
+  function canUseWebAudio(src, origin) {
+    const text = String(src || "");
+    if (!text) return true;
+    if (/^(blob:|data:)/i.test(text)) return true;
+    if (text.charAt(0) === "/" && text.charAt(1) !== "/") return true;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(text) && text.slice(0, 2) !== "//") return true;   // adres względny
+    const match = text.match(/^(?:[a-z][a-z0-9+.-]*:)?\/\/([^/?#]+)/i);
+    const host = match ? match[1].toLowerCase() : "";
+    const own = String(origin || "").replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").toLowerCase();
+    return !!host && !!own && host === own;
+  }
+
+  /**
+   * Czy zapamiętany poziom trzeba zastosować przy pierwszym dotyku (iOS nie pozwala ruszyć Web Audio bez gestu użytkownika):
+   * dopiero gdy poziom jest inny niż pełny albo ustawiono wyciszenie.
+   */
+  const needsGestureApply = (level, muted) => !!muted || clampLevel(level) < 1;
+
   return {
     KEY, HINT_KEY, parseBrowser, weakReasons, describeReasons, paramFromUrl, stripParam, resolve, shouldSuggest,
     nextRepeat, toggleShuffle, repeatState, shuffleOn, repeatLabel, formatTime, progress, fractionAt, withCoverSize, homeLimits,
+    VOLUME_KEY, MUTE_KEY, VOLUME_STEP, clampLevel, levelToGain, gainToLevel, stepLevel, effectiveGain, volumeLabel, needsGainNode, canUseWebAudio,
+    needsGestureApply,
   };
 });

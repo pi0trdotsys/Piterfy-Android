@@ -68,3 +68,13 @@ class ReviewTest(unittest.TestCase):
         self.reviews.complete('owner',self.body)
         self.assertEqual(1,len(self.reviews.pending()))
         with self.assertRaises(Rejected):self.reviews.complete('other',self.body)
+
+    def test_report_escapes_block_data_and_links_to_the_rating_page(self):
+        self.reviews.complete('owner',self.body)
+        token,raw=self.reviews.pending()[0]
+        plain,html,link=self.reviews.report(token,json.loads(raw),'https://piterfy.example')
+        self.assertTrue(link.startswith('https://piterfy.example/piterfy-api/connect/dj-feedback?token='))
+        self.assertIn(link,html)
+        self.assertIn(link,plain)
+        self.assertNotIn('<script>',html)           # zarówno prosty układ, jak i wspólny szablon maili escapują dane bloku
+        self.assertNotIn('<unsafe>',html)

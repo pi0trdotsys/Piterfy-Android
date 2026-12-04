@@ -22,9 +22,9 @@ które już mają werdykt. `dropped` (podcasty) liczy się tak samo względem mi
 """
 
 from datetime import datetime
-from html import escape
 
 import discovery_learn
+import mail_templates
 
 PERIOD_DAYS = 7
 SNAPSHOT_MAX_DAYS = 14          # starsza migawka nie jest już „poprzednim tygodniem”
@@ -290,24 +290,9 @@ def render_text(data):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def render_html(data):
-    blocks = []
-    for title, rows in sections(data):
-        blocks.append(f'<h2 style="margin:26px 0 10px;font-size:12px;line-height:1.4;letter-spacing:1.6px;text-transform:uppercase;color:#1ed760;">{escape(title)}</h2>')
-        blocks += [f'<p style="margin:6px 0;font-size:14px;line-height:1.65;color:#d6d6d6;">{escape(row)}</p>' for row in rows]
-    d = data["discoveries"]
-    return f'''<!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Piterfy · Twój tydzień</title></head>
-<body style="margin:0;padding:0;background-color:#000000;font-family:Arial,Helvetica,sans-serif;">
-<div style="display:none;max-height:0;overflow:hidden;">Nowe utwory: {d['added']}, polubione: {d['liked']}.</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#000000"><tr><td align="center" style="padding:28px 10px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background-color:#121212;border:1px solid #292929;border-radius:16px;overflow:hidden;">
-<tr><td bgcolor="#191414" style="padding:34px 30px;background-color:#191414;background-image:radial-gradient(circle at 88% 0%,#1b5d35 0%,#191414 46%);">
-<p style="margin:0 0 20px;font-size:11px;font-weight:700;letter-spacing:3px;color:#1ed760;">PITERFY / WEEKLY</p>
-<h1 style="margin:0;font-size:32px;line-height:1.1;letter-spacing:-1.2px;color:#ffffff;">Twój tydzień<br>z muzyką.</h1></td></tr>
-<tr><td style="padding:10px 30px 28px;background-color:#121212;">{"".join(blocks)}</td></tr>
-<tr><td style="padding:20px 24px;background-color:#0b0b0b;border-top:1px solid #292929;text-align:center;font-size:12px;color:#8d8d8d;">Your taste, in motion.<br><strong style="color:#1ed760;">PITERFY</strong></td></tr>
-</table></td></tr></table></body></html>'''
+def render_html(data, env=None):
+    """HTML maila: wspólny szablon Piterfy (`mail_templates.weekly_mail`), z logo wbudowanym jako cid."""
+    return mail_templates.weekly_mail(data, env=env, now=None)[0]
 
 
 # ── kiedy wysyłać ──

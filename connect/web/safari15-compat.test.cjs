@@ -171,7 +171,7 @@ test("funkcje nowszych przeglądarek są użyte tylko za strażnikiem typeof", (
   });
 });
 
-test("piterfy.js pomija ciężkie moduły w trybie Lite i ładuje lite.js zawsze", () => {
+test("piterfy.js pomija ciężkie moduły w trybie Lite; w Lite ładuje lite.js, w pełnej wersji tylko mały lite-hint.js", () => {
   const source = read("piterfy.js");
   ["piterfy-canvas-loader", "piterfy-morph-loader", "piterfy-glass-loader", "piterfy-feel-loader", "piterfy-crossfade-loader"].forEach((name) => {
     const start = source.indexOf("// " + name + "\n");
@@ -180,6 +180,7 @@ test("piterfy.js pomija ciężkie moduły w trybie Lite i ładuje lite.js zawsze
     assert.match(block, /data-pf-lite/, name + " nie sprawdza trybu Lite");
   });
   assert.match(source, /\/\/ piterfy-lite-loader\n[\s\S]*lite-core\.js[\s\S]*lite\.js/);
+  assert.match(source, /load\(lite \? 'lite\.js' : 'lite-hint\.js'\)/);   // pełna wersja nie pobiera całego odtwarzacza Lite
   assert.match(source, /hasAttribute\('data-pf-lite'\) \? \["radio\.js"\]/);   // radar (obrazki) pomijany w Lite
 });
 

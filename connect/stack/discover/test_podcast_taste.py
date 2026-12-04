@@ -535,7 +535,7 @@ class DiscoverFlow(unittest.TestCase):
         d.PODCASTS_FILE, d.PODCAST_AUTO_FILE, d.PODCAST_BLOCK_FILE = root / "podcasts.txt", root / "auto.json", root / "block.json"
         self.logs, self.sent = [], []
         d.log = self.logs.append
-        d.notify = lambda subject, body: (self.sent.append((subject, body)), True)[1]
+        d.notify = lambda subject, body, *rich: (self.sent.append((subject, body)), True)[1]
         d.podcast_space_ok = lambda: True
         d.PODCAST_DISCOVER_EVERY_DAYS, d.PODCAST_DISCOVER_NOTIFY = 7, 1
         self.state = {"podcasts": {
