@@ -178,13 +178,16 @@ jobs:
       - name: Testy (w tym zgodność z Safari 15 i tryb Lite)
         run: node --test connect/web/*.test.cjs
 
-  # Skrypty operacyjne uruchamia się z Maca (bash 3.2), więc macOS jest wymagany.
+  # Skrypty operacyjne uruchamia się z Maca (bash 3.2), więc ten job łapie błędy specyficzne dla macOS (np. awaria .45 ze zmienną przed
+  # znakiem UTF-8). Jest INFORMACYJNY i nie wchodzi do ci-gate: darmowe runnery macOS bywają zajęte i GitHub anuluje taki job po długim
+  # staniu w kolejce, co blokowało wydania. Wymagany jest test na Linuksie (ops-linux).
   ops:
-    name: Skrypty operacyjne (macOS)
+    name: Skrypty operacyjne (macOS, informacyjnie)
     needs: changes
     if: needs.changes.outputs.ops == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -200,14 +203,13 @@ jobs:
       - name: Testy aktualizacji kontenerów
         run: bash connect/stack/ops/update.test.sh
 
-  # To samo na Linuksie: informacyjnie (nie wchodzi do ci-gate), bo skrypty są pisane i sprawdzane pod macOS.
+  # To samo na Linuksie: WYMAGANE (wchodzi do ci-gate), bo runner jest zawsze dostępny.
   ops-linux:
-    name: Skrypty operacyjne (Linux, informacyjnie)
+    name: Skrypty operacyjne (Linux)
     needs: changes
     if: needs.changes.outputs.ops == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -241,7 +243,7 @@ jobs:
   ci-gate:
     name: ci-gate
     if: always()
-    needs: [changes, android, python, web, ops]
+    needs: [changes, android, python, web, ops-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -12,10 +12,10 @@ publikacją wydania i raz na dobę. Wszystkie bramki da się uruchomić lokalnie
 | `python` (full) | Testy serwera: `connect/stack/discover`, `connect/server`, `connect/discovery`, z numpy i ffmpeg, więc testy DJ z prawdziwym dekoderem faktycznie biegną | zmiany w `connect/stack/discover`, `connect/server`, `connect/discovery` |
 | `python` (minimal) | To samo bez numpy i ffmpeg: testy DJ muszą się **pominąć**, nie paść (wcześniej taki błąd wywrócił wydanie) | jak wyżej |
 | `web` | `node --check` wszystkich plików `connect/web/*.js` i `node --test connect/web/*.test.cjs` (razem z zgodnością z Safari 15 i trybem Lite) | zmiany w `connect/web/` |
-| `ops` | `deploy.test.sh` i `update.test.sh` na macOS (skrypty uruchamia się z Maca, bash 3.2); serwer jest udawany | zmiany w `connect/stack/` |
-| `ops-linux` | To samo na Linuksie, tylko informacyjnie | jak wyżej |
+| `ops-linux` | `deploy.test.sh` i `update.test.sh` na Linuksie (serwer jest udawany); **wymagany**, bo runner jest zawsze dostępny | zmiany w `connect/stack/` |
+| `ops` (macOS) | To samo na macOS (bash 3.2, jak na Twoim Macu); **tylko informacyjny**: darmowe runnery macOS bywają zajęte, a GitHub anuluje job po długim staniu w kolejce, co blokowało wydania. Łapie błędy specyficzne dla macOS | jak wyżej |
 | `static` | `actionlint` i `shellcheck` (błędy). Raportuje, ale nie wchodzi do bramki | zawsze |
-| `ci-gate` | Zbiorczy status: przechodzi, gdy żaden z jobów `changes`, `android`, `python`, `web`, `ops` nie zakończył się błędem lub anulowaniem | zawsze |
+| `ci-gate` | Zbiorczy status: przechodzi, gdy żaden z jobów `changes`, `android`, `python`, `web`, `ops-linux` nie zakończył się błędem lub anulowaniem | zawsze |
 
 Zmiana tylko w dokumentacji (`docs/`, `*.md`) nie uruchamia żadnego z ciężkich jobów, a `ci-gate` i tak przechodzi: pominięte joby
 liczą się jako zaliczone. Dzięki temu `ci-gate` można ustawić jako wymagany status bez ryzyka, że PR z samą dokumentacją utknie.
