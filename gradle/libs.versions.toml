@@ -1,6 +1,6 @@
 [versions]
 agp = "9.2.1"
-colorpickerview = "2.4.0"
+colorpickerview = "2.5.0"
 kotlin = "2.2.20"
 
 # AndroidX / Material
