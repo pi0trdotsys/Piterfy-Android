@@ -1,7 +1,6 @@
 package com.eddyizm.tempus.ui.components
 
 import android.content.Context
-import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
@@ -209,8 +208,7 @@ object PiterfySettingsLayout {
     fun summaryKeys(): Set<String> = summaries().keys
 
     /**
-     * Dokłada krótki opis tam, gdzie opcja nie ma żadnego (ani własnego, ani prostego dostawcy z bieżącą wartością). Lista bez dostawcy
-     * pokazuje „opis · bieżący wybór”, żeby nie tracić informacji o wartości.
+     * Dokłada krótki opis tam, gdzie opcja nie ma żadnego (ani własnego, ani dostawcy opisu z bieżącą wartością). Nie ustawia dostawców.
      */
     @JvmStatic
     fun applySummaries(screen: PreferenceScreen) {
@@ -221,17 +219,10 @@ object PiterfySettingsLayout {
                 val pref = group.getPreference(i)
                 val resource = pref.key?.let { map[it] }
                 if (resource != null && pref.summary.isNullOrEmpty()) {
-                    val text = context.getString(resource)
-                    if (pref is ListPreference) {
-                        if (pref.summaryProvider == null) {
-                            pref.summaryProvider = Preference.SummaryProvider<ListPreference> { p ->
-                                val entry = p.entry
-                                if (entry.isNullOrEmpty()) text else "$text · $entry"
-                            }
-                        }
-                    } else {
-                        pref.summary = text
-                    }
+                    // Tylko statyczny opis, NIGDY dostawca opisu: kod ustawień (język, folder biblioteki, pamięć podręczna…) sam woła
+                    // setSummary na tych opcjach, a przy ustawionym dostawcy rzuca to IllegalStateException („Preference already has a
+                    // SummaryProvider set”) i wywala ekran ustawień. Opcje z prostym dostawcą mają opis (pref.summary nie jest puste).
+                    if (pref.summaryProvider == null) pref.summary = context.getString(resource)
                 }
                 if (pref is PreferenceGroup) visit(pref)
             }
