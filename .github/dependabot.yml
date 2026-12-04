@@ -9,11 +9,5 @@ updates:
     commit-message:
       prefix: "ci"
 
-  # zależności Gradle (katalog wersji gradle/libs.versions.toml i wtyczki)
-  - package-ecosystem: gradle
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "deps"
+  # Zależności Gradle celowo bez Dependabota: podbicia AGP, wrappera Gradle czy Retrofit (major) wymagają ręcznej weryfikacji
+  # na urządzeniu, a automatyczne PR-y uruchamiały kolejki buildów. Aktualizuj je świadomie (gradle/libs.versions.toml).
