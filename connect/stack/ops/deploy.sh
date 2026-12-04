@@ -711,7 +711,7 @@ cmd_rollback() {
   [ -n "$stamp" ] || die 1 "brak wdrożenia do cofnięcia"
   local latest; latest=$(latest_stamp)
   if [ "$stamp" != "$latest" ] && [ -n "$latest" ]; then warn "cofasz $stamp, ale nowsze wdrożenie ($latest) jest nadal aktywne; pliki zmienione później zostaną pominięte."; fi
-  say "Cofam wdrożenie $stamp…"
+  say "Cofam wdrożenie ${stamp}…"
   if restore_deploy "$stamp" "$FORCE"; then
     say "✅ Cofnięte: $stamp"
   else

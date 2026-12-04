@@ -185,7 +185,7 @@ smoke_once() {  # smoke_once USŁUGA → 0 = ok; powód porażki w SMOKE_WHY
       rsh "docker exec $c caddy validate --config /etc/caddy/Caddyfile" >/dev/null 2>&1 || { SMOKE_WHY="Caddy: Caddyfile nie przechodzi walidacji"; return 1; }
       out=$(probe CADDY_PROBE 2>/dev/null) || { SMOKE_WHY="Caddy: brak odpowiedzi"; return 1; }
       case "$out" in http=200|http=30[0-9]|http=401|http=403) ;; *) SMOKE_WHY="Caddy: nieoczekiwana odpowiedź ($out)"; return 1 ;; esac ;;
-    beets) logs_match "$c" "$BEETS_RE" || { SMOKE_WHY="beets: w logu brak „$BEETS_RE”"; return 1; } ;;
+    beets) logs_match "$c" "$BEETS_RE" || { SMOKE_WHY="beets: w logu brak „${BEETS_RE}”"; return 1; } ;;
     cloudflared) logs_match "$c" "$TUNNEL_RE" || { SMOKE_WHY="cloudflared: tunel nie zgłosił połączenia"; return 1; } ;;
     discover)
       logs_match "$c" 'Start:' || { SMOKE_WHY="discover: brak linii „Start:” w logu"; return 1; }
@@ -328,7 +328,7 @@ EOF
 
   take_lock
   if [ -n "$vol" ] && [ "$NOBACKUP" != 1 ]; then
-    say "Kopia wolumenu $vol…"
+    say "Kopia wolumenu ${vol}…"
     backup="$dir/$vol.tgz"
     local rc=0
     rscript R="$RDIR" D="$dir" VOL="$vol" TAR="$TAR_IMAGE" B="$backup" <<'EOF' || rc=$?
@@ -363,7 +363,7 @@ for f in docker-compose.yml docker-compose.override.yml; do [ -f "$R/$f" ] && cp
 docker tag "$OLD" "piterfy-rollback/$S:$STAMP"
 EOF
 
-  say "Aktualizuję $s…"
+  say "Aktualizuję ${s}…"
   local rc=0
   rscript R="$RDIR" S="$s" KIND="$kind" REF="$cfg_image" TARGET="$target_ref" TO="$TO" <<'EOF' || rc=$?
 set -e

@@ -23,7 +23,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-printf '%s' "$TIME" | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$' || { echo "zła godzina «$TIME» (oczekuję HH:MM)" >&2; exit 2; }
+printf '%s' "$TIME" | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$' || { echo "zła godzina «${TIME}» (oczekuję HH:MM)" >&2; exit 2; }
 HH=${TIME%%:*}; MM=${TIME##*:}; HH=$((10#$HH)); MM=$((10#$MM))
 LOG=${BACKUP_LOG:-$PITERFY_DIR/ops/backup.log}
 LINE="$MM $HH * * * bash $PITERFY_DIR/ops/backup.sh run >> $LOG 2>&1 $MARK"

@@ -198,7 +198,7 @@ absent "$SRV/discover/test_discover.py" "testy nie jadą na serwer"
 absent "$SRV/discover/navidrome-ui/x.test.cjs" "testy JS nie jadą na serwer"
 absent "$SRV/Caddyfile" "Caddyfile nie jest wdrażany"
 st=$(stamp_of)
-case "$st" in [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]*) ok "znacznik library.js podbity ($st)" ;; *) bad "znacznik library.js podbity (jest «$st»)" ;; esac
+case "$st" in [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]*) ok "znacznik library.js podbity ($st)" ;; *) bad "znacznik library.js podbity (jest «${st}»)" ;; esac
 [ "$st" != "$PJS_OLD" ] && ok "znacznik różni się od starego" || bad "znacznik różni się od starego"
 eq "$(head -1 "$SRV/.deployed-rev")" "$REV2" ".deployed-rev = wdrożona wersja"
 eq "$(deploy_dirs)" "1" "powstała jedna kopia zapasowa"

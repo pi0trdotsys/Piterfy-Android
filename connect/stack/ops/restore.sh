@@ -53,7 +53,7 @@ while [ $# -gt 0 ]; do
 done
 
 STAMP=$(resolve_stamp "$WANT") || true
-[ -n "$STAMP" ] || { echo "nie znaleziono kopii «$WANT» w $BACKUP_ROOT (zob. ops/restore.sh list)" >&2; exit 1; }
+[ -n "$STAMP" ] || { echo "nie znaleziono kopii «${WANT}» w $BACKUP_ROOT (zob. ops/restore.sh list)" >&2; exit 1; }
 DIR="$BACKUP_ROOT/nightly-$STAMP"
 AVAILABLE=$(mf_get "$DIR" components | tr ',' ' ')
 
