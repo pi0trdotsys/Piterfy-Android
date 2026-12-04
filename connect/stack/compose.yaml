@@ -1,3 +1,11 @@
+# Start po restarcie serwera i kolejność usług (navidrome → beets → discover → dj → connect):
+#  • `restart: unless-stopped` podnosi usługi po restarcie maszyny i po awarii. UWAGA: po restarcie systemu Docker startuje kontenery
+#    RÓWNOLEGLE i nie stosuje depends_on ani healthchecków; kolejność obowiązuje przy `docker compose up` (deploy, ręczne uruchomienie)
+#    i przy jednostce systemd z ops/systemd/piterfy-stack.service.example, która po starcie robi `up -d --wait`.
+#  • healthchecki mówią, kiedy usługa jest NAPRAWDĘ gotowa (a nie tylko uruchomiona); `docker ps` pokazuje (healthy/unhealthy).
+#    Docker nie restartuje niezdrowego kontenera sam, to tylko sygnał (strażnik analizy DJ w beets kończy proces sam).
+#  • depends_on z `service_healthy` czeka na gotowość Navidrome, `service_started` na samo uruchomienie (slskd łączy się z Soulseek
+#    dłużej, a nikt na to nie musi czekać).
 networks:
   piterfy_net:
     driver: bridge
@@ -37,6 +45,12 @@ services:
       - ${PITERFY_MUSIC_DIR:-./library}:/music:ro
     expose:
       - "4533"
+    healthcheck:   # /ping odpowiada po starcie bazy; obraz ma wget (sprawdzone na serwerze)
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:4533/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
 
   piterfy-caddy:
     build: ./discover/caddy
@@ -120,9 +134,19 @@ services:
       - ./private/msmtprc:/config/msmtprc:ro
       - /etc/localtime:/etc/localtime:ro
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
-    depends_on:
-      - piterfy-navidrome
-      - piterfy-slskd
+    depends_on:   # kolejność: navidrome (gotowy) → beets → discover
+      piterfy-navidrome:
+        condition: service_healthy
+      piterfy-slskd:
+        condition: service_started
+      piterfy-beets:
+        condition: service_started
+    healthcheck:   # port zdjęć profilowych (8090) otwiera dopiero działający proces discovera; obraz python nie ma wget/curl
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8090), 3).close()"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
 
   piterfy-beets:
     build: ./discover/beets
@@ -136,6 +160,15 @@ services:
       - ./incoming:/incoming
       - ${PITERFY_MUSIC_DIR:-./library}:/music
       - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      piterfy-navidrome:
+        condition: service_started
+    healthcheck:   # tętno workerów (workerstatus.py odświeża plik co ~60 s); starszy kod bez pliku uchodzi za zdrowy
+      test: ["CMD", "python", "-c", "import os,sys,time; p='/config/audit/worker-status.json'; sys.exit(0 if (not os.path.exists(p)) or time.time()-os.path.getmtime(p) < 300 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
 
   piterfy-connect:
     image: python:3.12-alpine@sha256:1b668429b3511ab407d8e00648891631b0b1a4d7e15e3ca70f38ab5b91ad4ab4
@@ -149,6 +182,15 @@ services:
     volumes:
       - ./discover/connectserver:/app:ro
       - ./discover/state/connect:/state
+    depends_on:
+      piterfy-navidrome:
+        condition: service_healthy
+    healthcheck:   # serwer Connect nasłuchuje na 8091 (GET zwraca 501, więc sprawdzamy samo połączenie TCP)
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8091), 3).close()"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     read_only: true
     security_opt:
       - no-new-privileges:true
@@ -193,6 +235,17 @@ services:
       - ./discover/dj-state:/state/dj
       - ./discover/state/connect:/connect:ro
       - ./private/msmtprc:/config/msmtprc:ro
+    depends_on:   # kolejność: navidrome (gotowy) → discover (gotowy) → dj
+      piterfy-navidrome:
+        condition: service_healthy
+      piterfy-discover:
+        condition: service_healthy
+    healthcheck:   # serwer DJ nasłuchuje na 8092 (obsługuje tylko POST, więc sprawdzamy samo połączenie TCP)
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8092), 3).close()"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     read_only: true
     tmpfs:
       - /tmp:size=64m

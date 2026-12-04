@@ -24,6 +24,38 @@ class RateTest(unittest.TestCase):
         self.assertIsNone(dj_status.read_write_bytes(Path(folder) / 'brak'))
 
 
+class VoiceTest(unittest.TestCase):
+    """Liczniki syntezy mowy (edge-tts) trafiają do status.json, skąd czyta je karta „Usługi zewnętrzne”."""
+
+    def setUp(self):
+        self.saved = dict(dj_status.VOICE)
+        self.addCleanup(lambda: (dj_status.VOICE.clear(), dj_status.VOICE.update(self.saved)))
+        dj_status.VOICE.update(ok=0, fail=0, streak=0, last_ok_at=None, last_error_at=None, last_error=None, error_code=None)
+
+    def test_no_attempts_means_no_voice_section(self):
+        self.assertIsNone(dj_status.voice_snapshot())
+
+    def test_success_failure_and_streak(self):
+        dj_status.voice_record(True, now=100.0)
+        dj_status.voice_record(False, 'Command died', now=200.0)
+        dj_status.voice_record(False, 'timeout ' + 'x' * 300, now=300.0)
+        voice = dj_status.voice_snapshot()
+        self.assertEqual((voice['ok'], voice['fail'], voice['streak']), (1, 2, 2))
+        self.assertEqual((voice['last_ok_at'], voice['last_error_at']), (100.0, 300.0))
+        self.assertEqual(len(voice['last_error']), 160)
+        dj_status.voice_record(True, now=400.0)
+        self.assertEqual(dj_status.voice_snapshot()['streak'], 0)
+
+    def test_status_file_carries_the_voice_counters(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__('shutil').rmtree(folder, True))
+        reporter = dj_status.Reporter(folder, lambda: 1.0, lambda: (0, 0), now=lambda: 50.0, read_bytes=lambda: None)
+        self.assertNotIn('voice', reporter.write())
+        dj_status.voice_record(False, 'boom', now=60.0)
+        data = json.loads((Path(folder) / 'status.json').read_text()) if reporter.write() else {}
+        self.assertEqual(data['voice']['fail'], 1)
+
+
 class ReporterTest(unittest.TestCase):
     def make(self, clock, counter, lastfm=(0, 0)):
         folder = tempfile.mkdtemp()

@@ -165,6 +165,34 @@ class PiterfyStatsModelTest {
         assertEquals(PiterfyStatsModel.Level.OK, h.alerts.last().level)
     }
 
+    @Test fun servicesComeFromTheHealthCardSortedProblemsFirst() {
+        val h = PiterfyStatsModel.parse(
+            "{\"library\":{},\"server\":{\"health\":{\"status\":\"warn\",\"alerts\":[],\"items\":[],\"services\":[" +
+                "{\"id\":\"navidrome\",\"name\":\"Navidrome\",\"role\":\"biblioteka\",\"state\":\"ok\",\"last_ok\":1800000000.5,\"streak\":0}," +
+                "{\"id\":\"lastfm\",\"name\":\"Last.fm\",\"role\":\"rekomendacje\",\"state\":\"warn\",\"last_error\":\"HTTP Error 403: Forbidden\"," +
+                "\"error_code\":403,\"streak\":3,\"fallback\":\"Deezer\",\"using_fallback\":true,\"hint\":\"Popraw LASTFM_API_KEY w .env.\"}," +
+                "{\"id\":\"telegram\",\"name\":\"Telegram\",\"state\":\"unknown\"},{\"id\":\"mail\",\"name\":\"Poczta\",\"state\":\"crit\",\"streak\":5}," +
+                "{\"id\":\"x\",\"state\":\"ok\"},{\"name\":\"Dziwna\",\"state\":\"???\"}]}}}"
+        )!!.server.health!!
+        assertEquals(5, h.services.size) // wpis „x” bez nazwy odpada
+        assertEquals(listOf("mail", "lastfm", "telegram", ""), h.services.map { it.id }.take(4))     // crit, warn, bez danych (stabilnie), ok
+        val lastfm = h.services.first { it.id == "lastfm" }
+        assertEquals(PiterfyStatsModel.ServiceState.WARN, lastfm.state)
+        assertTrue(lastfm.needsAttention)
+        assertEquals(403, lastfm.errorCode)
+        assertEquals("Deezer", lastfm.fallback)
+        assertTrue(lastfm.usingFallback)
+        assertEquals("Popraw LASTFM_API_KEY w .env.", lastfm.hint)
+        assertEquals(1800000000.5, h.services.last().lastOkEpoch!!, 0.0)
+        assertEquals(PiterfyStatsModel.ServiceState.UNKNOWN, h.services.first { it.name == "Dziwna" }.state) // nieznany stan = bez danych
+        assertTrue(h.services.none { it.state == PiterfyStatsModel.ServiceState.OK && it.needsAttention })
+    }
+
+    @Test fun servicesAreEmptyOnAnOlderStack() {
+        val h = PiterfyStatsModel.parse("{\"library\":{},\"server\":{\"health\":{\"status\":\"ok\"}}}")!!.server.health!!
+        assertTrue(h.services.isEmpty())
+    }
+
     // ── karta „Tydzień” ──
 
     private fun weeklyOf(json: String) = PiterfyStatsModel.parse("{\"library\":{},\"server\":{\"weekly\":$json}}")!!.server.weekly

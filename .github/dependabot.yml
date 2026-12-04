@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # akcje w workflowach (przypięte wersje główne: actions/checkout@v4 itd.)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+
+  # zależności Gradle (katalog wersji gradle/libs.versions.toml i wtyczki)
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"

@@ -12,9 +12,33 @@ connect/stack/ops/deploy.sh rollback               # cofnięcie ostatniego wdro�
 
 Opcje `deploy`: `--only web|server|dj|all` (zakres), `--base REV` (baza zamiast `.deployed-rev` z serwera), `--target REV`
 (domyślnie HEAD), `--dirty` (pliki z katalogu roboczego, także niezacommitowane), `--force` (mimo rozjazdu; kopie powstają
-i tak). Ustawienia przez zmienne: `PITERFY_HOST` (thinkcentre), `PITERFY_DIR` (`~/piterfy-stack`), `PITERFY_REPO`,
-`PITERFY_KEEP_STAMPS` (10), `PITERFY_SMOKE_TIMEOUT` (90 s), `PITERFY_DISCOVER_CONTAINER`, `PITERFY_BEETS_CONTAINER`,
-`PITERFY_DJ_CONTAINER` (piterfy-dj), `PITERFY_CONNECT_CONTAINER` (piterfy-connect).
+i tak), `--host ADRES` (jeden adres na to wywołanie, patrz niżej). Ustawienia przez zmienne: `PITERFY_DIR` (`~/piterfy-stack`),
+`PITERFY_REPO`, `PITERFY_KEEP_STAMPS` (10), `PITERFY_SMOKE_TIMEOUT` (90 s), `PITERFY_DISCOVER_CONTAINER`,
+`PITERFY_BEETS_CONTAINER`, `PITERFY_DJ_CONTAINER` (piterfy-dj), `PITERFY_CONNECT_CONTAINER` (piterfy-connect), a adres serwera:
+
+## Adres serwera (lista, nie jeden HostName)
+
+Po restarcie serwer potrafi zmienić nazwę albo adres (4.12.2026: w Tailscale `server` → `pc`, więc `server.tail761586.ts.net` przestało
+się rozwiązywać). Dlatego `deploy.sh` i `update.sh` próbują **listy adresów** po kolei i biorą pierwszy, który odpowiada I jest
+serwerem Piterfy (istnieje katalog stosu i kontener `piterfy-discover`), więc nic nie trafia na przypadkowe urządzenie:
+
+1. `--host ADRES` (wtedy tylko ten adres), 2. `PITERFY_HOST`, 3. `PITERFY_HOSTS` (spacje), 4. plik `~/.config/piterfy/hosts`
+(po jednym w linii, `#` = komentarz; wzór: `ops/hosts.example`), 5. alias `thinkcentre` z `~/.ssh/config`.
+
+Adres spoza `~/.ssh/config` dostaje `-i ~/.ssh/id_ed25519_piotr_rosinski -o IdentitiesOnly=yes` (`PITERFY_SSH_KEY`), `user@` (jeśli
+brak) i `StrictHostKeyChecking=accept-new` (nowy klucz hosta jest zapisywany tylko dla adresów z Twojej listy; zmieniony klucz znanego
+hosta nadal zatrzymuje połączenie). Limit połączenia: `PITERFY_CONNECT_TIMEOUT` (5 s). Gdy pierwszy adres nie działa, skrypt mówi,
+którego użył, i podpowiada, jak dopisać go na początek listy.
+
+```bash
+connect/stack/ops/where-is-server.sh               # co działa: DNS, Tailscale, ssh i tożsamość dla każdego adresu z listy (nic nie skanuje)
+connect/stack/ops/check-server.sh                  # kontrola z Maca (ssh, kontenery, opcjonalnie publiczny URL) z powiadomieniem po awarii
+```
+
+`check-server.sh` do uruchamiania z launchd (przykład: `ops/launchd/*.plist.example`) powiadamia dopiero po 10 minutach i 2 nieudanych
+kontrolach, raz na 6 godzin przypomina i raz mówi „wrócił”. Po stronie serwera `ops/netwatch.sh` (timer: `ops/systemd/*.example`) co
+minutę zapisuje `discover/state/netwatch.json`, a karta „Stan serwera” pokazuje z niego stan Tailscale, bramy LAN i niedawny restart.
+Healthchecki i kolejność startu usług: `ops/compose-resilience.override.yml` (dla żywego serwera) i `connect/stack/compose.yaml`.
 
 ## Co dokąd jedzie
 
@@ -24,7 +48,7 @@ i tak). Ustawienia przez zmienne: `PITERFY_HOST` (thinkcentre), `PITERFY_DIR` (`
 | `connect/stack/discover/beets/*.py` | `discover/beets/` | `piterfy-beets` |
 | `connect/stack/discover/podcasts.txt` | `discover/podcasts.txt` | — |
 | `connect/web/*` (bez `*.test.cjs`) | `discover/navidrome-ui/` | — |
-| `connect/stack/ops/*.sh` | `ops/` | — |
+| `connect/stack/ops/*.sh` (w tym `backup.sh`, `restore.sh`, `install-backup-cron.sh`, `backup-lib.sh`, zob. `BACKUP.md`) | `ops/` | — |
 | `connect/server/*.py` (bez `test_*`): kod DJ i Connect | `discover/connectserver/` | przebudowa obrazu `piterfy-dj` + restart `piterfy-connect` |
 
 `piterfy.js` dostaje nowy znacznik `library.js?v=<stamp>` przy każdym wdrożeniu (także gdy zmienił się tylko `library.js`).
@@ -76,7 +100,16 @@ wdrożenie cofnięte · `4` cofnięcie się nie udało albo nie przeszło testó
 
 ```bash
 bash connect/stack/ops/deploy.test.sh     # ssh, scp i docker to atrapy na lokalnym katalogu; potrzebne git, node, python3
+bash connect/stack/ops/backup.test.sh     # kopia zapasowa: backup, weryfikacja, przywracanie, retencja, crontab (zob. BACKUP.md)
+bash connect/stack/ops/hosts.test.sh      # lista adresów, where-is-server, check-server (histereza), netwatch; atrapy ssh/docker/tailscale/ip/ping
 ```
+
+Skrypty kopii zapasowej wdrażają się tą samą ścieżką co reszta `ops/*.sh` (scenariusz S17), ale same niczego nie uruchamiają: wpis crona
+instaluje się osobno (`ops/install-backup-cron.sh`).
+
+`hosts.test.sh` sprawdza kolejność kandydatów, odrzucanie cudzych komputerów (brak katalogu stosu albo kontenera discovera), opcje ssh
+dla adresu spoza `~/.ssh/config`, `--host` i brak serwera (czytelny błąd), a dla `check-server.sh` próg czasu, brak spamu, przypomnienie
+po 6 godzinach i jedną wiadomość o powrocie. Atrapy w `deploy.test.sh` i `update.test.sh` ustawiają `PITERFY_NO_VERIFY=1`.
 
 Testy obejmują: kod DJ (plan, przebudowa obrazu, restart connect, test zgodności kodu w kontenerze także negatywny, cofnięcie z przebudową,
 błąd builda, brak etykiety compose, `--only dj`), plan i `--dry-run` (nic nie zmienia), wdrożenie z kopią i manifestem, restarty tylko tam, gdzie trzeba, podbijanie

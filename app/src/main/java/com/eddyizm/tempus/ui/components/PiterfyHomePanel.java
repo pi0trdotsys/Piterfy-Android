@@ -89,6 +89,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     private final LinearLayout continueBody;
     private final LinearLayout episodesSection;
     private final LinearLayout episodesBody;
+    private final MaterialButton briefButton;
+    private java.util.function.Supplier<com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser>> briefBrowser = () -> null;
     private final LinearLayout discoverSection;
     private final LinearLayout moreSection;
     private final LinearLayout moreBody;
@@ -202,6 +204,12 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         episodesSection.setOrientation(VERTICAL);
         episodesSection.addView(header(R.string.home_hub_section_episodes, R.string.home_hub_see_all, v ->
                 Navigation.findNavController(host.requireView()).navigate(R.id.action_homeFragment_to_podcastChannelCatalogueFragment)));
+        // „Poranny przegląd”: jeden przycisk składa kolejkę z nowych odcinków ulubionych audycji (ukryty, dopóki plan jest pusty)
+        briefButton = PiterfyMorningBrief.inflateButton(episodesSection);
+        LinearLayout.LayoutParams briefParams = (LinearLayout.LayoutParams) briefButton.getLayoutParams();
+        briefParams.leftMargin = space(PiterfyTokens.Space.XS);
+        briefParams.bottomMargin = space(PiterfyTokens.Space.S);
+        episodesSection.addView(briefButton, briefParams);
         episodesBody = new LinearLayout(getContext());
         episodesBody.setOrientation(VERTICAL);
         episodesSection.addView(episodesBody);
@@ -315,6 +323,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     // ── centrum „Teraz dla Ciebie” ──
 
     /** Akcje wznowienia i odtworzenia odcinka dostarcza fragment (ma MediaBrowser); [moreToggled] woła po zwinięciu/rozwinięciu „Więcej”. */
+    /** Połączenie z odtwarzaczem dla „Porannego przeglądu” (przycisk w sekcji „Nowe odcinki”); wołane przy stuknięciu, więc może się zmieniać. */
+    public void setBriefBrowser(java.util.function.Supplier<com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaBrowser>> supplier) {
+        briefBrowser = supplier == null ? () -> null : supplier;
+    }
+
     public void setHubActions(Consumer<com.eddyizm.tempus.util.Preferences.ResumePoint> resume, Consumer<PodcastEpisode> episode, Runnable moreToggled) {
         if (resume != null) resumeAction = resume;
         if (episode != null) episodeAction = episode;
@@ -557,6 +570,14 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             lastEpisodes = list == null ? new ArrayList<>() : list;
             showEpisodes(lastEpisodes);
         });
+    }
+
+    /**
+     * Przelicza „Poranny przegląd” (postęp odcinków i ulubione zmieniają się podczas słuchania). Wołane przy każdym powrocie na stronę
+     * główną, razem z [refreshHub]; poprzednie odpowiedzi są unieważniane, więc przycisk nie miga starym stanem.
+     */
+    public void refreshBrief() {
+        PiterfyMorningBrief.bind(briefButton, host.getViewLifecycleOwner(), () -> briefBrowser.get());
     }
 
     private void showEpisodes(List<PodcastEpisode> list) {

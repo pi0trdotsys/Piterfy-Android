@@ -8,6 +8,7 @@ DEPLOY="$HERE/deploy.sh"
 T=$(mktemp -d "${TMPDIR:-/tmp}/deploy-test.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 export TMPDIR="$T/tmp"; mkdir -p "$TMPDIR"
+export PITERFY_NO_VERIFY=1      # atrapy ssh/docker: wybór adresu (lib-host.sh) bez sprawdzania tożsamości, testuje go hosts.test.sh
 BIN="$T/bin"; mkdir -p "$BIN"
 
 PASS=0; FAIL=0
@@ -585,6 +586,22 @@ eq "$(builds)" "0" "nic nie zbudowano"
 run status
 has "piterfy-dj: running" "status pokazuje kontener DJ"
 has "piterfy-connect: running" "status pokazuje kontener connect"
+
+echo "S17: skrypty kopii zapasowej (ops/backup*.sh, restore.sh, install-backup-cron.sh) trafiają na serwer"
+new_env s17
+w connect/stack/ops/backup.sh $'#!/usr/bin/env bash\necho backup v1'
+w connect/stack/ops/backup-lib.sh $'#!/usr/bin/env bash\necho lib v1'
+w connect/stack/ops/restore.sh $'#!/usr/bin/env bash\necho restore v1'
+w connect/stack/ops/install-backup-cron.sh $'#!/usr/bin/env bash\necho cron v1'
+commit "skrypty kopii" >/dev/null
+run deploy --dry-run
+rc_is 0 "plan wdrożenia skryptów kopii"
+has "ops/backup.sh" "plan zawiera ops/backup.sh"; has "ops/backup-lib.sh" "plan zawiera ops/backup-lib.sh"
+has "ops/restore.sh" "plan zawiera ops/restore.sh"; has "ops/install-backup-cron.sh" "plan zawiera ops/install-backup-cron.sh"
+run deploy
+rc_is 0 "wdrożenie skryptów kopii"
+exists "$SRV/ops/backup.sh" "backup.sh na serwerze"; exists "$SRV/ops/backup-lib.sh" "backup-lib.sh na serwerze"
+exists "$SRV/ops/restore.sh" "restore.sh na serwerze"; exists "$SRV/ops/install-backup-cron.sh" "install-backup-cron.sh na serwerze"
 
 echo
 echo "Razem: $PASS ok, $FAIL błędów"

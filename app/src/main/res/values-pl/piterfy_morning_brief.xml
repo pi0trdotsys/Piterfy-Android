@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: Poranny przegląd podcastów (przycisk, komunikat z „Cofnij”, ustawienia). -->
+<resources>
+    <string name="morning_brief_title">Poranny przegląd</string>
+    <plurals name="morning_brief_button">
+        <item quantity="one">Poranny przegląd · %1$d odcinek · ~%2$d min</item>
+        <item quantity="few">Poranny przegląd · %1$d odcinki · ~%2$d min</item>
+        <item quantity="many">Poranny przegląd · %1$d odcinków · ~%2$d min</item>
+        <item quantity="other">Poranny przegląd · %1$d odcinka · ~%2$d min</item>
+    </plurals>
+    <plurals name="morning_brief_started">
+        <item quantity="one">Poranny przegląd: %1$d odcinek, ok. %2$d min</item>
+        <item quantity="few">Poranny przegląd: %1$d odcinki, ok. %2$d min</item>
+        <item quantity="many">Poranny przegląd: %1$d odcinków, ok. %2$d min</item>
+        <item quantity="other">Poranny przegląd: %1$d odcinka, ok. %2$d min</item>
+    </plurals>
+    <string name="morning_brief_ads_off">Pomijanie reklam jest wyłączone w Ustawieniach.</string>
+
+    <string name="settings_brief_title">Poranny przegląd podcastów</string>
+    <string name="settings_brief_limit">Limit długości przeglądu</string>
+    <string name="settings_brief_limit_dialog">Łączny czas przeglądu</string>
+    <string name="settings_brief_one_per_show">Jeden odcinek na audycję</string>
+    <string name="settings_brief_one_per_show_summary">Z każdej audycji tylko najnowszy nieodsłuchany odcinek. Gdy nie mieści się w limicie, wybierany jest starszy, który się mieści.</string>
+    <string name="settings_brief_favorites_only">Tylko ulubione audycje</string>
+    <string name="settings_brief_favorites_only_summary">Audycje, z których już coś słuchałeś. Wyłączone: wszystkie audycje z nowymi odcinkami. Bez historii odsłuchu używane są wszystkie audycje.</string>
+    <string name="settings_brief_ads_note">Reklamy i bloki sponsorów</string>
+    <string name="settings_brief_ads_note_summary">Przegląd pomija je tak jak każdy odcinek podcastu, o ile włączone jest „Pomijaj reklamy w podcastach”.</string>
+    <string-array name="piterfy_brief_limit_titles">
+        <item>20 min</item>
+        <item>30 min</item>
+        <item>45 min</item>
+        <item>60 min</item>
+        <item>Bez limitu</item>
+    </string-array>
+    <string-array name="piterfy_brief_limit_values">
+        <item>20</item>
+        <item>30</item>
+        <item>45</item>
+        <item>60</item>
+        <item>0</item>
+    </string-array>
+</resources>

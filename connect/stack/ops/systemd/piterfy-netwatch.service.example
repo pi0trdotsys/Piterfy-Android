@@ -1,0 +1,15 @@
+# Piterfy: zapis stanu sieci co minutę (ops/netwatch.sh). PRZYKŁAD: nic go nie instaluje.
+# Instalacja NA SERWERZE (jako root, ręcznie):
+#   cp piterfy-netwatch.service.example /etc/systemd/system/piterfy-netwatch.service
+#   cp piterfy-netwatch.timer.example   /etc/systemd/system/piterfy-netwatch.timer
+#   systemctl daemon-reload && systemctl enable --now piterfy-netwatch.timer
+# Wyłączenie: systemctl disable --now piterfy-netwatch.timer
+[Unit]
+Description=Piterfy: stan sieci (Tailscale, LAN, uptime) do netwatch.json
+After=network.target
+
+[Service]
+Type=oneshot
+User=user
+Environment=PITERFY_DIR=/home/user/piterfy-stack
+ExecStart=/bin/bash /home/user/piterfy-stack/ops/netwatch.sh

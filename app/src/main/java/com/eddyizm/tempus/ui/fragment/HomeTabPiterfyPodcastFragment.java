@@ -46,6 +46,7 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     private com.eddyizm.tempus.viewmodel.PiterfyPodcastViewModel model;
     // Piterfy: pusto, ładowanie i błąd bez treści w jednym wspólnym wyglądzie (PiterfyStateView) zamiast dawnego tekstu w siatce
     private com.eddyizm.tempus.ui.components.PiterfyStateView showsState;
+    private com.google.android.material.button.MaterialButton briefButton;
 
     @Nullable
     @Override
@@ -85,6 +86,14 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         com.eddyizm.tempus.ui.dialog.PiterfyTranscriptSearchSheet.addButton(bind.piterfyPodcastSubscriptions, this);
         bind.piterfyPodcastFilter.setChecked(model.downloadedOnly);
         bind.piterfyPodcastFilter.setOnCheckedChangeListener((button, checked) -> { model.downloadedOnly = checked; render(); });
+        // Piterfy: „Poranny przegląd” nad rzędem filtrów (zakładka nie ma menu „⋮”, a przycisk ma być na wierzchu); ukryty, dopóki plan jest pusty
+        android.view.ViewGroup filterRow = (android.view.ViewGroup) bind.piterfyPodcastSubscriptions.getParent();
+        android.view.ViewGroup root = (android.view.ViewGroup) filterRow.getParent();
+        briefButton = com.eddyizm.tempus.ui.components.PiterfyMorningBrief.inflateButton(root);
+        android.widget.LinearLayout.LayoutParams briefParams = (android.widget.LinearLayout.LayoutParams) briefButton.getLayoutParams();
+        briefParams.setMarginStart(getResources().getDimensionPixelSize(R.dimen.piterfy_space_l));
+        briefParams.bottomMargin = getResources().getDimensionPixelSize(R.dimen.piterfy_space_s);
+        root.addView(briefButton, root.indexOfChild(filterRow), briefParams);
     }
 
     @Override
@@ -92,6 +101,8 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         super.onResume();
         model.refresh(false);
         refreshResumeCards();
+        // Poranny przegląd: plan zależy od postępu odcinków i ulubionych, więc przeliczamy go przy każdym powrocie na zakładkę
+        if (briefButton != null) com.eddyizm.tempus.ui.components.PiterfyMorningBrief.bind(briefButton, getViewLifecycleOwner(), () -> browser);
         // Piterfy: postęp odcinków z biblioteki (wspólnej z serwerem) odświeża znaczki „nieodsłuchane” na siatce
         com.eddyizm.tempus.util.PiterfyLibrary.refresh(result -> { if (bind != null) bind.getRoot().post(() -> { if (adapter != null) adapter.refreshBadges(); }); });
         if (adapter != null) adapter.refreshBadges();
@@ -124,6 +135,7 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        briefButton = null;
         showsState = null;
         bind = null;
     }

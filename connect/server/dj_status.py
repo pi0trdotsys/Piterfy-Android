@@ -5,10 +5,31 @@ Zapis dysku liczymy z /proc/self/io (write_bytes: bajty, które proces rzeczywi�
 chwilowy skok od stałego zapisu bez własnej pamięci.
 """
 import json
+import threading
 import time
 from pathlib import Path
 
 SAMPLES = 12            # tyle ostatnich próbek (po jednej na minutę) trzymamy w pliku
+
+# Głos DJ (edge-tts): liczniki syntezy mowy w tym procesie; discover pokazuje je na karcie „Usługi zewnętrzne” (services_status.py).
+VOICE = {'ok': 0, 'fail': 0, 'streak': 0, 'last_ok_at': None, 'last_error_at': None, 'last_error': None, 'error_code': None}
+_voice_lock = threading.Lock()
+
+
+def voice_record(ok, error=None, now=None):
+    """Zlicza jedną próbę syntezy mowy (nie dotyczy odtworzenia z pamięci podręcznej)."""
+    now = time.time() if now is None else now
+    with _voice_lock:
+        if ok:
+            VOICE.update(ok=VOICE['ok'] + 1, streak=0, last_ok_at=round(now, 1), error_code=None)
+        else:
+            VOICE.update(fail=VOICE['fail'] + 1, streak=VOICE['streak'] + 1, last_error_at=round(now, 1),
+                         last_error=str(error or 'błąd')[:160])
+
+
+def voice_snapshot():
+    with _voice_lock:
+        return dict(VOICE) if VOICE['ok'] + VOICE['fail'] else None
 
 
 def read_write_bytes(path='/proc/self/io'):
@@ -47,9 +68,13 @@ class Reporter:
         if rate is not None:
             self.samples = (self.samples + [rate])[-SAMPLES:]
         blocked_until, denied = self.lastfm()
-        return {'at': round(now, 1), 'write_bytes': written, 'write_kbps': rate, 'samples': list(self.samples),
+        data = {'at': round(now, 1), 'write_bytes': written, 'write_kbps': rate, 'samples': list(self.samples),
                 'loop_at': round(float(self.loop_at() or 0), 1), 'lastfm_blocked_until': round(float(blocked_until or 0), 1),
                 'lastfm_denied': int(denied or 0)}
+        voice = voice_snapshot()
+        if voice:
+            data['voice'] = voice
+        return data
 
     def write(self):
         data = self.snapshot()

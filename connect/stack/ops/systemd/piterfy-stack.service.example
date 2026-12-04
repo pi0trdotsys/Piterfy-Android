@@ -1,0 +1,27 @@
+# Piterfy: po starcie systemu upewnia się, że stos działa w kolejności zależności z compose (healthchecki). PRZYKŁAD: nic go nie instaluje.
+#
+# Po co: po restarcie serwera Docker sam podnosi kontenery z `restart: unless-stopped`, ale IGNORUJE przy tym depends_on i
+# healthchecki (startują równolegle). Dziś to wystarcza, bo programy same ponawiają połączenia. Ta jednostka dodatkowo wykonuje
+# po starcie `docker compose up -d --wait`: dociąga to, co nie wstało, w kolejności depends_on i czeka na zdrowe usługi, a w logu
+# systemd (journalctl -u piterfy-stack) zostaje ślad, czy stos wstał. Nic nie przebudowuje i nie zmienia obrazów.
+#
+# Instalacja NA SERWERZE (jako root, ręcznie), po zastosowaniu pliku compose z healthcheckami (ops/compose-resilience.override.yml):
+#   cp piterfy-stack.service.example /etc/systemd/system/piterfy-stack.service
+#   systemctl daemon-reload && systemctl enable piterfy-stack.service
+# Wyłączenie: systemctl disable piterfy-stack.service
+[Unit]
+Description=Piterfy: stos docker compose po starcie systemu
+Requires=docker.service
+After=docker.service network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=user
+WorkingDirectory=/home/user/piterfy-stack
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.override.yml -f .dj-runtime.env -f docker-compose.resilience.yml up -d --no-build --wait --wait-timeout 300
+TimeoutStartSec=360
+
+[Install]
+WantedBy=multi-user.target

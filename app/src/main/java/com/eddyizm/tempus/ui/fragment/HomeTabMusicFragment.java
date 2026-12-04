@@ -149,6 +149,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             MediaManager.startPodcast(mediaBrowserListenableFuture, episode);
             activity.setBottomSheetInPeek(true);
         }, this::reorder);
+        piterfyPanel.setBriefBrowser(() -> mediaBrowserListenableFuture);
         bind.homeLinearLayoutContainer.addView(piterfyPanel, 0);
         homeStartedAt = android.os.SystemClock.elapsedRealtime();
         homeState = new com.eddyizm.tempus.ui.components.PiterfyStateView(requireContext());
@@ -211,7 +212,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         super.onResume();
         refreshSharesView();
         refreshPlaylistView();
-        if (piterfyPanel != null) piterfyPanel.refreshHub();   // punkty wznowienia zmieniają się podczas słuchania
+        if (piterfyPanel != null) {
+            piterfyPanel.refreshHub();   // punkty wznowienia zmieniają się podczas słuchania
+            piterfyPanel.refreshBrief(); // a z nimi plan „Porannego przeglądu”
+        }
         reorder();
         if (topSongAdapter != null) setTopSongsMediaBrowserListenableFuture();
         if (starredSongAdapter != null) setStarredSongsMediaBrowserListenableFuture();

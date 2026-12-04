@@ -45,8 +45,20 @@ object PiterfyStatsModel {
     enum class Level { OK, WARN, CRIT }
     data class Alert(val level: Level, val code: String, val title: String, val detail: String)
     data class HealthItem(val label: String, val value: String, val level: Level)
+    /** Stan usługi zewnętrznej (services_status.py): UNKNOWN = skonfigurowana, ale jeszcze bez wywołań. */
+    enum class ServiceState { CRIT, WARN, UNKNOWN, OK }
+    /**
+     * Usługa zewnętrzna z sekcji „Usługi zewnętrzne” karty zdrowia (health.services; ta sama lista co GET /piterfy-api/services):
+     * [lastOkEpoch] to sekundy od 1970 (albo null), [error] ostatni błąd, [fallback] nazwa zamiennika, [usingFallback] czy z niego korzystamy.
+     */
+    data class ServiceRow(
+        val id: String, val name: String, val role: String, val state: ServiceState, val lastOkEpoch: Double?, val error: String?,
+        val errorCode: Int?, val streak: Int, val fallback: String?, val usingFallback: Boolean, val hint: String?,
+    ) {
+        val needsAttention get() = state == ServiceState.WARN || state == ServiceState.CRIT
+    }
     /** Karta „Stan serwera”: [alerts] już posortowane (awarie przed ostrzeżeniami, kolejność serwera zostaje). */
-    data class Health(val status: Level, val alerts: List<Alert>, val items: List<HealthItem>) {
+    data class Health(val status: Level, val alerts: List<Alert>, val items: List<HealthItem>, val services: List<ServiceRow> = emptyList()) {
         val crit get() = alerts.count { it.level == Level.CRIT }
         val warn get() = alerts.count { it.level == Level.WARN }
     }
@@ -201,6 +213,21 @@ object PiterfyStatsModel {
 
     private fun level(value: String?) = when (value) { "crit" -> Level.CRIT; "warn" -> Level.WARN; else -> Level.OK }
 
+    private fun serviceState(value: String?) = when (value) {
+        "ok" -> ServiceState.OK; "warn" -> ServiceState.WARN; "crit" -> ServiceState.CRIT; else -> ServiceState.UNKNOWN
+    }
+
+    /** Usługi: bez nazwy odpada, nieznany stan to „bez danych”; awarie, ostrzeżenia, „bez danych”, potem działające (kolejność serwera w obrębie stanu). */
+    private fun services(a: JsonArray): List<ServiceRow> = a.objects().filter { !it.str("name").isNullOrBlank() }
+        .map {
+            ServiceRow(
+                it.str("id").orEmpty(), it.str("name")!!, it.str("role").orEmpty(), serviceState(it.str("state")), it.doubleOrNull("last_ok"),
+                it.str("last_error")?.takeIf { e -> e.isNotBlank() }, it.intOrNull("error_code"), it.int("streak"),
+                it.str("fallback")?.takeIf { f -> f.isNotBlank() }, it.bool("using_fallback"), it.str("hint")?.takeIf { h -> h.isNotBlank() },
+            )
+        }
+        .sortedBy { it.state.ordinal }
+
     /** null, gdy serwer nie policzył stanu (starszy stos) — ekran wtedy pomija kartę. */
     private fun health(o: JsonObject?): Health? {
         o ?: return null
@@ -209,7 +236,7 @@ object PiterfyStatsModel {
             .sortedByDescending { it.level.ordinal } // stabilnie: CRIT, WARN, OK; w obrębie poziomu kolejność serwera
         val items = o.arr("items").objects().filter { !it.str("label").isNullOrBlank() }
             .map { HealthItem(it.str("label")!!, it.str("value") ?: "—", level(it.str("level"))) }
-        return Health(level(o.str("status") ?: alerts.firstOrNull()?.level?.name?.lowercase()), alerts, items)
+        return Health(level(o.str("status") ?: alerts.firstOrNull()?.level?.name?.lowercase()), alerts, items, services(o.arr("services")))
     }
 
     private fun period(o: JsonObject): Period {

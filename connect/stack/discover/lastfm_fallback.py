@@ -19,8 +19,9 @@ DENIED = re.compile(r"HTTP Error (401|403)\b")
 
 FALLBACK_CODE = "lastfm_fallback"
 FALLBACK_TITLE = "Last.fm odrzuca klucz (403), używam Deezera"
-FALLBACK_DETAIL = ("Popraw LASTFM_API_KEY w .env (klucz jest zablokowany albo błędny). Do tego czasu rekomendacje idą z Deezera: bez "
-                   "podobnych utworów do utworu, tagów wykonawców i scrobbli z Last.fm.")
+FALLBACK_DETAIL = ("Popraw LASTFM_API_KEY w .env (klucz jest zablokowany albo błędny), potem uruchom: docker compose up -d --no-deps "
+                   "piterfy-discover. Do tego czasu rekomendacje idą z Deezera: bez podobnych utworów do utworu, tagów wykonawców "
+                   "i scrobbli z Last.fm.")
 
 
 class Recommender:

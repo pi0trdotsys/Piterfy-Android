@@ -6,6 +6,24 @@
     <string name="stats_health_crit">Awaria</string>
     <string name="stats_health_none">Nic nie wymaga uwagi.</string>
     <string name="stats_health_all_good">Dysk, odkrywanie, Last.fm, Deezer i Soulseek działają bez zastrzeżeń.</string>
+    <string name="stats_services">Usługi zewnętrzne</string>
+    <string name="stats_services_attention">%d wymaga uwagi</string>
+    <string name="stats_service_ok">Działa</string>
+    <string name="stats_service_warn">Wymaga uwagi</string>
+    <string name="stats_service_crit">Awaria</string>
+    <string name="stats_service_unknown">Bez danych</string>
+    <string name="stats_service_last_ok">Ostatnio OK: %s</string>
+    <string name="stats_service_no_calls">jeszcze bez wywołań</string>
+    <string name="stats_service_never_ok">bez sukcesu od startu</string>
+    <string name="stats_service_fallback_using">Używam zamiennika: %s</string>
+    <string name="stats_service_fallback">Zamiennik: %s</string>
+    <string name="stats_service_error_code">HTTP %1$d: %2$s</string>
+    <plurals name="stats_service_streak">
+        <item quantity="one">%d błąd z rzędu</item>
+        <item quantity="few">%d błędy z rzędu</item>
+        <item quantity="many">%d błędów z rzędu</item>
+        <item quantity="other">%d błędów z rzędu</item>
+    </plurals>
     <plurals name="stats_health_crit_count">
         <item quantity="one">%d awaria</item>
         <item quantity="few">%d awarie</item>

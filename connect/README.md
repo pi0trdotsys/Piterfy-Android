@@ -173,3 +173,7 @@ The web transcript has a **Tryb nauki** switch: original and Polish translation 
 ## News notifications and Last.fm fallback
 
 The server exposes `GET /piterfy-api/notify/feed` and `GET/POST /piterfy-api/notify/settings` (new episodes of favourite shows, new albums of favourite artists, "discovery ready"); the web layer shows a **Nowości** bell with the list, mutes and group switches, and the Android app polls the feed and posts local notifications (no push, so it works without Google services). When Last.fm rejects the key the recommender falls back to Deezer and the health card shows a warning instead of a critical alert; see `stack/discover/README.md`.
+
+## Backups, network resilience, service status and CI
+
+`stack/ops/backup.sh` / `restore.sh` take and restore verified nightly snapshots (SQLite via the backup API, retention 7 daily + 4 weekly, optional remote copy); the health card warns after 36 h and alerts after 72 h without a backup. `deploy.sh`/`update.sh` try several server addresses and verify identity before using one. `GET /piterfy-api/services` and the "Usługi zewnętrzne" card section report the state of Last.fm, Deezer, translation engines, Telegram, mail, DJ speech, Navidrome and slskd. The web layer now has the "Teraz dla Ciebie" home and a podcast grid/show/episode view with a morning briefing button. GitHub Actions run the test gates on every push and pull request (`docs/ci.md`).

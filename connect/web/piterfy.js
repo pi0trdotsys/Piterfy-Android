@@ -351,7 +351,7 @@
         }).observe(paper);
       }
       paper.querySelectorAll(".pf-start").forEach((link) => {
-        if (link.dataset.pfNav === root.dataset.pfRoute) setAttr(link, "aria-current", "page");
+        if (link.dataset.pfNav === (root.dataset.pfRoute === "audycja" ? "podcasty" : root.dataset.pfRoute)) setAttr(link, "aria-current", "page");
         else if (link.hasAttribute("aria-current")) link.removeAttribute("aria-current");
       });
     });
@@ -1334,6 +1334,15 @@
     };
   }
 
+  // „Teraz dla Ciebie” i podcasty (hub.js): katalog podcastów, okładki i zapytania tej strony; bez tego hub.js nic nie narysuje
+  window.PiterfyPodcastData = {
+    ready: () => ensurePodcasts(),
+    shows: () => podcasts.list.slice(),
+    songs: async () => { await ensurePodcasts(); return (await allLibrarySongs()).filter((song) => !song.missing && isPodcastSong(song)); },
+    cover: cover,
+    subsonic: subsonic,
+  };
+
   function sidebarLink(fragment, fallback) {
     const a = document.querySelector('.MuiDrawer-paper a[href*="' + fragment + '"]');
     return a ? a.getAttribute("href") : fallback;
@@ -1571,6 +1580,25 @@
     };
   }
 
+  // „Audycja” (#/audycja/<id>): strona jednej audycji z hub.js (filtry, lista odcinków z postępem, szczegóły); hub.js ładuje się osobno, więc strona chwilę czeka
+  function hubShowPage() {
+    return {
+      state: { data: null, at: 0, loading: false }, ttl: 120000,
+      key: () => (root.dataset.pfRoute === "audycja" ? location.hash : ""),
+      load: () => new Promise((resolve, reject) => {
+        let tries = 0;
+        const timer = setInterval(() => {
+          if (window.PiterfyHub) { clearInterval(timer); resolve(window.PiterfyHub.loadShow(location.hash)); }
+          else if (++tries > 150) { clearInterval(timer); reject(new Error("hub.js")); }
+        }, 100);
+      }),
+      ready: () => !!window.PiterfyHub, valid: (d) => !!(d && d.show),
+      render: (box, d) => { if (window.PiterfyHub) window.PiterfyHub.renderShow(box, d); },
+      sig: (d) => (d && d.sig) || "",
+      skeleton: () => listSkeleton("Audycja"),
+    };
+  }
+
   const PAGES = {
     audyt: auditPage(),
     utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join(), skeleton: () => listSkeleton("Utwory") },
@@ -1579,7 +1607,8 @@
       valid: (d) => !!(d && Array.isArray(d.recent) && Array.isArray(d.daily) && Array.isArray(d.own) && Array.isArray(d.mixes)),
     },
     ulubione: { state: liked, ttl: 15000, load: loadLiked, render: renderLiked, skeleton: () => listSkeleton("Ulubione"), sig: (d) => d.songs.map((s) => s.id).join() + "|" + d.albums.length + "|" + d.artists.length },
-    podcasty: { state: { data: null, at: 0, loading: false }, ttl: 120000, load: loadPodcasts, render: renderPodcasts, snapshot: true, skeleton: () => listSkeleton("Podcasty", true), valid: (d) => !!(d && Array.isArray(d.shows)) },
+    podcasty: { state: { data: null, at: 0, loading: false }, ttl: 120000, load: loadPodcasts, render: (box, d) => (window.PiterfyHub && window.PiterfyHub.renderPodcasts ? window.PiterfyHub.renderPodcasts(box, d) : renderPodcasts(box, d)), snapshot: true, skeleton: () => listSkeleton("Podcasty", true), valid: (d) => !!(d && Array.isArray(d.shows)) },
+    audycja: hubShowPage(),
     // stats.js ładuje się osobno (loader na końcu pliku), więc strona chwilę czeka, aż się pojawi.
     // #/statystyki (biblioteka, serwer) i #/wrapped czytają te same dane, każda ma własny stan.
     statystyki: statsPage("stats"),
@@ -1640,7 +1669,9 @@
       return;
     }
     const st = page.state;
-    if (box && (box.parentNode !== content || box.dataset.pfPage !== route)) {
+    const pageKey = page.key ? page.key() : "";   // strony z parametrem w adresie (#/audycja/<id>): inny parametr = świeże dane
+    if (st.key !== pageKey) { st.key = pageKey; st.data = null; st.at = 0; st.sig = ""; }
+    if (box && (box.parentNode !== content || box.dataset.pfPage !== route || box.dataset.pfKey !== pageKey)) {
       box.remove();
       box = null;
     }
@@ -1648,6 +1679,7 @@
       box = document.createElement("div");
       box.className = "pf-home";
       box.dataset.pfPage = route;
+      box.dataset.pfKey = pageKey;
       content.appendChild(box);
       if (st.data) {
         page.render(box, st.data);
@@ -1664,6 +1696,7 @@
     if (!st.loading && Date.now() - st.at > page.ttl) {
       st.loading = true;
       page.load().then((data) => {
+        if ((page.key ? page.key() : "") !== pageKey) { st.loading = false; st.at = 0; return; }   // w trakcie ładowania zmieniła się audycja
         st.data = data;
         st.at = Date.now();
         st.loading = false;
@@ -1693,7 +1726,7 @@
     }
   }
 
-  const PAGE_TITLES = { start: "Start", ulubione: "Ulubione", utwory: "Utwory", podcasty: "Podcasty", statystyki: "Statystyki", wrapped: "Wrapped", audyt: "Audyt biblioteki" };
+  const PAGE_TITLES = { start: "Start", ulubione: "Ulubione", utwory: "Utwory", podcasty: "Podcasty", audycja: "Podcasty", statystyki: "Statystyki", wrapped: "Wrapped", audyt: "Audyt biblioteki" };
   const statusApi = () => window.PiterfyStatus || null;
 
   function skeletonFor(route, page) {
@@ -2019,6 +2052,16 @@
   if (!lite) load('artist-core.js', () => load('artist.js'));  // strona wykonawcy: nagłówek, popularne, oś czasu
 })();
 // piterfy-browse-loader-end
+
+// piterfy-hub-loader
+;(() => {
+  // „Teraz dla Ciebie” (strona startowa), podcasty z siatką i stroną audycji (#/audycja/<id>) oraz „Poranny przegląd” (hub-core.js + hub.js); także w trybie Lite
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  const load = (name, next) => { const el = document.createElement('script'); el.src = '/piterfy-ui/' + name + v; if (next) el.onload = next; document.head.appendChild(el); };
+  load('hub-core.js', () => load('hub.js'));
+})();
+// piterfy-hub-loader-end
 
 // piterfy-why-loader
 ;(() => {

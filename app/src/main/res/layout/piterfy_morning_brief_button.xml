@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: przycisk „Poranny przegląd · N odcinków · ~M min” (strona główna, sekcja „Nowe odcinki”, i zakładka Podcasty). Ukryty, dopóki
+     plan przeglądu jest pusty; tekst i opis ustawia PiterfyMorningBrief. Styl i odstępy z tokenów. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Piterfy.Button.Tonal"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/piterfy_touch_min"
+    android:visibility="gone"
+    app:icon="@drawable/ic_play"
+    app:iconGravity="textStart" />

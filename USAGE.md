@@ -836,3 +836,25 @@ Od 600 × 480 dp (tablet, składany, nie TV) pełny odtwarzacz ma dwa panele: ok
 #### Jeden system wyglądu
 
 Wspólne tokeny (odstępy 4–32 dp, promienie, typografia, kolory z wariantami jasny, ciemny i OLED oraz szklany i klasyczny) i wspólny wygląd stanów pustych, ładowania, błędu i braku sieci, każdy z jedną akcją. Belka „Brak połączenia” jest teraz bursztynowym ostrzeżeniem, a awaria serwera zostaje błędem.
+
+### Kopie zapasowe, odporność sieci, stan usług, poranny przegląd i strona (4.29.0-piterfy.45)
+
+#### Poranny przegląd podcastów
+
+Przycisk **Poranny przegląd · N odcinków · ~M min** (sekcja „Nowe odcinki” strony głównej i zakładka Podcasty, w aplikacji i na stronie) składa kolejkę z nieodsłuchanych odcinków ulubionych audycji z ostatnich 3 dni, od najkrótszych. Zaczęty odcinek wznawia się od pozycji i liczy tylko pozostałym czasem. Limit łącznego czasu (20/30/45/60 min lub bez) pomija odcinek, który się nie mieści; domyślnie wchodzi najnowszy odcinek każdej audycji. Pomijanie reklam działa jak zawsze, a po starcie pojawia się „Cofnij” (przywraca poprzednią kolejkę). Bez sieci wchodzą tylko odcinki pobrane. Ustawienia (grupa Podcasty): limit czasu, „Jeden odcinek na audycję” i „Tylko ulubione audycje”.
+
+#### Strona: Teraz dla Ciebie i podcasty
+
+Strona startowa Piterfy ma te same sekcje co aplikacja (Kontynuuj, Odcinki, Miksy, Odkrywaj, Więcej; przycisk „Układ” ukrywa je i przestawia). Podcasty pokazują siatkę audycji ze znaczkiem nieodsłuchanych, a strona audycji filtry (nieodsłuchane, ze spisem treści, z transkrypcją), sortowanie i postęp odcinków oraz szczegóły odcinka (opis, spis treści, podgląd transkrypcji, „Oznacz jako odsłuchany”). Filtry spisu treści i transkrypcji sprawdzają 25 najnowszych odcinków audycji.
+
+#### Stan serwera: usługi zewnętrzne i sieć
+
+Karta „Stan serwera” ma sekcję **Usługi zewnętrzne** (Last.fm, Deezer, silniki tłumaczenia, Telegram, poczta, głos DJ, Navidrome, slskd, kanały RSS) ze stanem, czasem ostatniego sukcesu i ostatnim błędem. Odmowa klucza (HTTP 401/403) daje jeden alert z instrukcją („Popraw … w `.env`, potem `docker compose up -d --no-deps piterfy-discover`”). Grupa **Sieć** pokazuje stan Tailscale i bramy oraz informację o niedawnym restarcie, jeśli na serwerze działa `ops/netwatch.sh`.
+
+#### Kopie zapasowe (serwer)
+
+`ops/backup.sh` robi nocną kopię (domyślnie 03:15 po zainstalowaniu crona): spójne migawki baz SQLite (Navidrome, DJ, beets), stan discovera, ustawienia i sekrety (uprawnienia 600), z weryfikacją, retencją 7 + 4 i opcjonalnym `PITERFY_BACKUP_REMOTE`. `ops/restore.sh list` i `restore <stamp|latest> [--only …] [--dry-run]` przywracają z kopią bezpieczeństwa tego, co nadpisują. Karta zdrowia ostrzega po 36 godzinach bez kopii i alarmuje po 72. **Kopia na tym samym dysku nie chroni przed awarią dysku**; ustaw kopię zdalną. Szczegóły: `connect/stack/ops/BACKUP.md`. Cron instaluje się osobno: `ops/install-backup-cron.sh --dry-run`.
+
+#### Wdrożenia z wieloma adresami i CI
+
+`deploy.sh` i `update.sh` próbują adresów w kolejności: `--host`, `PITERFY_HOST`, `PITERFY_HOSTS`, plik `~/.config/piterfy/hosts` (wzór: `ops/hosts.example`), alias `thinkcentre`, i wybierają pierwszy, który jest właściwym serwerem (ma katalog stosu i kontener `piterfy-discover`). `ops/where-is-server.sh` pokazuje, który adres działa. Na GitHubie `ci.yml` uruchamia bramki na PR i push (zbiorczy status `ci-gate`), a publikacja wydania wymaga ich przejścia; opis i ochrona gałęzi: `docs/ci.md`.

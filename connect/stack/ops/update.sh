@@ -20,7 +20,10 @@
 # zmigrować dane (w logu „migrat…”), bo wtedy stary program nie przeczyta bazy; inaczej samo odtworzenie starego obrazu.
 # Kopie i znaczniki zostają na PITERFY_KEEP_DAYS dni (7), potem są sprzątane.
 #
-# Ustawienia (zmienne środowiska): PITERFY_HOST (thinkcentre)  PITERFY_DIR (~/piterfy-stack)  PITERFY_REPO  PITERFY_SSH (ssh)
+# Adres serwera: lista adresów (--host, PITERFY_HOST, PITERFY_HOSTS, plik ~/.config/piterfy/hosts, alias thinkcentre); skrypt
+# bierze pierwszy, który odpowiada i jest serwerem Piterfy (patrz ops/lib-host.sh, ops/where-is-server.sh). --host ADRES: jeden adres.
+#
+# Ustawienia (zmienne środowiska): PITERFY_HOST / PITERFY_HOSTS (lista adresów)  PITERFY_DIR (~/piterfy-stack)  PITERFY_REPO  PITERFY_SSH (ssh)
 #   PITERFY_PROJECT (piterfy-stack: przedrostek wolumenów)  PITERFY_TAR_IMAGE (python:3.12-alpine: obraz z tar/du do kopii wolumenu)
 #   PITERFY_SMOKE_TIMEOUT (120 s)  PITERFY_SMOKE_INTERVAL (4 s)  PITERFY_KEEP_DAYS (7)  PITERFY_MIGRATION_RE (migrat)
 #   PITERFY_REGISTRY_FAKE (plik JSON z atrapą rejestru, tylko do testów)
@@ -47,6 +50,10 @@ TUNNEL_RE=${PITERFY_TUNNEL_READY_RE:-Registered tunnel connection|Connection [0-
 say()  { printf '%s\n' "$*"; }
 warn() { printf '⚠️  %s\n' "$*" >&2; }
 die()  { local code=$1; shift; printf '❌ %s\n' "$*" >&2; exit "$code"; }
+
+# wybór adresu serwera z listy (lib-host.sh); HOST i SSH ustawia pf_select_host po sprawdzeniu argumentów
+# shellcheck source=lib-host.sh
+. "$SCRIPT_DIR/lib-host.sh"
 
 rsh() { $SSH "$HOST" "$@"; }
 # rscript NAZWA=wartość ... < treść: uruchamia skrypt bash na serwerze, wartości dostaje jako zmienne (bezpiecznie cytowane)
@@ -76,6 +83,7 @@ while [ $# -gt 0 ]; do
     --no-backup) NOBACKUP=1 ;;
     --force) FORCE=1 ;;
     --restore-data) RESTORE_FLAG=1 ;;
+    --host) shift; PF_HOST_ARG=${1:-}; [ -n "$PF_HOST_ARG" ] || die 1 "--host wymaga adresu (alias, nazwa DNS albo IP, opcjonalnie użytkownik@)" ;;
     -h|--help) sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die 1 "nieznana opcja: $1" ;;
     *) if [ "$CMD" = apply ] && [ -z "$SVC" ]; then SVC=$1
@@ -90,6 +98,7 @@ if [ "$CMD" = apply ]; then
   svc_valid "$SVC" || die 1 "nieznana usługa: $SVC (navidrome | slskd | caddy | beets | cloudflared | discover)"
   if [ "$NOBACKUP" = 1 ] && [ "$FORCE" != 1 ]; then die 1 "--no-backup wymaga też --force (to baza danych!)"; fi
 fi
+pf_select_host
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/piterfy-update.XXXXXX")
 LOCKED=0

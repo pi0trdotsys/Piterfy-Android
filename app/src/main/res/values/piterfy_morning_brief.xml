@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: Morning podcast brief (button, undo message, settings). Polish version: values-pl/piterfy_morning_brief.xml. -->
+<resources>
+    <string name="morning_brief_title">Morning brief</string>
+    <plurals name="morning_brief_button">
+        <item quantity="one">Morning brief · %1$d episode · ~%2$d min</item>
+        <item quantity="other">Morning brief · %1$d episodes · ~%2$d min</item>
+    </plurals>
+    <plurals name="morning_brief_started">
+        <item quantity="one">Morning brief: %1$d episode, about %2$d min</item>
+        <item quantity="other">Morning brief: %1$d episodes, about %2$d min</item>
+    </plurals>
+    <string name="morning_brief_ads_off">Ad skipping is turned off in Settings.</string>
+
+    <string name="settings_brief_title">Morning podcast brief</string>
+    <string name="settings_brief_limit">Brief length limit</string>
+    <string name="settings_brief_limit_dialog">Total length of the brief</string>
+    <string name="settings_brief_one_per_show">One episode per show</string>
+    <string name="settings_brief_one_per_show_summary">Only the newest unplayed episode of each show. When it does not fit the limit, an older one that does is used.</string>
+    <string name="settings_brief_favorites_only">Favourite shows only</string>
+    <string name="settings_brief_favorites_only_summary">Shows you have already listened to. Off: every show with new episodes. Without any listening history, all shows are used.</string>
+    <string name="settings_brief_ads_note">Ads and sponsor blocks</string>
+    <string name="settings_brief_ads_note_summary">The brief skips them like any podcast episode, as long as \"Skip ads in podcasts\" is on.</string>
+    <string-array name="piterfy_brief_limit_titles">
+        <item>20 min</item>
+        <item>30 min</item>
+        <item>45 min</item>
+        <item>60 min</item>
+        <item>No limit</item>
+    </string-array>
+    <string-array name="piterfy_brief_limit_values">
+        <item>20</item>
+        <item>30</item>
+        <item>45</item>
+        <item>60</item>
+        <item>0</item>
+    </string-array>
+</resources>

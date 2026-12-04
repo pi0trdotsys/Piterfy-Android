@@ -1,0 +1,11 @@
+# Piterfy: uruchamia piterfy-netwatch.service co minutę (po starcie systemu pierwszy zapis po 30 s). PRZYKŁAD: patrz .service.example.
+[Unit]
+Description=Piterfy: stan sieci co minutę
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

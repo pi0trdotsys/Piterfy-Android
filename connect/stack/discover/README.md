@@ -198,6 +198,7 @@ Navidrome + Last.fm ──► discover ──► slskd ──► incoming/ ─�
 |---|---|
 | `discover/discover.py` | skrypt; kontener czyta go wprost z folderu, więc po podmianie pliku wystarczy restart |
 | `discover/state/state.json` | historia pobranych utworów, Twoje reakcje, playlisty dnia, stan alarmów |
+| `discover/services_status.py`, `services_probe.py`, `services_api.py`, `state/services-status.json` | rejestr stanu usług zewnętrznych, ich lekki test kondycji i trasa `GET /piterfy-api/services`; plik z licznikami zapisuje discover (atomowo) |
 | `discover/beets/` | obraz beets (`Dockerfile`), `config.yaml`, pętla importu, baza beets, `import.log`, `failed/` |
 | `incoming/` | tu slskd zapisuje pobrania; beets co minutę przenosi je do `library/` |
 | `discover-trash/` | kosz: odrzucone odkrycia; po `DISCOVER_TRASH_DAYS` dniach są kasowane |
@@ -242,6 +243,7 @@ Po zmianie uruchom `docker compose up -d piterfy-discover`.
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | | Telegram: razem z mailem dostają alarmy o awarii serwera (patrz „Powiadomienia o awarii”) |
 | `HEALTH_NOTIFY` | `crit` | od jakiego poziomu stanu serwera wysyłać alarm: `crit` (tylko czerwony), `warn` (też ostrzeżenia, np. brak kopii zapasowych) albo `off` |
 | `HEALTH_NOTIFY_REPEAT_H` / `HEALTH_NOTIFY_CONFIRM` | `6` / `2` | co ile godzin przypominać o trwającej awarii (`0` = bez przypomnień) i ile kolejnych kontroli (co ~10 min) musi potwierdzić zmianę stanu |
+| `SERVICES_PROBE` | `1` | `0` = bez lekkiego testu kondycji usług zewnętrznych raz na ok. 30 min (Telegram `getMe`, LibreTranslate, Ollama, Last.fm i Deezer, gdy nikt ich nie pytał); same zapisy użycia i karta „Usługi zewnętrzne” działają dalej (patrz „Stan usług zewnętrznych”) |
 | `DISCOVER_DISK_AUTOCLEAN` | `1` | `0` = bez automatycznego sprzątania miejsca (prognoza „pełny za ~N dni” na karcie stanu działa zawsze) |
 | `DISCOVER_DISK_SOFT_PCT` / `DISCOVER_DISK_SOFT_GB` | `12` / `40` | sprzątanie rusza, gdy wolne miejsce na dysku muzyki spadnie poniżej tylu procent dysku albo tylu GB (liczy się większy próg) |
 | `DISCOVER_DISK_TARGET_PCT` | `5` | tyle punktów procentowych ponad próg ma zostać wolne po sprzątaniu (przy 477 GB: cel ok. 81 GB) |
@@ -327,6 +329,40 @@ Deezera” z podpowiedzią, by poprawić `LASTFM_API_KEY` w `.env`, a nie alarm 
 gdy `HEALTH_NOTIFY=warn`, a nawet wtedy **raz**, bez przypomnień co `HEALTH_NOTIFY_REPEAT_H` godzin (alarmy oznaczone `quiet`). Krytyczny
 zostaje, gdy zawodzą **oba** źródła albo Last.fm pada z innego powodu niż odmowa klucza (np. brak odpowiedzi). Alarm znika sam, gdy
 Last.fm znów odpowie poprawnie.
+
+## Stan usług zewnętrznych
+
+Dotąd zablokowany klucz (np. Last.fm odpowiadający 403) było widać dopiero na karcie „Stan serwera”. Teraz karta ma sekcję **Usługi
+zewnętrzne** (aplikacja i strona, Statystyki → Serwer), a ta sama lista jest pod `GET /piterfy-api/services` (token Navidrome):
+
+```json
+{"services":[{"id":"lastfm","name":"Last.fm","role":"rekomendacje, tagi i scrobble","state":"warn","last_ok":1796394800,
+  "last_error":"artist.getSimilar: HTTP Error 403: Forbidden","error_code":403,"streak":3,"fallback":"Deezer","using_fallback":true,
+  "hint":"Popraw LASTFM_API_KEY w .env, potem docker compose up -d --no-deps piterfy-discover."}],"at":1796394900}
+```
+
+`state`: `ok` | `warn` | `crit` | `unknown` (skonfigurowana, ale jeszcze bez wywołań); `last_ok`: epoka sekund albo `null`; `streak`: błędy z rzędu;
+`fallback` / `using_fallback`: źródło zastępcze i czy właśnie z niego korzystamy. Usługi niewłączone w `.env` (np. Ollama bez `OLLAMA_URL`) nie
+są wymieniane. Obejmuje: Navidrome (niezbędna: bez niej alarm krytyczny), Soulseek (slskd), Last.fm (zamiennik: Deezer), Deezer, trzy silniki
+tłumaczenia osobno (LibreTranslate, MyMemory, Ollama; zamiennik: kolejny silnik), Telegram (zamiennik: poczta), pocztę SMTP (zamiennik:
+Telegram), głos DJ (edge-tts; zamiennik: muzyka bez zapowiedzi) i kanały RSS podcastów.
+
+**Skąd dane.** Z zapisów użycia: miejsca, które i tak rozmawiają z usługą (klient Navidrome, `check_slskd`, wysyłka na Telegram i mail,
+backendy tłumaczeń), wołają `services_status.record(id, ok, błąd)`; Last.fm i Deezer liczą się z `health.api_record`, a głos DJ liczy kontener DJ
+(`status.json`, sekcja `voice`). Nic nie odpytuje usług w pętli: raz na ok. **30 minut** `services_probe.py` robi tani test tego, co nie ma
+ruchu (Telegram `getMe` (bez wysyłania wiadomości), LibreTranslate `/languages`, Ollama `/api/tags`, Last.fm jednym zapytaniem, jeśli nie ma
+pauzy po odmowie klucza, Deezer); `SERVICES_PROBE=0` go wyłącza. Liczniki zapisuje `state/services-status.json`, więc restart nie zaczyna od zera.
+
+**Alarmy** (przez istniejący mechanizm alarmów; `HEALTH_NOTIFY=warn` dorzuca ostrzeżenia, a alarmy `quiet` idą **raz**, bez przypomnień co 6 godzin):
+
+- usługa odrzuca klucz lub hasło (HTTP 401/403, SMTP 535, Subsonic 40): „*Telegram (bot) odrzuca klucz (HTTP 401)*” z instrukcją
+  „*Popraw TELEGRAM_BOT_TOKEN w .env, potem docker compose up -d --no-deps piterfy-discover.*”; to samo dla poczty (`SMTP_PASSWORD`),
+  Navidrome (`NAVIDROME_PASSWORD`) i LibreTranslate (`LIBRETRANSLATE_KEY`); Last.fm ma własny alarm z tą samą instrukcją (patrz wyżej);
+- seria błędów: **krytyczny** tylko dla usługi niezbędnej bez zamiennika (Navidrome), reszta to ostrzeżenie;
+- żaden silnik tłumaczenia nie odpowiada: ostrzeżenie; Telegram i poczta zawodzą naraz: krytyczny (awarie serwera do Ciebie nie dotrą).
+
+Last.fm, Deezer i slskd mają własne alarmy w karcie, więc ten moduł ich nie dubluje (są tylko na liście usług). Moduły `services_status.py` i
+`services_probe.py` są w większości czyste i mają testy.
 
 ## Powiadomienia o awarii
 

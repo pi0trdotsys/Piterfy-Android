@@ -18,6 +18,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import services_status
+
 RANK = {"ok": 0, "warn": 1, "crit": 2}
 DEFAULT_REPEAT_H = 6
 DEFAULT_CONFIRM = 2
@@ -114,7 +116,8 @@ def format_message(action, result, now, hostname="piterfy"):
 
 
 def send_telegram(text, token, chat_id, opener=None, timeout=15):
-    """Wysyła wiadomość przez Telegram Bot API. Zwraca (ok, błąd); token nigdy nie trafia do komunikatu błędu."""
+    """Wysyła wiadomość przez Telegram Bot API. Zwraca (ok, błąd); token nigdy nie trafia do komunikatu błędu.
+    Wynik trafia też do rejestru usług zewnętrznych (karta „Stan serwera”)."""
     if not token or not chat_id:
         return False, "brak TELEGRAM_BOT_TOKEN albo TELEGRAM_CHAT_ID"
     opener = opener or urllib.request.urlopen
@@ -124,13 +127,20 @@ def send_telegram(text, token, chat_id, opener=None, timeout=15):
         with opener(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8") or "{}")
         if data.get("ok"):
+            services_status.record("telegram", True)
             return True, None
-        return False, str(data.get("description") or "odpowiedź bez ok")[:160]
+        error = str(data.get("description") or "odpowiedź bez ok")[:160]
+        services_status.record("telegram", False, error)
+        return False, error
     except urllib.error.HTTPError as e:
         try:
             detail = json.loads(e.read().decode("utf-8")).get("description") or ""
         except (OSError, ValueError):
             detail = ""
-        return False, f"HTTP {e.code} {detail}".strip()[:160]
+        error = f"HTTP {e.code} {detail}".strip()[:160]
+        services_status.record("telegram", False, error, code=e.code)     # 401 Unauthorized = zły token bota
+        return False, error
     except (urllib.error.URLError, OSError, ValueError) as e:
-        return False, str(e).replace(token, "…")[:160]
+        error = str(e).replace(token, "…")[:160]
+        services_status.record("telegram", False, error)
+        return False, error

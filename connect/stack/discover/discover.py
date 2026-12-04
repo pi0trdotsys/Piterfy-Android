@@ -43,6 +43,8 @@ from email.utils import formataddr
 import report_formatter
 import lastfm_fallback
 import lastfm_status
+import services_probe
+import services_status
 from pathlib import Path
 
 
@@ -266,9 +268,16 @@ class Navidrome:
         salt = secrets.token_hex(8)
         auth = {"u": NAVIDROME_USER, "t": hashlib.md5((NAVIDROME_PASSWORD + salt).encode()).hexdigest(),
                 "s": salt, "v": "1.16.1", "c": "piterfy-discover", "f": "json"}
-        reply = http("GET", f"{NAVIDROME_URL}/rest/{endpoint}", params={**auth, **params})["subsonic-response"]
+        try:
+            reply = http("GET", f"{NAVIDROME_URL}/rest/{endpoint}", params={**auth, **params})["subsonic-response"]
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+            services_status.record("navidrome", False, e)   # rejestr usług zewnętrznych (karta „Stan serwera”)
+            raise
         if reply.get("status") != "ok":
+            problem = reply.get("error", {})
+            services_status.record("navidrome", False, f"{endpoint}: {problem.get('message', 'błąd')}", code=problem.get("code"))
             raise RuntimeError(f"Navidrome {endpoint}: {reply.get('error', {}).get('message', reply)}")
+        services_status.record("navidrome", True)
         return reply
 
     def known_artists(self):
@@ -1327,9 +1336,11 @@ def send_mail(subject, body, html_body=None):
                 server.login(conf["user"], conf.get("password") or "")
             server.send_message(message)
         log(f"Wysłany mail: {subject}")
+        services_status.record("mail", True)
         return True
     except (OSError, smtplib.SMTPException) as e:
         log(f"Nie wysłałem maila „{subject}”: {e}")
+        services_status.record("mail", False, e)    # SMTPAuthenticationError (535) = odrzucone hasło
         return False
 
 
@@ -1381,6 +1392,30 @@ def check_health(state, dry_run=False):
     return result
 
 
+def refresh_services(state):
+    """Rejestr usług zewnętrznych (services_status.py): po restarcie wraca do zapisu z dysku, co ok. 30 min robi lekki test kondycji
+    (services_probe.py; SERVICES_PROBE=0 go wyłącza) i zapisuje DATA_DIR/services-status.json. Błąd tutaj nie zatrzymuje pętli."""
+    now = time.time()
+    try:
+        services_status.restore(services_status.load(DATA_DIR))
+        off = str(os.environ.get("SERVICES_PROBE", "1")).strip().lower() in ("0", "false", "off", "no", "nie")
+        if not off and now - float(state.get("services_probe_at") or 0) >= services_probe.INTERVAL_S:
+            state["services_probe_at"] = now
+
+            def last_seen(name):
+                row = health.api_snapshot().get(name) or {}
+                return max(row.get("last_ok_at") or 0, row.get("last_error_at") or 0)
+            services_probe.run(os.environ, now, last_seen, lastfm_blocked(), health.api_record)
+            if NAVIDROME_USER and NAVIDROME_PASSWORD:
+                try:
+                    Navidrome().call("ping")      # wynik trafia do rejestru przez hak w Navidrome.call
+                except Exception:
+                    pass
+        services_status.flush(DATA_DIR, now)
+    except Exception as e:
+        log(f"Rejestr usług: {e}")
+
+
 def check_slskd(state):
     """Mail, gdy slskd od SLSKD_DOWN_ALERT_MIN minut nie jest zalogowany do Soulseek, i drugi, gdy wróci."""
     alerts = state.setdefault("alerts", {})
@@ -1389,6 +1424,7 @@ def check_slskd(state):
         ok, problem = bool(server.get("isLoggedIn")), f"stan: {server.get('state', '?')}"
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
         ok, problem = False, f"slskd nie odpowiada: {e}"
+    services_status.record("slskd", ok, None if ok else problem)   # rejestr usług zewnętrznych (własny alarm slskd zostaje poniżej)
     if ok:
         if alerts.pop("slskd_alerted", None):
             send_mail("✅ slskd znów połączony z Soulseek", "Połączenie wróciło, odkrywanie działa normalnie.")
@@ -2217,8 +2253,10 @@ def refresh_podcasts(state, force=False):
         for show in shows:
             try:
                 changed += podcasts.sync_show(show, MUSIC_DIR, state, log, podcast_space_ok, on_new=on_new_episode)
+                services_status.record("podcast_feeds", True)
             except (OSError, ValueError, urllib.error.URLError, podcasts.ET.ParseError) as e:
                 log(f"Podcast „{show['name']}”: {e}")
+                services_status.record("podcast_feeds", False, f"{show['name']}: {e}")
             save_state(state)  # po każdej audycji — przerwany przebieg nie zgubi pobranych odcinków
         nd = Navidrome()
         songs = all_native_songs(nd)
@@ -2739,6 +2777,8 @@ def main():
     lang_api.register_routes(profile_api, DATA_DIR, log)
     import notify_api  # powiadomienia o nowościach: GET /piterfy-api/notify/feed, GET/POST /piterfy-api/notify/settings
     notify_api.register_routes(profile_api, DATA_DIR, log)
+    import services_api  # stan usług zewnętrznych: GET /piterfy-api/services
+    services_api.register_routes(profile_api, DATA_DIR, log)
     import audit_api  # audyt biblioteki: GET /piterfy-api/audit, POST …/audit/preview|fix|undo (tagi i okładki zapisuje kontener beets)
     audit_api.register_routes(profile_api, log)
     import heartbeat  # zewnętrzny puls: wątek tła pinguje usługę poza serwerem, która alarmuje, gdy pingi znikną (DISCOVER_HEARTBEAT_URL)
@@ -2764,6 +2804,7 @@ def main():
         refresh_stats(state)
         refresh_containers(state)  # co tydzień: czy są nowsze obrazy kontenerów (tylko informacja; trafia do podsumowania tygodnia)
         refresh_weekly(state)  # raz w tygodniu: podsumowanie na mail i Telegram (weekly.py)
+        refresh_services(state)  # rejestr usług zewnętrznych: zapis z dysku, lekki test kondycji co ~30 min (services_probe.py)
         state["api_health"] = health.api_snapshot()
         save_state(state)
         check_health(state)  # mail i Telegram przy awarii serwera (zapis stanu poniżej)

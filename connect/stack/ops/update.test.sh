@@ -10,6 +10,7 @@ REPO_ROOT=$(cd "$HERE/../../.." && pwd)
 T=$(mktemp -d "${TMPDIR:-/tmp}/update-test.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 export TMPDIR="$T/tmp"; mkdir -p "$TMPDIR"
+export PITERFY_NO_VERIFY=1      # atrapy ssh/docker: wybór adresu (lib-host.sh) bez sprawdzania tożsamości, testuje go hosts.test.sh
 BIN="$T/bin"; mkdir -p "$BIN"
 
 PASS=0; FAIL=0

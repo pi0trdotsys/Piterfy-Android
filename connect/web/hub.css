@@ -1,0 +1,143 @@
+/* Piterfy — „Teraz dla Ciebie”, podcasty i strona audycji (hub.js). Płaskie reguły, bez zagnieżdżonego CSS, :has(), container queries i color-mix
+ * (Safari 15 na iPadzie mini 4). Tryb Lite (html[data-pf-lite]): duże cele dotykowe (min. 48 px), bez przejść i cieni, bez rozmycia, krótsze listy. */
+
+/* strona audycji zastępuje treść Navidrome tak samo jak pozostałe strony Piterfy */
+html[data-pf-route="audycja"] #main-content > :not(.pf-home) { display: none !important; }
+html[data-pf-route="audycja"] #react-admin-title { visibility: hidden; }
+
+/* ── wspólne: przyciski, paski postępu, znaczki ── */
+.pf-hub-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 22px;
+  background: rgba(255, 255, 255, 0.07); color: inherit; font: 700 13px/1.2 Figtree, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.pf-hub-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.pf-hub-btn:focus-visible, .pf-hub-chip-btn:focus-visible, .pf-hub-ep-main:focus-visible, .pf-hub-cont:focus-visible, .pf-hub-chapter:focus-visible { outline: 2px solid #1ed760; outline-offset: 2px; }
+.pf-hub-btn:disabled { opacity: 0.45; cursor: default; }
+.pf-hub-btn-main { background: #1ed760; border-color: #1ed760; color: #04170c; }
+.pf-hub-btn-main:hover { background: #3be477; }
+.pf-hub-btn-round { min-width: 40px; width: 40px; padding: 0; border-radius: 50%; }
+.pf-hub-btn-text { border: 0; background: transparent; padding: 4px 8px; min-height: 32px; }
+.pf-hub-note { margin: 4px 0 10px; color: var(--pf-h-muted, #b3b3b3); font: 500 13px/1.4 Figtree, system-ui, sans-serif; }
+.pf-hub-kicker { display: inline-block; color: var(--pf-h-muted, #b3b3b3); font: 800 10px/1.4 Figtree, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+.pf-hub-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.pf-hub-bar-fill { display: block; height: 100%; background: #1ed760; border-radius: 2px; }
+.pf-hub-badge { position: absolute; right: 8px; top: 8px; min-width: 24px; height: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 12px; background: #1ed760; color: #04170c;
+  font: 800 12px/24px Figtree, system-ui, sans-serif; text-align: center; }
+.pf-hub-badge[hidden] { display: none; }
+.pf-hub-art { position: relative; display: block; overflow: hidden; background: var(--pf-ph, #282828); border-radius: 12px; }
+.pf-hub-art img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-hub-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.08); color: inherit; font: 700 13px/1.2 Figtree, system-ui, sans-serif; text-decoration: none; border: 0; }
+.pf-hub-chip-btn { cursor: pointer; }
+.pf-hub-chip-on { background: #1ed760; color: #04170c; }
+
+/* ── strona startowa: sekcje ── */
+.pf-hub { display: block; margin-top: 8px; }
+.pf-hub-sec { margin: 0 0 28px; }
+.pf-hub-sec[hidden] { display: none; }
+.pf-hub-continue-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.pf-hub-cont { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: var(--pf-h-surface, rgba(255, 255, 255, 0.07)); cursor: pointer; }
+.pf-hub-cont:hover { background: var(--pf-h-hover, rgba(255, 255, 255, 0.12)); }
+.pf-hub-cont .pf-hub-art { flex: none; width: 72px; height: 72px; }
+.pf-hub-cont-big .pf-hub-art { width: 120px; height: 120px; }
+.pf-hub-cont-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.pf-hub-cont-title { font: 800 16px/1.25 Figtree, system-ui, sans-serif; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pf-hub-cont-big .pf-hub-cont-title { font-size: 19px; }
+.pf-hub-cont-sub { color: var(--pf-h-muted, #b3b3b3); font: 500 13px/1.3 Figtree, system-ui, sans-serif; }
+.pf-hub-cont-text .pf-hub-bar { width: 100%; max-width: 360px; }
+.pf-hub-cont-text .pf-hub-btn { margin-top: 6px; }
+
+.pf-hub-eplist { display: block; }
+.pf-hub-ep { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: 14px; }
+.pf-hub-ep:hover { background: var(--pf-h-surface, rgba(255, 255, 255, 0.07)); }
+.pf-hub-ep-done { opacity: 0.6; }
+.pf-hub-ep-selected { background: var(--pf-h-hover, rgba(255, 255, 255, 0.12)); }
+.pf-hub-ep .pf-hub-ep-art { flex: none; width: 52px; height: 52px; border-radius: 10px; }
+.pf-hub-ep-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: 1 1 auto; min-width: 0; padding: 4px 0; background: transparent; border: 0; color: inherit; text-align: left; text-decoration: none; cursor: pointer; font: inherit; }
+.pf-hub-ep-title { font: 700 15px/1.3 Figtree, system-ui, sans-serif; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pf-hub-ep-sub { color: var(--pf-h-muted, #b3b3b3); font: 500 12px/1.3 Figtree, system-ui, sans-serif; }
+.pf-hub-ep-main .pf-hub-bar { width: 100%; max-width: 260px; }
+.pf-hub-ep-actions { display: flex; flex: none; gap: 6px; }
+
+/* ── Poranny przegląd ── */
+.pf-digest { margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; background: var(--pf-h-surface, rgba(255, 255, 255, 0.07)); }
+.pf-digest[hidden] { display: none; }
+.pf-digest-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pf-digest-text { display: flex; flex-direction: column; gap: 2px; }
+.pf-digest-title { font: 800 15px/1.3 Figtree, system-ui, sans-serif; }
+.pf-digest-summary { color: var(--pf-h-muted, #b3b3b3); font: 600 13px/1.3 Figtree, system-ui, sans-serif; }
+.pf-digest-controls { display: flex; align-items: center; gap: 8px; }
+.pf-digest-limit, .pf-hub-sort { min-height: 40px; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(255, 255, 255, 0.07); color: inherit; font: 600 13px Figtree, system-ui, sans-serif; }
+.pf-digest-note { margin: 6px 0 0; color: var(--pf-h-muted, #b3b3b3); font: 500 12px/1.4 Figtree, system-ui, sans-serif; }
+.pf-digest-host { margin: 0 0 8px; }
+
+/* ── Miks dnia, Więcej ── */
+.pf-hub-mix-feature { display: block; max-width: 220px; margin-bottom: 10px; }
+.pf-hub-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-hub-more { padding: 0; }
+.pf-hub-more-summary { display: flex; align-items: center; min-height: 44px; padding: 8px 4px; font: 800 18px/1.2 Figtree, system-ui, sans-serif; cursor: pointer; list-style: none; }
+.pf-hub-more-summary::-webkit-details-marker { display: none; }
+.pf-hub-more-summary::after { content: "›"; display: inline-block; margin-left: 10px; transform: rotate(90deg); color: var(--pf-h-muted, #b3b3b3); }
+.pf-hub-more[open] > .pf-hub-more-summary::after { transform: rotate(-90deg); }
+.pf-hub-morebody { margin-top: 8px; }
+.pf-hub-layout-btn { margin-left: auto; align-self: center; }
+.pf-hub-dialog { box-sizing: border-box; width: min(560px, calc(100vw - 24px)); max-height: 88vh; padding: 18px 20px; overflow: auto; }
+.pf-hub-layout-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.pf-hub-layout-label { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; font: 700 15px Figtree, system-ui, sans-serif; cursor: pointer; }
+.pf-hub-layout-label input { width: 20px; height: 20px; }
+
+/* ── Audycja ── */
+.pf-hub-show-head { margin: 4px 0 12px; }
+.pf-hub-back { display: inline-block; min-height: 36px; padding: 6px 0; color: var(--pf-h-muted, #b3b3b3); font: 700 13px Figtree, system-ui, sans-serif; text-decoration: none; }
+.pf-hub-show-top { display: flex; align-items: flex-end; gap: 18px; }
+.pf-hub-show-art { flex: none; width: 140px; height: 140px; border-radius: 14px; }
+.pf-hub-show-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pf-hub-show-title { margin: 0; }
+.pf-hub-show-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.pf-hub-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 12px; }
+.pf-hub-sort { margin-left: auto; }
+.pf-hub-show-grid { display: block; }
+.pf-hub-show-wide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.pf-hub-show-wide .pf-hub-show-detail { position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow: auto; padding: 4px; }
+.pf-hub-show-detail[hidden] { display: none; }
+.pf-hub-empty { padding: 16px 4px; color: var(--pf-h-muted, #b3b3b3); }
+.pf-hub-more-btn { margin: 10px 0; }
+
+/* ── szczegóły odcinka ── */
+.pf-hub-detail-card { padding: 14px 16px; border-radius: 16px; background: var(--pf-h-surface, rgba(255, 255, 255, 0.07)); }
+.pf-hub-detail-title { margin: 0 0 4px; font: 800 18px/1.3 Figtree, system-ui, sans-serif; }
+.pf-hub-detail-card h4 { margin: 16px 0 6px; font: 800 13px/1.3 Figtree, system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pf-h-muted, #b3b3b3); }
+.pf-hub-desc p, .pf-hub-tr-line { margin: 0 0 8px; font: 500 14px/1.5 Figtree, system-ui, sans-serif; overflow-wrap: anywhere; }
+.pf-hub-desc a { color: #1ed760; }
+.pf-hub-chlist { margin: 0; padding: 0; list-style: none; }
+.pf-hub-chapter { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 40px; padding: 6px 4px; background: transparent; border: 0; border-radius: 8px; color: inherit; text-align: left; font: 600 14px/1.3 Figtree, system-ui, sans-serif; cursor: pointer; }
+.pf-hub-chapter:hover { background: var(--pf-h-hover, rgba(255, 255, 255, 0.12)); }
+.pf-hub-chapter-time { flex: none; color: var(--pf-h-muted, #b3b3b3); font: 700 12px/1.3 Figtree, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.pf-hub-chapter-auto { margin-left: auto; color: var(--pf-h-muted, #b3b3b3); font: 600 11px Figtree, system-ui, sans-serif; }
+.pf-hub-close { margin-top: 12px; }
+
+/* ── szerokie okno: kolumny na stronie startowej ── */
+@media (min-width: 900px) {
+  .pf-hub-continue-grid { grid-template-columns: 1.4fr 1fr; }
+  .pf-hub-eplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+}
+@media (min-width: 1400px) {
+  .pf-hub-eplist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .pf-hub-show-art { width: 96px; height: 96px; }
+  .pf-hub-cont-big .pf-hub-art { width: 96px; height: 96px; }
+  .pf-hub-sort { margin-left: 0; }
+}
+
+/* ── tryb Lite: duże cele dotykowe, bez przejść, cieni i rozmycia, jedna kolumna ── */
+html[data-pf-lite] .pf-hub-btn, html[data-pf-lite] .pf-hub-chip, html[data-pf-lite] .pf-digest-limit, html[data-pf-lite] .pf-hub-sort { min-height: 48px; }
+html[data-pf-lite] .pf-hub-btn-round { min-width: 48px; width: 48px; }
+html[data-pf-lite] .pf-hub-ep-main, html[data-pf-lite] .pf-hub-chapter { min-height: 48px; }
+html[data-pf-lite] .pf-hub-more-summary { min-height: 48px; }
+html[data-pf-lite] .pf-hub-eplist { display: block; }
+html[data-pf-lite] .pf-hub-continue-grid { grid-template-columns: 1fr; }
+html[data-pf-lite] .pf-hub-show-wide { display: block; }
+html[data-pf-lite] .pf-hub-more-summary::after { transform: none; }
+html[data-pf-lite] .pf-hub *, html[data-pf-lite] .pf-hub-dialog { transition: none !important; animation: none !important; box-shadow: none !important; }
+html[data-pf-lite] .pf-hub-dialog::backdrop { background: rgba(0, 0, 0, 0.8); }
+@media (prefers-reduced-motion: reduce) {
+  .pf-hub *, .pf-hub-dialog { transition: none !important; animation: none !important; }
+}

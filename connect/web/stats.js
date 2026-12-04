@@ -175,7 +175,21 @@
       : "";
     return '<section class="pf-sec pf-st-sec pf-st-health ' + m.level.cls + '" aria-label="Stan serwera"><div class="pf-sec-head"><h2>Stan serwera</h2>' +
       '<span class="pf-st-badge ' + m.level.cls + '" role="status">' + esc(m.level.text) + "</span></div>" +
-      '<p class="pf-st-note">' + esc(m.summary) + "</p>" + alerts + items + "</section>";
+      '<p class="pf-st-note">' + esc(m.summary) + "</p>" + alerts + items + servicesHtml(health && health.services) + "</section>";
+  }
+
+  /** Sekcja „Usługi zewnętrzne” (health.services): kropka stanu, nazwa, rola, „ostatnio OK”, błąd, zamiennik i podpowiedź. Bez listy → pusta. */
+  function servicesHtml(list) {
+    const m = core.servicesModel(list);
+    if (!m) return "";
+    return '<div class="pf-st-services"><h3>Usługi zewnętrzne' + (m.problems ? ' <span class="pf-st-svc-count">' + m.problems + " wymaga uwagi</span>" : "") +
+      '</h3><ul class="pf-st-svc-list" role="list">' + m.rows.map((r) =>
+        '<li class="pf-st-svc ' + r.state + '"><span class="pf-st-svc-dot" aria-hidden="true"></span><div class="pf-st-svc-body"><div class="pf-st-svc-head"><b>' +
+        esc(r.name) + '</b><span class="pf-st-svc-state">' + esc(r.stateText) + "</span></div>" +
+        '<span class="pf-st-svc-role">' + esc(r.role) + " · " + esc(r.lastOk) + "</span>" +
+        (r.error ? '<span class="pf-st-svc-error">' + esc(r.error) + (r.streak ? " (" + esc(r.streak) + ")" : "") + "</span>" : "") +
+        (r.fallback ? '<span class="pf-st-svc-fallback' + (r.usingFallback ? " on" : "") + '">' + esc(r.fallback) + "</span>" : "") +
+        (r.hint ? '<span class="pf-st-svc-hint">' + esc(r.hint) + "</span>" : "") + "</div></li>").join("") + "</ul></div>";
   }
 
   /** Karta „Tydzień” (server.weekly): odkrycia, czego uczy się dobór, podcasty na próbie, lista przebojów i dysk. Bez danych → pusta. */

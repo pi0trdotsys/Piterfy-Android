@@ -1,0 +1,6 @@
+# Piterfy: lista adresów serwera (ops/lib-host.sh). Skopiuj do ~/.config/piterfy/hosts i dostosuj; po jednym adresie w linii,
+# kolejność = kolejność prób, # zaczyna komentarz. Skrypty biorą pierwszy adres, pod którym odpowiada właśnie serwer Piterfy.
+# Adres: alias z ~/.ssh/config, nazwa DNS albo IP, opcjonalnie z użytkownikiem (bez niego dopisywane jest "user@").
+user@pc.tail761586.ts.net    # Tailscale (nazwa urządzenia po restarcie 4.12.2026: "pc"; wcześniej "server")
+user@100.99.31.61            # Tailscale, adres IP (nie zależy od nazwy)
+user@192.168.100.63          # sieć domowa (adres z DHCP; zrób rezerwację w routerze, żeby się nie zmieniał)

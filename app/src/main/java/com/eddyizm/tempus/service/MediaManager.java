@@ -424,6 +424,43 @@ public class MediaManager {
         }
     }
 
+    /**
+     * Piterfy: kolejka odcinków podcastów od pierwszego („Poranny przegląd”). Zastępuje bieżącą kolejkę (poprzednia zostaje zapisana
+     * w PiterfyQueues, jak przy startQueue). [resumeMs] to pozycje (ms) zaczętych odcinków po id: pierwszy odcinek startuje od swojej,
+     * a pozostałe są przewijane do swojej pozycji, gdy dojdzie ich kolej. Mapowanie na elementy mediów (dostęp do bazy pobrań) idzie poza
+     * wątkiem wywołującym, tak jak w startQueue.
+     */
+    @OptIn(markerClass = UnstableApi.class)
+    public static void startPodcastQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<PodcastEpisode> episodes, java.util.Map<String, Long> resumeMs) {
+        if (episodes == null || episodes.isEmpty() || mediaBrowserListenableFuture == null) return;
+        if (LanRemoteSession.rejectUnsupported()) return;
+        final List<PodcastEpisode> list = new java.util.ArrayList<>(episodes);
+        final java.util.Map<String, Long> resume = resumeMs == null ? new java.util.HashMap<>() : new java.util.HashMap<>(resumeMs);
+        mediaBrowserListenableFuture.addListener(() -> {
+            try {
+                if (!mediaBrowserListenableFuture.isDone() || LanRemoteSession.isActive()) return;
+                final MediaBrowser browser = mediaBrowserListenableFuture.get();
+                backgroundExecutor.execute(() -> {
+                    final List<MediaItem> items = new java.util.ArrayList<>();
+                    for (PodcastEpisode episode : list) items.add(MappingUtil.mapMediaItem(episode));
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        if (LanRemoteSession.isActive() || items.isEmpty()) return;
+                        justStarted.set(true);
+                        com.eddyizm.tempus.util.PiterfyQueues.save(browser);
+                        Long first = resume.remove(items.get(0).mediaId);
+                        long start = first != null && first > 0L ? first : Math.max(0L, Preferences.getResumePoint(items.get(0).mediaId));
+                        browser.setMediaItems(items, 0, start);
+                        browser.prepare();
+                        browser.play();
+                        com.eddyizm.tempus.ui.components.PiterfyMorningBrief.attachResume(browser, items, resume);
+                    });
+                });
+            } catch (ExecutionException | InterruptedException e) {
+                Log.e(TAG, "Error in startPodcastQueue: " + e.getMessage(), e);
+            }
+        }, MoreExecutors.directExecutor());
+    }
+
     public static void enqueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, boolean playImmediatelyAfter) {
         if (LanRemoteSession.routeSongs(media, playImmediatelyAfter ? "next" : "append", 0)) return;
         if (mediaBrowserListenableFuture != null) {

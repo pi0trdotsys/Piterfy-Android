@@ -1,0 +1,73 @@
+# Piterfy: healthchecki i kolejność startu dla ŻYWEGO serwera, jako osobny plik compose (NIE jest stosowany automatycznie).
+# Ten sam zestaw jest w szablonie connect/stack/compose.yaml; na serwerze compose składa się z kilku plików
+# (docker-compose.yml + docker-compose.override.yml + .dj-runtime.env), więc zmianę dokładamy czwartym plikiem, bez edycji tamtych.
+#
+# Zastosowanie (RĘCZNIE, na serwerze, w spokojnej chwili: zmiana konfiguracji odtwarza kontenery, każdy restartuje się na kilkanaście sekund):
+#   cd ~/piterfy-stack
+#   cp <skąd>/compose-resilience.override.yml docker-compose.resilience.yml
+#   F="-f docker-compose.yml -f docker-compose.override.yml -f .dj-runtime.env -f docker-compose.resilience.yml"
+#   docker compose $F config -q && echo "składnia ok"          # tylko walidacja, nic nie zmienia
+#   docker compose $F up -d --no-build --wait --wait-timeout 300   # odtwarza kontenery z healthcheckami i czeka, aż będą zdrowe
+# Od tej chwili dodawaj `-f docker-compose.resilience.yml` do każdego wywołania compose (ops/deploy.sh czyta listę plików z etykiety
+# kontenera, więc po pierwszym `up` z czwartym plikiem przebudowa DJ też go uwzględni).
+# Cofnięcie: usuń docker-compose.resilience.yml i wykonaj `docker compose -f docker-compose.yml -f docker-compose.override.yml -f .dj-runtime.env up -d`.
+# Po restarcie systemu Docker i tak startuje kontenery równolegle (patrz komentarz w compose.yaml); kolejność działa przy `up`
+# i z jednostką systemd ops/systemd/piterfy-stack.service.example.
+services:
+  piterfy-navidrome:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:4533/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+  piterfy-beets:
+    depends_on:
+      piterfy-navidrome:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; p='/config/audit/worker-status.json'; sys.exit(0 if (not os.path.exists(p)) or time.time()-os.path.getmtime(p) < 300 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+  piterfy-discover:
+    depends_on:
+      piterfy-navidrome:
+        condition: service_healthy
+      piterfy-slskd:
+        condition: service_started
+      piterfy-beets:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8090), 3).close()"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  piterfy-dj:
+    depends_on:
+      piterfy-navidrome:
+        condition: service_healthy
+      piterfy-discover:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8092), 3).close()"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  piterfy-connect:
+    depends_on:
+      piterfy-navidrome:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8091), 3).close()"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

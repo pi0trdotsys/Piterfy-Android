@@ -5,8 +5,9 @@ status i alarmy dla strony „Statystyki → Serwer” oraz aplikacji.
 `api_record` zlicza wywołania Last.fm i Deezera (wołane z discover.py), `report` czyta dysk, stan discovera i plik
 kopii zapasowych. Poziomy: „ok”, „warn”, „crit”; status całości to najgorszy z alarmów.
 
-Kopie zapasowe: dowolny skrypt zapisuje `DATA_DIR/backup-status.json` z polami {"at": ISO, "ok": bool, "bytes": liczba,
-"target": tekst}; brak pliku = „nie skonfigurowano” (ostrzeżenie).
+Kopie zapasowe: dowolny skrypt (domyślnie ops/backup.sh) zapisuje `DATA_DIR/backup-status.json` z polami {"at": ISO, "ok": bool,
+"bytes": liczba, "target": tekst} i opcjonalnie "remote": "off"|"ok"|"failed" (kopia zdalna); brak pliku = „nie skonfigurowano”
+(ostrzeżenie), kopia starsza niż 36 h = ostrzeżenie, starsza niż 72 h albo nieudana = alarm krytyczny.
 """
 
 import json
@@ -17,14 +18,16 @@ from datetime import datetime
 from pathlib import Path
 
 import health_background
+import health_network
 import lastfm_fallback
+import services_status
 
 RANK = {"ok": 0, "warn": 1, "crit": 2}
 GB = 1024 ** 3
 FREE_CRIT_PCT, FREE_CRIT_GB, FREE_WARN_PCT = 5.0, 10.0, 15.0   # wolne miejsce w bibliotece
 FAIL_STREAK_CRIT = 5                                            # tyle porażek API z rzędu = alarm krytyczny
 API_RECENT_S = 3600                                             # porażka młodsza niż godzina = ostrzeżenie
-BACKUP_WARN_H, BACKUP_CRIT_H = 36, 7 * 24
+BACKUP_WARN_H, BACKUP_CRIT_H = 36, 72      # kopia nocna: ostrzeżenie po 36 h, alarm krytyczny po 72 h bez udanej kopii
 PROBE_TTL = 60                                                  # próbę zapisu do biblioteki powtarzamy najwyżej raz na minutę
 
 API_LABELS = {"lastfm": "Last.fm", "deezer": "Deezer"}
@@ -394,7 +397,15 @@ def evaluate(r, now=None):
             value += " · " + " ".join(extra)
         alert = None if level == "ok" else {"level": level, "code": "backup_stale", "title": title,
                                             "detail": "Sprawdź skrypt kopii i miejsce docelowe."}
-        add({"label": "Kopie zapasowe", "value": value, "level": level}, alert)
+        if backup.get("ok") is False and backup.get("errors"):
+            alert["detail"] = "Błędy: " + "; ".join(str(x) for x in backup["errors"][:3])
+        remote_failed = backup.get("remote") == "failed" and backup.get("ok") is not False
+        if remote_failed:
+            value += " · zdalna: błąd"
+        add({"label": "Kopie zapasowe", "value": value, "level": level if not (remote_failed and level == "ok") else "warn"}, alert)
+        if remote_failed:
+            alerts.append({"level": "warn", "code": "backup_remote", "title": "Kopia zdalna się nie udała",
+                           "detail": "Kopia lokalna jest, ale rsync na zdalny host zawiódł (PITERFY_BACKUP_REMOTE); sprawdź połączenie."})
 
     # zewnętrzny „puls” (heartbeat.py): czy ping do usługi poza serwerem dociera
     beat = r.get("heartbeat")
@@ -415,13 +426,31 @@ def evaluate(r, now=None):
         alerts.extend(extra_alerts)
         alerts = lastfm_fallback.dedupe(alerts)   # „Last.fm odrzuca klucz” z pracy w tle byłoby dubletem alarmu o zastępczym źródle
 
+    # sieć serwera (health_network.py, dane z ops/netwatch.sh): Tailscale, brama LAN, niedawny restart
+    network = r.get("network")
+    if isinstance(network, dict):
+        net_items, net_alerts = health_network.evaluate(network, now)
+        items.extend(net_items)
+        alerts.extend(net_alerts)
+
+    # usługi zewnętrzne (services_status.py): Telegram, poczta, Navidrome, głos DJ i silniki tłumaczenia; Last.fm, Deezer i slskd mają
+    # własne alarmy wyżej, więc tu są tylko na liście usług
+    services = r.get("services")
+    if isinstance(services, list):
+        extra_items, extra_alerts = services_status.evaluate(services, now)
+        items.extend(extra_items)
+        alerts.extend(extra_alerts)
+
     status = "ok"
     for alert in alerts:
         status = _worse(status, alert["level"])
     for item in items:  # pozycja bez alarmu (np. dysk) też może podnieść status
         status = _worse(status, item["level"])
     alerts.sort(key=lambda a: -RANK[a["level"]])
-    return {"status": status, "alerts": alerts, "items": items}
+    result = {"status": status, "alerts": alerts, "items": items}
+    if isinstance(services, list):
+        result["services"] = services      # lista usług do karty „Stan serwera” (ta sama co w GET /piterfy-api/services)
+    return result
 
 
 # ── odczyty z dysku i stanu ──
@@ -530,6 +559,12 @@ def report(music_dir, data_dir, stats_generated=None, files=None, now=None, env=
     env = os.environ if env is None else env
     state = read_state(data_dir)
     live = api_snapshot() or state.get("api_health") or {}
+    background = read_background(data_dir, env)
+    moment = time.time() if now is None else now
+    try:
+        services = services_status.build(services_status.read(data_dir, env, live, background, moment), moment)
+    except Exception:       # rejestr usług nie może zepsuć karty
+        services = None
     readings = {
         "library": read_library(music_dir, data_dir, files, probe),
         "discover": {"last_run": state.get("last_run"), "mixes_checked": state.get("mixes_checked"),
@@ -542,7 +577,9 @@ def report(music_dir, data_dir, stats_generated=None, files=None, now=None, env=
         "budget": read_budget(data_dir),
         "heartbeat": read_json_file(data_dir, "heartbeat-status.json"),
         "containers": read_json_file(data_dir, "containers-check.json"),
-        "background": read_background(data_dir, env),
+        "background": background,
+        "network": health_network.read(data_dir),
+        "services": services,
         "expect_separate": str(env.get("HEALTH_LIBRARY_SEPARATE", "")).strip().lower() in ("1", "true", "yes", "tak"),
     }
     result = evaluate(readings, now)

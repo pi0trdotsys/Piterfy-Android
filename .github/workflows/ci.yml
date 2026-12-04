@@ -1,0 +1,257 @@
+name: CI
+
+# Bramka jakości: testy Androida, serwera (Python), strony (Node) i skryptów operacyjnych (bash).
+# Jedyny status, który warto ustawić jako wymagany w ochronie gałęzi, to `ci-gate` (patrz docs/ci.md).
+# Ten plik jest też wywoływany jako workflow wielokrotnego użytku (workflow_call) przez wydanie (github_release.yml)
+# i nocną bramkę (nightly.yml).
+
+on:
+  pull_request:
+    branches: [main, development]
+  push:
+    branches: [main, development]
+  workflow_call:
+    inputs:
+      android:
+        description: "'false' pomija job android (wywołujący sam buduje i testuje Androida, np. wydanie)"
+        type: string
+        default: 'true'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # nowszy bieg tego samego PR zastępuje poprzedni; pushe na main i tagi wydań nigdy się nie anulują
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Które części repozytorium zmienił PR. Poza PR (push, wydanie, noc) uruchamiamy wszystko.
+  changes:
+    name: Zmienione obszary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      python: ${{ steps.filter.outputs.python }}
+      web: ${{ steps.filter.outputs.web }}
+      ops: ${{ steps.filter.outputs.ops }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Wyznacz obszary
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            printf 'android=true\npython=true\nweb=true\nops=true\n' >> "$GITHUB_OUTPUT"
+            echo "Zdarzenie $EVENT_NAME: uruchamiam wszystkie obszary."
+            exit 0
+          fi
+          files="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          echo "Zmienione pliki:"; echo "$files" | sed 's/^/  /'
+          own='^\.github/workflows/ci\.yml$'
+          match() { if printf '%s\n' "$files" | grep -Eq "$1|$own"; then echo true; else echo false; fi; }
+          {
+            echo "android=$(match '^(app/|gradle/|libs/|build\.gradle|settings\.gradle|gradle\.properties|gradlew|local\.properties)')"
+            echo "python=$(match '^connect/(stack/discover|server|discovery)/')"
+            echo "web=$(match '^connect/web/')"
+            echo "ops=$(match '^connect/stack/')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  android:
+    name: Android (testy, lint, build debug)
+    needs: changes
+    if: needs.changes.outputs.android == 'true' && inputs.android != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.1.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # cache zapisuje tylko main; PR-y (także z forków) tylko go czytają
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Testy jednostkowe obu wariantów, lint release i build debug
+        run: |
+          chmod +x gradlew
+          # parametry pamięci jak w wydaniu: runner ma ok. 7 GB, kompilator Kotlina w procesie Gradle
+          ./gradlew --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3072m -Pkotlin.compiler.execution.strategy=in-process \
+            testTempusDebugUnitTest testDegoogledDebugUnitTest \
+            lintTempusRelease lintDegoogledRelease \
+            assembleTempusDebug assembleDegoogledDebug
+      - name: Podsumowanie testów
+        if: always()
+        uses: test-summary/action@v2
+        with:
+          paths: 'app/build/test-results/**/*.xml'
+      - name: Raporty testów i lintu
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-*.html
+            app/build/reports/lint-results-*.txt
+          if-no-files-found: ignore
+
+  python:
+    name: Python (serwer, ${{ matrix.variant }})
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # full: numpy i ffmpeg są, więc testy DJ biegną naprawdę; minimal: bez nich testy DJ muszą się POMINĄĆ, nie paść
+        variant: [full, minimal]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Zależności opcjonalne (numpy, ffmpeg)
+        if: matrix.variant == 'full'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy
+      - name: Wariant minimal nie ma numpy
+        if: matrix.variant == 'minimal'
+        run: |
+          if python -c "import numpy" 2>/dev/null; then echo "numpy jest, a miało go nie być"; exit 1; fi
+          if command -v ffmpeg >/dev/null 2>&1; then echo "Uwaga: ffmpeg jest w systemie (testy dekodera zależą też od numpy, więc i tak się pominą)"; fi
+      - name: Testy discover (serwer rekomendacji, podcasty, zdrowie)
+        run: python -m unittest discover -s connect/stack/discover -p 'test_*.py'
+      - name: Testy Connect i DJ
+        run: python -m unittest discover -s connect/server -p 'test_*.py'
+      - name: Testy raportów mailowych
+        run: python -m unittest discover -s connect/discovery -p 'test_*.py'
+      - name: Testy DJ z prawdziwym dekoderem faktycznie biegną (full)
+        if: matrix.variant == 'full'
+        working-directory: connect/stack/discover
+        run: |
+          python -m unittest test_dj_features.FfmpegIntegration -v 2>&1 | tee /tmp/ffmpeg-tests.txt
+          if grep -qi skipped /tmp/ffmpeg-tests.txt; then echo "testy dekodera zostały pominięte mimo numpy i ffmpeg"; exit 1; fi
+      - name: Testy DJ pomijają się bez numpy i ffmpeg (minimal)
+        if: matrix.variant == 'minimal'
+        working-directory: connect/stack/discover
+        run: |
+          python -m unittest test_dj_features.FfmpegIntegration -v 2>&1 | tee /tmp/ffmpeg-tests.txt
+          grep -qi skipped /tmp/ffmpeg-tests.txt
+
+  web:
+    name: Strona (składnia i testy Node)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Składnia wszystkich plików strony
+        run: |
+          for f in connect/web/*.js; do node --check "$f"; done
+      - name: Testy (w tym zgodność z Safari 15 i tryb Lite)
+        run: node --test connect/web/*.test.cjs
+
+  # Skrypty operacyjne uruchamia się z Maca (bash 3.2), więc macOS jest wymagany.
+  ops:
+    name: Skrypty operacyjne (macOS)
+    needs: changes
+    if: needs.changes.outputs.ops == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testy wdrażania (atrapy ssh, scp i dockera)
+        run: bash connect/stack/ops/deploy.test.sh
+      - name: Testy aktualizacji kontenerów
+        run: bash connect/stack/ops/update.test.sh
+
+  # To samo na Linuksie: informacyjnie (nie wchodzi do ci-gate), bo skrypty są pisane i sprawdzane pod macOS.
+  ops-linux:
+    name: Skrypty operacyjne (Linux, informacyjnie)
+    needs: changes
+    if: needs.changes.outputs.ops == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash connect/stack/ops/deploy.test.sh
+      - run: bash connect/stack/ops/update.test.sh
+
+  # Analiza statyczna workflowów i skryptów: raportuje, ale nie wchodzi do ci-gate (do czasu, aż potwierdzi się, że jest czysta).
+  static:
+    name: Analiza statyczna (actionlint, shellcheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color
+      - name: shellcheck (błędy)
+        run: |
+          shellcheck --severity=error connect/stack/ops/*.sh bin/build.sh
+
+  # Jedyny wymagany status. Zawsze się wykonuje; pominięte joby (zmiana tylko w dokumentacji) liczą się jako zaliczone.
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs: [changes, android, python, web, ops]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sprawdź wyniki zależnych jobów
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if ! echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' >/dev/null; then
+            echo "::error::Co najmniej jeden wymagany job nie przeszedł (failure albo cancelled)."
+            exit 1
+          fi
+          echo "Bramka przeszła."

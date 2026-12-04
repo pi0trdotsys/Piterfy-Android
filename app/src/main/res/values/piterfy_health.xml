@@ -6,6 +6,22 @@
     <string name="stats_health_crit">Outage</string>
     <string name="stats_health_none">Nothing needs attention.</string>
     <string name="stats_health_all_good">Disk, discovery, Last.fm, Deezer and Soulseek are all working.</string>
+    <string name="stats_services">External services</string>
+    <string name="stats_services_attention">%d need attention</string>
+    <string name="stats_service_ok">Working</string>
+    <string name="stats_service_warn">Needs attention</string>
+    <string name="stats_service_crit">Outage</string>
+    <string name="stats_service_unknown">No data</string>
+    <string name="stats_service_last_ok">Last OK: %s</string>
+    <string name="stats_service_no_calls">no calls yet</string>
+    <string name="stats_service_never_ok">no success since start</string>
+    <string name="stats_service_fallback_using">Using fallback: %s</string>
+    <string name="stats_service_fallback">Fallback: %s</string>
+    <string name="stats_service_error_code">HTTP %1$d: %2$s</string>
+    <plurals name="stats_service_streak">
+        <item quantity="one">%d failure in a row</item>
+        <item quantity="other">%d failures in a row</item>
+    </plurals>
     <plurals name="stats_health_crit_count">
         <item quantity="one">%d outage</item>
         <item quantity="other">%d outages</item>

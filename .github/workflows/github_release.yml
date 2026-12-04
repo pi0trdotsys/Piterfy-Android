@@ -6,7 +6,17 @@ on:
 permissions:
   contents: write
 jobs:
+  # Wydanie powstaje dopiero po przejściu bramki CI (Python, strona, skrypty operacyjne). Androida testuje i buduje job `release`
+  # poniżej tymi samymi poleceniami co zawsze (z podpisem), więc bramka go nie dubluje.
+  gate:
+    name: Bramka CI
+    uses: ./.github/workflows/ci.yml
+    with:
+      android: 'false'
+    permissions:
+      contents: read
   release:
+    needs: gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +83,7 @@ jobs:
           node --check connect/web/audit-core.js
           node --check connect/web/audit.js
           node --test connect/web/audit-core.test.cjs
+          node --test connect/web/stats-services.test.cjs
           node --check connect/web/compat-core.js
           node --check connect/web/lite-core.js
           node --check connect/web/lite.js
@@ -97,6 +108,9 @@ jobs:
           node --check connect/web/notify-core.js
           node --check connect/web/notify.js
           node --test connect/web/notify-core.test.cjs connect/web/notify.test.cjs
+          node --check connect/web/hub-core.js
+          node --check connect/web/hub.js
+          node --test connect/web/hub-core.test.cjs connect/web/hub.test.cjs
           python3 -m unittest discover -s connect/stack/discover -p 'test_*.py'
           node --test connect/web/media-kind-core.test.cjs
           node --test connect/web/offline-core.test.cjs connect/web/offline-sw.test.cjs

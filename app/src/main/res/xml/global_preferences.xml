@@ -328,6 +328,35 @@
             android:key="piterfy_widget_chapter" />
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:key="piterfy_podcast_brief_category"
+        android:title="@string/settings_brief_title">
+        <ListPreference
+            android:key="piterfy_podcast_brief_limit"
+            android:title="@string/settings_brief_limit"
+            android:dialogTitle="@string/settings_brief_limit_dialog"
+            android:entries="@array/piterfy_brief_limit_titles"
+            android:entryValues="@array/piterfy_brief_limit_values"
+            android:defaultValue="45"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            android:key="piterfy_podcast_brief_one_per_show"
+            android:title="@string/settings_brief_one_per_show"
+            android:summary="@string/settings_brief_one_per_show_summary"
+            android:defaultValue="true" />
+        <SwitchPreference
+            android:key="piterfy_podcast_brief_favorites_only"
+            android:title="@string/settings_brief_favorites_only"
+            android:summary="@string/settings_brief_favorites_only_summary"
+            android:defaultValue="true" />
+        <Preference
+            android:key="piterfy_podcast_brief_ads_note"
+            android:title="@string/settings_brief_ads_note"
+            android:summary="@string/settings_brief_ads_note_summary"
+            android:persistent="false"
+            android:selectable="false" />
+    </PreferenceCategory>
+
     <com.eddyizm.tempus.util.ClickablePreferenceCategory
         android:key="piterfy_connect"
         android:title="Piterfy Connect"

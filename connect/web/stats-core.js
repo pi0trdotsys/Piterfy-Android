@@ -112,6 +112,39 @@
     return Object.assign({ status, summary, alerts, items }, { level: healthLevel(status) });
   }
 
+  /**
+   * Sekcja „Usługi zewnętrzne” karty „Stan serwera” z health.services (ta sama lista co GET /piterfy-api/services): każda usługa ma nazwę,
+   * rolę, stan (ok / warn / crit / unknown), „ostatnio OK”, ostatni błąd, serię błędów, zamiennik i podpowiedź. Problemy idą na górę
+   * (awaria, ostrzeżenie, bez danych, działa; kolejność serwera zostaje w obrębie stanu). Zwraca null bez listy (starszy stos).
+   */
+  const SERVICE_STATE_TEXT = { ok: "działa", warn: "wymaga uwagi", crit: "awaria", unknown: "bez danych" };
+  function servicesModel(list, now) {
+    if (!Array.isArray(list)) return null;
+    const rank = { crit: 0, warn: 1, unknown: 2, ok: 3 };
+    const nowMs = now == null ? Date.now() : now;
+    const ago = (epoch) => {
+      const n = Number(epoch);
+      return Number.isFinite(n) && n > 0 ? fmtAgo(new Date(n * 1000).toISOString(), nowMs) : "";
+    };
+    const rows = list.filter((x) => x && x.name).map((x, i) => {
+      const state = rank[x.state] == null ? "unknown" : x.state;
+      const okAgo = ago(x.last_ok);
+      const streak = Number(x.streak) || 0;
+      const code = x.error_code != null && x.error_code !== "" ? String(x.error_code) : "";
+      let error = x.last_error ? String(x.last_error) : "";
+      if (error && code && error.indexOf(code) < 0) error = "HTTP " + code + ": " + error;
+      return {
+        id: String(x.id || ""), name: String(x.name), role: String(x.role || ""), state, stateText: SERVICE_STATE_TEXT[state],
+        lastOk: okAgo ? "ostatnio OK: " + okAgo : (state === "unknown" ? "jeszcze bez wywołań" : "bez sukcesu od startu"),
+        error: state === "ok" ? "" : error,
+        streak: state === "ok" || !streak ? "" : streak + NBSP + (streak === 1 ? "błąd" : streak % 10 >= 2 && streak % 10 <= 4 && (streak % 100 < 10 || streak % 100 >= 20) ? "błędy" : "błędów") + " z rzędu",
+        fallback: x.fallback ? (x.using_fallback ? "Używam zamiennika: " : "Zamiennik: ") + String(x.fallback) : "",
+        usingFallback: !!x.using_fallback, hint: x.hint ? String(x.hint) : "", i,
+      };
+    }).sort((a, b) => rank[a.state] - rank[b.state] || a.i - b.i).map(({ i, ...rest }) => rest);
+    return rows.length ? { rows, problems: rows.filter((r) => r.state === "warn" || r.state === "crit").length } : null;
+  }
+
   /** „×1,23” z czynnika (liczba > 0); „—” dla reszty. */
   function fmtFactor(value) {
     const n = Number(value);
@@ -396,7 +429,7 @@
 
   return {
     fmtNum, fmtDec, fmtBytes, fmtDuration, fmtListening, fmtPercent, deltaText, fmtDay, fmtShortDay, fmtStamp,
-    healthLevel, healthModel, fmtFactor, weeklyModel, fmtAgo,
+    healthLevel, healthModel, servicesModel, fmtFactor, weeklyModel, fmtAgo,
     barPercent, bars, qualityBreakdown, growthSeries, diskBreakdown, outcomeRows, cardModel, wrapText,
     storySlides, previewWindow, soundtrackPlan, previewGain, dominantColor, readableAccent, SLIDE_MS, TRACK_SLIDE_MS,
   };

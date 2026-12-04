@@ -1,0 +1,77 @@
+name: Nightly
+
+# Raz na dobę pełna bramka CI na main plus budowa release obu wariantów (R8, zasoby), których PR-y nie budują.
+# Testy instrumentalne (urządzenie/emulator) świadomie pomijamy. Porażka zakłada albo uzupełnia zgłoszenie z etykietą ci-nightly.
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Bramka CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release-build:
+    name: Build release (tempus i degoogled, bez podpisu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.1.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Assemble release
+        run: |
+          chmod +x gradlew
+          ./gradlew --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3072m -Pkotlin.compiler.execution.strategy=in-process \
+            assembleTempusRelease assembleDegoogledRelease
+      - name: Raporty przy porażce
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-release-reports
+          path: app/build/reports/
+          if-no-files-found: ignore
+
+  report:
+    name: Zgłoszenie porażki
+    needs: [gate, release-build]
+    if: always() && (needs.gate.result == 'failure' || needs.release-build.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Załóż albo uzupełnij zgłoszenie
+        run: |
+          set -euo pipefail
+          gh label create ci-nightly --color B60205 --description "Nocny bieg CI nie przeszedł" 2>/dev/null || true
+          body="Nocny bieg CI nie przeszedł: ${RUN_URL}"
+          number="$(gh issue list --state open --label ci-nightly --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --label ci-nightly --title "Nocny CI nie przechodzi" --body "$body"
+          fi

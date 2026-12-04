@@ -271,6 +271,73 @@ class PiterfyStatsDialog : PiterfyPageDialog() {
             row.addView(text(item.value, 13f, true).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(0, -2, 1.3f))
             add(row, 8)
         }
+        if (h.services.isNotEmpty()) services(h.services)
+    }
+
+    private fun serviceColor(state: PiterfyStatsModel.ServiceState) = when (state) {
+        PiterfyStatsModel.ServiceState.OK -> levelColor(PiterfyStatsModel.Level.OK)
+        PiterfyStatsModel.ServiceState.WARN -> levelColor(PiterfyStatsModel.Level.WARN)
+        PiterfyStatsModel.ServiceState.CRIT -> levelColor(PiterfyStatsModel.Level.CRIT)
+        PiterfyStatsModel.ServiceState.UNKNOWN -> muted
+    }
+
+    private fun serviceStateText(state: PiterfyStatsModel.ServiceState) = s(when (state) {
+        PiterfyStatsModel.ServiceState.OK -> R.string.stats_service_ok
+        PiterfyStatsModel.ServiceState.WARN -> R.string.stats_service_warn
+        PiterfyStatsModel.ServiceState.CRIT -> R.string.stats_service_crit
+        PiterfyStatsModel.ServiceState.UNKNOWN -> R.string.stats_service_unknown
+    })
+
+    /**
+     * Sekcja „Usługi zewnętrzne” pod pozycjami karty zdrowia: kropka stanu (stan jest też podany słowem), nazwa, rola, „ostatnio OK”,
+     * ostatni błąd z kodem i serią, zamiennik (z zaznaczeniem, że z niego korzystamy) i podpowiedź. Awarie i ostrzeżenia są na górze.
+     */
+    private fun services(rows: List<PiterfyStatsModel.ServiceRow>) {
+        val res = requireContext().resources
+        val problems = rows.count { it.needsAttention }
+        val title = text(s(R.string.stats_services).uppercase(), 11.5f, true, muted).apply { letterSpacing = 0.06f }
+        val head = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(title)
+        if (problems > 0) {
+            head.addView(text(s(R.string.stats_services_attention, problems), 12f, true, levelColor(PiterfyStatsModel.Level.WARN)).apply { setPadding(dp(8), 0, 0, 0) })
+        }
+        add(head, 18)
+        val now = System.currentTimeMillis()
+        rows.forEach { r ->
+            val card = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL; setPadding(dp(14), dp(10), dp(14), dp(10)); background = rounded(cardBackground, 12)
+                contentDescription = r.name + ": " + serviceStateText(r.state)
+            }
+            card.addView(View(requireContext()).apply { background = rounded(serviceColor(r.state), 5) },
+                LinearLayout.LayoutParams(dp(10), dp(10)).apply { topMargin = dp(5); rightMargin = dp(10) })
+            val body = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+            val line = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            line.addView(text(r.name, 14f, true), LinearLayout.LayoutParams(0, -2, 1f))
+            line.addView(text(serviceStateText(r.state).uppercase(), 10.5f, true, serviceColor(r.state)).apply { letterSpacing = 0.05f; gravity = Gravity.END })
+            body.addView(line)
+            val last = when {
+                r.lastOkEpoch != null -> s(R.string.stats_service_last_ok,
+                    android.text.format.DateUtils.getRelativeTimeSpanString((r.lastOkEpoch * 1000).toLong(), now, android.text.format.DateUtils.MINUTE_IN_MILLIS))
+                r.state == PiterfyStatsModel.ServiceState.UNKNOWN -> s(R.string.stats_service_no_calls)
+                else -> s(R.string.stats_service_never_ok)
+            }
+            body.addView(text(listOf(r.role, last).filter { it.isNotBlank() }.joinToString(" · "), 12f, false, muted).apply { setPadding(0, dp(2), 0, 0) })
+            if (r.needsAttention) {
+                r.error?.let { e ->
+                    val shown = if (r.errorCode != null && !e.contains(r.errorCode.toString())) s(R.string.stats_service_error_code, r.errorCode, e) else e
+                    val streak = if (r.streak > 0) " (" + res.getQuantityString(R.plurals.stats_service_streak, r.streak, r.streak) + ")" else ""
+                    body.addView(text(shown + streak, 12f, false).apply { setPadding(0, dp(2), 0, 0) })
+                }
+            }
+            r.fallback?.let { f ->
+                val using = r.usingFallback && r.needsAttention
+                body.addView(text(s(if (using) R.string.stats_service_fallback_using else R.string.stats_service_fallback, f), 12f, false,
+                    if (using) levelColor(PiterfyStatsModel.Level.WARN) else muted).apply { setPadding(0, dp(2), 0, 0) })
+            }
+            r.hint?.let { body.addView(text(it, 12f, false).apply { setPadding(0, dp(2), 0, 0) }) }
+            card.addView(body, LinearLayout.LayoutParams(0, -2, 1f))
+            add(card, 8)
+        }
     }
 
     // ── Tydzień ──

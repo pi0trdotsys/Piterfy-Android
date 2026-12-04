@@ -6,6 +6,11 @@
 #   ops/deploy.sh deploy [--dry-run] [opcje]      wdrożenie zmian od ostatnio wdrożonej wersji
 #   ops/deploy.sh rollback [STAMP]                cofnięcie wdrożenia (domyślnie ostatniego niecofniętego)
 #
+# Adres serwera: skrypt próbuje LISTY adresów (--host, PITERFY_HOST, PITERFY_HOSTS, plik ~/.config/piterfy/hosts, alias thinkcentre)
+# i bierze pierwszy, który odpowiada I jest serwerem Piterfy (katalog stosu + kontener discovera), więc po zmianie nazwy lub adresu
+# serwera (Tailscale, DHCP) nie trzeba nic poprawiać w ~/.ssh/config. Szczegóły i dopisywanie adresów: ops/lib-host.sh,
+# `ops/where-is-server.sh` pokazuje, który adres działa. Opcja --host ADRES wymusza jeden adres na to wywołanie.
+#
 # Opcje deploy:  --dry-run  tylko plan (tylko odczyt na serwerze)     --only web|server|dj|all   zakres (domyślnie all)
 #                --base REV  baza zamiast .deployed-rev na serwerze    --target REV            wdrażana wersja (domyślnie HEAD)
 #                --dirty     wdróż pliki z katalogu roboczego (też niezacommitowane)   --force  mimo rozjazdu (kopie i tak powstają)
@@ -25,7 +30,8 @@
 # Caddyfile, compose.yaml, .env i pliki Dockerfile (także Dockerfile.dj) NIE są wdrażane automatycznie: skrypt tylko głośno o nich przypomina.
 #
 # Ustawienia (zmienne środowiska):
-#   PITERFY_HOST (thinkcentre)  PITERFY_DIR (~/piterfy-stack, ścieżka na serwerze)  PITERFY_REPO (korzeń repozytorium)
+#   PITERFY_HOST / PITERFY_HOSTS / ~/.config/piterfy/hosts (lista adresów serwera, patrz wyżej)  PITERFY_SSH_KEY  PITERFY_CONNECT_TIMEOUT (5 s)
+#   PITERFY_DIR (~/piterfy-stack, ścieżka na serwerze)  PITERFY_REPO (korzeń repozytorium)
 #   PITERFY_SSH (ssh)  PITERFY_SCP (scp)  — podmieniane w testach na atrapy   PITERFY_KEEP_STAMPS (10)
 #   PITERFY_DISCOVER_CONTAINER (piterfy-discover)  PITERFY_BEETS_CONTAINER (piterfy-beets)
 #   PITERFY_DJ_CONTAINER (piterfy-dj)  PITERFY_CONNECT_CONTAINER (piterfy-connect)
@@ -54,6 +60,10 @@ NORM_REL='discover/navidrome-ui/piterfy.js'   # plik z znacznikiem wersji librar
 say()  { printf '%s\n' "$*"; }
 warn() { printf '⚠️  %s\n' "$*" >&2; }
 die()  { local code=$1; shift; printf '❌ %s\n' "$*" >&2; exit "$code"; }
+
+# wybór adresu serwera z listy (lib-host.sh); HOST, SSH i SCP ustawia dopiero pf_select_host, po sprawdzeniu argumentów
+# shellcheck source=lib-host.sh
+. "$SCRIPT_DIR/lib-host.sh"
 
 # ── polecenia lokalne ────────────────────────────────────────────────────────
 
@@ -95,6 +105,7 @@ while [ $# -gt 0 ]; do
     --target) shift; TARGET_ARG=${1:-}; [ -n "$TARGET_ARG" ] || die 1 "--target wymaga rewizji" ;;
     --dirty) DIRTY=1 ;;
     --force) FORCE=1 ;;
+    --host) shift; PF_HOST_ARG=${1:-}; [ -n "$PF_HOST_ARG" ] || die 1 "--host wymaga adresu (alias, nazwa DNS albo IP, opcjonalnie użytkownik@)" ;;
     -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die 1 "nieznana opcja: $1" ;;
     *) if [ "$CMD" = rollback ] && [ -z "$ROLL_STAMP" ]; then ROLL_STAMP=$1; else die 1 "nieoczekiwany argument: $1"; fi ;;
@@ -102,6 +113,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 case "$CMD" in deploy|rollback|status) ;; *) die 1 "polecenie: deploy | rollback | status" ;; esac
+pf_select_host
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/piterfy-deploy.XXXXXX")
 LOCKED=0

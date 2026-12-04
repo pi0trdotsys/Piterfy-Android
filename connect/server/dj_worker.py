@@ -79,8 +79,10 @@ def generate_voice(text):
             subprocess.run(['python', '/app/dj_voice.py', str(temp)], input=text.encode(),
                            check=True, timeout=45, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             temp.replace(target)
-        except (OSError, subprocess.SubprocessError):
+            dj_status.voice_record(True)
+        except (OSError, subprocess.SubprocessError) as e:
             temp.unlink(missing_ok=True)
+            dj_status.voice_record(False, e)
             return None
     return key
 

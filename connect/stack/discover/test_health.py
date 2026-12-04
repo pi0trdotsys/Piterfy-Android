@@ -1,12 +1,13 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import health
 
-NOW = datetime(2026, 11, 28, 12, 0).timestamp()
+NOW_DT = datetime(2026, 11, 28, 12, 0)
+NOW = NOW_DT.timestamp()
 GB = health.GB
 
 
@@ -124,6 +125,19 @@ class Evaluate(unittest.TestCase):
         self.assertEqual(ancient["status"], "crit")
         failed = health.evaluate(good(backup={"at": datetime(2026, 11, 28, 3, 0).isoformat(), "ok": False}), NOW)
         self.assertEqual(failed["status"], "crit")
+        # progi nocnej kopii: 36 h ostrzeżenie, 72 h alarm krytyczny
+        h = lambda hours: (NOW_DT - timedelta(hours=hours)).isoformat()
+        self.assertEqual(health.evaluate(good(backup={"at": h(30), "ok": True}), NOW)["status"], "ok")
+        self.assertEqual(health.evaluate(good(backup={"at": h(40), "ok": True}), NOW)["status"], "warn")
+        self.assertEqual(health.evaluate(good(backup={"at": h(70), "ok": True}), NOW)["status"], "warn")
+        self.assertEqual(health.evaluate(good(backup={"at": h(80), "ok": True}), NOW)["status"], "crit")
+        # nieudana kopia: szczegóły błędów trafiają do alarmu
+        errs = health.evaluate(good(backup={"at": h(1), "ok": False, "errors": ["navidrome: brak bazy", "dj: brak"]}), NOW)
+        self.assertIn("navidrome: brak bazy", next(a["detail"] for a in errs["alerts"] if a["code"] == "backup_stale"))
+        # kopia zdalna zawiodła, lokalna jest świeża: tylko ostrzeżenie
+        remote = health.evaluate(good(backup={"at": h(2), "ok": True, "remote": "failed"}), NOW)
+        self.assertEqual((remote["status"], codes(remote)), ("warn", ["backup_remote"]))
+        self.assertEqual(health.evaluate(good(backup={"at": h(2), "ok": True, "remote": "ok"}), NOW)["status"], "ok")
         broken = health.evaluate(good(backup={"error": "zły json"}), NOW)
         self.assertEqual((broken["status"], codes(broken)), ("warn", ["backup_unreadable"]))
         fresh = next(i["value"] for i in health.evaluate(good(), NOW)["items"] if i["label"] == "Kopie zapasowe")

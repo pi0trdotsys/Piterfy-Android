@@ -14,6 +14,7 @@ UWAGA: LibreTranslate z cudzego serwera i MyMemory dostają tekst piosenki (nie 
 ustaw TRANSLATE_MYMEMORY=0 i użyj własnej instancji albo Ollamy.
 """
 
+import functools
 import hashlib
 import json
 import os
@@ -23,6 +24,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+import services_status
 
 MAX_LINES = 200
 MAX_CHARS = 12000
@@ -178,6 +181,24 @@ def parse_numbered(text, count):
 
 # ── backendy (sieć) ──
 
+def _recorded(method):
+    """Zapisuje wynik każdego wywołania backendu w rejestrze usług (services_status), niezależnie od tego, kto go woła
+    (tłumaczenie piosenek, transkryptów albo słowa w trybie nauki)."""
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        service = services_status.BACKEND_IDS.get(getattr(self, "name", ""))
+        try:
+            result = method(self, *args, **kwargs)
+        except BackendError as e:
+            if service:
+                services_status.record(service, False, e)
+            raise
+        if service:
+            services_status.record(service, True)
+        return result
+    return wrapper
+
+
 def _request(url, data=None, headers=None, method=None, timeout=TIMEOUT):
     req = urllib.request.Request(url, data=data, headers=headers or {}, method=method or ("POST" if data is not None else "GET"))
     try:
@@ -193,6 +214,7 @@ class LibreTranslate:
     def __init__(self, url, key=""):
         self.url, self.key = url.rstrip("/"), key
 
+    @_recorded
     def translate(self, texts, source, target):
         body = {"q": texts, "source": source or "auto", "target": target, "format": "text"}
         if self.key:
@@ -223,6 +245,7 @@ class MyMemory:
             raise BackendError("MyMemory: " + str(data.get("responseDetails") or data.get("responseStatus"))[:120])
         return str((data.get("responseData") or {}).get("translatedText") or "")
 
+    @_recorded
     def translate(self, texts, source, target):
         joined = self._one("\n".join(texts), source, target)
         split = split_translated(joined, len(texts)) if len(texts) > 1 else [joined]
@@ -237,6 +260,7 @@ class Ollama:
     def __init__(self, url, model):
         self.url, self.model = url.rstrip("/"), model
 
+    @_recorded
     def translate(self, texts, source, target):
         body = {"model": self.model, "prompt": ollama_prompt(texts, source, target), "stream": False, "options": {"temperature": 0}}
         data = _request(self.url + "/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"}, timeout=90)
