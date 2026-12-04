@@ -6,6 +6,7 @@ import ssl
 import time
 import urllib.request
 from email.message import EmailMessage
+from email.utils import formataddr
 
 
 def email(music, subject, plain, html):
@@ -20,7 +21,8 @@ def email(music, subject, plain, html):
         return
     message=EmailMessage()
     message['Subject']=subject;message['To']=music.MAIL_TO
-    message['From']=conf.get('from') or conf.get('user') or music.MAIL_TO
+    from_addr=conf.get('from') or conf.get('user') or music.MAIL_TO
+    message['From']=formataddr(("Piterfy",from_addr))   # awaryjna ścieżka: nazwa nadawcy jak w głównej (ręczna poprawka z serwera)
     message.set_content(plain);message.add_alternative(html,subtype='html')
     tls=conf.get('tls')=='on';starttls=(conf.get('tls_starttls') or 'on')!='off'
     port=int(conf.get('port') or (465 if tls and not starttls else 587 if tls else 25))
