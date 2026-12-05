@@ -12,8 +12,8 @@ jobs:
     name: Bramka CI
     uses: ./.github/workflows/ci.yml
     with:
-      android: 'false'
-      macos: 'false'
+      android: ${{ 'false' }}
+      macos: ${{ 'false' }}
     permissions:
       contents: read
   release:
