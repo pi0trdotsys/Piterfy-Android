@@ -51,7 +51,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # shellcheck disable=SC2001
           set -euo pipefail
           if [ "$EVENT_NAME" != "pull_request" ]; then
             printf 'android=true\npython=true\nweb=true\nops=true\n' >> "$GITHUB_OUTPUT"
