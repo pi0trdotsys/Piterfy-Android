@@ -1,58 +1,79 @@
 <p align="center">
   <img src="docs/screenshots/piterfy.svg" alt="" width="72">
 </p>
-<h1 align="center">Piterfy</h1>
-<p align="center"><strong>Własna biblioteka muzyki, podcastów i radia — na Androidzie i w przeglądarce.</strong></p>
+<h1 align="center">Piterfy (Piterfy-Android)</h1>
+<p align="center"><strong>Piterfy — personal music, podcast &amp; radio client for Android and web, built on Navidrome · Własna biblioteka muzyki, podcastów i radia na Androida i do przeglądarki</strong></p>
 <p align="center">
-  <a href="https://github.com/pi0trdotsys/piterfy-android/releases/latest">Pobierz APK</a> ·
-  <a href="https://piterfy.prosinski.eu/app/">Otwórz Piterfy Web</a> ·
-  <a href="USAGE.md">Instrukcja obsługi</a>
+  <a href="https://github.com/pi0trdotsys/Piterfy-Android/releases/latest">Download APK</a> ·
+  <a href="https://piterfy.prosinski.eu/app/">Open Piterfy Web</a> ·
+  <a href="USAGE.md">User guide</a>
+</p>
+<p align="center">🇬🇧 English · <a href="README.pl.md">🇵🇱 Polski</a></p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/pi0trdotsys/Piterfy-Android" alt="License"></a>
+  <a href="https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml"><img src="https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-Piterfy łączy natywną aplikację Android z odtwarzaczem webowym opartym na Navidrome. Słuchaj swojej biblioteki, odkrywaj nowe utwory z DJ-em i wracaj do polubionej muzyki bez internetu.
+Piterfy combines a native Android app with a web player built on Navidrome. Listen to your library, discover new tracks with the DJ and return to the music you liked, even without an internet connection.
 
-## Zobacz Piterfy
+## See Piterfy
 
-![Piterfy Web: strona startowa z biblioteką, playlistami Odkrywaj i paskiem odtwarzania](docs/screenshots/web-biblioteka.jpg)
+![Piterfy Web: home page with the library, Discover playlists and the player bar](docs/screenshots/web-biblioteka.jpg)
 
-| Android · osobny katalog podcastów | Web · Piterfy DJ |
+| Android · separate podcast catalogue | Web · Piterfy DJ |
 | :---: | :---: |
-| <img src="docs/screenshots/android-podcasty.png" alt="Piterfy na Androidzie: zakładka Podcasty i pasek odtwarzania" width="210"> | <img src="docs/screenshots/web-dj-current.jpg" alt="Piterfy DJ: gotowe bloki, zmiana klimatu i oceny rekomendacji" width="420"> |
+| <img src="docs/screenshots/android-podcasty.png" alt="Piterfy on Android: the Podcasts tab and the player bar" width="210"> | <img src="docs/screenshots/web-dj-current.jpg" alt="Piterfy DJ: ready-made blocks, mood changes and recommendation ratings" width="420"> |
 
-![Piterfy Web: zapisane ulubione i ekran startowy gotowy do działania bez sieci](docs/screenshots/web-offline-current.jpg)
+![Piterfy Web: saved favourites and a start screen ready to work offline](docs/screenshots/web-offline-current.jpg)
 
-**Piterfy TV · podgląd własnego odbiornika Chromecast**
+**Piterfy TV · preview of your own Chromecast receiver**
 
-![Podgląd Piterfy TV: stała okładka, tytuł, wykonawca, pasek postępu i sterowanie](docs/screenshots/piterfy-tv-preview.jpg)
+![Piterfy TV preview: fixed cover art, title, artist, progress bar and controls](docs/screenshots/piterfy-tv-preview.jpg)
 
-[Otwórz interaktywny podgląd TV](https://piterfy.prosinski.eu/piterfy-ui/cast-receiver.html?preview=1) · [Konfiguracja odbiornika](connect/README.md#piterfy-tv-chromecast)
+[Open the interactive TV preview](https://piterfy.prosinski.eu/piterfy-ui/cast-receiver.html?preview=1) · [Receiver setup](connect/README.md#piterfy-tv-chromecast)
 
-**Piterfy na Google TV**
+**Piterfy on Google TV**
 
-Natywna aplikacja uruchamia się z ekranu Google TV i jest w pełni obsługiwana
-pilotem: ekran „Teraz odtwarzane” ma gradient wyprowadzony z okładki, duże
-opisane akcje tekstu/kolejki/playlist oraz przełącznik Ambiente / Max OLED.
+The native app launches from the Google TV home screen and is fully controllable
+with the remote: the "Now playing" screen has a gradient derived from the cover art,
+large labelled actions for lyrics/queue/playlists and an Ambient / Max OLED switch.
 
-## Co oferuje Piterfy
+## Features
 
-| Funkcja | Jak działa |
+| Feature | How it works |
 | --- | --- |
-| **DJ i Odkrywaj** | DJ zapowiada muzykę przed odtworzeniem. Gotowe bloki skracają oczekiwanie, a „Więcej takich” i „Mniej takich” wpływają na kolejne rekomendacje. |
-| **Piterfy Connect** | Przekazuj kolejkę i bieżącą pozycję między Androidem a przeglądarką na tym samym koncie. |
-| **Ulubione offline** | Android automatycznie zleca pobieranie polubionych utworów przez Wi-Fi. W webie otwarta karta zapisuje muzykę w pamięci bieżącego profilu przeglądarki. |
-| **Podcasty i radio** | Podcasty mają osobną kategorię i kolejkę, z zapisem miejsca odsłuchu. Android może automatycznie pobierać nowe odcinki subskrybowanych audycji. |
-| **Odtwarzacz** | Zsynchronizowane teksty, konfigurowalne płynne przejścia i edycja kolejki. Android pokazuje bieżące wyjście dźwięku, a web oferuje pływający mini-odtwarzacz w obsługiwanych przeglądarkach. |
+| **DJ and Discover** | The DJ announces music before it plays. Ready-made blocks shorten the wait, and "More like this" / "Less like this" influence later recommendations. |
+| **Piterfy Connect** | Hand over the queue and the current position between Android and the browser on the same account. |
+| **Offline favourites** | Android automatically schedules downloads of liked tracks over Wi-Fi. On the web, an open tab stores music in the current browser profile. |
+| **Podcasts and radio** | Podcasts have their own category and queue, with the listening position saved. Android can automatically download new episodes of subscribed shows. |
+| **Player** | Synchronised lyrics, configurable crossfades and queue editing. Android shows the current audio output, and the web offers a floating mini-player in supported browsers. |
 
-## Zacznij słuchać
+## Tech stack
 
-1. Pobierz APK z [najnowszego wydania](https://github.com/pi0trdotsys/piterfy-android/releases/latest). Aplikacja wymaga Androida 7.0 lub nowszego.
-2. Wybierz `app-tempus-release.apk` z Android Auto i Chromecastem albo `app-degoogled-release.apk` bez usług Google. Nazwy plików odpowiadają wariantom kompilacji; oba instalują **Piterfy**.
-3. Dodaj adres swojego serwera Navidrome lub serwera zgodnego z Subsonic i zaloguj się. Funkcje takie jak DJ i Connect wymagają dodatkowych usług Piterfy na serwerze. [Wersja webowa Piterfy](https://piterfy.prosinski.eu/app/) również wymaga konta na tym serwerze.
+- Android app in Kotlin, built with Gradle (compileSdk 37, minSdk 24 — Android 7.0 or newer)
+- Room database, Glide, Media3 and AndroidX Navigation
+- Two build flavours: `tempus` (Android Auto and Chromecast) and `degoogled` (without Google services)
+- Navidrome or any Subsonic-compatible server as the backend, plus additional Piterfy services (DJ, Connect) on the server side
+- GitHub Actions CI (`ci.yml`)
 
-Aby przygotować web do słuchania bez internetu, otwórz **Offline**, będąc online, i poczekaj na zakończenie zapisu. Potem otwórz ten sam adres w tym samym profilu przeglądarki. Na Androidzie ustawienia automatycznego pobierania są w **Pobrane → Centrum pobierania**.
+## Getting started
 
-## Kod i dokumentacja
+1. Download the APK from the [latest release](https://github.com/pi0trdotsys/Piterfy-Android/releases/latest). The app requires Android 7.0 or newer.
+2. Choose `app-tempus-release.apk` (with Android Auto and Chromecast) or `app-degoogled-release.apk` (without Google services). The file names match the build variants; both install **Piterfy**.
+3. Add the address of your Navidrome or Subsonic-compatible server and sign in. Features such as DJ and Connect require additional Piterfy services on the server. The [Piterfy web version](https://piterfy.prosinski.eu/app/) also requires an account on that server.
 
-[Wydania](https://github.com/pi0trdotsys/piterfy-android/releases) · [Zmiany i budowanie Androida](PITERFY.md) · [Instalacja i odtworzenie serwera](connect/stack/README.md) · [Dokumentacja Connect](connect/README.md) · [Zgłoś problem](https://github.com/pi0trdotsys/piterfy-android/issues) · [Bramki CI i testy](docs/ci.md)
+To prepare the web version for offline listening, open **Offline** while online and wait for the download to finish. Then open the same address in the same browser profile. On Android, the automatic download settings are under **Downloads → Download centre**.
 
-Piterfy rozwija kod [Tempus](https://github.com/eddyizm/tempus), który wywodzi się z [Tempo](https://github.com/CappielloAntonio/tempo) autorstwa CappielloAntonio. Dziękujemy także [SeattleGuy](https://github.com/SeattleGuy) za projekt logo Tempus oraz [współtwórcom Tempus](https://github.com/eddyizm/tempus/graphs/contributors). Kod jest dostępny na licencji [GPL-3.0](LICENSE), a używany krój Figtree na [SIL Open Font License](third-party/Figtree-OFL.txt).
+## Code and documentation
+
+[Releases](https://github.com/pi0trdotsys/Piterfy-Android/releases) · [Android changes and building](PITERFY.md) · [Server installation and restore](connect/stack/README.md) · [Connect documentation](connect/README.md) · [Report an issue](https://github.com/pi0trdotsys/Piterfy-Android/issues) · [CI gates and tests](docs/ci.md)
+
+## Project status
+
+Active
+
+## License
+
+GPL-3.0 — see [LICENSE](LICENSE).
+
+Piterfy builds on the code of [Tempus](https://github.com/eddyizm/tempus), which descends from [Tempo](https://github.com/CappielloAntonio/tempo) by CappielloAntonio. Thanks also to [SeattleGuy](https://github.com/SeattleGuy) for the Tempus logo design and to the [Tempus contributors](https://github.com/eddyizm/tempus/graphs/contributors). The code is available under the [GPL-3.0](LICENSE) licence, and the Figtree typeface in use under the [SIL Open Font License](third-party/Figtree-OFL.txt).
