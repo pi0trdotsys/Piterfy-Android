@@ -1,0 +1,4 @@
+# Stylistic shellcheck hints (SC2001 etc.) are not worth failing the informational static job on.
+# Real shellcheck errors are still reported by the separate `shellcheck --severity=error` step.
+ignore:
+  - 'shellcheck reported issue in this script: SC2001:style:.+'
