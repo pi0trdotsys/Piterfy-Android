@@ -61,7 +61,7 @@ jobs:
           BUILD_TOOLS_VERSION: "36.0.0"
 
       - name: Create Prerelease
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
