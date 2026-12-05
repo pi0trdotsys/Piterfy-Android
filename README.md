@@ -2,7 +2,7 @@
   <img src="docs/screenshots/piterfy.svg" alt="" width="72">
 </p>
 <h1 align="center">Piterfy (Piterfy-Android)</h1>
-<p align="center"><strong>Piterfy — personal music, podcast &amp; radio client for Android and web, built on Navidrome · Własna biblioteka muzyki, podcastów i radia na Androida i do przeglądarki</strong></p>
+<p align="center"><strong>Piterfy - personal music, podcast &amp; radio client for Android and web, built on Navidrome · Własna biblioteka muzyki, podcastów i radia na Androida i do przeglądarki</strong></p>
 <p align="center">
   <a href="https://github.com/pi0trdotsys/Piterfy-Android/releases/latest">Download APK</a> ·
   <a href="https://piterfy.prosinski.eu/app/">Open Piterfy Web</a> ·
@@ -50,7 +50,7 @@ large labelled actions for lyrics/queue/playlists and an Ambient / Max OLED swit
 
 ## Tech stack
 
-- Android app in Kotlin, built with Gradle (compileSdk 37, minSdk 24 — Android 7.0 or newer)
+- Android app in Kotlin, built with Gradle (compileSdk 37, minSdk 24 - Android 7.0 or newer)
 - Room database, Glide, Media3 and AndroidX Navigation
 - Two build flavours: `tempus` (Android Auto and Chromecast) and `degoogled` (without Google services)
 - Navidrome or any Subsonic-compatible server as the backend, plus additional Piterfy services (DJ, Connect) on the server side
@@ -74,6 +74,6 @@ Active
 
 ## License
 
-GPL-3.0 — see [LICENSE](LICENSE).
+GPL-3.0 - see [LICENSE](LICENSE).
 
 Piterfy builds on the code of [Tempus](https://github.com/eddyizm/tempus), which descends from [Tempo](https://github.com/CappielloAntonio/tempo) by CappielloAntonio. Thanks also to [SeattleGuy](https://github.com/SeattleGuy) for the Tempus logo design and to the [Tempus contributors](https://github.com/eddyizm/tempus/graphs/contributors). The code is available under the [GPL-3.0](LICENSE) licence, and the Figtree typeface in use under the [SIL Open Font License](third-party/Figtree-OFL.txt).
