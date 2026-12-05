@@ -15,7 +15,7 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           ref: development  # Still builds from development branch
           fetch-depth: 0
