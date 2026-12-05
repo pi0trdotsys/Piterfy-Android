@@ -51,6 +51,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
+          # shellcheck disable=SC2001
           set -euo pipefail
           if [ "$EVENT_NAME" != "pull_request" ]; then
             printf 'android=true\npython=true\nweb=true\nops=true\n' >> "$GITHUB_OUTPUT"
@@ -58,7 +59,6 @@ jobs:
             exit 0
           fi
           files="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
-          # shellcheck disable=SC2001
           echo "Zmienione pliki:"; echo "$files" | sed 's/^/  /'
           own='^\.github/workflows/ci\.yml$'
           match() { if printf '%s\n' "$files" | grep -Eq "$1|$own"; then echo true; else echo false; fi; }
