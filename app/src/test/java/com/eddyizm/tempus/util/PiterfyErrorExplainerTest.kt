@@ -311,4 +311,9 @@ class PiterfyErrorExplainerTest {
         assertFalse(PiterfyErrorExplainer.isListEndpoint(null))
         assertFalse(PiterfyErrorExplainer.isListEndpoint("/"))
     }
+
+    @Test fun http501MeansTheServerLacksTheFeatureNotAFailure() {
+        assertTrue(PiterfyErrorExplainer.isNotImplemented(501))
+        for (code in listOf(404, 500, 502, 503)) assertFalse("$code", PiterfyErrorExplainer.isNotImplemented(code))
+    }
 }
