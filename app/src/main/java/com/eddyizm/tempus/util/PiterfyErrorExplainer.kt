@@ -338,6 +338,13 @@ object PiterfyErrorExplainer {
         return name in LIST_ENDPOINTS
     }
 
+    /**
+     * 501 = serwer nie implementuje tego wywołania (np. Navidrome nie ma podcastów), więc to nie awaria.
+     * Ekran główny pyta o podcasty zaraz po starcie, więc bez tego każde uruchomienie kończyło się paskiem „HTTP 501”.
+     */
+    @JvmStatic
+    fun isNotImplemented(httpStatus: Int): Boolean = httpStatus == 501
+
     private val LIST_ENDPOINTS = setOf(
         "getAlbumList", "getAlbumList2", "getArtists", "getIndexes", "getArtist", "getAlbum", "getMusicDirectory",
         "getPlaylists", "getPlaylist", "getRandomSongs", "getStarred", "getStarred2", "search2", "search3",

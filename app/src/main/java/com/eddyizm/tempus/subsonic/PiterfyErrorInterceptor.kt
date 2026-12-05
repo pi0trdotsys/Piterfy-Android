@@ -25,7 +25,9 @@ class PiterfyErrorInterceptor : Interceptor {
         }
 
         runCatching {
-            if (response.code >= 400) {
+            if (PiterfyErrorExplainer.isNotImplemented(response.code)) {
+                // serwer po prostu nie oferuje tej funkcji (ekrany same pokazują „niedostępne”), to nie błąd do zgłoszenia
+            } else if (response.code >= 400) {
                 report(httpStatus = response.code)
             } else {
                 val code = PiterfyErrorExplainer.subsonicCodeFrom(response.peekBody(PEEK_BYTES).string())
