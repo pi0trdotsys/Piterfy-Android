@@ -58,6 +58,7 @@ jobs:
             exit 0
           fi
           files="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          # shellcheck disable=SC2001
           echo "Zmienione pliki:"; echo "$files" | sed 's/^/  /'
           own='^\.github/workflows/ci\.yml$'
           match() { if printf '%s\n' "$files" | grep -Eq "$1|$own"; then echo true; else echo false; fi; }
