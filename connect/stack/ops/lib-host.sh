@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Piterfy ops: wybór adresu serwera. Ładowane (source) przez deploy.sh, update.sh, where-is-server.sh i check-server.sh.
 #
 # Po restarcie serwer potrafi zmienić nazwę albo adres w sieci (Tailscale: server → pc, DHCP w LAN), a jeden HostName w
