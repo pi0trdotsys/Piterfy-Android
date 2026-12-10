@@ -214,8 +214,16 @@
     return muted || clampLevel(level) <= 0.001 ? "Wyciszono" : "Głośność " + Math.round(clampLevel(level) * 100) + "%";
   }
 
-  /** Czy głośność trzeba robić przez Web Audio (iOS/iPadOS), a nie przez `audio.volume`. */
-  const needsGainNode = (browser) => !!(browser && browser.ios);
+  /**
+   * Czy głośność trzeba robić przez Web Audio (iPadOS), a nie przez `audio.volume`. iPhone nie dostaje GainNode: podpięcie elementu
+   * <audio> pod AudioContext (createMediaElementSource) kieruje cały dźwięk przez dodatkowy graf, co na starych iPhone'ach (A9, iPhone SE 2016)
+   * potrafi przerywać dźwięk i psuje odtwarzanie przy zablokowanym ekranie. iPhone ma przyciski głośności na boku, więc suwak w aplikacji
+   * jest tam zbędny (patrz `hardwareVolumeOnly`).
+   */
+  const needsGainNode = (browser) => !!(browser && browser.ios && !browser.iphone);
+
+  /** iPhone / iPod: głośność tylko przyciskami sprzętowymi; Lite nie pokazuje tam suwaka i nie dotyka Web Audio. */
+  const hardwareVolumeOnly = (browser) => !!(browser && browser.iphone);
 
   /**
    * Czy wolno podpiąć element audio pod Web Audio: strumień z tego samego źródła (albo blob/data), bo dźwięk z innego źródła bez CORS
@@ -242,7 +250,7 @@
   return {
     KEY, HINT_KEY, parseBrowser, weakReasons, describeReasons, paramFromUrl, stripParam, resolve, shouldSuggest,
     nextRepeat, toggleShuffle, repeatState, shuffleOn, repeatLabel, formatTime, progress, fractionAt, withCoverSize, homeLimits,
-    VOLUME_KEY, MUTE_KEY, VOLUME_STEP, clampLevel, levelToGain, gainToLevel, stepLevel, effectiveGain, volumeLabel, needsGainNode, canUseWebAudio,
+    VOLUME_KEY, MUTE_KEY, VOLUME_STEP, clampLevel, levelToGain, gainToLevel, stepLevel, effectiveGain, volumeLabel, needsGainNode, hardwareVolumeOnly, canUseWebAudio,
     needsGestureApply,
   };
 });

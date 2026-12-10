@@ -22,11 +22,14 @@ public final class PiterfyPodcastDownloads extends JobService {
         stopped=true; active=null; jobFinished(params,retry);
     }
     public static void schedule(Context context) {
+        JobScheduler scheduler=context.getSystemService(JobScheduler.class);
+        // Bez zerowania okresu przy każdym starcie aplikacji: istniejące zadanie o tych samych parametrach zostaje.
+        if(PiterfyJobPlan.alreadyScheduled(scheduler,JOB,60*60*1000L,JobInfo.NETWORK_TYPE_UNMETERED,Build.VERSION.SDK_INT>=26))return;
         JobInfo.Builder job=new JobInfo.Builder(JOB,
                 new ComponentName(context,PiterfyPodcastDownloads.class)).setPeriodic(60*60*1000L)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPersisted(true);
         if(Build.VERSION.SDK_INT>=26)job.setRequiresStorageNotLow(true);
-        context.getSystemService(JobScheduler.class).schedule(job.build());
+        scheduler.schedule(job.build());
     }
     public static void refreshSoon(Context context) {
         JobInfo.Builder job=new JobInfo.Builder(JOB+1,

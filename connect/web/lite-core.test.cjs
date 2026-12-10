@@ -206,14 +206,28 @@ test("volumeLabel po polsku", () => {
   assert.equal(core.volumeLabel(undefined, false), "Głośność 100%");
 });
 
-test("needsGainNode: tylko iOS/iPadOS (tam audio.volume jest tylko do odczytu), także iPad w trybie „komputer”", () => {
+test("needsGainNode: tylko iPadOS (tam audio.volume jest tylko do odczytu), także iPad w trybie „komputer”; iPhone nie dostaje Web Audio", () => {
   assert.equal(core.needsGainNode(core.parseBrowser(IPAD_MINI4_IPADOS15, 5)), true);
   assert.equal(core.needsGainNode(core.parseBrowser(IPAD_MOBILE_UA, 5)), true);
-  assert.equal(core.needsGainNode(core.parseBrowser(IPHONE_IOS17, 5)), true);
+  assert.equal(core.needsGainNode(core.parseBrowser(IPHONE_IOS17, 5)), false, "iPhone: bez GainNode (przerywanie dźwięku na A9)");
   assert.equal(core.needsGainNode(core.parseBrowser(MAC_SAFARI17, 0)), false);
   assert.equal(core.needsGainNode(core.parseBrowser(CHROME_DESKTOP, 0)), false);
   assert.equal(core.needsGainNode(core.parseBrowser(ANDROID_CHROME, 5)), false);
   assert.equal(core.needsGainNode(null), false);
+});
+
+test("hardwareVolumeOnly: iPhone, iPod i iPhone z PWA (bez Version/ i Safari/ w UA) — iPad i reszta nie", () => {
+  const IPHONE_SE_PWA = "Mozilla/5.0 (iPhone; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+  const IPOD = "Mozilla/5.0 (iPod touch; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1";
+  assert.equal(core.hardwareVolumeOnly(core.parseBrowser(IPHONE_IOS17, 5)), true);
+  assert.equal(core.hardwareVolumeOnly(core.parseBrowser(IPHONE_SE_PWA, 5)), true);
+  assert.equal(core.hardwareVolumeOnly(core.parseBrowser(IPOD, 5)), true);
+  assert.equal(core.hardwareVolumeOnly(core.parseBrowser(IPAD_MINI4_IPADOS15, 5)), false);
+  assert.equal(core.hardwareVolumeOnly(core.parseBrowser(IPAD_MOBILE_UA, 5)), false);
+  assert.equal(core.hardwareVolumeOnly(core.parseBrowser(ANDROID_CHROME, 5)), false);
+  assert.equal(core.hardwareVolumeOnly(null), false);
+  // iPhone SE (2016) w PWA ma stary WebKit, więc wpada w podpowiedź trybu Lite także bez „Version/” w User-Agencie
+  assert.ok(core.weakReasons({ ua: IPHONE_SE_PWA, touchPoints: 5 }).includes("old-webkit"));
 });
 
 test("canUseWebAudio: własne źródło tak, obce (bez CORS po podpięciu milknie) nie", () => {

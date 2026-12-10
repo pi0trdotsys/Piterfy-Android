@@ -21,7 +21,7 @@ object PiterfyMarkersClient {
     private const val DISK_FILES = 120
     private const val MISS_CACHE = 80
     private const val MISS_TTL_MS = 10 * 60_000L
-    private const val DIR = "piterfy-podcast-markers"
+    const val DIR = "piterfy-podcast-markers"
 
     /** Odstępy między kolejnymi próbami przy „pending”: 20 s, 1 min, 3 min, 6 min, potem rezygnujemy do następnego odcinka. */
     private val PENDING_DELAYS_MS = longArrayOf(20_000L, 60_000L, 180_000L, 360_000L)

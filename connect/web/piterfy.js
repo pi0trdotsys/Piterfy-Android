@@ -1835,12 +1835,23 @@
   // Napisy „Navidrome” poprawiamy tylko w tym, co doszło od ostatniego razu — odtwarzacz zmienia stronę
   // kilka razy na sekundę i przeglądanie za każdym razem całej strony obciążało przeglądarkę.
   let queued = false;
+  let lastUpdate = 0;
   const added = new Set();
+  // Tryb Lite (słabe urządzenia): odtwarzacz Navidrome przerysowuje czas i pasek postępu co chwilę, a każda taka zmiana uruchamiała pełne
+  // update() (kilkanaście przeszukań drzewa DOM). W Lite zmiany wewnątrz odtwarzacza i własnego odtwarzacza Lite nie wywołują update() (przyciski i plakietki
+  // w odtwarzaczu dokłada i tak cykliczne heroCover/qualityBadge/smartPlay), a między kolejnymi update() mija co najmniej 400 ms.
+  const LITE = root.hasAttribute("data-pf-lite");
+  const PLAYER_AREA = ".react-jinke-music-player-main, .react-jinke-music-player-mobile, .pf-lite-np";
+  function insidePlayer(node) {
+    const element = node && node.nodeType === 1 ? node : node && node.parentElement;
+    return !!(element && element.closest && element.closest(PLAYER_AREA));
+  }
   function update() {
     if (queued) return;
     queued = true;
     setTimeout(() => {
       queued = false;
+      lastUpdate = Date.now();
       // Jak w Spotify: aplikacja otwiera się na stronie startowej (start bez adresu załatwia już skrypt w <head>).
       if (/^#?\/?$/.test(location.hash)) location.replace(HOME);
       if(/^#\/song(?:\?.*)?$/.test(location.hash)){location.replace("#/utwory");return;}
@@ -1864,15 +1875,20 @@
       hidePodcasts();
       autoplay();
       bootReveal();
-    }, 50);
+    }, LITE ? Math.max(150, 400 - (Date.now() - lastUpdate)) : 50);
   }
 
   function init() {
     markRoute();
     // Strona przerysowuje się po zalogowaniu i zmianie widoku — wtedy dokładamy wszystko ponownie.
     new MutationObserver((records) => {
-      records.forEach((r) => r.addedNodes.forEach((node) => added.add(node)));
-      update();
+      let relevant = false;
+      records.forEach((r) => {
+        if (LITE && insidePlayer(r.target)) return;   // Lite: czas i pasek postępu w odtwarzaczu nie są powodem do przeglądania całej strony
+        relevant = true;
+        r.addedNodes.forEach((node) => added.add(node));
+      });
+      if (relevant) update();
     }).observe(document.body, { childList: true, subtree: true });
     // Navidrome zmienia tytuł karty przy każdym widoku.
     new MutationObserver(rebrandHead).observe(document.head, { childList: true, subtree: true, characterData: true });
@@ -2112,7 +2128,10 @@
   ["why.css", "podcast.css"].forEach((name) => { const id = "pf-" + name.replace(".", "-"); if (document.getElementById(id)) return; const link = document.createElement("link"); link.rel = "stylesheet"; link.id = id; link.href = "/piterfy-ui/" + name + v; document.head.appendChild(link); });
   const load = (name) => new Promise((resolve) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; el.onload = el.onerror = resolve; document.head.appendChild(el); });
   // podcast-ux.js (rozdziały i pomijanie reklam) dokłada przyciski do paska, który buduje podcast.js; jego CSS dołącza sam
-  Promise.all(["why-core.js", "podcast-core.js", "podcast-ux-core.js"].map(load)).then(() => ["why.js", "podcast.js", "podcast-ux.js"].forEach(load));
+  // Lite: te moduły (~68 KB, trzy cykliczne timery) dochodzą po załadowaniu strony i chwili spokoju albo od razu przy pierwszym dotyku (PiterfyDefer.later);
+  // rdzenie i style zostają na starcie, bo korzysta z nich strona startowa (hub.js). Poza trybem Lite bez zmian.
+  const startUi = () => ["why.js", "podcast.js", "podcast-ux.js"].forEach(load);
+  Promise.all(["why-core.js", "podcast-core.js", "podcast-ux-core.js"].map(load)).then(() => { if (window.PiterfyDefer) window.PiterfyDefer.later(startUi, 3000); else startUi(); });
 })();
 // piterfy-why-loader-end
 
@@ -2132,7 +2151,9 @@
   // Lite: bez okna transkrypcji i trybu nauki (transcript.js, lang-core.js, lang.js: ~90 KB, stały licznik czasu); transkrypcje pokazują napisy z lite-captions.js
   // (lite.js dodaje shim window.PiterfyTranscript), a rdzeń zostaje, bo korzysta z niego podgląd transkrypcji w hub.js
   if (lite) load("transcript-core.js");
-  else load("transcript-core.js").then(() => load("transcript.js")).then(() => load("lang-core.js")).then(() => load("lang.js"));
+  else load("transcript-core.js").then(() => load("transcript.js")).then(() => load("lang-core.js")).then(() => load("lang.js"))
+    // wyszukiwanie zunifikowane: karta „Szukaj w transkrypcjach” obejmuje też odcinki, audycje i słówka (search-all-core.js + search-all.js)
+    .then(() => load("search-all-core.js")).then(() => load("search-all.js"));
 })();
 // piterfy-flow-loader-end
 // piterfy-notify-loader

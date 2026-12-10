@@ -88,7 +88,9 @@ jobs:
           node --check connect/web/compat-core.js
           node --check connect/web/lite-core.js
           node --check connect/web/lite.js
+          node --check connect/web/lite-governor.js
           node --test connect/web/compat-core.test.cjs connect/web/lite-core.test.cjs connect/web/lite-boot.test.cjs connect/web/safari15-compat.test.cjs
+          node --test connect/web/lite-governor.test.cjs connect/web/lite-perf.test.cjs connect/web/lite-budget.test.cjs
           node --check connect/web/dj-core.js
           node --check connect/web/dj-flow.js
           node --check connect/web/transcript-core.js

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: „Usage and cache” (limits and cleaning of recreatable data). -->
+<resources>
+    <string name="cacheu_pref_title">Usage and cache</string>
+    <string name="cacheu_pref_summary">See what takes space on the device and clear covers, transcripts and temporary files</string>
+    <string name="cacheu_title">Usage and cache</string>
+    <string name="cacheu_explain">Only data the app can fetch or build again is cleared here. Your downloads are never touched; remove them from Downloads.</string>
+    <string name="cacheu_measuring">Measuring…</string>
+    <string name="cacheu_images">Cover art</string>
+    <string name="cacheu_images_hint">Covers kept for quick display. The size limit is set under “Size of artwork cache”.</string>
+    <string name="cacheu_transcripts">Transcripts and chapters</string>
+    <string name="cacheu_transcripts_hint">Podcast transcripts, chapters and ad-skip ranges; fetched again from the server when needed.</string>
+    <string name="cacheu_other">Other temporary files</string>
+    <string name="cacheu_other_hint">DJ voice clips, share cards and downloaded app updates.</string>
+    <string name="cacheu_clear">Clear</string>
+    <string name="cacheu_cancel">Cancel</string>
+    <string name="cacheu_close">Close</string>
+    <string name="cacheu_confirm">Clear “%1$s”? It will be fetched or built again when needed. Your downloads stay untouched.</string>
+    <string name="cacheu_cleared">Freed %1$s</string>
+    <string name="cacheu_readonly_title">Not cleared here</string>
+    <string name="cacheu_downloads">Downloads: %1$s (read-only)</string>
+    <string name="cacheu_downloads_external">Downloads: in a folder you chose (not measured)</string>
+    <string name="cacheu_streaming">Streaming cache: %1$s (limit in settings)</string>
+    <string name="cacheu_automatic">About once a day, while charging, the app also removes expired transcripts, unused DJ clips, leftover temporary files and old update packages.</string>
+</resources>

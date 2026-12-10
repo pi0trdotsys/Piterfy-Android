@@ -25,7 +25,7 @@ grep -vE '^(SMTP_HOST|SMTP_PORT|SMTP_USER|SMTP_PASSWORD|SMTP_FROM|SMTP_TLS|SMTP_
   echo "MAIL_FROM_NAME=$NAME"
   echo "MAIL_FROM_ADDR=$FROM"
 } >> "$tmp"
-if chmod --reference=.env "$tmp" 2>/dev/null; then :; else chmod "$(stat -f %Lp .env 2>/dev/null || stat -c %a .env 2>/dev/null || echo 600)" "$tmp"; fi
+if chmod --reference=.env "$tmp" 2>/dev/null; then :; else chmod "$(stat -c %a .env 2>/dev/null || stat -f %Lp .env 2>/dev/null || echo 600)" "$tmp"; fi
 mv "$tmp" .env
 trap - EXIT
 echo "OK: ustawiono SMTP (smtp.resend.com:465, nadawca $FROM); kopia: .env.bak-smtp-$stamp"

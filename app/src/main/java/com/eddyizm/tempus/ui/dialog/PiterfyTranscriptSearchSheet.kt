@@ -19,29 +19,18 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.eddyizm.tempus.App
 import com.eddyizm.tempus.R
-import com.eddyizm.tempus.service.MediaManager
-import com.eddyizm.tempus.subsonic.base.ApiResponse
-import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.ui.activity.MainActivity
-import com.eddyizm.tempus.util.Constants
-import com.eddyizm.tempus.util.NetworkUtil
-import com.eddyizm.tempus.util.PiterfyHaptics
-import com.eddyizm.tempus.util.PiterfyMedia
+import com.eddyizm.tempus.util.PiterfyEpisodeOpener
 import com.eddyizm.tempus.util.PiterfyTranscriptClient
 import com.eddyizm.tempus.util.PiterfyTranscriptModel
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 import kotlin.math.min
 
 /**
@@ -148,29 +137,11 @@ class PiterfyTranscriptSearchSheet : BottomSheetDialogFragment() {
     private fun open(hit: PiterfyTranscriptModel.Hit, anchor: View) {
         if (opening) return
         val activity = activity as? MainActivity ?: return
-        if (NetworkUtil.isOffline()) {
-            Toast.makeText(requireContext(), R.string.transcript_open_failed, Toast.LENGTH_SHORT).show()
-            return
-        }
         opening = true
-        PiterfyHaptics.tick(anchor)
-        App.getSubsonicClientInstance(false).getBrowsingClient().getSong(hit.id).enqueue(object : Callback<ApiResponse> {
-            override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
-                opening = false
-                val song: Child? = response.body()?.subsonicResponse?.song
-                if (song == null || !isAdded) { failed(); return }
-                if (song.type == null && PiterfyMedia.isPodcast(song)) song.type = Constants.MEDIA_TYPE_PODCAST
-                val start = hit.startMs ?: 0L
-                MediaManager.startQueue(activity.mediaBrowserListenableFuture, listOf(song), 0, start)
-                PiterfyHaptics.confirm(anchor)
-                if (hit.startMs != null) Toast.makeText(requireContext(), getString(R.string.transcript_playing_from, PiterfyTranscriptModel.formatTime(start)), Toast.LENGTH_SHORT).show()
-                dismissAllowingStateLoss()
-            }
-
-            override fun onFailure(call: Call<ApiResponse>, t: Throwable) { opening = false; failed() }
-
-            private fun failed() { if (isAdded) Toast.makeText(requireContext(), R.string.transcript_open_failed, Toast.LENGTH_SHORT).show() }
-        })
+        PiterfyEpisodeOpener.open(activity, hit, anchor, { isAdded }) { ok ->
+            opening = false
+            if (ok && isAdded) dismissAllowingStateLoss()
+        }
     }
 
     /** Fragment tekstu ze zaznaczoną szukaną frazą. */

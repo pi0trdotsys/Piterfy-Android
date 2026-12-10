@@ -12,8 +12,8 @@ publikacją wydania i raz na dobę. Wszystkie bramki da się uruchomić lokalnie
 | `python` (full) | Testy serwera: `connect/stack/discover`, `connect/server`, `connect/discovery`, z numpy i ffmpeg, więc testy DJ z prawdziwym dekoderem faktycznie biegną | zmiany w `connect/stack/discover`, `connect/server`, `connect/discovery` |
 | `python` (minimal) | To samo bez numpy i ffmpeg: testy DJ muszą się **pominąć**, nie paść (wcześniej taki błąd wywrócił wydanie) | jak wyżej |
 | `web` | `node --check` wszystkich plików `connect/web/*.js` i `node --test connect/web/*.test.cjs` (razem z zgodnością z Safari 15 i trybem Lite) | zmiany w `connect/web/` |
-| `ops-linux` | `deploy.test.sh` i `update.test.sh` na Linuksie (serwer jest udawany); **wymagany**, bo runner jest zawsze dostępny | zmiany w `connect/stack/` |
-| `ops` (macOS) | To samo na macOS (bash 3.2, jak na Twoim Macu); **tylko informacyjny**: darmowe runnery macOS bywają zajęte, a GitHub anuluje job po długim staniu w kolejce, co blokowało wydania. Łapie błędy specyficzne dla macOS | jak wyżej |
+| `ops-linux` | Testy skryptów operacyjnych na Linuksie (serwer jest udawany): `deploy`, `update`, `hosts` (adresy serwera, netwatch), `backup` (kopie, przywracanie, cron), `set-smtp`, `setup-resend`. Każdy w locale `C` i `C.UTF-8`; **wymagany**, bo runner jest zawsze dostępny | zmiany w `connect/stack/` |
+| `ops` (macOS) | `deploy` i `update` na macOS (bash 3.2, jak na Twoim Macu); **tylko informacyjny**: darmowe runnery macOS bywają zajęte, a GitHub anuluje job po długim staniu w kolejce, co blokowało wydania. Łapie błędy specyficzne dla macOS | jak wyżej |
 | `static` | `actionlint` i `shellcheck` (błędy). Raportuje, ale nie wchodzi do bramki | zawsze |
 | `ci-gate` | Zbiorczy status: przechodzi, gdy żaden z jobów `changes`, `android`, `python`, `web`, `ops-linux` nie zakończył się błędem lub anulowaniem | zawsze |
 
@@ -33,9 +33,16 @@ uprawnienia tylko do odczytu (`contents: read`) i nie używa sekretów, więc be
 - **Noc (`nightly.yml`):** codziennie o 02:23 UTC pełna bramka (z Androidem) oraz build `assemble*Release` obu wariantów bez podpisu
   (to jedyne miejsce, gdzie R8 i zasoby release są sprawdzane poza wydaniem). Testy instrumentalne są pomijane. Porażka zakłada
   zgłoszenie z etykietą `ci-nightly` albo dopisuje komentarz do otwartego. Można go też uruchomić ręcznie (`workflow_dispatch`).
-- **Dependabot (`.github/dependabot.yml`):** raz w tygodniu sprawdza akcje GitHuba i zależności Gradle (do 5 otwartych PR na ekosystem).
-- **Stary `github-pr.yml`:** nadal uruchamia `./gradlew check` na PR. Dubluje Androida z `ci.yml`, więc po sprawdzeniu, że `ci-gate`
-  działa, można go usunąć.
+- **Dependabot (`.github/dependabot.yml`):** raz w tygodniu sprawdza tylko akcje GitHuba (do 5 otwartych PR). Zależności Gradle są poza
+  Dependabotem, bo podbicia AGP, wrappera Gradle czy Retrofit (major) wymagają ręcznej weryfikacji na urządzeniu.
+- **Automatyczne scalanie (`dependabot-automerge.yml`):** PR Dependabota z podbiciem akcji (także major) scala się sam, gdy wszystkie
+  pozostałe workflowy PR-a zakończyły się sukcesem (squash, gałąź usuwana). Workflow nie pobiera ani nie uruchamia kodu z PR-a. Uwaga: PR
+  sprawdza `ci.yml`, ale `github_release.yml` i `nightly.yml` biegną dopiero przy wydaniu i w nocy, więc zmiana wersji akcji użytej tylko
+  tam wychodzi na jaw przy najbliższym wydaniu (sprawdź wtedy log).
+- **Stary `github-pr.yml` ("PR Check"):** uruchamia `./gradlew check` na każdym PR (także przy zmianach samej dokumentacji). Zostawiony celowo:
+  `check` obejmuje coś, czego `ci.yml` nie robi (lint wariantów debug i testy jednostkowe wariantów release), a ochrona gałęzi nie jest
+  włączona, więc nie koliduje z `ci-gate`. Kosztuje ok. 5 min dodatkowego Gradle na PR; jeśli to przeszkadza, usuń plik albo dopisz
+  `lintTempusDebug lintDegoogledDebug` do jobu `android` i wtedy usuń.
 - **Szablon PR (`.github/pull_request_template.md`):** lista kontrolna z testami, dokumentacją i zrzutami ekranu.
 
 ## Te same bramki lokalnie
@@ -55,9 +62,11 @@ ls connect/web/*.js | xargs -n1 node --check
 node --test connect/web/*.test.cjs
 
 # Skrypty operacyjne (bez prawdziwego serwera)
-bash connect/stack/ops/deploy.test.sh
-bash connect/stack/ops/update.test.sh
+for t in deploy update hosts backup set-smtp setup-resend; do bash connect/stack/ops/$t.test.sh; done
+# CI dodatkowo powtarza każdy z nich z LC_ALL=C.UTF-8; lokalnie na macOS użyj LC_ALL=en_US.UTF-8
 ```
+
+Testy `backup` wymagają `sqlite3`, `python3`, `tar` i `gzip` (`zstd` opcjonalnie).
 
 Testy DJ z prawdziwym dekoderem wymagają numpy i ffmpeg (`pip install numpy`, `brew install ffmpeg`); bez nich się pomijają.
 

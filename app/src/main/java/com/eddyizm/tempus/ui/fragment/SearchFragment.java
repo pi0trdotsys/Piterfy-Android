@@ -26,6 +26,10 @@ import com.eddyizm.tempus.helper.recyclerview.CustomLinearSnapHelper;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
+import com.eddyizm.tempus.subsonic.models.AlbumID3;
+import com.eddyizm.tempus.subsonic.models.ArtistID3;
+import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.ui.components.PiterfySearchRows;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.AlbumAdapter;
@@ -33,13 +37,20 @@ import com.eddyizm.tempus.ui.adapter.ArtistAdapter;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
 import com.eddyizm.tempus.ui.adapter.PlaylistHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
+import com.eddyizm.tempus.util.PiterfyEpisodeOpener;
+import com.eddyizm.tempus.util.PiterfyTranscriptModel;
+import com.eddyizm.tempus.util.PiterfyUnifiedSearch;
+import com.eddyizm.tempus.util.PiterfyUnifiedSearchHub;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
 import com.eddyizm.tempus.viewmodel.SearchViewModel;
 import com.eddyizm.tempus.subsonic.models.PlaylistWithSongs;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @UnstableApi
 public class SearchFragment extends Fragment implements ClickCallback {
@@ -57,6 +68,18 @@ public class SearchFragment extends Fragment implements ClickCallback {
     private AlbumAdapter albumAdapter;
     private SongHorizontalAdapter songHorizontalAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
+
+    // Piterfy: wyszukiwanie zunifikowane. Biblioteka i podcasty idą z search3 (albo, offline, z pobranych), transkrypcje i słówka z
+    // PiterfyUnifiedSearchHub; ekran składa z nich jeden stan (PiterfyUnifiedSearch.overall) i nigdy nie zasłania wyniku z innego źródła.
+    private final PiterfyUnifiedSearchHub unifiedHub = new PiterfyUnifiedSearchHub();
+    private AlbumAdapter showAdapter;
+    private SongHorizontalAdapter episodeAdapter;
+    private final Set<String> showIds = new HashSet<>();
+    private PiterfyUnifiedSearch.Source librarySource = PiterfyUnifiedSearch.Source.SKIPPED;
+    private PiterfyUnifiedSearch.Source transcriptSource = PiterfyUnifiedSearch.Source.SKIPPED;
+    private PiterfyUnifiedSearch.Source wordsSource = PiterfyUnifiedSearch.Source.SKIPPED;
+    private boolean unifiedOffline;
+    private int artistRows, albumRows, songRows, showRows, episodeRows, transcriptRows, wordRows;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
@@ -95,16 +118,10 @@ public class SearchFragment extends Fragment implements ClickCallback {
             if (bind != null && bind.searchView.getText().length() < 2) renderRecentSuggestions(recent);
         });
         searchViewModel.getError().observe(getViewLifecycleOwner(), failed -> {
-            if (Boolean.TRUE.equals(failed) && bind != null) {
-                // bez żadnego wyniku na ekranie błąd jest stanem ekranu (offline albo opis błędu z jedną akcją), a nie tylko paskiem
-                boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
-                com.eddyizm.tempus.util.PiterfyErrorExplainer.Explanation why = com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(
-                        com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, null, online));
-                searchState.bind(false, false, why, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
-                bind.searchArtistSector.setVisibility(View.GONE);
-                bind.searchAlbumSector.setVisibility(View.GONE);
-                bind.searchSongSector.setVisibility(View.GONE);
-                bind.emptyResponseContainer.setVisibility(View.VISIBLE);
+            // błąd „wszystkich utworów” (loadAll) nie oznacza, że szukanie w bibliotece zawiodło: liczy się tylko ten, na który czekamy
+            if (Boolean.TRUE.equals(failed) && bind != null && librarySource == PiterfyUnifiedSearch.Source.LOADING) {
+                librarySource = PiterfyUnifiedSearch.Source.FAILED;
+                renderUnified();
             }
         });
         searchViewModel.getLoadingAll().observe(getViewLifecycleOwner(), loading -> {
@@ -112,7 +129,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
             bind.allSongs.setEnabled(!Boolean.TRUE.equals(loading));
             bind.allSongs.setText(Boolean.TRUE.equals(loading) ? R.string.search_all_songs_loading : R.string.piterfy_play_all_results);
         });
-        bind.allSongs.setOnClickListener(v -> searchViewModel.loadAll().observe(getViewLifecycleOwner(), songs -> {
+        bind.allSongs.setOnClickListener(v -> searchViewModel.loadAll().observe(getViewLifecycleOwner(), all -> {
+            // „Odtwórz wszystkie wyniki” dotyczy muzyki; odcinki mają własną sekcję Podcasty
+            List<Child> songs = all == null ? null : PiterfyUnifiedSearch.splitSongs(all).getMusic();
             if (songs != null && !songs.isEmpty()) {
                 MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
                 activity.setBottomSheetInPeek(true);
@@ -144,6 +163,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         suggestionHandler.removeCallbacksAndMessages(null);
+        unifiedHub.cancel();
         searchViewModel.cancel();
         super.onDestroyView();
         bind = null;
@@ -179,6 +199,18 @@ public class SearchFragment extends Fragment implements ClickCallback {
         reapplyPlayback();
 
         bind.searchResultTracksRecyclerView.setAdapter(songHorizontalAdapter);
+
+        // Podcasty: audycje (poziomo) i odcinki (lista)
+        bind.searchResultShowRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        bind.searchResultShowRecyclerView.setHasFixedSize(true);
+        showAdapter = new AlbumAdapter(this);
+        bind.searchResultShowRecyclerView.setAdapter(showAdapter);
+        new CustomLinearSnapHelper().attachToRecyclerView(bind.searchResultShowRecyclerView);
+
+        bind.searchResultEpisodeRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        episodeAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, true, true, null);
+        episodeAdapter.setMediaBrowserListenableFuture(mediaBrowserListenableFuture);
+        bind.searchResultEpisodeRecyclerView.setAdapter(episodeAdapter);
 
         bind.allsongsview.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.allsongsview.setHasFixedSize(true);
@@ -301,48 +333,139 @@ public class SearchFragment extends Fragment implements ClickCallback {
         }
     }
     private void performSearch(String query) {
-        searchViewModel.search3(query).observe(getViewLifecycleOwner(), result -> {
-            if (result == null || !query.equals(searchViewModel.getQuery())) return;
-            int sectionsThatMatchedTheQuery = 0;
-            if (bind != null) {
-                if (result.getArtists() != null && !result.getArtists().isEmpty()) {
-                    bind.searchArtistSector.setVisibility(!result.getArtists().isEmpty() ? View.VISIBLE : View.GONE);
-                    artistAdapter.setItems(result.getArtists());
-                    sectionsThatMatchedTheQuery+=1;
-                } else {
-                    artistAdapter.setItems(Collections.emptyList());
-                    bind.searchArtistSector.setVisibility(View.GONE);
-                }
+        unifiedHub.cancel();
+        unifiedOffline = com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+        clearUnifiedResults();
+        librarySource = PiterfyUnifiedSearch.Source.LOADING;
+        transcriptSource = unifiedHub.usesTranscripts(unifiedOffline) ? PiterfyUnifiedSearch.Source.LOADING : PiterfyUnifiedSearch.Source.SKIPPED;
+        wordsSource = unifiedHub.usesWords() ? PiterfyUnifiedSearch.Source.LOADING : PiterfyUnifiedSearch.Source.SKIPPED;
+        bind.allSongs.setVisibility(unifiedOffline ? View.GONE : View.VISIBLE);
+        bind.searchResultLayout.setVisibility(View.VISIBLE);
+        renderUnified();
 
-                if (result.getAlbums() != null && !result.getAlbums().isEmpty()) {
-                    bind.searchAlbumSector.setVisibility(!result.getAlbums().isEmpty() ? View.VISIBLE : View.GONE);
-                    albumAdapter.setItems(result.getAlbums());
-                    sectionsThatMatchedTheQuery+=1;
-                } else {
-                    albumAdapter.setItems(Collections.emptyList());
-                    bind.searchAlbumSector.setVisibility(View.GONE);
-                }
+        if (unifiedOffline) {
+            searchViewModel.cancel();    // bez sieci szukamy tylko lokalnie: żadna wcześniejsza prośba do serwera nie ma już wpływu na ekran
+        } else {
+            searchViewModel.search3(query).observe(getViewLifecycleOwner(), result -> {
+                if (result == null || bind == null || !query.equals(searchViewModel.getQuery())) return;
+                applyLibrary(result.getArtists(), result.getAlbums(), result.getSongs());
+                librarySource = PiterfyUnifiedSearch.Source.READY;
+                renderUnified();
+            });
+        }
 
-                if (result.getSongs() != null && !result.getSongs().isEmpty()) {
-                    bind.searchSongSector.setVisibility(!result.getSongs().isEmpty() ? View.VISIBLE : View.GONE);
-                    songHorizontalAdapter.setItems(result.getSongs());
-                    sectionsThatMatchedTheQuery+=1;
-                } else {
-                    songHorizontalAdapter.setItems(Collections.emptyList());
-                    bind.searchSongSector.setVisibility(View.GONE);
-                }
+        unifiedHub.start(query, unifiedOffline, new PiterfyUnifiedSearchHub.Listener() {
+            @Override
+            public void onTranscripts(@NonNull String q, @Nullable List<PiterfyTranscriptModel.Hit> hits) {
+                if (bind == null || !query.equals(q)) return;
+                List<PiterfyTranscriptModel.Hit> rows = PiterfyUnifiedSearch.transcriptRows(hits, PiterfyUnifiedSearch.PER_EPISODE_HITS, PiterfyUnifiedSearch.MAX_TRANSCRIPT_ROWS);
+                transcriptRows = rows.size();
+                PiterfySearchRows.fillTranscripts(bind.searchTranscriptContainer, rows, q, (hit, anchor) -> openTranscriptHit(hit, anchor));
+                transcriptSource = hits == null ? PiterfyUnifiedSearch.Source.FAILED : PiterfyUnifiedSearch.Source.READY;
+                renderUnified();
+            }
 
-                if (sectionsThatMatchedTheQuery == 0) {
-                    searchState.bind(false, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
-                            com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
-                    bind.emptyResponseContainer.setVisibility(View.VISIBLE);
-                } else {
-                    bind.emptyResponseContainer.setVisibility(View.GONE);
-                }
+            @Override
+            public void onWords(@NonNull String q, @NonNull List<PiterfyUnifiedSearch.WordHit> hits) {
+                if (bind == null || !query.equals(q)) return;
+                wordRows = hits.size();
+                PiterfySearchRows.fillWords(bind.searchWordsContainer, hits, q);
+                wordsSource = PiterfyUnifiedSearch.Source.READY;
+                renderUnified();
+            }
+
+            @Override
+            public void onLocal(@NonNull String q, @NonNull List<Child> songs) {
+                if (bind == null || !query.equals(q)) return;
+                applyLibrary(null, null, songs);
+                librarySource = PiterfyUnifiedSearch.Source.READY;
+                renderUnified();
             }
         });
+    }
 
-        bind.searchResultLayout.setVisibility(View.VISIBLE);
+    private void clearUnifiedResults() {
+        showIds.clear();
+        artistAdapter.setItems(Collections.emptyList());
+        albumAdapter.setItems(Collections.emptyList());
+        songHorizontalAdapter.setItems(Collections.emptyList());
+        showAdapter.setItems(Collections.emptyList());
+        episodeAdapter.setItems(Collections.emptyList());
+        bind.searchTranscriptContainer.removeAllViews();
+        bind.searchWordsContainer.removeAllViews();
+        artistRows = albumRows = songRows = showRows = episodeRows = transcriptRows = wordRows = 0;
+    }
+
+    /** Wyniki biblioteki (search3 albo pobrane): podział na muzykę i podcasty, audycje wydzielone z albumów i wykonawców. */
+    private void applyLibrary(@Nullable List<ArtistID3> artists, @Nullable List<AlbumID3> albums, @Nullable List<Child> songs) {
+        PiterfyUnifiedSearch.MediaSplit media = PiterfyUnifiedSearch.splitSongs(songs);
+        PiterfyUnifiedSearch.AlbumSplit split = PiterfyUnifiedSearch.splitAlbums(albums, media.getEpisodes());
+        List<ArtistID3> people = PiterfyUnifiedSearch.withoutShowArtists(artists, split.getShows());
+        List<Child> episodes = media.getEpisodes().size() > PiterfyUnifiedSearch.MAX_EPISODES
+                ? new ArrayList<>(media.getEpisodes().subList(0, PiterfyUnifiedSearch.MAX_EPISODES)) : media.getEpisodes();
+        showIds.clear();
+        for (AlbumID3 show : split.getShows()) if (show.getId() != null) showIds.add(show.getId());
+        artistAdapter.setItems(people);
+        albumAdapter.setItems(split.getMusic());
+        songHorizontalAdapter.setItems(media.getMusic());
+        showAdapter.setItems(split.getShows());
+        episodeAdapter.setItems(episodes);
+        artistRows = people.size();
+        albumRows = split.getMusic().size();
+        songRows = media.getMusic().size();
+        showRows = split.getShows().size();
+        episodeRows = episodes.size();
+    }
+
+    /** Jedno miejsce, które z liczników i stanów źródeł układa ekran: sekcje z wynikami, uwaga o źródłach i stan pusty/błąd/offline/ładowanie. */
+    private void renderUnified() {
+        if (bind == null) return;
+        bind.searchArtistSector.setVisibility(artistRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchAlbumSector.setVisibility(albumRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchSongSector.setVisibility(songRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchPodcastSector.setVisibility(showRows + episodeRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchResultShowRecyclerView.setVisibility(showRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchResultEpisodeRecyclerView.setVisibility(episodeRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchTranscriptSector.setVisibility(transcriptRows > 0 ? View.VISIBLE : View.GONE);
+        bind.searchWordsSector.setVisibility(wordRows > 0 ? View.VISIBLE : View.GONE);
+
+        boolean hasContent = artistRows + albumRows + songRows + showRows + episodeRows + transcriptRows + wordRows > 0;
+        PiterfyUnifiedSearch.Overall overall = PiterfyUnifiedSearch.overall(librarySource, transcriptSource, wordsSource, hasContent, unifiedOffline);
+
+        if (overall.getPartial()) {
+            bind.searchUnifiedNote.setText(R.string.piterfy_search_note_partial);
+        } else if (unifiedOffline && hasContent) {
+            bind.searchUnifiedNote.setText(R.string.piterfy_search_note_offline);
+        }
+        bind.searchUnifiedNote.setVisibility(overall.getPartial() || (unifiedOffline && hasContent) ? View.VISIBLE : View.GONE);
+
+        boolean online = !unifiedOffline;
+        switch (overall.getKind()) {
+            case CONTENT:
+                bind.emptyResponseContainer.setVisibility(View.GONE);
+                return;
+            case LOADING:
+                searchState.bind(false, true, null, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
+                break;
+            case ERROR:
+                // bez żadnego wyniku na ekranie błąd jest stanem ekranu (opis błędu z jedną akcją), a nie tylko paskiem
+                com.eddyizm.tempus.util.PiterfyErrorExplainer.Explanation why = com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(
+                        com.eddyizm.tempus.util.PiterfyErrorExplainer.failureOf(com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, null, online));
+                searchState.bind(false, false, why, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
+                break;
+            case OFFLINE:
+                searchState.bind(false, false, null, false, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
+                break;
+            default:
+                searchState.bind(false, false, null, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.SEARCH);
+                break;
+        }
+        bind.emptyResponseContainer.setVisibility(View.VISIBLE);
+    }
+
+    private void openTranscriptHit(PiterfyTranscriptModel.Hit hit, View anchor) {
+        if (activity == null) return;
+        PiterfyEpisodeOpener.open(activity, hit, anchor, () -> bind != null && isAdded(), ok -> kotlin.Unit.INSTANCE);
     }
 
     private boolean isQueryValid(String query) {
@@ -365,6 +488,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
         songHorizontalAdapter.notifyDataSetChanged();
+        episodeAdapter.notifyDataSetChanged();
         activity.setBottomSheetInPeek(true);
     }
 
@@ -388,6 +512,13 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onAlbumClick(Bundle bundle) {
+        AlbumID3 clicked = bundle.getParcelable(Constants.ALBUM_OBJECT);
+        if (clicked != null && clicked.getId() != null && showIds.contains(clicked.getId())) {
+            // audycja podcastowa z wyników: strona audycji (odcinki, filtry, postęp), jak na ekranie Podcasty
+            bundle.putBoolean("piterfy_downloaded_only", unifiedOffline);
+            com.eddyizm.tempus.ui.components.PiterfyTransitions.navigate(requireView(), R.id.piterfyPodcastShowFragment, bundle);
+            return;
+        }
         com.eddyizm.tempus.ui.components.PiterfyTransitions.navigate(requireView(), R.id.albumPageFragment, bundle);
     }
 
@@ -411,12 +542,14 @@ public class SearchFragment extends Fragment implements ClickCallback {
             if (songHorizontalAdapter != null) {
                 Boolean playing = playbackViewModel.getIsPlaying().getValue();
                 songHorizontalAdapter.setPlaybackState(id, playing != null && playing);
+                if (episodeAdapter != null) episodeAdapter.setPlaybackState(id, playing != null && playing);
             }
         });
         playbackViewModel.getIsPlaying().observe(getViewLifecycleOwner(), playing -> {
             if (songHorizontalAdapter != null) {
                 String id = playbackViewModel.getCurrentSongId().getValue();
                 songHorizontalAdapter.setPlaybackState(id, playing != null && playing);
+                if (episodeAdapter != null) episodeAdapter.setPlaybackState(id, playing != null && playing);
             }
         });
     }
@@ -426,10 +559,12 @@ public class SearchFragment extends Fragment implements ClickCallback {
             String id = playbackViewModel.getCurrentSongId().getValue();
             Boolean playing = playbackViewModel.getIsPlaying().getValue();
             songHorizontalAdapter.setPlaybackState(id, playing != null && playing);
+            if (episodeAdapter != null) episodeAdapter.setPlaybackState(id, playing != null && playing);
         }
     }
 
     private void setMediaBrowserListenableFuture() {
         songHorizontalAdapter.setMediaBrowserListenableFuture(mediaBrowserListenableFuture);
+        if (episodeAdapter != null) episodeAdapter.setMediaBrowserListenableFuture(mediaBrowserListenableFuture);
     }
 }

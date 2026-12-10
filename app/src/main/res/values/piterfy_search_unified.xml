@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: wyszukiwanie zunifikowane (biblioteka, podcasty, transkrypcje, słówka w jednym polu) -->
+    <string name="piterfy_search_podcasts">Podcasts</string>
+    <string name="piterfy_search_transcripts">In transcripts</string>
+    <string name="piterfy_search_words">Words</string>
+    <string name="piterfy_search_note_offline">Offline: searching only downloads and saved words.</string>
+    <string name="piterfy_search_note_partial">Some sources did not respond, so results may be incomplete.</string>
+    <string name="piterfy_search_word_cd">Word %1$s, meaning %2$s</string>
+    <string name="piterfy_search_word_due">due for review</string>
+</resources>

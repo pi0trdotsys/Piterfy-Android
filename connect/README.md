@@ -181,3 +181,7 @@ The server exposes `GET /piterfy-api/notify/feed` and `GET/POST /piterfy-api/not
 ## Mail design, Resend and Lite captions
 
 All server mail uses one branded template (`discover/mail_theme.py`, `mail_templates.py`, `mail_send.py`; logo embedded as a CID image; sender via `MAIL_FROM_*`). `stack/ops/setup-resend.sh` configures sending through Resend for `prosinski.eu` (domain, Cloudflare DNS records, verification, a sending-only key) and `set-smtp.sh` writes the SMTP settings into the server `.env`. Lite mode gained captions with translation and tracking and a touch volume control (Web Audio on iOS), and its startup budget is guarded by `lite-budget.test.cjs`.
+
+## Unified search
+
+The Android search screen and the web "Podcasty" search card now cover the library, podcasts, transcripts and the language-learning vocabulary in one field, without a new server endpoint: Navidrome `search3` (episodes are split from music and their shows from the albums), `GET /piterfy-api/transcript/search` and `GET /piterfy-api/vocab` (matched locally). Android: `PiterfyUnifiedSearch` (pure split/rank/state logic), `PiterfyUnifiedSearchHub` (transcripts, vocabulary and the offline downloads source, cancelled per query), `PiterfySearchRows`, `PiterfyEpisodeOpener` (open an episode at a transcript hit); offline it searches only downloads and cached words. Web: `search-all-core.js` + `search-all.js` extend the transcript search card (full mode only; Lite is unchanged), tests in `search-all-core.test.cjs`.

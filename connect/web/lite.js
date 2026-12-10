@@ -8,10 +8,11 @@
  * Atrybut data-pf-lite-player pojawia się dopiero po zbudowaniu odtwarzacza; gdyby coś poszło nie tak, zostaje natywny panel
  * (powiększony przez lite.css), więc muzyką da się sterować zawsze. Logika bez DOM: lite-core.js (testy: lite-core.test.cjs).
  *
- * Dotykowa głośność (pasek i „Teraz gra”): suwak, −/+ i wyciszenie. Na iPhone i iPadzie `audio.volume` jest tylko do odczytu, więc tam głośność
- * idzie przez Web Audio (GainNode): graf powstaje dopiero po dotyku użytkownika (iOS tego wymaga) i tylko gdy poziom jest inny niż pełny albo
+ * Dotykowa głośność (pasek i „Teraz gra”): suwak, −/+ i wyciszenie, tylko na iPadzie i poza iOS. Na iPadzie `audio.volume` jest tylko do odczytu, więc
+ * tam głośność idzie przez Web Audio (GainNode): graf powstaje dopiero po dotyku użytkownika (iOS tego wymaga) i tylko gdy poziom jest inny niż pełny albo
  * użytkownik sam ruszy suwakiem; przy pełnej głośności Web Audio w ogóle nie jest dotykane. Gdy się nie da (obce źródło dźwięku, brak
- * AudioContext), suwak jest wyłączony z uczciwą podpowiedzią o przyciskach z boku urządzenia.
+ * AudioContext), suwak jest wyłączony z uczciwą podpowiedzią o przyciskach z boku urządzenia. Na iPhonie (np. SE 2016) suwaka nie ma wcale
+ * i Web Audio nie jest dotykane: graf przez AudioContext przerywał dźwięk na A9, a telefon ma przyciski głośności na boku.
  * Napisy (tekst piosenki albo transkrypcja, ze śledzeniem i tłumaczeniem): lite-captions.js, ładowany dopiero przy pierwszym otwarciu. */
 (() => {
   "use strict";
@@ -87,7 +88,9 @@
   const playerState = () => { const s = store(); try { return s ? s.getState().player : null; } catch (e) { return null; } };
   const audioEl = () => document.querySelector("audio.music-player-audio, .react-jinke-music-player-main audio");
   const nativeControl = (selector) => document.querySelector(".react-jinke-music-player-main " + selector + ", .react-jinke-music-player-mobile " + selector);
-  const iOS = core.needsGainNode(core.parseBrowser(navigator.userAgent, navigator.maxTouchPoints)); // na iOS audio.volume jest tylko do odczytu
+  const browser = core.parseBrowser(navigator.userAgent, navigator.maxTouchPoints);
+  const iOS = core.needsGainNode(browser);                // iPad: audio.volume jest tylko do odczytu, głośność przez Web Audio (GainNode)
+  const hwVolume = core.hardwareVolumeOnly(browser);      // iPhone: bez suwaka i bez Web Audio, głośność przyciskami z boku
 
   const ui = {};
   let liked = false, likedFor = "", seeking = false, lastUuid = "", open = false;
@@ -100,9 +103,9 @@
   }
 
   // ── głośność ────────────────────────────────────────────────────────────
-  // tryby: "element" (audio.volume), "pending" (iOS: Web Audio jeszcze nie ruszone), "gain" (iOS: GainNode działa), "off" (się nie da)
+  // tryby: "element" (audio.volume), "pending" (iPad: Web Audio jeszcze nie ruszone), "gain" (iPad: GainNode działa), "off" (się nie da; iPhone: od początku, bez suwaka)
   const savedLevel = read(core.VOLUME_KEY);
-  const vol = { level: savedLevel === null ? null : core.clampLevel(savedLevel), muted: read(core.MUTE_KEY) === "1", mode: iOS ? "pending" : "element", ctx: null, gain: null, el: null, note: "" };
+  const vol = { level: savedLevel === null ? null : core.clampLevel(savedLevel), muted: read(core.MUTE_KEY) === "1", mode: hwVolume ? "off" : iOS ? "pending" : "element", ctx: null, gain: null, el: null, note: "" };
   const widgets = [];
   const HINT_OFF = "Ta przeglądarka nie pozwala regulować głośności z aplikacji — użyj przycisków głośności na boku urządzenia.";
 
@@ -345,17 +348,19 @@
     const meta = el("span", "pf-lite-meta", expand);
     ui.barTitle = el("b", "pf-lite-title", meta);
     ui.barArtist = el("span", "pf-lite-artist", meta);
-    ui.volBtn = button("pf-lite-btn pf-lite-volbtn", "Głośność", "vol", bar);
+    if (!hwVolume) ui.volBtn = button("pf-lite-btn pf-lite-volbtn", "Głośność", "vol", bar);
     ui.barPlay = button("pf-lite-play pf-lite-play-bar", "Odtwórz", "play", bar);
     ui.barProgress = el("i", "pf-lite-bar-progress", bar);
     ui.expand = expand;
     expand.addEventListener("click", () => setOpen(true));
-    ui.pop = el("div", "pf-lite-volpop", wrap);   // suwak głośności nad paskiem
+    ui.pop = el("div", "pf-lite-volpop", wrap);   // suwak głośności nad paskiem (iPhone: pusty i zawsze schowany)
     ui.pop.hidden = true;
-    volumeWidget(ui.pop, "pf-lite-volw-pop");
-    ui.volBtn.setAttribute("aria-haspopup", "true");
-    ui.volBtn.setAttribute("aria-expanded", "false");
-    ui.volBtn.addEventListener("click", () => setPop(ui.pop.hidden));
+    if (!hwVolume) {
+      volumeWidget(ui.pop, "pf-lite-volw-pop");
+      ui.volBtn.setAttribute("aria-haspopup", "true");
+      ui.volBtn.setAttribute("aria-expanded", "false");
+      ui.volBtn.addEventListener("click", () => setPop(ui.pop.hidden));
+    }
 
     // pełny ekran „Teraz gra”
     const sheet = el("div", "pf-lite-sheet", wrap);
@@ -396,7 +401,7 @@
     ui.caps = button("pf-lite-btn pf-lite-small pf-lite-capsbtn", "Napisy", "caps", sub);
     ui.caps.setAttribute("aria-pressed", "false");
 
-    volumeWidget(sheet, "pf-lite-vol");
+    if (!hwVolume) volumeWidget(sheet, "pf-lite-vol");
     const off = el("button", "pf-lite-off", sheet, "Wyłącz tryb Lite (pełna wersja)");
     off.type = "button";
     off.addEventListener("click", () => setLite(false));
@@ -420,13 +425,13 @@
     bindSlider(slider);
     document.addEventListener("keydown", (event) => { if (event.key === "Escape") { if (!ui.pop.hidden) setPop(false); else if (open) setOpen(false); } });
     // dotknięcie poza suwakiem głośności zamyka go
-    document.addEventListener("pointerdown", (event) => { if (!ui.pop.hidden && !ui.pop.contains(event.target) && !ui.volBtn.contains(event.target)) setPop(false); }, true);
+    document.addEventListener("pointerdown", (event) => { if (!ui.pop.hidden && !ui.pop.contains(event.target) && !(ui.volBtn && ui.volBtn.contains(event.target))) setPop(false); }, true);
     return wrap;
   }
 
   function setPop(value) {
     ui.pop.hidden = !value;
-    ui.volBtn.setAttribute("aria-expanded", value ? "true" : "false");
+    if (ui.volBtn) ui.volBtn.setAttribute("aria-expanded", value ? "true" : "false");
     if (value) paintVolume();
   }
 

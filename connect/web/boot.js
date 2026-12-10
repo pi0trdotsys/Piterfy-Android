@@ -52,6 +52,8 @@
       root.setAttribute("data-pf-lite", "1");
       root.setAttribute("data-pf-motion", "reduced");
       document.write('<link rel="stylesheet" id="pf-lite-css" href="/piterfy-ui/lite.css?v=' + bootVersion + '">');
+      // regulator timerów (lite-governor.js, ~5 KB): krótkie setInterval tykają najwyżej co 1 s, a w tle rzadziej; musi być przed resztą skryptów
+      document.write('<script src="/piterfy-ui/lite-governor.js?v=' + bootVersion + '"><\/script>');
     }
   } catch (e) { lite = false; }
 

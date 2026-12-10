@@ -74,10 +74,14 @@ public class CustomGlideRequest {
     /** [circle]: okładka będzie przycięta do koła (zdjęcia wykonawców), więc zamienniki też są kołem. */
     public static RequestOptions createRequestOptions(Context context, String item, ResourceType type,
                                                       @Nullable String title, @Nullable String subtitle, boolean circle) {
+        // Jeden zamiennik dla fallback i error: w jednym żądaniu Glide pokazuje najwyżej jeden z nich naraz (fallback gdy
+        // model jest pusty, error gdy ładowanie się nie udało), więc wspólny obiekt jest bezpieczny. Dotąd każdy bind
+        // listy budował dwie identyczne okładki rysowane na Canvasie (po sześć Paintów każda), nawet gdy obraz był w cache.
+        Drawable replacement = getPlaceholder(context, type, item, title, subtitle, circle);
         return new RequestOptions()
                 .placeholder(coverPlaceholder(context, item, circle))
-                .fallback(getPlaceholder(context, type, item, title, subtitle, circle))
-                .error(getPlaceholder(context, type, item, title, subtitle, circle))
+                .fallback(replacement)
+                .error(replacement)
                 .diskCacheStrategy(DEFAULT_DISK_CACHE_STRATEGY)
                 .signature(new ObjectKey(item != null ? item : 0))
                 .transform(new CenterCrop(), new PiterfyRoundedCorners(CustomGlideRequest.CORNER_RADIUS));

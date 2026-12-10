@@ -14,7 +14,7 @@ import com.eddyizm.tempus.appearance.PiterfyAppIcon
  */
 class PiterfyAppearanceJob : JobService() {
     companion object {
-        private const val JOB = 72861
+        private const val JOB = 72892  // 72861/72862 zajmuje PiterfyOfflinePrep (kolidowało)
         private const val EVERY_MS = 6L * 60 * 60 * 1000
 
         @JvmStatic

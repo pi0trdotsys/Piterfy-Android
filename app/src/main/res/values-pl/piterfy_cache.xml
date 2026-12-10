@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: „Zużycie i pamięć podręczna” (limity i sprzątanie danych odtwarzalnych). -->
+<resources>
+    <string name="cacheu_pref_title">Zużycie i pamięć podręczna</string>
+    <string name="cacheu_pref_summary">Zobacz, co zajmuje miejsce na urządzeniu, i wyczyść okładki, transkrypcje oraz pliki tymczasowe</string>
+    <string name="cacheu_title">Zużycie i pamięć podręczna</string>
+    <string name="cacheu_explain">Czyszczone są tu tylko dane, które aplikacja może pobrać albo zbudować ponownie. Twoich pobrań nie ruszamy nigdy; usuwasz je w Pobranych.</string>
+    <string name="cacheu_measuring">Liczę…</string>
+    <string name="cacheu_images">Okładki</string>
+    <string name="cacheu_images_hint">Okładki trzymane dla szybkiego wyświetlania. Limit rozmiaru ustawiasz w „Rozmiar cache dla okładek”.</string>
+    <string name="cacheu_transcripts">Transkrypcje i rozdziały</string>
+    <string name="cacheu_transcripts_hint">Transkrypcje podcastów, rozdziały i przedziały reklam; w razie potrzeby pobieramy je z serwera ponownie.</string>
+    <string name="cacheu_other">Inne pliki tymczasowe</string>
+    <string name="cacheu_other_hint">Głosy DJ, karty do udostępnienia i pobrane aktualizacje aplikacji.</string>
+    <string name="cacheu_clear">Wyczyść</string>
+    <string name="cacheu_cancel">Anuluj</string>
+    <string name="cacheu_close">Zamknij</string>
+    <string name="cacheu_confirm">Wyczyścić „%1$s”? W razie potrzeby zostanie pobrane albo zbudowane od nowa. Twoje pobrania zostają nietknięte.</string>
+    <string name="cacheu_cleared">Zwolniono %1$s</string>
+    <string name="cacheu_readonly_title">Nie czyszczone tutaj</string>
+    <string name="cacheu_downloads">Pobrania: %1$s (tylko do odczytu)</string>
+    <string name="cacheu_downloads_external">Pobrania: w wybranym przez Ciebie folderze (nie mierzymy)</string>
+    <string name="cacheu_streaming">Pamięć strumieniowania: %1$s (limit w ustawieniach)</string>
+    <string name="cacheu_automatic">Mniej więcej raz na dobę, podczas ładowania, aplikacja usuwa też wygasłe transkrypcje, nieużyte głosy DJ, osierocone pliki tymczasowe i stare paczki aktualizacji.</string>
+</resources>

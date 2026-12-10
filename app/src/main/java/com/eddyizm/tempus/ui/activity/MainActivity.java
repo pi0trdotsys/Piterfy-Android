@@ -1121,6 +1121,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private static String promptedUpdateVersion = "";
+    private static final java.util.concurrent.ExecutorService UPDATE_CHECK_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /**
      * Piterfy: aktualizacja z poziomu aplikacji (PiterfyUpdateManager, jak w Szpili i Kropi). Pyta GitHuba przy starcie
@@ -1128,7 +1130,9 @@ public class MainActivity extends BaseActivity {
      */
     private void checkTempusUpdate() {
         if (!Preferences.isGithubUpdateEnabled() || !PiterfyUpdateManager.INSTANCE.supported()) return;
-        java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+        // Jeden współdzielony wątek: dotąd każdy onResume zostawiał po sobie nowy, nigdy niezamykany executor.
+        // Kolejność nie szkodzi — autoCheck i tak ogranicza się do jednego zapytania na 3 godziny.
+        UPDATE_CHECK_EXECUTOR.execute(() -> {
             PiterfyUpdateLogic.Update update = PiterfyUpdateManager.INSTANCE.autoCheck(getApplicationContext());
             if (update == null || update.getVersion().equals(promptedUpdateVersion)) return;
             runOnUiThread(() -> {

@@ -28,7 +28,7 @@ class PiterfyDJPreload {
     @Volatile private var generation=0
     @Volatile private var writer:CacheWriter?=null
     private var voiceBusy=false
-    private val folder=File(App.getContext().cacheDir,"piterfy-dj-voice").apply{mkdirs()}
+    private val folder=File(App.getContext().cacheDir,com.eddyizm.tempus.util.PiterfyCacheTargets.VOICE_DIR).apply{mkdirs()}
     private fun voiceFile(key:String):File? {
         if(!key.matches(Regex("[0-9a-f]{64}")))return null
         val owner=MessageDigest.getInstance("SHA-256").digest(PiterfyLibrary.account().toByteArray()).joinToString(""){"%02x".format(it)}

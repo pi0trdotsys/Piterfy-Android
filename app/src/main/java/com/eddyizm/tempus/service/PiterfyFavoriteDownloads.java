@@ -25,10 +25,13 @@ public final class PiterfyFavoriteDownloads extends JobService {
     }
     public static String status(Context c){return prefs(c).getString(PiterfyLibrary.account()+":status","Ulubione zostaną sprawdzone przez Wi-Fi.");}
     public static void schedule(Context c){
+        JobScheduler scheduler=c.getSystemService(JobScheduler.class);
+        // Bez zerowania okresu przy każdym starcie aplikacji: istniejące zadanie o tych samych parametrach zostaje.
+        if(PiterfyJobPlan.alreadyScheduled(scheduler,JOB,15*60*1000L,JobInfo.NETWORK_TYPE_UNMETERED,Build.VERSION.SDK_INT>=26))return;
         JobInfo.Builder job=new JobInfo.Builder(JOB,new ComponentName(c,PiterfyFavoriteDownloads.class))
             .setPeriodic(15*60*1000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setPersisted(true);
         if(Build.VERSION.SDK_INT>=26)job.setRequiresStorageNotLow(true);
-        c.getSystemService(JobScheduler.class).schedule(job.build());
+        scheduler.schedule(job.build());
     }
     public static void refreshSoon(Context c){
         if(Preferences.getServerId()==null||Preferences.getUser()==null||!enabled(c))return;

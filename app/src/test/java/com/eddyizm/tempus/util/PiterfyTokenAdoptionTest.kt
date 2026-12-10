@@ -28,6 +28,7 @@ class PiterfyTokenAdoptionTest {
         "res/layout/piterfy_show_list_pane.xml",
         "res/layout/view_piterfy_episode_detail.xml",
         "res/layout/piterfy_settings_group_header.xml",
+        "res/layout/item_search_hit.xml",
         "res/layout/item_library_catalogue_album_row.xml",
         "res/layout/item_library_catalogue_artist_row.xml",
         "res/layout/fragment_album_catalogue.xml",

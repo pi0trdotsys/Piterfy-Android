@@ -872,3 +872,39 @@ Dopóki maile idą przez Gmail, adres nadawcy to konto Gmail (Gmail podmienia ob
 #### Tryb Lite: napisy z tłumaczeniem i głośność
 
 W odtwarzaczu Lite przycisk napisów otwiera panel: bieżąca linia (tekstu piosenki albo transkrypcji podcastu) jest podświetlona i śledzona, ręczne przewinięcie wstrzymuje śledzenie (wraca po 6 s albo przez „Śledź”), dotknięcie linii przewija utwór, **A−/A+** zmienia rozmiar, a przełącznik tłumaczenia pokazuje pod linią polskie tłumaczenie. W DOM jest tylko kilka linii wokół bieżącej. Na pasku odtwarzacza i na ekranie „Teraz gra” jest dotykowa głośność (suwak, −/+ i wyciszenie). Na iPadzie Safari ignoruje `audio.volume`, więc głośność idzie przez Web Audio (wzmocnienie), uruchamiane po pierwszym dotknięciu; gdy się nie da, suwak jest nieaktywny z podpowiedzią „użyj przycisków głośności na boku”. W Lite nie ma już osobnych okien „♫ Tekst”, pełnego transkryptu, „Szukaj w transkrypcjach” ani trybu nauki języków (są w pełnym trybie). Start Lite jest lżejszy: 28 plików zamiast 39 i o 31% mniej bajtów.
+
+### Szybszy start aplikacji i płynniejsze listy (wydajność)
+
+Aplikacja robi mniej przy zimnym starcie: planowanie zadań w tle i kanały powiadomień idą do osobnego wątku, a ręcznie napisany Baseline Profile mówi systemowi, które ścieżki (start, ekran główny, listy, odtwarzacz, podcasty) skompilować z góry. Okresowe zadania synchronizacji ulubionych i podcastów nie zerują już swojego okresu przy każdym otwarciu aplikacji, a powrót do aplikacji nie zostawia po sobie nowego wątku. Efekt zależy od telefonu; pomiary i instrukcja ręcznego sprawdzenia: `docs/performance.md`.
+
+### Zużycie i pamięć podręczna (Android)
+
+W **Ustawieniach → Pobieranie i pamięć → Zużycie i pamięć podręczna** widać, ile miejsca zajmują okładki, transkrypcje i rozdziały podcastów oraz inne pliki tymczasowe (głosy DJ, karty do udostępnienia, pobrane aktualizacje). Każda z tych kategorii ma przycisk **Wyczyść** z potwierdzeniem; poniżej, tylko do odczytu, są rozmiary Twoich pobrań i pamięci strumieniowania. Czyszczone są wyłącznie dane, które aplikacja może pobrać albo zbudować od nowa: pobrań nie kasuje nigdy ani to okno, ani sprzątanie w tle (usuwasz je jak dotąd w Pobranych).
+
+Mniej więcej raz na dobę, tylko podczas ładowania telefonu, aplikacja sprząta sama: transkrypcje i rozdziały starsze niż 90 dni (i ponad 30 MB, od najstarszych), głosy DJ starsze niż doba (i ponad 30 MB), osierocone pliki tymczasowe `dj-*.wav` starsze niż godzina, karty do udostępnienia starsze niż 7 dni i pobrane paczki aktualizacji starsze niż 7 dni. Pliki świeże zostają, bo mogą być w użyciu. Rozmiar okładek nadal ogranicza ustawienie „Rozmiar cache dla okładek”.
+
+### Wyszukiwanie zunifikowane: biblioteka, podcasty, transkrypcje i słówka
+
+Jedno pole szuka teraz we wszystkim naraz. **Aplikacja:** ekran Szukaj pokazuje sekcje Wykonawcy, Albumy, Utwory, **Podcasty** (audycje poziomo i odcinki pod spodem), **W transkrypcjach** (fragment rozmowy ze zaznaczoną frazą, audycją i momentem; stuknięcie otwiera odcinek od tego miejsca) oraz **Słówka** (słowo, znaczenie i zdanie z trybu nauki; stuknięcie otwiera kartę słowa). Pasujące fragmenty są podświetlone (bez względu na wielkość liter i znaki diakrytyczne, a słowa zapytania mogą stać osobno), a odcinki podcastów nie mieszają się już z muzyką: „Odtwórz wszystkie wyniki” gra tylko muzykę. Audycja z wyników otwiera stronę audycji. Sekcje pojawiają się, gdy źródło odpowie, puste znikają; jeśli któreś źródło zawiedzie, a inne mają wyniki, widać je z cichą uwagą „Część źródeł nie odpowiedziała”, a nie błąd. **Bez sieci** szukasz tylko w pobranych utworach i odcinkach oraz w ostatnio znanych słówkach (uwaga „Offline: szukam tylko w pobranych i w zapisanych słówkach”); gdy nic tam nie ma, ekran mówi, że jesteś offline, a nie „nic nie znaleziono”. Słówka są przeszukiwane tylko wtedy, gdy używasz trybu nauki. Nie ma nowego endpointu serwera: korzysta z `search3` Navidrome, `GET /piterfy-api/transcript/search` i `GET /piterfy-api/vocab`, a zapytania nie trafiają do żadnych innych usług.
+
+**Strona (pełny tryb, nie Lite):** karta na stronie Podcasty nazywa się teraz „Szukaj w podcastach i słówkach”: pod trafieniami z transkrypcji dokłada sekcje **Audycje** (link do audycji), **Odcinki** (przycisk „Odtwórz”) i **Słówka**. Tryb Lite zostaje bez zmian (bez wyszukiwania w transkrypcjach i słówkach).
+
+### Tryb Lite na iPhonie SE (2016) i innych starych telefonach: mniej pracy w tle
+
+Tryb Lite robi teraz mniej pracy, gdy po prostu gra muzyka i nic się nie dzieje na ekranie:
+
+- **Regulator timerów** (`lite-governor.js`, tylko w Lite): krótkie cykliczne odświeżanie (co 0,25-1 s), których w aplikacji Navidrome i dodatkach było kilkanaście, tyka najwyżej co 1 s. Przy ukrytej karcie bez muzyki nie tyka wcale, a przy zablokowanym ekranie z muzyką co najwyżej co 5 s (zapis postępu i dokładanie utworów dalej działają). Krótkie „poczekaj, aż moduł się załaduje” (poniżej 250 ms) i długie timery (od 5 s) zostają bez zmian.
+- **Mniej przeglądania strony przy odtwarzaniu:** odtwarzacz Navidrome przerysowuje czas i pasek postępu co chwilę, a każda taka zmiana uruchamiała pełne przeglądanie strony przez Piterfy. W Lite zmiany wewnątrz odtwarzacza nie uruchamiają go, a kolejne przeglądania dzieli co najmniej 400 ms.
+- **Lżejszy start:** interfejs podcastów (`why.js`, `podcast.js`, `podcast-ux.js`, ok. 68 KB) ładuje się po załadowaniu strony i chwili spokoju albo przy pierwszym dotyku, a nie na starcie. Start Lite to 25 plików i ok. 417 KB (było 28 i 485 KB, a przed pierwszym odchudzaniem 39 i 701 KB), plus mały regulator timerów.
+- **Głośność na iPhonie:** iPhone ma przyciski głośności na boku, więc Lite nie pokazuje tam suwaka i **nie dotyka Web Audio**. Wcześniej suwak kierował cały dźwięk przez dodatkowy graf `AudioContext`, co na starym iPhonie może przerywać dźwięk i psuć odtwarzanie przy zablokowanym ekranie. Na iPadzie suwak działa jak dotąd (tam bez Web Audio nie ma regulacji z aplikacji).
+
+Czego nie sprawdzono: nie było fizycznego iPhone'a SE, więc wszystko wyżej to zmiany z przeglądu kodu i testów (`lite-perf.test.cjs`, `lite-governor.test.cjs`, `lite-budget.test.cjs`), a nie zmierzony zysk.
+
+**Jak zmierzyć na iPhonie SE (z Maca):** w iPhonie włącz Ustawienia → Safari → Zaawansowane → Inspektor WWW, podłącz kablem, na Macu Safari → menu Develop → [nazwa iPhone'a] → aplikacja Piterfy. W zakładce **Osie czasu** nagraj 30 s przy grającej muzyce i przewijaniu listy, potem sprawdź:
+
+- **CPU:** średnie obciążenie wątku głównego podczas samego odtwarzania (przy ekranie „Teraz gra”) powinno być niskie, bez regularnych pików co 0,5-1,5 s; piki co 1 s to wciąż odświeżanie z timerów.
+- **Rendering (klatki):** klatki dłuższe niż 16 ms przy przewijaniu strony startowej i listy; sprawdź, czy przy zwykłym odtwarzaniu pojawia się „Layout”/„Styles” bez dotyku ekranu.
+- **JavaScript i zdarzenia:** które funkcje wołają timery (`heroCover`, `qualityBadge`, `smartPlay`, `mount`, `observe`); jeśli jakaś dominuje, to ona jest następnym kandydatem do odchudzenia.
+- **Sieć:** liczba i rozmiar żądań przy zimnym starcie PWA (próg orientacyjny: 25 plików Lite).
+
+Dla porównania nagraj to samo z `?lite=0` (pełna wersja) i z Lite z poprzedniej wersji aplikacji.
