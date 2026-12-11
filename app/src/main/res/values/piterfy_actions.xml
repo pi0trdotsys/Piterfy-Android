@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: jedno menu akcji. Każda akcja ma jedną nazwę we wszystkich menu (arkusze, menu podręczne, kolejka, historia). -->
+<resources>
+    <string name="action_play">Play</string>
+    <string name="action_play_shuffle">Shuffle</string>
+    <string name="action_instant_mix">Instant mix</string>
+    <string name="action_piterfy_radio">Radio</string>
+    <string name="action_play_next">Play next</string>
+    <string name="action_add_to_queue">Add to queue</string>
+    <string name="action_download">Download</string>
+    <string name="action_download_all">Download all</string>
+    <string name="action_remove_download">Remove download</string>
+    <string name="action_remove_all_downloads">Remove all downloads</string>
+    <string name="action_add_to_playlist">Add to playlist</string>
+    <string name="action_rate">Rate</string>
+    <string name="action_mark_played">Mark as played</string>
+    <string name="action_mark_unplayed">Mark as unplayed</string>
+    <string name="action_keep_on_mood_change">Keep when the mood changes</string>
+    <string name="action_release_mood_keep">Stop keeping when the mood changes</string>
+    <string name="action_move_first">Move to the top</string>
+    <string name="action_pin">Add to favorites</string>
+    <string name="action_unpin">Remove from favorites</string>
+    <string name="action_share">Share</string>
+    <string name="action_go_to_album">Go to album</string>
+    <string name="action_go_to_artist">Go to artist</string>
+    <string name="action_go_to_show">Go to show</string>
+    <string name="action_details">Details</string>
+    <string name="action_edit_playlist">Edit playlist</string>
+    <string name="action_edit_details">Edit details</string>
+    <string name="action_remove_from_playlist">Remove from playlist</string>
+    <string name="action_remove_from_queue">Remove from queue</string>
+    <string name="action_remove_from_history">Remove from history</string>
+    <string name="action_remove_from_list">Remove from the list</string>
+    <string name="action_delete">Delete</string>
+    <!-- Dla czytników ekranu: dodatkowa czynność zamiast długiego przytrzymania -->
+    <string name="action_more_options">More options</string>
+</resources>

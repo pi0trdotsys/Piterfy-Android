@@ -91,6 +91,8 @@ public class ArtistSimilarAdapter extends RecyclerView.Adapter<ArtistSimilarAdap
             this.item = item;
 
             itemView.setOnClickListener(v -> onClick());
+            // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView);
             itemView.setOnLongClickListener(v -> onLongClick());
 
             item.artistNameLabel.setSelected(true);

@@ -97,6 +97,25 @@ test("prune drops finished, old and empty entries", () => {
   assert.deepEqual(c.prune([fresh, done, old, empty, albumDone, albumMid, null], NOW).map((e) => e.key), ["a", "f"]);
 });
 
+test("finished follows the server rule: remaining <= min(15 s, 5%), unknown duration is never finished", () => {
+  const ep = (position, duration) => ({ kind: "episode", items: ["1"], index: 0, position, duration });
+  assert.equal(c.finished(ep(3590, 3600)), true);     // 10 s do końca
+  assert.equal(c.finished(ep(3585, 3600)), true);     // dokładnie 15 s
+  assert.equal(c.finished(ep(3584, 3600)), false);    // 16 s: jeszcze nie
+  assert.equal(c.finished(ep(190, 200)), true);       // krótki odcinek: 5% = 10 s
+  assert.equal(c.finished(ep(189, 200)), false);
+  assert.equal(c.finished(ep(500, 0)), false);        // nieznana długość
+  assert.equal(c.finished(null), true);
+});
+
+test("episodes heard for less than 10 s are not a resume point", () => {
+  assert.equal(c.tooShort({ kind: "episode", position: 9 }), true);
+  assert.equal(c.tooShort({ kind: "episode", position: 10 }), false);
+  assert.equal(c.tooShort({ kind: "album", position: 2 }), false);   // album: krótki początek utworu nadal się liczy
+  const mk = (key, position) => ({ key, kind: "episode", items: ["1"], index: 0, position, duration: 1000, at: NOW });
+  assert.deepEqual(c.prune([mk("a", 4), mk("b", 40)], NOW).map((e) => e.key), ["b"]);
+});
+
 test("progress, remaining label and ring geometry", () => {
   assert.equal(c.progress({ position: 50, duration: 200 }), 0.25);
   assert.equal(c.progress({ position: 500, duration: 200 }), 1);

@@ -151,9 +151,10 @@ object PiterfyDJDialog {
             }
         }
         primary=button(transport,"Uruchom",true){
-            if(!starting&&!PiterfyDJSession.toggleFromDialog(mode)){starting=true;PiterfyDJSession.pauseForPreparation();notice("Uruchamiam gotowy blok…");request(JSONObject().put("action","start").put("exploration",slider.progress))};render()
+            if(!starting&&!PiterfyDJSession.toggleFromDialog(mode)){if(!com.eddyizm.tempus.util.PiterfyOfflineGate.check(context,com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.MIX)){render();return@button};starting=true;PiterfyDJSession.pauseForPreparation();notice("Uruchamiam gotowy blok…");request(JSONObject().put("action","start").put("exploration",slider.progress))};render()
         }
         button(transport,"Zmień klimat"){
+            if(!com.eddyizm.tempus.util.PiterfyOfflineGate.check(context,com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.MIX)){return@button}
             if(!state.optBoolean("active")){notice("Najpierw uruchom sesję.")}else{
                 val array=state.optJSONArray("blocks")?:JSONArray();val blocks=(0 until array.length()).map{array.getJSONObject(it)}
                 val next=blocks.firstOrNull{it.optString("variant")=="alternative"&&!it.optBoolean("consumed")&&it.optString("id")!=state.optString("currentBlock")}

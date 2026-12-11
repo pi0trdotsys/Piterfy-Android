@@ -14,6 +14,8 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
 
+import com.eddyizm.tempus.util.PiterfyActionMenu;
+import com.eddyizm.tempus.util.PiterfyActionMenuUi;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.model.Download;
@@ -58,6 +60,8 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
 
         initUI(view);
         init(view);
+        PiterfyActionMenuUi.applySheet(view, PiterfyActionMenu.Kind.DOWNLOAD_GROUP);   // wspólne nazwy i kolejność akcji (docs/ui-actions.md)
+        if (songs.size() <= 1) ((TextView) view.findViewById(R.id.remove_all_text_view)).setText(PiterfyActionMenuUi.labelRes(PiterfyActionMenu.Action.REMOVE_DOWNLOAD, null));
 
         return view;
     }

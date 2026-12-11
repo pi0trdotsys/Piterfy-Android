@@ -81,6 +81,8 @@ public class ArtistCarouselAdapter extends RecyclerView.Adapter<ArtistCarouselAd
                 click.onArtistClick(bundle);
             });
 
+            // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView);
             itemView.setOnLongClickListener(v -> {
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()));

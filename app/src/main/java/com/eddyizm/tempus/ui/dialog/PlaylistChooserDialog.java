@@ -91,14 +91,21 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
         playlistDialogHorizontalAdapter = new PlaylistDialogHorizontalAdapter(this);
         bind.playlistDialogRecyclerView.setAdapter(playlistDialogHorizontalAdapter);
 
+        // Piterfy: brak playlist w jednym wyglądzie stanów (zwarty, bo to okno); tworzenie playlisty zostaje przyciskiem poniżej
+        com.eddyizm.tempus.ui.components.PiterfyStateView emptyState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.noPlaylistsCreatedContainer);
+        emptyState.setCompact(true);
+        emptyState.setActionListener(action -> { if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) com.eddyizm.tempus.util.PiterfyConnectionMonitor.retryNow(); });
         playlistChooserViewModel.getPlaylistList().observe(this, playlists -> {
             if (playlists != null) {
                 if (!playlists.isEmpty()) {
-                    if (bind != null) bind.noPlaylistsCreatedTextView.setVisibility(View.GONE);
+                    if (bind != null) bind.noPlaylistsCreatedContainer.setVisibility(View.GONE);
                     if (bind != null) bind.playlistDialogRecyclerView.setVisibility(View.VISIBLE);
                     playlistDialogHorizontalAdapter.setItems(playlists);
                 } else {
-                    if (bind != null) bind.noPlaylistsCreatedTextView.setVisibility(View.VISIBLE);
+                    if (bind != null) {
+                        bind.noPlaylistsCreatedContainer.setVisibility(View.VISIBLE);
+                        emptyState.bind(false, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(), com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PLAYLIST_CHOOSER);
+                    }
                     if (bind != null) bind.playlistDialogRecyclerView.setVisibility(View.GONE);
                 }
             }

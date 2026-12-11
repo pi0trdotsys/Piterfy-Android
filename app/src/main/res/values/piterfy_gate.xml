@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: dlaczego akcja jest teraz niedostępna (PiterfyOfflineGate / PiterfyOfflineGatePlan). -->
+<resources>
+    <string name="piterfy_gate_need_radio">Radio needs an internet connection.</string>
+    <string name="piterfy_gate_need_mix">This needs a connection to the server.</string>
+    <string name="piterfy_gate_need_podcast_refresh">Refreshing podcasts needs a connection to the server.</string>
+    <string name="piterfy_gate_need_download">Downloading needs a connection to the server.</string>
+    <string name="piterfy_gate_need_share">Sharing needs a connection to the server.</string>
+</resources>

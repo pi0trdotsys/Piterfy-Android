@@ -232,6 +232,7 @@
                     android:orientation="vertical" />
             </LinearLayout>
 
+            <!-- Piterfy: pusty wynik wyszukiwania to PiterfyStateView (kontener wypełnia kod: PiterfyStateView.replaceIn) -->
             <LinearLayout
                 android:id="@+id/emptyResponseContainer"
                 android:layout_width="match_parent"
@@ -240,34 +241,7 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:visibility="gone"
-                tools:visibility="visible">
-
-                <ImageView
-                    android:importantForAccessibility="no"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:adjustViewBounds="true"
-                    android:maxWidth="240dp"
-                    android:maxHeight="240dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ui_empty_response" />
-
-                <TextView
-                    style="@style/LabelMedium"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="@dimen/piterfy_space_m"
-                    android:text="@string/search_title_empty_response" />
-
-                <TextView
-                    style="@style/LabelSmall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:paddingStart="@dimen/piterfy_space_6"
-                    android:paddingEnd="@dimen/piterfy_space_6"
-                    android:text="@string/search_description_empty_response" />
-            </LinearLayout>
+                tools:visibility="visible" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

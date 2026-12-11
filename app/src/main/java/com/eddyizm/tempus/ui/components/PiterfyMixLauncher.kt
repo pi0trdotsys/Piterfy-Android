@@ -2,6 +2,8 @@ package com.eddyizm.tempus.ui.components
 
 import android.os.Handler
 import com.eddyizm.tempus.util.PiterfyFeedback
+import com.eddyizm.tempus.util.PiterfyOfflineGate
+import com.eddyizm.tempus.util.PiterfyOfflineGatePlan
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.lifecycle.LiveData
@@ -29,6 +31,8 @@ object PiterfyMixLauncher {
 
     @JvmStatic
     fun start(activity: MainActivity) {
+        // bez serwera nie ma skąd wziąć miksu: powód zamiast 20 s oczekiwania na błąd
+        if (!PiterfyOfflineGate.check(activity, PiterfyOfflineGatePlan.Need.MIX)) return
         val main = Handler(Looper.getMainLooper())
         var finished = false
         fun finish(messageRes: Int?) {

@@ -126,7 +126,10 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
 
             item.podcastPlayButton.setOnClickListener(v -> onClick());
             item.podcastMoreButton.setOnClickListener(v -> openMore());
-            item.podcastDownloadRequestButton.setOnClickListener(v -> requestDownload());
+            item.podcastDownloadRequestButton.setOnClickListener(v -> {
+                if (com.eddyizm.tempus.util.PiterfyOfflineGate.check(v.getContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)) requestDownload();
+            });
+            com.eddyizm.tempus.util.PiterfyOfflineGate.mark(item.podcastDownloadRequestButton, com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD);
         }
 
         public void onClick() {

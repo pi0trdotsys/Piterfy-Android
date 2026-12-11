@@ -75,6 +75,29 @@ object PiterfyConnectionPlan {
         else -> Banner.HIDDEN
     }
 
+    /**
+     * Czy błąd, który właśnie wpadł do [PiterfyErrorBus], jest już powiedziany belką stanu, więc pasek błędu byłby drugim, dublującym
+     * komunikatem o tym samym. [bannerShown] to przełącznik belki w ustawieniach. Błędy z samego łączenia ([PiterfyErrorExplainer.Source.CONNECT],
+     * np. ekran logowania) pokazują się zawsze: to odpowiedź na akcję użytkownika, nie tło. Brak internetu pokrywa belka zawsze; „serwer nie
+     * odpowiada” i „serwer ma kłopot” tylko wtedy, gdy belka mówi właśnie [State.SERVER_DOWN] (inaczej to pojedyncza porażka, której belka
+     * jeszcze nie zgłosiła, i konkretny komunikat o niej jest użytkownikowi potrzebny). Pozostałe rodzaje (certyfikat, logowanie, uprawnienia,
+     * brak miejsca…) belka nie opisuje, więc zostają.
+     */
+    @JvmStatic
+    fun coveredByBanner(
+        kind: PiterfyErrorExplainer.Kind,
+        source: PiterfyErrorExplainer.Source,
+        state: State,
+        bannerShown: Boolean,
+    ): Boolean {
+        if (!bannerShown || source == PiterfyErrorExplainer.Source.CONNECT) return false
+        return when (kind) {
+            PiterfyErrorExplainer.Kind.OFFLINE -> true
+            PiterfyErrorExplainer.Kind.UNREACHABLE, PiterfyErrorExplainer.Kind.SERVER_PROBLEM -> state == State.SERVER_DOWN
+            else -> false
+        }
+    }
+
     /** 502, 503 i 504 z serwera (zwykle zwrotne proxy bez działającej aplikacji) liczą się jak porażka. */
     @JvmStatic
     fun isFailureCode(code: Int): Boolean = code in 502..504

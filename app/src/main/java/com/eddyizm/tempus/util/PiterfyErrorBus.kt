@@ -48,8 +48,8 @@ object PiterfyErrorBus {
     @JvmOverloads
     fun report(failure: PiterfyErrorExplainer.Failure, skipped: Boolean = false, retry: Runnable? = null): PiterfyErrorExplainer.Explanation {
         val explanation = PiterfyErrorExplainer.explain(failure, skipped)
-        if (explanation.kind == PiterfyErrorExplainer.Kind.OFFLINE && offlineHandledElsewhere &&
-            failure.source != PiterfyErrorExplainer.Source.CONNECT) {
+        // jeden komunikat o połączeniu: gdy mówi o nim już belka stanu, pasek błędu go nie powtarza (zob. PiterfyConnectionPlan.coveredByBanner)
+        if (PiterfyConnectionPlan.coveredByBanner(explanation.kind, failure.source, PiterfyConnectionMonitor.current(), offlineHandledElsewhere)) {
             return explanation
         }
         val now = SystemClock.elapsedRealtime()

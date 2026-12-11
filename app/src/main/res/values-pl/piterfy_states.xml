@@ -49,4 +49,13 @@
     <string name="piterfy_state_library_artists_message">Serwer nie zwrócił wykonawców. Może pomóc ponowne skanowanie biblioteki.</string>
     <string name="piterfy_state_settings_search_title">Żadne ustawienie nie pasuje</string>
     <string name="piterfy_state_settings_search_message">Spróbuj krótszej frazy, innego słowa albo nazwy grupy.</string>
+    <string name="piterfy_state_action_hide_section">Ukryj tę sekcję</string>
+    <string name="piterfy_state_podcast_channels_title">Nie dodano audycji</string>
+    <string name="piterfy_state_podcast_channels_message">Gdy dodasz audycję, znajdziesz ją tutaj. Ukrycie sekcji zadziała po ponownym uruchomieniu.</string>
+    <string name="piterfy_state_radio_stations_title">Brak stacji radiowych</string>
+    <string name="piterfy_state_radio_stations_message">Gdy dodasz stację, znajdziesz ją tutaj. Ukrycie sekcji zadziała po ponownym uruchomieniu.</string>
+    <string name="piterfy_state_radio_search_title">Żadna stacja nie pasuje</string>
+    <string name="piterfy_state_radio_search_message">Spróbuj innej nazwy albo kraju.</string>
+    <string name="piterfy_state_playlist_chooser_title">Nie utworzono playlist</string>
+    <string name="piterfy_state_playlist_chooser_message">Utwórz pierwszą playlistę przyciskiem poniżej.</string>
 </resources>

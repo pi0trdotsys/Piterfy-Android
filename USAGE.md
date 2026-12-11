@@ -935,3 +935,21 @@ Szczegóły i lista wyjątków: `docs/design-tokens-android.md`.
 - **Przywróć domyślne.** Na końcu każdej grupy ustawień (poza Serwerem i Kontem) jest wiersz „Przywróć domyślne”. Pyta o potwierdzenie i cofa tylko opcje tej grupy; adres serwera, konto, uprawnienia, foldery i pobrana muzyka są nietykalne.
 - **Jednolite nazwy.** W całej polskiej wersji: „utwór” (nie piosenka), „wykonawca”, „audycja” (podcast, nie kanał), „ulubione” (nie polubione). Pełny słownik: `docs/terminology.md`. Wersja angielska jest teraz kompletna i nie zawiera polskich opisów.
 - **Testy UI.** W `.maestro/` jest sześć krótkich przepływów (start, odtwarzanie, podcast z rozdziałami, wyszukiwanie, ustawienia, pamięć podręczna). Uruchamianie: `docs/ui-testing.md`.
+
+## Stany ekranów i brak sieci (Piterfy)
+
+- **Jeden wygląd pustych list, ładowania i błędów.** Zakładki Podcasty i Radio na ekranie głównym, wyszukiwarka stacji radiowych i wybór playlisty używają tego samego wspólnego stanu co reszta aplikacji (ikona, jedno zdanie, jedna akcja). Przy braku sieci pusta lista nie twierdzi „nic tu nie ma”, tylko proponuje „Spróbuj ponownie”. Lista utworów playlisty ma szkielet zamiast kręciołka.
+- **Jedna belka o połączeniu.** Belka u góry używa tych samych słów co komunikaty błędów; gdy już mówi o braku sieci lub niedostępnym serwerze, ten sam błąd nie pojawia się drugi raz na dolnym pasku. HTTP 501 nie jest traktowany jak awaria.
+- **Akcje bez serwera nie znikają ani nie czekają na błąd.** Miks, DJ (nowa sesja i zmiana klimatu), odświeżanie audycji i pobieranie (kolejka, playlista, odcinki) bez sieci pokazują krótko, czego brakuje; przyciski pobierania są dodatkowo wygaszone. Radio internetowe działa przy martwym serwerze, a bez internetu mówi, że brakuje sieci.
+- **Nie sprawdzono na urządzeniu:** wygląd stanów w oknach, wygaszanie przycisków i opisy dla TalkBack oraz zachowanie belki i paska błędów przy zmianie sieci.
+
+Szczegóły: `docs/ui-states.md`.
+
+## Jedno menu akcji i jedno „Kontynuuj” (Piterfy)
+
+- **Te same akcje w tej samej kolejności wszędzie.** Menu utworu, albumu, wykonawcy, playlisty, odcinka, kolejki, historii i „Posłuchaj później” układa się według jednej reguły: odtwarzanie, kolejka, pobrania, porządkowanie, udostępnianie i przejścia, edycja, a **usuwanie zawsze na końcu**. Ta sama akcja ma wszędzie ten sam napis („Odtwórz jako następne”, „Dodaj do kolejki”, „Usuń pobranie”…). Na listach, na których menu otwierało się tylko długim przytrzymaniem, TalkBack ma teraz czynność „Więcej opcji”.
+- **Menu odcinka na stronie audycji i kolejka odtwarzacza** korzystają z tego samego budowniczego co arkusze, więc znikły angielskie i polskie napisy wpisane na stałe (np. „Natychmiastowy mix mix”).
+- **„Kontynuuj” działa wszędzie tak samo.** Zaczęte = co najmniej 10 s odsłuchu; skończone = do końca zostało nie więcej niż 15 s albo 5% (zależnie od tego, co mniejsze), jak na serwerze. Ta sama zasada obowiązuje na ekranie głównym, w Muzyce i Podcastach, w Androidzie Auto, w przygotowaniu offline i na stronie; półka ma najwyżej 20 pozycji, od ostatnio słuchanego. Odcinek, który oznaczysz jako odsłuchany, znika z „Kontynuuj” także na serwerze. Wcześniej ten sam odcinek bywał „do kontynuowania” na ekranie głównym i „skończony” w Androidzie Auto.
+- **Nie sprawdzono na urządzeniu:** kolejność wierszy w arkuszach i wygląd po przestawieniu, menu w historii i „Posłuchaj później”, czynność „Więcej opcji” w TalkBack, półki „Kontynuuj” z prawdziwymi danymi.
+
+Szczegóły i dodawanie akcji: `docs/ui-actions.md`.

@@ -826,10 +826,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     private List<Preferences.ResumePoint> musicResumePoints() {
-        List<Preferences.ResumePoint> points = new java.util.ArrayList<>();
-        for (var point : Preferences.getContinueListening())
-            if (!Constants.MEDIA_TYPE_PODCAST.equals(point.getType())) points.add(point);
-        return points;
+        // jedna zasada „Kontynuuj” (docs/ui-actions.md): tylko zaczęte i nieskończone utwory, najświeższe pierwsze
+        return com.eddyizm.tempus.util.PiterfyContinueSource.points(false, com.eddyizm.tempus.util.PiterfyContinue.DEFAULT_LIMIT);
     }
 
     private void initContinueListening() {

@@ -34,6 +34,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
     private static final String TAG = "HomeTabRadioFragment";
 
     private FragmentHomeTabRadioBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView emptyState;
     private MainActivity activity;
     private RadioViewModel radioViewModel;
 
@@ -77,6 +78,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        emptyState = null;
         bind = null;
     }
 
@@ -91,7 +93,12 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
             return true;
         });
 
-        bind.hideSectionButton.setOnClickListener(v -> Preferences.setRadioSectionHidden());
+        // Piterfy: pusta sekcja w jednym wspólnym wyglądzie stanów (PiterfyStateView), z akcją „Ukryj tę sekcję”
+        emptyState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.emptyRadioStationLayout);
+        emptyState.setActionListener(action -> {
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.HIDE_SECTION) Preferences.setRadioSectionHidden();
+            else if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) com.eddyizm.tempus.util.PiterfyConnectionMonitor.retryNow();
+        });
     }
 
     private void initRadioStationView() {
@@ -107,8 +114,12 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
             } else {
                 if (bind != null)
                     bind.internetRadioStationRecyclerView.setVisibility(!internetRadioStations.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
+                if (bind != null) {
                     bind.emptyRadioStationLayout.setVisibility(internetRadioStations.isEmpty() ? View.VISIBLE : View.GONE);
+                    if (internetRadioStations.isEmpty() && emptyState != null) {
+                        emptyState.bind(false, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(), com.eddyizm.tempus.util.PiterfyStatePlan.Screen.RADIO_STATIONS);
+                    }
+                }
 
                 internetRadioStationAdapter.setItems(internetRadioStations);
             }
@@ -125,6 +136,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
 
     @Override
     public void onInternetRadioStationClick(Bundle bundle) {
+        if (!com.eddyizm.tempus.util.PiterfyOfflineGate.check(requireContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.RADIO)) return;
         MediaManager.startRadio(mediaBrowserListenableFuture, bundle.getParcelable(Constants.INTERNET_RADIO_STATION_OBJECT));
         activity.setBottomSheetInPeek(true);
     }

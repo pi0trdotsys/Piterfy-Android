@@ -1,6 +1,8 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.os.Bundle
+import com.eddyizm.tempus.util.PiterfyActionMenu
+import com.eddyizm.tempus.util.PiterfyActionMenuUi
 import com.eddyizm.tempus.util.PiterfyFeedback
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -256,14 +258,13 @@ class PiterfyListenLaterSheet : BottomSheetDialogFragment() {
                 val at = holder.bindingAdapterPosition
                 if (at < 0) return@setOnClickListener
                 val menu = PopupMenu(anchor.context, anchor)
-                menu.menu.add(0, 1, 0, R.string.podcast_listen_later_play_from)
-                if (at > 0) menu.menu.add(0, 2, 1, R.string.podcast_listen_later_move_first)
-                menu.menu.add(0, 3, 2, R.string.podcast_listen_later_remove)
+                PiterfyActionMenuUi.populate(menu.menu, anchor.context, PiterfyActionMenu.Kind.LISTEN_LATER_ITEM, PiterfyActionMenu.listenLaterItem(canMoveFirst = at > 0))
                 menu.setOnMenuItemClickListener {
-                    when (it.itemId) {
-                        1 -> playFrom(at)
-                        2 -> PiterfyPodcastStore.move(at, 0)
-                        3 -> removeAt(at, holder.itemView)
+                    when (PiterfyActionMenuUi.actionOf(it.itemId)) {
+                        PiterfyActionMenu.Action.PLAY -> playFrom(at)
+                        PiterfyActionMenu.Action.MOVE_FIRST -> PiterfyPodcastStore.move(at, 0)
+                        PiterfyActionMenu.Action.REMOVE_FROM_LIST -> removeAt(at, holder.itemView)
+                        else -> Unit
                     }
                     true
                 }

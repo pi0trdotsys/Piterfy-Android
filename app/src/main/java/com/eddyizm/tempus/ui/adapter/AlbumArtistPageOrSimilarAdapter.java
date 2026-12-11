@@ -73,6 +73,8 @@ public class AlbumArtistPageOrSimilarAdapter extends RecyclerView.Adapter<AlbumA
             item.artistNameLabel.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
+            // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView);
             itemView.setOnLongClickListener(v -> onLongClick());
         }
 

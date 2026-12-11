@@ -12,7 +12,7 @@ object PiterfyPodcastLibrary {
     const val NEW_WINDOW_MS = 7L * 24L * 3600L * 1000L
 
     /** Wskaźnik postępu pokazujemy od tylu odsłuchanych sekund (poniżej to przypadkowe dotknięcie). */
-    const val MIN_SHOWN_MS = 10_000L
+    const val MIN_SHOWN_MS = PiterfyContinue.MIN_RESUME_MS   // jedna zasada „zaczęte” dla listy odcinków i „Kontynuuj”
 
     enum class Filter(val key: String) {
         ALL("all"), UNPLAYED("unplayed"), DOWNLOADED("downloaded"), CHAPTERS("chapters"), TRANSCRIPT("transcript");

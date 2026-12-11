@@ -486,7 +486,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         continueBody.removeAllViews();
         java.util.Map<String, com.eddyizm.tempus.util.Preferences.ResumePoint> points = new java.util.HashMap<>();
         List<PiterfyHomePlan.Resume> all = new ArrayList<>();
-        for (com.eddyizm.tempus.util.Preferences.ResumePoint rp : com.eddyizm.tempus.util.Preferences.getContinueListening()) {
+        // jedna zasada „Kontynuuj” (docs/ui-actions.md): tylko zaczęte, nieskończone i nieodsłuchane w bibliotece
+        for (com.eddyizm.tempus.util.Preferences.ResumePoint rp : com.eddyizm.tempus.util.PiterfyContinueSource.points(null, 200)) {
             points.put(rp.getId(), rp);
             all.add(new PiterfyHomePlan.Resume(rp.getId(), rp.getPosition(), rp.getDurationMs(),
                     Constants.MEDIA_TYPE_PODCAST.equals(rp.getType()), rp.getTimestamp()));

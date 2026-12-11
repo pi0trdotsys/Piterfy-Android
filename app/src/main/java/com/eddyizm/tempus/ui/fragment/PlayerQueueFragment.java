@@ -102,7 +102,11 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         fabHistoryQueue.setOnClickListener(v -> handleHistoryClick());
 
         fabSaveToPlaylist.setOnClickListener(v -> handleSaveToPlaylistClick());
-        fabDownloadAll.setOnClickListener(v -> handleDownloadAllClick());
+        fabDownloadAll.setOnClickListener(v -> {
+            if (!com.eddyizm.tempus.util.PiterfyOfflineGate.check(requireContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)) { toggleFabMenu(); return; }
+            handleDownloadAllClick();
+        });
+        com.eddyizm.tempus.util.PiterfyOfflineGate.mark(fabDownloadAll, com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD);
         fabLoadQueue.setOnClickListener(v -> handleLoadQueueClick());
 
         // Hide Load Queue FAB if sync is disabled

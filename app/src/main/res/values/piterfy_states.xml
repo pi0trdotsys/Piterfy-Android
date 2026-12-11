@@ -50,4 +50,13 @@
     <string name="piterfy_state_library_artists_message">The server returned no artists. A library rescan may help.</string>
     <string name="piterfy_state_settings_search_title">No setting matches</string>
     <string name="piterfy_state_settings_search_message">Try a shorter phrase, another word or a group name.</string>
+    <string name="piterfy_state_action_hide_section">Hide this section</string>
+    <string name="piterfy_state_podcast_channels_title">No shows added</string>
+    <string name="piterfy_state_podcast_channels_message">Once you add a show, you\'ll find it here. Hiding the section takes effect after a restart.</string>
+    <string name="piterfy_state_radio_stations_title">No radio stations</string>
+    <string name="piterfy_state_radio_stations_message">Once you add a station, you\'ll find it here. Hiding the section takes effect after a restart.</string>
+    <string name="piterfy_state_radio_search_title">No stations match</string>
+    <string name="piterfy_state_radio_search_message">Try another name or country.</string>
+    <string name="piterfy_state_playlist_chooser_title">No playlists created</string>
+    <string name="piterfy_state_playlist_chooser_message">Create the first playlist with the button below.</string>
 </resources>

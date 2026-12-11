@@ -32,6 +32,8 @@ import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.DownloadUtil
 import com.eddyizm.tempus.util.ExternalAudioWriter
 import com.eddyizm.tempus.util.MappingUtil
+import com.eddyizm.tempus.util.PiterfyActionMenu
+import com.eddyizm.tempus.util.PiterfyActionMenuUi
 import com.eddyizm.tempus.util.PiterfyLibrary
 import com.eddyizm.tempus.util.PiterfyMarkersClient
 import com.eddyizm.tempus.util.PiterfyPodcastData
@@ -326,24 +328,28 @@ class PiterfyPodcastShowFragment : Fragment(), PiterfyEpisodeAdapter.Listener, P
 
     override fun onMore(item: Item, anchor: View) {
         val popup = PopupMenu(requireContext(), anchor)
-        popup.menu.add(0, MENU_NEXT, 0, R.string.piterfy_episode_menu_next)
-        popup.menu.add(0, MENU_QUEUE, 1, R.string.piterfy_episode_menu_queue)
-        if (!item.row.downloaded) popup.menu.add(0, MENU_DOWNLOAD, 2, R.string.piterfy_episode_download)
-        popup.menu.add(0, MENU_PLAYED, 3, if (item.row.progress.completed) R.string.piterfy_episode_mark_unplayed else R.string.piterfy_episode_mark_played)
-        popup.menu.add(0, MENU_DETAILS, 4, R.string.piterfy_episode_menu_details)
+        // jedno menu akcji (docs/ui-actions.md): tu pokazujemy tylko te akcje odcinka, które ta strona obsługuje
+        val handled = setOf(
+            PiterfyActionMenu.Action.PLAY_NEXT, PiterfyActionMenu.Action.ADD_TO_QUEUE, PiterfyActionMenu.Action.DOWNLOAD,
+            PiterfyActionMenu.Action.MARK_PLAYED, PiterfyActionMenu.Action.MARK_UNPLAYED, PiterfyActionMenu.Action.DETAILS,
+        )
+        val state = PiterfyActionMenu.State(downloaded = item.row.downloaded, played = item.row.progress.completed, hasShow = false)
+        PiterfyActionMenuUi.populate(popup.menu, requireContext(), PiterfyActionMenu.Kind.EPISODE,
+            PiterfyActionMenu.actions(PiterfyActionMenu.Kind.EPISODE, state).filter { it in handled })
         popup.setOnMenuItemClickListener { entry ->
-            when (entry.itemId) {
-                MENU_NEXT, MENU_QUEUE -> {
+            when (PiterfyActionMenuUi.actionOf(entry.itemId)) {
+                PiterfyActionMenu.Action.PLAY_NEXT, PiterfyActionMenu.Action.ADD_TO_QUEUE -> {
                     val future = browser
                     if (future != null) {
-                        MediaManager.enqueue(future, item.child, entry.itemId == MENU_NEXT)
+                        MediaManager.enqueue(future, item.child, PiterfyActionMenuUi.actionOf(entry.itemId) == PiterfyActionMenu.Action.PLAY_NEXT)
                         activity.setBottomSheetInPeek(true)
                         snack(R.string.piterfy_episode_queued)
                     }
                 }
-                MENU_DOWNLOAD -> download(item)
-                MENU_PLAYED -> setPlayed(item, !item.row.progress.completed)
-                MENU_DETAILS -> onOpen(item)
+                PiterfyActionMenu.Action.DOWNLOAD -> download(item)
+                PiterfyActionMenu.Action.MARK_PLAYED, PiterfyActionMenu.Action.MARK_UNPLAYED -> setPlayed(item, !item.row.progress.completed)
+                PiterfyActionMenu.Action.DETAILS -> onOpen(item)
+                else -> Unit
             }
             true
         }

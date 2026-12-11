@@ -414,10 +414,8 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
             updateState();
             if (isLoading) {
                 bind.albumListSortImageView.setEnabled(false);
-                bind.albumListProgressLoader.setVisibility(View.VISIBLE);
             } else {
                 bind.albumListSortImageView.setEnabled(true);
-                bind.albumListProgressLoader.setVisibility(View.GONE);
             }
         });
     }

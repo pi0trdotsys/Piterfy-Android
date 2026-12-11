@@ -78,7 +78,10 @@ class PiterfyEpisodeDetail(private val context: Context, parent: ViewGroup?) {
         bind.piterfyDetailPlay.setOnClickListener { actions.play(item, 0L) }
         bind.piterfyDetailDownload.isEnabled = !row.downloaded
         bind.piterfyDetailDownload.setText(if (row.downloaded) R.string.piterfy_episode_downloaded_full else R.string.piterfy_episode_download)
-        bind.piterfyDetailDownload.setOnClickListener { actions.download(item) }
+        bind.piterfyDetailDownload.setOnClickListener {
+            if (com.eddyizm.tempus.util.PiterfyOfflineGate.check(bind.root.context, com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)) actions.download(item)
+        }
+        com.eddyizm.tempus.util.PiterfyOfflineGate.mark(bind.piterfyDetailDownload, com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)
         val done = row.progress.completed
         bind.piterfyDetailPlayed.setText(if (done) R.string.piterfy_episode_mark_unplayed else R.string.piterfy_episode_mark_played)
         bind.piterfyDetailPlayed.setOnClickListener { actions.setPlayed(item, !done) }

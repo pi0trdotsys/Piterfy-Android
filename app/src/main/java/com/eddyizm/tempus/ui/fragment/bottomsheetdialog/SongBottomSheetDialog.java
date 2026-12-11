@@ -22,6 +22,8 @@ import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
 import androidx.navigation.fragment.NavHostFragment;
 
+import com.eddyizm.tempus.util.PiterfyActionMenu;
+import com.eddyizm.tempus.util.PiterfyActionMenuUi;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.model.Download;
@@ -90,6 +92,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         songBottomSheetViewModel.setSong(song);
 
         init(view);
+        PiterfyActionMenuUi.applySheet(view, PiterfyActionMenu.Kind.SONG);   // wspólne nazwy i kolejność akcji (docs/ui-actions.md)
 
         return view;
     }

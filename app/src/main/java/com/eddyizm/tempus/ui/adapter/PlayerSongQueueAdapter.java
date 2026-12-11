@@ -70,10 +70,17 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
             int index = holder.getBindingAdapterPosition();
             if (index == RecyclerView.NO_POSITION || queueAction == null) return;
             android.widget.PopupMenu menu = new android.widget.PopupMenu(view.getContext(), view);
-            menu.getMenu().add(0,1,0,"Zagraj następne");
-            menu.getMenu().add(0,2,1,com.eddyizm.tempus.util.PiterfyLibrary.isPinned(song.getId()) ? "Odepnij od zmiany klimatu" : "Zachowaj przy zmianie klimatu");
-            menu.getMenu().add(0,3,2,"Usuń z kolejki");
-            menu.setOnMenuItemClickListener(item -> { int current=holder.getBindingAdapterPosition(); if(current!=RecyclerView.NO_POSITION)queueAction.run(item.getItemId()==1?"next":item.getItemId()==2?"pin":"remove",current);return true; });
+            // jedno menu akcji: te same nazwy i ta sama kolejność co w arkuszach (docs/ui-actions.md)
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.populate(menu.getMenu(), view.getContext(), com.eddyizm.tempus.util.PiterfyActionMenu.Kind.QUEUE_ITEM,
+                    com.eddyizm.tempus.util.PiterfyActionMenu.queueItem(com.eddyizm.tempus.util.PiterfyLibrary.isPinned(song.getId())));
+            menu.setOnMenuItemClickListener(item -> {
+                int current=holder.getBindingAdapterPosition();
+                com.eddyizm.tempus.util.PiterfyActionMenu.Action picked = com.eddyizm.tempus.util.PiterfyActionMenuUi.actionOf(item.getItemId());
+                if(current!=RecyclerView.NO_POSITION && picked!=null) queueAction.run(
+                        picked==com.eddyizm.tempus.util.PiterfyActionMenu.Action.PLAY_NEXT?"next"
+                        :picked==com.eddyizm.tempus.util.PiterfyActionMenu.Action.REMOVE_FROM_QUEUE?"remove":"pin", current);
+                return true;
+            });
             menu.show();
         });
 

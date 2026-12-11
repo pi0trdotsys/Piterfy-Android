@@ -15,6 +15,7 @@ import com.eddyizm.tempus.R
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.DownloadUtil
+import com.eddyizm.tempus.util.PiterfyContinueSource
 import com.eddyizm.tempus.util.PiterfyLibrary
 import com.eddyizm.tempus.util.PiterfyOfflinePolicy
 import com.eddyizm.tempus.util.PiterfyOfflinePrepPlan
@@ -187,7 +188,7 @@ class PiterfyOfflinePrep : JobService() {
 
         // 2) „Kontynuuj”: rozpoczęty odcinek albo reszta albumu od miejsca przerwania
         val continueItems = ArrayList<Cand>()
-        for (point in Preferences.getContinueListening().take(CONTINUE_POINTS)) {
+        for (point in PiterfyContinueSource.points(null, CONTINUE_POINTS)) {
             if (continueItems.size >= CONTINUE_MAX) break
             try {
                 val albumId = point.albumId

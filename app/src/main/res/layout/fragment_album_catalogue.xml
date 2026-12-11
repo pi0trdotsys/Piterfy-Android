@@ -77,17 +77,6 @@
 
                 </LinearLayout>
 
-                <ProgressBar
-                    android:id="@+id/album_list_progress_loader"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:layout_marginStart="@dimen/piterfy_space_l"
-                    android:layout_marginTop="@dimen/piterfy_space_l"
-                    android:layout_marginEnd="@dimen/piterfy_space_l"
-                    android:layout_marginBottom="@dimen/piterfy_space_m"
-                    android:visibility="visible"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"/>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.appbar.AppBarLayout>

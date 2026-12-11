@@ -67,6 +67,9 @@ object PiterfyPodcastData {
                 { result ->
                     if (result.optBoolean("conflict") && retry) PiterfyLibrary.refresh { send(false) }
                     else {
+                        // odcinek oznaczony jako odsłuchany albo nieodsłuchany nie ma już czego „kontynuować”: kasujemy punkt wznowienia
+                        // lokalnie i zakładkę na serwerze, żeby nie wrócił po synchronizacji (jedna zasada: PiterfyContinue)
+                        if (!result.optBoolean("conflict")) com.eddyizm.tempus.repository.QueueRepository().deleteServerBookmark(id)
                         // biblioteka w pamięci podręcznej odświeża się przy następnym „get”; do tego czasu stan zna tylko serwer
                         PiterfyLibrary.refresh { done?.invoke(!result.optBoolean("conflict")) }
                     }

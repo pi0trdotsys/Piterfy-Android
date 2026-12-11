@@ -41,7 +41,7 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
         ellipsize = android.text.TextUtils.TruncateAt.END
     }
     private val downloads = action(R.string.piterfy_conn_downloads) { onDownloads?.invoke() }
-    private val retry = action(R.string.piterfy_conn_retry) { onRetry?.invoke() }
+    private val retry = action(R.string.piterfy_err_action_retry) { onRetry?.invoke() }
 
     init {
         orientation = HORIZONTAL
@@ -100,8 +100,8 @@ class PiterfyConnectionBanner @JvmOverloads constructor(
         downloads.setTextColor(onColor)
         retry.setTextColor(onColor)
         message.setText(when (banner) {
-            Banner.OFFLINE -> R.string.piterfy_conn_offline
-            Banner.SERVER_DOWN -> R.string.piterfy_conn_server_down
+            Banner.OFFLINE -> R.string.piterfy_err_offline_title
+            Banner.SERVER_DOWN -> R.string.piterfy_err_unreachable_title
             else -> R.string.piterfy_conn_connected
         })
         downloads.visibility = if (banner == Banner.OFFLINE) VISIBLE else GONE

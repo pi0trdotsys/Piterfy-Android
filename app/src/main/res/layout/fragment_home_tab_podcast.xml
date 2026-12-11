@@ -117,60 +117,15 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <LinearLayout
+    <!-- Piterfy: pusta sekcja to PiterfyStateView (kontener wypełnia kod: PiterfyStateView.replaceIn) -->
+    <FrameLayout
         android:id="@+id/empty_podcast_layout"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:gravity="center"
-        android:orientation="vertical"
         android:paddingBottom="@dimen/global_padding_bottom"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:importantForAccessibility="no"
-            android:id="@+id/empty_description_image_view"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:maxWidth="240dp"
-            android:maxHeight="240dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ui_empty_podcast" />
-
-        <TextView
-            android:id="@+id/title_empty_description_label"
-            style="@style/LabelMedium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/piterfy_space_m"
-            android:text="@string/podcast_info_empty_title" />
-
-        <TextView
-            android:id="@+id/subtitle_empty_description_label"
-            style="@style/LabelSmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingStart="56dp"
-            android:paddingEnd="56dp"
-            android:text="@string/podcast_info_empty_subtitle" />
-
-        <View
-            style="@style/Divider"
-            android:layout_width="64dp"
-            android:layout_marginTop="@dimen/piterfy_space_m"
-            android:layout_marginBottom="@dimen/piterfy_space_m" />
-
-        <TextView
-            android:id="@+id/hide_section_button"
-            style="@style/LabelMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
-            android:text="@string/podcast_info_empty_button" />
-    </LinearLayout>
+        app:layout_constraintTop_toTopOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -11,9 +11,6 @@ layout/dialog_playlist_chooser.xml	4
 layout/fragment_album_page.xml	2
 layout/fragment_artist_page.xml	2
 layout/fragment_crash_info.xml	4
-layout/fragment_download.xml	2
-layout/fragment_home_tab_podcast.xml	2
-layout/fragment_home_tab_radio.xml	2
 layout/fragment_login.xml	1
 layout/fragment_playlist_page.xml	4
 layout/fragment_search.xml	1

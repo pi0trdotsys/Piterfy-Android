@@ -23,17 +23,11 @@
         android:text="@string/playlist_chooser_dialog_visibility_summary_v2"
         android:layout_marginTop="@dimen/piterfy_space_s"/>
 
-    <TextView
-        android:id="@+id/no_playlists_created_text_view"
-        style="@style/TitleMedium"
+    <!-- Piterfy: brak playlist to PiterfyStateView (kontener wypełnia kod, tryb zwarty) -->
+    <FrameLayout
+        android:id="@+id/no_playlists_created_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:gravity="center"
-        android:paddingStart="@dimen/piterfy_space_l"
-        android:paddingTop="@dimen/piterfy_space_l"
-        android:paddingEnd="@dimen/piterfy_space_l"
-        android:text="@string/playlist_chooser_dialog_empty"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView

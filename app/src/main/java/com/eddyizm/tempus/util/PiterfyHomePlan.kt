@@ -142,17 +142,13 @@ object PiterfyHomePlan {
     /** Wybrane wznowienia: [primary] to wyróżniona karta, [secondary] mniejsza karta drugiego rodzaju (podcast vs muzyka). */
     data class ResumePick(val primary: Resume?, val secondary: Resume?)
 
-    /** Odsłuch krótszy niż to nie jest wznowieniem, a ukończony w tym ułamku uznajemy za skończony. */
-    const val RESUME_MIN_MS = 5_000L
-    const val RESUME_DONE_FRACTION = 0.97f
-
     /**
      * Z listy punktów wznowienia wybiera najświeższy jako wyróżniony oraz najświeższy punkt PRZECIWNEGO rodzaju jako mniejszy
-     * (zwykle ostatni odcinek i ostatni album). Pomija skrócone (poniżej 5 s) i prawie skończone (≥ 97% długości, gdy znana).
+     * (zwykle ostatni odcinek i ostatni album). Co jest „zaczęte” i „skończone”, rozstrzyga jedna zasada [PiterfyContinue].
      */
     @JvmStatic fun pickResume(points: List<Resume>): ResumePick {
-        val usable = points.filter { it.positionMs >= RESUME_MIN_MS && !(it.durationMs > 0 && progress(it.positionMs, it.durationMs) >= RESUME_DONE_FRACTION) }
-            .sortedByDescending { it.atMs }
+        val usable = PiterfyContinue.select(points.map { PiterfyContinue.Point(it.id, it.positionMs, it.durationMs, it.podcast, it.atMs) }, null, Int.MAX_VALUE)
+            .mapNotNull { picked -> points.firstOrNull { it.id == picked.id } }
         val primary = usable.firstOrNull() ?: return ResumePick(null, null)
         val secondary = usable.firstOrNull { it.podcast != primary.podcast }
         return ResumePick(primary, secondary)

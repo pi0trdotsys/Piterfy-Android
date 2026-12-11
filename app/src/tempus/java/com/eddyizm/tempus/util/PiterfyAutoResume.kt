@@ -17,19 +17,13 @@ object PiterfyAutoResume {
         return if (found >= 0) Start(found, savedPositionMs.coerceAtLeast(0L)) else Start(0, 0L)
     }
 
-    private const val MIN_MS = 5_000L
-    private const val FINISHED_TAIL_MS = 10_000L
-
     /**
-     * Pozycja startu odcinka podcastu / audiobooka z „Kontynuuj”. Początek (< 5 s) i prawie koniec (ostatnie 10 s) nie
-     * wznawiają, bo to zwykle odcinek już wysłuchany. Nieznana długość (0) pozwala wznowić dowolne miejsce dalej niż 5 s.
+     * Pozycja startu odcinka podcastu / audiobooka z „Kontynuuj”. Początek (< 10 s) i koniec (reszta do końca w granicach
+     * min(15 s, 5%)) nie wznawiają, bo to zwykle odcinek już wysłuchany. Nieznana długość (0) pozwala wznowić dowolne miejsce
+     * dalej niż 10 s. Ta sama zasada co w aplikacji: [PiterfyContinue].
      */
     @JvmStatic
-    fun continuePosition(savedMs: Long, durationMs: Long): Long {
-        if (savedMs < MIN_MS) return 0L
-        if (durationMs > 0 && savedMs >= durationMs - FINISHED_TAIL_MS) return 0L
-        return savedMs
-    }
+    fun continuePosition(savedMs: Long, durationMs: Long): Long = PiterfyContinue.startPositionMs(savedMs, durationMs)
 
     /** Postęp 0–1 do paska przy pozycji na liście; null, gdy długość jest nieznana albo nic nie odsłuchano. */
     @JvmStatic

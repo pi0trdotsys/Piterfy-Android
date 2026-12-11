@@ -80,6 +80,8 @@ public class SimilarTrackAdapter extends RecyclerView.Adapter<SimilarTrackAdapte
             this.item = item;
 
             itemView.setOnClickListener(v -> onClick());
+            // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView);
             itemView.setOnLongClickListener(v -> onLongClick());
         }
 

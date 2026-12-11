@@ -41,6 +41,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
     private static final String TAG = "HomeTabPodcastFragment";
 
     private FragmentHomeTabPodcastBinding bind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView emptyState;
     private MainActivity activity;
     private PodcastViewModel podcastViewModel;
 
@@ -87,6 +88,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        emptyState = null;
         bind = null;
     }
 
@@ -97,7 +99,12 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
         });
 
         bind.podcastChannelsTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_homeFragment_to_podcastChannelCatalogueFragment));
-        bind.hideSectionButton.setOnClickListener(v -> Preferences.setPodcastSectionHidden());
+        // Piterfy: pusta sekcja w jednym wspólnym wyglądzie stanów (PiterfyStateView), z akcją „Ukryj tę sekcję”
+        emptyState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.emptyPodcastLayout);
+        emptyState.setActionListener(action -> {
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.HIDE_SECTION) Preferences.setPodcastSectionHidden();
+            else if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) com.eddyizm.tempus.util.PiterfyConnectionMonitor.retryNow();
+        });
     }
 
     private void initPodcastView() {
@@ -108,8 +115,12 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
             } else {
                 if (bind != null)
                     bind.homePodcastChannelsSector.setVisibility(!podcastChannels.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
+                if (bind != null) {
                     bind.emptyPodcastLayout.setVisibility(podcastChannels.isEmpty() ? View.VISIBLE : View.GONE);
+                    if (podcastChannels.isEmpty() && emptyState != null) {
+                        emptyState.bind(false, false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(), com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PODCAST_CHANNELS);
+                    }
+                }
             }
         });
     }

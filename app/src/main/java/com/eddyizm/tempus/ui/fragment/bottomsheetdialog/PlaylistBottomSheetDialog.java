@@ -14,6 +14,8 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
 
+import com.eddyizm.tempus.util.PiterfyActionMenu;
+import com.eddyizm.tempus.util.PiterfyActionMenuUi;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.service.MediaManager;
@@ -43,6 +45,7 @@ public class PlaylistBottomSheetDialog extends BottomSheetDialogFragment impleme
         }
 
         init(view);
+        PiterfyActionMenuUi.applySheet(view, PiterfyActionMenu.Kind.PLAYLIST);   // wspólne nazwy i kolejność akcji (docs/ui-actions.md)
 
         return view;
     }

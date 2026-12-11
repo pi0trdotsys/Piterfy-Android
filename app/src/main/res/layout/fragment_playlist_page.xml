@@ -211,11 +211,12 @@
                     app:layout_constraintTop_toBottomOf="@+id/playlist_page_button_layout" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <ProgressBar
+            <!-- Piterfy: szkielet listy utworów zamiast kręciołka (kształt i widoczność ustawia PlaylistPageFragment) -->
+            <com.eddyizm.tempus.ui.components.PiterfySkeletonView
                 android:id="@+id/song_recycler_view_placeholder"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"/>
+                android:layout_gravity="center_horizontal" />
 
             <TextView
                 android:id="@+id/empty_playlist_label"

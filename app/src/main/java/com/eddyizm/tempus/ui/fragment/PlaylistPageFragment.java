@@ -76,6 +76,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     private boolean keptStateKnown;
     private List<String> lastSyncedIds;
     private boolean downloadAllWaiting;
+    private boolean playlistSongsLoaded;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -192,6 +193,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_download_playlist) {
             if (downloadAllWaiting) return true;
+            if (!com.eddyizm.tempus.util.PiterfyOfflineGate.check(requireContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)) return true;
             downloadAllWaiting = true;
             LiveData<List<Child>> live = playlistPageViewModel.songs();
             live.observe(getViewLifecycleOwner(), new Observer<List<Child>>() {
@@ -538,9 +540,16 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         // Piterfy: pusta playlista w jednym wspólnym wyglądzie (PiterfyStateView) zamiast dawnej etykiety
         playlistState = com.eddyizm.tempus.ui.components.PiterfyStateView.twin(bind.emptyPlaylistLabel, false);
         bind.emptyPlaylistLabel.setVisibility(View.GONE);
+        // Piterfy: szkielet listy utworów zamiast kręciołka; sam znika, gdy utwory dojdą (albo serwer nie odpowie)
+        if (bind.songRecyclerViewPlaceholder != null) {
+            bind.songRecyclerViewPlaceholder.setShape(com.eddyizm.tempus.ui.components.PiterfySkeletonView.Shape.LIST);
+            bind.songRecyclerViewPlaceholder.setRows(6);
+            bind.songRecyclerViewPlaceholder.watch(() -> bind == null || playlistSongsLoaded);
+        }
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
             songHorizontalAdapter.setItems(songs);
             if (songs != null) {
+                playlistSongsLoaded = true;
                 playlistState.bind(!songs.isEmpty(), false, null, !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable(),
                         com.eddyizm.tempus.util.PiterfyStatePlan.Screen.PLAYLIST_PAGE);
                 bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));

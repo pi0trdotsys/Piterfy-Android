@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Piterfy: instant start, connection banner, working without the server, skeletons. -->
 <resources>
-    <string name="piterfy_conn_offline">No connection</string>
-    <string name="piterfy_conn_server_down">Server is not responding</string>
     <string name="piterfy_conn_connected">Connected</string>
-    <string name="piterfy_conn_retry">Try again</string>
     <string name="piterfy_conn_downloads">Downloaded</string>
 
     <string name="piterfy_conn_banner_title">Connection status bar</string>

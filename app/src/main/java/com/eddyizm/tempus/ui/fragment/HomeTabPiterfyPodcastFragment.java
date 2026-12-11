@@ -76,7 +76,10 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         // kółko odświeżania tylko nad listą, która już jest; bez audycji ładowanie pokazuje szkielet stanu
         model.loading.observe(getViewLifecycleOwner(), loading -> { if (bind != null) { bind.piterfyPodcastRefresh.setRefreshing(Boolean.TRUE.equals(loading) && !visibleShows().isEmpty()); render(); } });
         model.failed.observe(getViewLifecycleOwner(), failed -> render());
-        bind.piterfyPodcastRefresh.setOnRefreshListener(() -> model.refresh(true));
+        bind.piterfyPodcastRefresh.setOnRefreshListener(() -> {
+            if (!com.eddyizm.tempus.util.PiterfyOfflineGate.check(requireContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.PODCAST_REFRESH)) { bind.piterfyPodcastRefresh.setRefreshing(false); return; }
+            model.refresh(true);
+        });
         bind.piterfyPodcastRetry.setOnClickListener(v -> model.refresh(true));
         bind.piterfyPodcastSubscriptions.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyPodcastSubscriptions.show(requireContext(),
             model.albums.getValue() == null ? new ArrayList<>() : model.albums.getValue()));
@@ -111,9 +114,9 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
     }
 
     private void refreshResumeCards() {
-        List<com.eddyizm.tempus.util.Preferences.ResumePoint> points = new ArrayList<>();
-        for (var point : com.eddyizm.tempus.util.Preferences.getContinueListening())
-            if (com.eddyizm.tempus.util.Constants.MEDIA_TYPE_PODCAST.equals(point.getType())) points.add(point);
+        // jedna zasada „Kontynuuj” (docs/ui-actions.md): tylko zaczęte, nieskończone i nieodsłuchane w bibliotece odcinki
+        List<com.eddyizm.tempus.util.Preferences.ResumePoint> points =
+                com.eddyizm.tempus.util.PiterfyContinueSource.points(true, com.eddyizm.tempus.util.PiterfyContinue.DEFAULT_LIMIT);
         continueAdapter.setItems(points);
         bind.piterfyPodcastContinue.setVisibility(points.isEmpty() ? View.GONE : View.VISIBLE);
         bind.piterfyPodcastContinueTitle.setVisibility(points.isEmpty() ? View.GONE : View.VISIBLE);

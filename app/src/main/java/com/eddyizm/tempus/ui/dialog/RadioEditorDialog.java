@@ -54,6 +54,7 @@ public class RadioEditorDialog extends DialogFragment {
 
     private PopupWindow searchPopup;
     private PopupRadioSearchBinding popupBind;
+    private com.eddyizm.tempus.ui.components.PiterfyStateView searchState;
     private List<String> countryNames = new ArrayList<>();
     private SearchResultsAdapter searchAdapter;
     private ArrayAdapter<String> countryListAdapter;
@@ -129,6 +130,10 @@ public class RadioEditorDialog extends DialogFragment {
             fillFromSearchResult(station);
             searchPopup.dismiss();
         });
+        // Piterfy: ładowanie, brak wyników i błąd wyszukiwania stacji w jednym wyglądzie stanów (zwarty, bo to okno)
+        searchState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(popupBind.popupStateContainer);
+        searchState.setCompact(true);
+        searchState.setActionListener(action -> { if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) com.eddyizm.tempus.util.PiterfyConnectionMonitor.retryNow(); });
         popupBind.popupResultsRecycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         popupBind.popupResultsRecycler.setAdapter(searchAdapter);
 
@@ -301,10 +306,25 @@ public class RadioEditorDialog extends DialogFragment {
         popupBind.popupCountryLayout.setEndIconDrawable(hasText ? R.drawable.ic_close : R.drawable.ic_expand_more);
     }
 
+    /** Stan okna wyszukiwania stacji: ładowanie (szkielet), brak wyników, brak sieci albo błąd (jedna wspólna kontrolka). */
+    private void showSearchState(com.eddyizm.tempus.util.PiterfyStatePlan.Kind kind, Throwable failed) {
+        if (popupBind == null || searchState == null) return;
+        boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+        if (kind == com.eddyizm.tempus.util.PiterfyStatePlan.Kind.CONTENT) {
+            popupBind.popupStateContainer.setVisibility(View.GONE);
+            searchState.render(com.eddyizm.tempus.util.PiterfyStatePlan.decide(true, false, null, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.RADIO_SEARCH));
+            return;
+        }
+        popupBind.popupStateContainer.setVisibility(View.VISIBLE);
+        com.eddyizm.tempus.util.PiterfyErrorExplainer.Explanation failure = failed != null
+                ? com.eddyizm.tempus.util.PiterfyErrorExplainer.explain(new com.eddyizm.tempus.util.PiterfyErrorExplainer.Failure(com.eddyizm.tempus.util.PiterfyErrorExplainer.Source.LIST, failed, null, null, null, online))
+                : null;
+        searchState.bind(false, kind == com.eddyizm.tempus.util.PiterfyStatePlan.Kind.LOADING, failure, online, com.eddyizm.tempus.util.PiterfyStatePlan.Screen.RADIO_SEARCH);
+    }
+
     private void performSearch(String query, String country) {
         if (searchAdapter.getItemCount() == 0) {
-            popupBind.popupProgressBar.setVisibility(View.VISIBLE);
-            popupBind.popupEmptyResults.setVisibility(View.GONE);
+            showSearchState(com.eddyizm.tempus.util.PiterfyStatePlan.Kind.LOADING, null);
         }
 
         retrofit2.Call<List<RadioBrowserStation>> call;
@@ -320,23 +340,22 @@ public class RadioEditorDialog extends DialogFragment {
             @Override
             public void onResponse(@NonNull retrofit2.Call<List<RadioBrowserStation>> call, @NonNull retrofit2.Response<List<RadioBrowserStation>> response) {
                 if (!isAdded() || popupBind == null) return;
-                popupBind.popupProgressBar.setVisibility(View.GONE);
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     searchAdapter.setItems(response.body());
                     popupBind.popupResultsRecycler.setVisibility(View.VISIBLE);
-                    popupBind.popupEmptyResults.setVisibility(View.GONE);
+                    showSearchState(com.eddyizm.tempus.util.PiterfyStatePlan.Kind.CONTENT, null);
                 } else {
                     searchAdapter.setItems(Collections.emptyList());
                     popupBind.popupResultsRecycler.setVisibility(View.GONE);
-                    popupBind.popupEmptyResults.setVisibility(View.VISIBLE);
+                    showSearchState(com.eddyizm.tempus.util.PiterfyStatePlan.Kind.EMPTY, null);
                 }
             }
 
             @Override
             public void onFailure(@NonNull retrofit2.Call<List<RadioBrowserStation>> call, @NonNull Throwable t) {
                 if (!isAdded() || popupBind == null) return;
-                popupBind.popupProgressBar.setVisibility(View.GONE);
-                popupBind.popupEmptyResults.setVisibility(View.VISIBLE);
+                popupBind.popupResultsRecycler.setVisibility(View.GONE);
+                showSearchState(com.eddyizm.tempus.util.PiterfyStatePlan.Kind.ERROR, t);
                 PiterfyFeedback.error(requireContext(), getString(R.string.radio_search_error, t.getMessage()));
             }
         });

@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Piterfy: natychmiastowy start, belka połączenia, praca bez serwera, szkielety. -->
 <resources>
-    <string name="piterfy_conn_offline">Brak połączenia</string>
-    <string name="piterfy_conn_server_down">Serwer nie odpowiada</string>
     <string name="piterfy_conn_connected">Połączono</string>
-    <string name="piterfy_conn_retry">Spróbuj ponownie</string>
     <string name="piterfy_conn_downloads">Pobrane</string>
 
     <string name="piterfy_conn_banner_title">Belka stanu połączenia</string>

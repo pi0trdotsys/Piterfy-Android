@@ -35,6 +35,7 @@
         android:indeterminate="true"
         android:minWidth="128dp" />
 
+    <!-- Piterfy: pusta lista pobranych to PiterfyStateView (kontener wypełnia kod: PiterfyStateView.replaceIn) -->
     <LinearLayout
         android:id="@+id/empty_download_layout"
         android:layout_width="match_parent"
@@ -42,37 +43,7 @@
         android:gravity="center"
         android:orientation="vertical"
         android:paddingBottom="@dimen/global_padding_bottom"
-        android:visibility="gone">
-
-        <ImageView
-            android:importantForAccessibility="no"
-            android:id="@+id/empty_description_image_view"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:maxWidth="240dp"
-            android:maxHeight="240dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ui_empty_list" />
-
-        <TextView
-            android:id="@+id/title_empty_description_label"
-            style="@style/LabelMedium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/piterfy_space_m"
-            android:text="@string/download_info_empty_title" />
-
-        <TextView
-            android:id="@+id/subtitle_empty_description_label"
-            style="@style/LabelSmall"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:paddingStart="56dp"
-            android:paddingEnd="56dp"
-            android:text="@string/download_info_empty_subtitle" />
-    </LinearLayout>
+        android:visibility="gone" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/download_downloaded_sector"

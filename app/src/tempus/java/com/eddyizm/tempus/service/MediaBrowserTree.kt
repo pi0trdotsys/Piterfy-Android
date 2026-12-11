@@ -665,7 +665,7 @@ object MediaBrowserTree {
                 )
             )
         }
-        val points = Preferences.getContinueListening().take(ConstantsAA.NUMBER_OF_DISPLAYED_CONTINUE)
+        val points = com.eddyizm.tempus.util.PiterfyContinueSource.points(null, ConstantsAA.NUMBER_OF_DISPLAYED_CONTINUE)   // ta sama zasada „Kontynuuj” co w aplikacji
         if (points.isNotEmpty()) {
             val children = points.map { point ->
                 Child(point.id).apply {

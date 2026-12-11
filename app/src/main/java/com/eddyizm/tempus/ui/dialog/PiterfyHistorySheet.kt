@@ -1,6 +1,8 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.os.Bundle
+import com.eddyizm.tempus.util.PiterfyActionMenu
+import com.eddyizm.tempus.util.PiterfyActionMenuUi
 import com.eddyizm.tempus.util.PiterfyFeedback
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -309,16 +311,14 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
                 val at = holder.bindingAdapterPosition
                 if (at < 0) return@setOnClickListener
                 val menu = PopupMenu(anchor.context, anchor)
-                menu.menu.add(0, 1, 0, R.string.piterfy_history_play)
-                menu.menu.add(0, 2, 1, R.string.piterfy_swipe_play_next)
-                menu.menu.add(0, 3, 2, R.string.piterfy_swipe_add_end)
-                menu.menu.add(0, 4, 3, R.string.piterfy_history_remove)
+                PiterfyActionMenuUi.populate(menu.menu, anchor.context, PiterfyActionMenu.Kind.HISTORY_ITEM, PiterfyActionMenu.historyItem())
                 menu.setOnMenuItemClickListener {
-                    when (it.itemId) {
-                        1 -> play(entry, resume = false)
-                        2 -> enqueue(entry, next = true)
-                        3 -> enqueue(entry, next = false)
-                        4 -> removeAt(at, holder.itemView)
+                    when (PiterfyActionMenuUi.actionOf(it.itemId)) {
+                        PiterfyActionMenu.Action.PLAY -> play(entry, resume = false)
+                        PiterfyActionMenu.Action.PLAY_NEXT -> enqueue(entry, next = true)
+                        PiterfyActionMenu.Action.ADD_TO_QUEUE -> enqueue(entry, next = false)
+                        PiterfyActionMenu.Action.REMOVE_FROM_HISTORY -> removeAt(at, holder.itemView)
+                        else -> Unit
                     }
                     true
                 }

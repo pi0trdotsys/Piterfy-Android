@@ -49,6 +49,7 @@ class PiterfyShowGridAdapter(private val click: ClickCallback) : RecyclerView.Ad
             item.piterfyShowName.isSelected = true
             itemView.setOnClickListener { bundle()?.let { click.onAlbumClick(it) } }
             itemView.setOnLongClickListener { bundle()?.let { click.onAlbumLongClick(it); true } ?: false }
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView)   // czytnik ekranu: „Więcej opcji” zamiast długiego przytrzymania
         }
 
         private fun bundle(): Bundle? {

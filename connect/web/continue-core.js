@@ -74,7 +74,8 @@
   // ── „Kontynuuj”: wpisy ──
   const MAX_ENTRIES = 10;
   const MAX_AGE_MS = 60 * 86400000;
-  const FINISHED = 0.95;
+  // ta sama zasada co PiterfyContinue.kt i serwer
+  const TAIL_S = 15, TAIL_FRACTION = 0.05, MIN_RESUME_S = 10;
   const IDS_CAP = 100;
 
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -151,17 +152,19 @@
     return d > 0 ? Math.min(1, Math.max(0, num(entry.position) / d)) : 0;
   }
 
-  /** Czy wpis jest dokończony (odcinek prawie do końca; album/kolejka — ostatni utwór prawie do końca). */
+  const atEnd = (e) => { const d = num(e.duration); return d > 0 && d - num(e.position) <= Math.min(TAIL_S, d * TAIL_FRACTION); };
+
+  /** Dokończony: odcinek, albo ostatni utwór albumu/kolejki, na końcu. */
   function finished(entry) {
     if (!entry) return true;
-    if (entry.kind === "episode") return progress(entry) >= FINISHED;
-    const last = num(entry.index) >= (entry.items || []).length - 1;
-    return last && progress(entry) >= FINISHED;
+    return atEnd(entry) && (entry.kind === "episode" || num(entry.index) >= (entry.items || []).length - 1);
   }
+
+  const tooShort = (e) => !!e && e.kind === "episode" && num(e.position) < MIN_RESUME_S;
 
   function prune(list, now) {
     return (Array.isArray(list) ? list : []).filter((e) => e && e.key && Array.isArray(e.items) && e.items.length &&
-      num(now) - num(e.at) < MAX_AGE_MS && !finished(e));
+      num(now) - num(e.at) < MAX_AGE_MS && !finished(e) && !tooShort(e));
   }
 
   /** Jak długo jeszcze: „zostało 23 min”, „zostało 1 godz. 5 min”, „zostało poniżej minuty”; pusty napis bez czasu trwania. */
@@ -205,6 +208,6 @@
 
   return {
     PERIODS, MAX_ENTRIES, period, greeting, mixScore, orderMixes, orderSections, entryFromSnapshot, entryFromBookmark, entryFromPlayQueue,
-    upsert, progress, finished, prune, remainingLabel, ringDash, merge,
+    upsert, progress, finished, tooShort, prune, remainingLabel, ringDash, merge,
   };
 });

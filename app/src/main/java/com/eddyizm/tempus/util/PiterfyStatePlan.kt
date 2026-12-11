@@ -30,6 +30,7 @@ object PiterfyStatePlan {
         BROWSE_LIBRARY(R.string.piterfy_state_action_browse),
         CLEAR_FILTERS(R.string.piterfy_state_action_clear_filters),
         REFRESH(R.string.piterfy_state_action_refresh),
+        HIDE_SECTION(R.string.piterfy_state_action_hide_section),
     }
 
     /** Co zawęziło listę: filtry (chipy), szukanie tekstowe albo oba naraz. */
@@ -74,6 +75,10 @@ object PiterfyStatePlan {
         PODCAST_EPISODES(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_episodes_title, R.string.piterfy_state_podcast_episodes_message),
         LIBRARY_ALBUMS(true, R.drawable.ic_albums, R.string.piterfy_state_library_albums_title, R.string.piterfy_state_library_albums_message, Action.REFRESH),
         LIBRARY_ARTISTS(true, R.drawable.ic_artists, R.string.piterfy_state_library_artists_title, R.string.piterfy_state_library_artists_message, Action.REFRESH),
+        PODCAST_CHANNELS(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_channels_title, R.string.piterfy_state_podcast_channels_message, Action.HIDE_SECTION),
+        RADIO_STATIONS(true, R.drawable.ic_placeholder_radio, R.string.piterfy_state_radio_stations_title, R.string.piterfy_state_radio_stations_message, Action.HIDE_SECTION),
+        RADIO_SEARCH(true, R.drawable.ic_search, R.string.piterfy_state_radio_search_title, R.string.piterfy_state_radio_search_message),
+        PLAYLIST_CHOOSER(true, R.drawable.ic_playlist, R.string.piterfy_state_playlist_chooser_title, R.string.piterfy_state_playlist_chooser_message),
         SETTINGS_SEARCH(false, R.drawable.ic_search, R.string.piterfy_state_settings_search_title, R.string.piterfy_state_settings_search_message, Action.CLEAR_SEARCH),
     }
 

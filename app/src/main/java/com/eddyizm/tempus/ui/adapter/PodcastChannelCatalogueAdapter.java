@@ -117,6 +117,8 @@ public class PodcastChannelCatalogueAdapter extends RecyclerView.Adapter<Podcast
             item.podcastChannelTitleLabel.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
+            // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania
+            com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView);
             itemView.setOnLongClickListener(v -> onLongClick());
         }
 
