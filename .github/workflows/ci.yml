@@ -188,10 +188,12 @@ jobs:
   # Skrypty operacyjne uruchamia się z Maca (bash 3.2), więc ten job łapie błędy specyficzne dla macOS (np. awaria .45 ze zmienną przed
   # znakiem UTF-8). Jest INFORMACYJNY i nie wchodzi do ci-gate: darmowe runnery macOS bywają zajęte i GitHub anuluje taki job po długim
   # staniu w kolejce, co blokowało wydania. Wymagany jest test na Linuksie (ops-linux).
+  # Uruchamia się tylko w nocnej bramce i ręcznie (nightly.yml wywołuje ten plik): anulowany z braku wolnego runnera job macOS
+  # zaznaczał na czerwono cały bieg CI na main, mimo że ci-gate przechodził (zob. docs/ci.md).
   ops:
     name: Skrypty operacyjne (macOS, informacyjnie)
     needs: changes
-    if: needs.changes.outputs.ops == 'true' && inputs.macos != 'false'
+    if: needs.changes.outputs.ops == 'true' && inputs.macos != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: macos-latest
     timeout-minutes: 20
     continue-on-error: true

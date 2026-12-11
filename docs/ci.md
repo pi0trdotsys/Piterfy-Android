@@ -13,7 +13,7 @@ publikacją wydania i raz na dobę. Wszystkie bramki da się uruchomić lokalnie
 | `python` (minimal) | To samo bez numpy i ffmpeg: testy DJ muszą się **pominąć**, nie paść (wcześniej taki błąd wywrócił wydanie) | jak wyżej |
 | `web` | `node --check` wszystkich plików `connect/web/*.js` i `node --test connect/web/*.test.cjs` (razem z zgodnością z Safari 15 i trybem Lite) | zmiany w `connect/web/` |
 | `ops-linux` | Testy skryptów operacyjnych na Linuksie (serwer jest udawany): `deploy`, `update`, `hosts` (adresy serwera, netwatch), `backup` (kopie, przywracanie, cron), `set-smtp`, `setup-resend`. Każdy w locale `C` i `C.UTF-8`; **wymagany**, bo runner jest zawsze dostępny | zmiany w `connect/stack/` |
-| `ops` (macOS) | `deploy` i `update` na macOS (bash 3.2, jak na Twoim Macu); **tylko informacyjny**: darmowe runnery macOS bywają zajęte, a GitHub anuluje job po długim staniu w kolejce, co blokowało wydania. Łapie błędy specyficzne dla macOS | jak wyżej |
+| `ops` (macOS) | `deploy` i `update` na macOS (bash 3.2, jak na Twoim Macu); **tylko informacyjny i tylko w nocnej bramce lub ręcznie** (nie na push ani PR): darmowe runnery macOS bywają zajęte, a GitHub anuluje job „not acquired by Runner” po długim staniu w kolejce, co blokowało wydania, a potem zaznaczało na czerwono bieg CI na main mimo zielonego `ci-gate`. Łapie błędy specyficzne dla macOS | noc, ręcznie |
 | `static` | `actionlint` i `shellcheck` (błędy). Raportuje, ale nie wchodzi do bramki | zawsze |
 | `ci-gate` | Zbiorczy status: przechodzi, gdy żaden z jobów `changes`, `android`, `python`, `web`, `ops-linux` nie zakończył się błędem lub anulowaniem | zawsze |
 
