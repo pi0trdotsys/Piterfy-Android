@@ -219,6 +219,7 @@ class PiterfyTranscriptSearchSheet : BottomSheetDialogFragment() {
         fun addButton(anchor: View, fragment: Fragment) {
             val parent = anchor.parent as? ViewGroup ?: return
             val button = MaterialButton(anchor.context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                maxLines = 1
                 minimumHeight = (48 * resources.displayMetrics.density).toInt()
                 setText(R.string.transcript_search_all_short)
                 contentDescription = context.getString(R.string.transcript_search_all)

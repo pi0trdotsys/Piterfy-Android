@@ -142,14 +142,16 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         addView(dj, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         LinearLayout shortcuts = new LinearLayout(getContext());
         shortcuts.setOrientation(HORIZONTAL);
-        addView(shortcuts);
+        LayoutParams shortcutsParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        shortcutsParams.topMargin = space(PiterfyTokens.Space.S);  // odstęp od przycisku DJ
+        addView(shortcuts, shortcutsParams);
         MaterialButton discovery = new MaterialButton(getContext());
         discovery.setText("Odkrywaj"); discovery.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
         discovery.setMinHeight(touch()); discovery.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L));
         discovery.setTextColor(inkColor);
         glassTile(discovery, tileColor, false);
         discovery.setOnClickListener(v -> com.eddyizm.tempus.ui.dialog.PiterfyDiscoveryDialog.show(getContext(), play));
-        LayoutParams discoveryParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+        LayoutParams discoveryParams = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1);  // równa wysokość kafelków w rzędzie
         discoveryParams.rightMargin = space(PiterfyTokens.Space.S);
         shortcuts.addView(discovery, discoveryParams);
         MaterialButton taste = new MaterialButton(getContext());
@@ -159,7 +161,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         // Piterfy: "Moj gust" to ekran w aplikacji (dane z publicznych plikow serwera), nie strona w przegladarce
         taste.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyTasteDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyTasteDialog.TAG));
-        shortcuts.addView(taste, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        shortcuts.addView(taste, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
 
         // Piterfy: statystyki i Wrapped to dwa osobne ekrany, obok siebie w jednym rzedzie (rowna szerokosc)
         LinearLayout insights = new LinearLayout(getContext());
@@ -170,7 +172,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         glassTile(nerdStats, tileColor, false);
         nerdStats.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog.TAG));
-        LayoutParams nerdParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
+        LayoutParams nerdParams = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1);  // dwie linie tekstu nie mogą rozjechać wysokości sąsiada
         nerdParams.rightMargin = space(PiterfyTokens.Space.S);
         insights.addView(nerdStats, nerdParams);
         MaterialButton wrapped = new MaterialButton(getContext());
@@ -179,14 +181,16 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         glassTile(wrapped, tileColor, false);
         wrapped.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog.TAG));
-        insights.addView(wrapped, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        insights.addView(wrapped, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
         LayoutParams insightsParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         insightsParams.topMargin = space(PiterfyTokens.Space.S);
         addView(insights, insightsParams);
 
         tiles = new LinearLayout(getContext());
         tiles.setOrientation(VERTICAL);
-        addView(tiles);
+        LayoutParams tilesParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        tilesParams.topMargin = space(PiterfyTokens.Space.S);  // odstęp od rzędu statystyk
+        addView(tiles, tilesParams);
 
         columns = PiterfyHomePlan.columns(getResources().getConfiguration().screenWidthDp,
                 getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);

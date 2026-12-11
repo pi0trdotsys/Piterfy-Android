@@ -522,6 +522,7 @@ class PiterfyPodcastControls(
         fun addListenLaterButton(anchor: View, fragment: Fragment) {
             val parent = anchor.parent as? ViewGroup ?: return
             val button = MaterialButton(anchor.context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                maxLines = 1
                 minimumHeight = (48 * resources.displayMetrics.density).toInt()
                 setOnClickListener { PiterfyListenLaterSheet.show(fragment.parentFragmentManager) }
             }

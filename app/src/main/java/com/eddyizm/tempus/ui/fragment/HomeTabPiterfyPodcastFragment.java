@@ -90,7 +90,7 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
         bind.piterfyPodcastFilter.setChecked(model.downloadedOnly);
         bind.piterfyPodcastFilter.setOnCheckedChangeListener((button, checked) -> { model.downloadedOnly = checked; render(); });
         // Piterfy: „Poranny przegląd” nad rzędem filtrów (zakładka nie ma menu „⋮”, a przycisk ma być na wierzchu); ukryty, dopóki plan jest pusty
-        android.view.ViewGroup filterRow = (android.view.ViewGroup) bind.piterfyPodcastSubscriptions.getParent();
+        android.view.View filterRow = bind.piterfyPodcastFilterScroll;  // wiersz filtrów jest w poziomo przewijanej ramce
         android.view.ViewGroup root = (android.view.ViewGroup) filterRow.getParent();
         briefButton = com.eddyizm.tempus.ui.components.PiterfyMorningBrief.inflateButton(root);
         android.widget.LinearLayout.LayoutParams briefParams = (android.widget.LinearLayout.LayoutParams) briefButton.getLayoutParams();
