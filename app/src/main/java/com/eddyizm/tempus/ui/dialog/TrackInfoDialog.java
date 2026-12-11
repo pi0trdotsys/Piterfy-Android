@@ -1,8 +1,8 @@
 package com.eddyizm.tempus.ui.dialog;
 
 import android.app.Dialog;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
@@ -251,7 +251,7 @@ public class TrackInfoDialog extends DialogFragment {
         });
         view.setOnLongClickListener(v -> {
             AssetLinkUtil.copyToClipboard(requireContext(), assetLink);
-            Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, assetLink.id), Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, assetLink.id));
             return true;
         });
     }

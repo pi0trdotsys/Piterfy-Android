@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -13,7 +14,6 @@ import android.text.style.ClickableSpan;
 import android.view.*;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.core.content.FileProvider;
@@ -133,7 +133,7 @@ public class PlayerLyricsFragment extends Fragment {
             bind.downloadLyricsButton.setText(Boolean.TRUE.equals(saved) ? "Zapisano" : "Offline");
             bind.downloadLyricsButton.setEnabled(!Boolean.TRUE.equals(saved));
         });
-        bind.downloadLyricsButton.setOnClickListener(v -> Toast.makeText(requireContext(), model.downloadCurrentLyrics() ? "Tekst zapisany offline" : "Brak tekstu do zapisania", Toast.LENGTH_SHORT).show());
+        bind.downloadLyricsButton.setOnClickListener(v -> { if (model.downloadCurrentLyrics()) PiterfyFeedback.success(requireContext(), "Tekst zapisany offline"); else PiterfyFeedback.info(requireContext(), "Brak tekstu do zapisania"); });
         bind.syncLyricsTapButton.setOnClickListener(v -> { model.setSyncLyricsState(true); lastActivityAt = 0; highlighted = -2; controls(); paint(true); });
         bind.lyricsSizeDownButton.setOnClickListener(v -> changeSize(-1));
         bind.lyricsSizeUpButton.setOnClickListener(v -> changeSize(1));
@@ -357,7 +357,7 @@ public class PlayerLyricsFragment extends Fragment {
                         translateReason = result instanceof PiterfyLyricTranslate.Result.Skipped ? 1 : 2;
                         int message = result instanceof PiterfyLyricTranslate.Result.Skipped ? R.string.lyrics_translate_skipped
                             : result instanceof PiterfyLyricTranslate.Result.Unavailable ? R.string.lyrics_translate_unavailable : R.string.lyrics_translate_failed;
-                        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                        PiterfyFeedback.info(requireContext(), message);
                     }
                     syncTranslation();
                 });
@@ -377,7 +377,7 @@ public class PlayerLyricsFragment extends Fragment {
         if (bind == null) return;
         if (synced) {
             if (highlighted >= 0 && highlighted < lines.size()) shareLine(highlighted);
-            else Toast.makeText(requireContext(), R.string.lyrics_share_none, Toast.LENGTH_SHORT).show();
+            else PiterfyFeedback.info(requireContext(), R.string.lyrics_share_none);
             return;
         }
         List<String> source = sourceLines();
@@ -421,7 +421,7 @@ public class PlayerLyricsFragment extends Fragment {
                     startActivity(Intent.createChooser(send, getString(R.string.lyrics_share_chooser)));
                 });
             } catch (Exception e) {
-                main.post(() -> { if (isAdded()) Toast.makeText(app, R.string.lyrics_share_failed, Toast.LENGTH_LONG).show(); });
+                main.post(() -> { if (isAdded()) PiterfyFeedback.error(app, R.string.lyrics_share_failed); });
             } finally {
                 if (cover != null) Glide.with(app).clear(cover);
             }

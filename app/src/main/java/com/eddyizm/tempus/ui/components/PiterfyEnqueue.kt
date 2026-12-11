@@ -1,6 +1,6 @@
 package com.eddyizm.tempus.ui.components
 
-import android.widget.Toast
+import com.eddyizm.tempus.util.PiterfyFeedback
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.R
@@ -38,7 +38,7 @@ object PiterfyEnqueue {
         }
         PiterfyUndo.show(activity.bind.root, message) {
             MediaManager.undoEnqueue(browser, song.id, next) {
-                Toast.makeText(activity, R.string.piterfy_queue_undo_stale, Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.info(activity, R.string.piterfy_queue_undo_stale)
             }
         }
     }

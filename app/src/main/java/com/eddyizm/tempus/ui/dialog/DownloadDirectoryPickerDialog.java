@@ -1,10 +1,10 @@
 package com.eddyizm.tempus.ui.dialog;
 
 import android.content.Context;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -40,7 +40,7 @@ public class DownloadDirectoryPickerDialog extends DialogFragment {
                             Preferences.setDownloadDirectoryUri(uri.toString());
                             ExternalAudioReader.refreshCache();
 
-                            Toast.makeText(requireContext(), "Download directory set:\n" + uri.toString(), Toast.LENGTH_LONG).show();
+                            PiterfyFeedback.infoLong(requireContext(), "Download directory set:\n" + uri.toString());
                         }
                     }
                 }

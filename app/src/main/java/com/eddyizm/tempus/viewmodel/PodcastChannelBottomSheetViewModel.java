@@ -1,8 +1,8 @@
 package com.eddyizm.tempus.viewmodel;
 
 import android.app.Application;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.util.Log;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -44,9 +44,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                             if (response.code() == 501) {
-                                Toast.makeText(getApplication(), 
-                                    "Podcasts are not supported by this server", 
-                                    Toast.LENGTH_LONG).show();
+                                PiterfyFeedback.infoLong(getApplication(), "Podcasts are not supported by this server");
                                 return;
                             }
 
@@ -56,9 +54,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
                                 String status = apiResponse.getSubsonicResponse().getStatus();
 
                                 if ("ok".equals(status)) {
-                                    Toast.makeText(getApplication(),
-                                        "Podcast channel deleted",
-                                        Toast.LENGTH_SHORT).show();
+                                    PiterfyFeedback.success(getApplication(), "Podcast channel deleted");
                                     //TODO refresh the UI after deleting
                                     //podcastRepository.refreshPodcasts();
                                 }
@@ -69,9 +65,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
 
                         @Override
                         public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                            Toast.makeText(getApplication(), 
-                                "Network error: " + t.getMessage(), 
-                                Toast.LENGTH_LONG).show();
+                            PiterfyFeedback.error(getApplication(), "Network error: " + t.getMessage());
                         }
                     });
         }
@@ -90,7 +84,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
             }
         }
         
-        Toast.makeText(getApplication(), errorMsg, Toast.LENGTH_LONG).show();
+        PiterfyFeedback.error(getApplication(), errorMsg);
     }
 
 }

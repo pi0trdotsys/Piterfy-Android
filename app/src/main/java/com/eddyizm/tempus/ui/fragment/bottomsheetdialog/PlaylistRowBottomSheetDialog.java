@@ -1,13 +1,13 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
 import android.content.Context;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -100,7 +100,7 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
 
         view.findViewById(R.id.add_to_queue_row).setOnClickListener(v -> withSongs((activity, songs) -> {
             MediaManager.enqueue(activity.getMediaBrowserListenableFuture(), songs, false);
-            Toast.makeText(activity, R.string.playlist_added_to_queue, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.success(activity, R.string.playlist_added_to_queue);
         }));
 
         view.findViewById(R.id.download_all_row).setOnClickListener(v -> withSongs((activity, songs) -> {
@@ -157,12 +157,12 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
                     playlistRepository.deletePlaylist(playlist.getId(), new PlaylistRepository.PlaylistActionCallback() {
                         @Override
                         public void onSuccess() {
-                            Toast.makeText(appContext, R.string.playlist_editor_dialog_action_delete_success, Toast.LENGTH_SHORT).show();
+                            PiterfyFeedback.success(appContext, R.string.playlist_editor_dialog_action_delete_success);
                         }
 
                         @Override
                         public void onFailure() {
-                            Toast.makeText(appContext, R.string.playlist_editor_dialog_action_delete_failure, Toast.LENGTH_SHORT).show();
+                            PiterfyFeedback.error(appContext, R.string.playlist_editor_dialog_action_delete_failure);
                         }
                     });
                 })

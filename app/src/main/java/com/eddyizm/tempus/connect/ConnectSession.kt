@@ -1,11 +1,11 @@
 package com.eddyizm.tempus.connect
 
 import android.content.Context
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.widget.Toast
 import androidx.lifecycle.MutableLiveData
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackParameters
@@ -378,7 +378,7 @@ object ConnectSession {
         send("edit",JSONObject().put("edit","insert").put("index",token.getInt("index")).put("items",JSONArray().put(token.getJSONObject("song"))))
     }
     @JvmStatic fun unsupported() { toast("Ta funkcja nie jest dostępna dla urządzenia Connect.") }
-    private fun toast(message: String) { context?.let { Toast.makeText(it, message, Toast.LENGTH_LONG).show() } }
+    private fun toast(message: String) { context?.let { PiterfyFeedback.infoLong(it, message)} }
 
     private fun encode(song: Child) = JSONObject().put("id", song.id).put("title", song.title.orEmpty().take(512))
         .put("artist", song.artist.orEmpty().take(512)).put("album", song.album.orEmpty().take(512))

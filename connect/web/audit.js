@@ -67,15 +67,9 @@
   const tabOf = (id) => (ui.model ? core.TABS.map((t) => t[0]).find((tab) => ui.model[tab].some((it) => it.id === id)) : '') || '';
   const itemOf = (id) => { const tab = tabOf(id); return tab ? ui.model[tab].find((it) => it.id === id) : null; };
 
-  function toast(message) {
-    const old = document.querySelector('.pf-au-toast');
-    if (old) old.remove();
-    const node = document.createElement('div');
-    node.className = 'pf-toast pf-au-toast';
-    node.setAttribute('role', 'status');
-    node.textContent = message;
-    document.body.appendChild(node);
-    setTimeout(() => { if (node.parentNode) node.remove(); }, 4200);
+  function toast(message) {   // jedno wspólne miejsce komunikatów: status.js → PiterfyStatus.toast
+    const s = window.PiterfyStatus;
+    return s && typeof s.toast === 'function' ? s.toast(message) : null;
   }
 
   // ── rysowanie ──────────────────────────────────────────────────────────────

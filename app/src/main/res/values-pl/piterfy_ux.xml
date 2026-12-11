@@ -14,7 +14,7 @@
     <string name="ux_motion_full">Pełny</string>
     <string name="ux_motion_reduced">Ograniczony</string>
     <string name="ux_haptics_title">Wibracje (haptyka)</string>
-    <string name="ux_haptics_summary">Delikatne wibracje przy odtwarzaniu, polubieniu i dodawaniu do kolejki</string>
+    <string name="ux_haptics_summary">Delikatne wibracje przy odtwarzaniu, dodawaniu do ulubionych i do kolejki</string>
     <string name="ux_oled_title">Prawdziwa czerń (OLED)</string>
     <string name="ux_oled_summary">Czarne powierzchnie w ciemnych motywach</string>
     <string name="ux_text_size">Rozmiar tekstu: %1$d%%</string>

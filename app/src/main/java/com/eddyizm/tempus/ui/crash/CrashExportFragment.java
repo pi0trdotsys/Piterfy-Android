@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.crash;
 
 import android.content.ClipData;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -9,7 +10,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -61,7 +61,7 @@ public class CrashExportFragment extends Fragment {
                         .getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData clip = ClipData.newPlainText("SimpleText", text);
         clipboard.setPrimaryClip(clip);
-        Toast.makeText(requireContext(), R.string.ca_export_toast_log_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+        PiterfyFeedback.success(requireContext(), R.string.ca_export_toast_log_copied_to_clipboard);
     }
 
     private void shareText(String text) {

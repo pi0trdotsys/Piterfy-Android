@@ -1,0 +1,5 @@
+# Maestro: uruchamianie wszystkich przepływów z tego katalogu poleceniem `maestro test .maestro` (zob. docs/ui-testing.md).
+flows:
+  - "0*.yaml"
+executionOrder:
+  continueOnFailure: true

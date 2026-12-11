@@ -23,7 +23,7 @@ object PiterfyCatalog {
         Theme("christmas", R.string.appearance_theme_christmas, true, "#D62828", 0xFFFF4D4D, 0xFF3DDC84, 0xFF0A1410, 0xFF13241B, 0xFFFFF3F0, R.style.ThemeOverlay_PiterfyTheme_Christmas),
         Theme("valentine", R.string.appearance_theme_valentine, true, "#E5195E", 0xFFFF5C8A, 0xFFFFB3C6, 0xFF14050B, 0xFF240B14, 0xFFFFEEF3, R.style.ThemeOverlay_PiterfyTheme_Valentine),
         Theme("newyear", R.string.appearance_theme_newyear, true, "#F5C542", 0xFFF5C542, 0xFFC0C8FF, 0xFF05070F, 0xFF0E1424, 0xFFF8F5E8, R.style.ThemeOverlay_PiterfyTheme_Newyear),
-        Theme("easter", R.string.appearance_theme_easter, false, "#7BC96F", 0xFF4FA84A, 0xFFE8789F, 0xFFF6FBF0, 0xFFFFFFFF, 0xFF22331F, R.style.ThemeOverlay_PiterfyTheme_Easter),
+        Theme("easter", R.string.appearance_theme_easter, false, "#7BC96F", 0xFF4BA046, 0xFFE8789F, 0xFFF6FBF0, 0xFFFFFFFF, 0xFF22331F, R.style.ThemeOverlay_PiterfyTheme_Easter),
         Theme("independence", R.string.appearance_theme_independence, true, "#DC143C", 0xFFE8314F, 0xFFFFFFFF, 0xFF0E0508, 0xFF1E0C11, 0xFFFFF4F5, R.style.ThemeOverlay_PiterfyTheme_Independence),
         Theme("birthday", R.string.appearance_theme_birthday, true, "#1DB954", 0xFF1ED760, 0xFFFFC107, 0xFF000000, 0xFF121212, 0xFFFFFFFF, R.style.ThemeOverlay_PiterfyTheme_Birthday),
     )

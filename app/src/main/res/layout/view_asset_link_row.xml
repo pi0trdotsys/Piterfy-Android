@@ -5,8 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:visibility="gone"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp"
+    android:paddingTop="@dimen/piterfy_space_xs"
+    android:paddingBottom="@dimen/piterfy_space_xs"
     app:singleLine="true"
     app:selectionRequired="false"
     app:singleSelection="false">

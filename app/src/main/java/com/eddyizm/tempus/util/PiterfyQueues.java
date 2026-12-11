@@ -60,7 +60,7 @@ public final class PiterfyQueues {
             for(Child song:other)if(ids.add(song.getId())&&queued.size()<500)queued.add(song);
             data.put("songs",new org.json.JSONArray(new Gson().toJson(queued)));
             prefs.edit().putString(key(!kind),data.toString()).apply();
-            android.widget.Toast.makeText(App.getContext(),kind?"Dodano do osobnej kolejki muzyki":"Dodano do osobnej kolejki podcastów",android.widget.Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.success(App.getContext(),kind?"Dodano do osobnej kolejki muzyki":"Dodano do osobnej kolejki podcastów");
         }catch(Exception ignored){}
         return compatible;
     }

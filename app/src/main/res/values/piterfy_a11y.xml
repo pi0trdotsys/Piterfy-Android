@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Piterfy: opisy dla czytników ekranu (TalkBack) przycisków i ikon w układach, które ich nie miały. Ikony ozdobne dostają
+  importantForAccessibility="no" zamiast opisu. Stany ustawiane w kodzie (np. ikona odtwarzania) nadpisują opis z układu.
+  Test PiterfyAccessibilityGuardTest pilnuje, żeby nowe ImageView/ImageButton miały jedno albo drugie.
+-->
+<resources>
+    <string name="a11y_queue">Queue</string>
+    <string name="a11y_lyrics">Lyrics</string>
+    <string name="a11y_sleep_timer">Sleep timer</string>
+    <string name="a11y_back">Back</string>
+    <string name="a11y_group_by">Group by</string>
+    <string name="a11y_fast_scroll">Fast scroll handle</string>
+    <string name="a11y_remove_suggestion">Remove suggestion</string>
+    <string name="a11y_now_playing">Now playing</string>
+    <string name="a11y_rating_1">Rate 1 of 5</string>
+    <string name="a11y_rating_2">Rate 2 of 5</string>
+    <string name="a11y_rating_3">Rate 3 of 5</string>
+    <string name="a11y_rating_4">Rate 4 of 5</string>
+    <string name="a11y_rating_5">Rate 5 of 5</string>
+</resources>

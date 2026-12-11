@@ -2,9 +2,10 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content" android:paddingHorizontal="6dp" android:paddingTop="6dp">
+    android:layout_height="wrap_content" android:paddingHorizontal="@dimen/piterfy_space_6" android:paddingTop="@dimen/piterfy_space_6">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/album_catalogue_cover_image_view"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -19,7 +20,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="end"
-        android:paddingTop="8dp"
+        android:paddingTop="@dimen/piterfy_space_s"
         android:maxLines="2"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

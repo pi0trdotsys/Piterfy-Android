@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_queue">Kolejka</string>
+    <string name="a11y_lyrics">Tekst utworu</string>
+    <string name="a11y_sleep_timer">Wyłącznik czasowy</string>
+    <string name="a11y_back">Wstecz</string>
+    <string name="a11y_group_by">Grupuj według</string>
+    <string name="a11y_fast_scroll">Uchwyt szybkiego przewijania</string>
+    <string name="a11y_remove_suggestion">Usuń podpowiedź</string>
+    <string name="a11y_now_playing">Teraz gra</string>
+    <string name="a11y_rating_1">Oceń na 1 z 5</string>
+    <string name="a11y_rating_2">Oceń na 2 z 5</string>
+    <string name="a11y_rating_3">Oceń na 3 z 5</string>
+    <string name="a11y_rating_4">Oceń na 4 z 5</string>
+    <string name="a11y_rating_5">Oceń na 5 z 5</string>
+</resources>

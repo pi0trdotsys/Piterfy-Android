@@ -53,7 +53,7 @@
     <string name="taste_discover_empty">Discover jeszcze niczego nie pobrał — pierwsze odkrycia pojawią się po najbliższym przebiegu.</string>
     <string name="taste_hits">trafień</string>
     <string name="taste_downloaded">pobranych</string>
-    <string name="taste_liked">polubionych</string>
+    <string name="taste_liked">ulubionych</string>
     <string name="taste_trashed">w koszu</string>
     <string name="taste_liked_via">bo słuchasz: %1$s</string>
     <string name="taste_liked_empty">Daj ★ albo posłuchaj odkrycia kilka razy, a pojawi się tutaj — i będzie więcej podobnych.</string>

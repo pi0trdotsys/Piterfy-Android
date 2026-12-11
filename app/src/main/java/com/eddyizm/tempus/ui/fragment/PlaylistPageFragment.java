@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Context;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -14,7 +15,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.SearchView;
-import android.widget.Toast;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -143,7 +143,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                     .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                         playlistPageViewModel.clearPlaylistMissingEvent();
                         if (getContext() != null) {
-                            Toast.makeText(getContext(), R.string.playlist_error_not_found_toast, Toast.LENGTH_SHORT).show();
+                            PiterfyFeedback.error(getContext(), R.string.playlist_error_not_found_toast);
                         }
                         if (activity != null && activity.navController != null) activity.navController.navigateUp();
                     })
@@ -297,7 +297,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         DownloadUtil.downloadMissing(requireContext(), songs, playlist.getId(), playlist.getName(), missing -> {
             Context context = getContext();
             if (context == null || missing <= 0) return;
-            Toast.makeText(context, getResources().getQuantityString(R.plurals.playlist_sync_downloading, missing, missing), Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.error(context, getResources().getQuantityString(R.plurals.playlist_sync_downloading, missing, missing));
         });
     }
 

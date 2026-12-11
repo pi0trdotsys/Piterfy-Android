@@ -1,13 +1,13 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.content.Context
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.os.Handler
 import android.os.Looper
 import android.text.format.Formatter
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import com.bumptech.glide.Glide
 import com.eddyizm.tempus.R
@@ -121,7 +121,7 @@ object PiterfyCacheUsageDialog {
                         }
                         val freed = (before - PiterfyCacheTargets.bytes(context, category)).coerceAtLeast(0)
                         main.post {
-                            Toast.makeText(context, context.getString(R.string.cacheu_cleared, fmt(freed)), Toast.LENGTH_SHORT).show()
+                            PiterfyFeedback.success(context, context.getString(R.string.cacheu_cleared, fmt(freed)))
                             refresh()
                         }
                     }

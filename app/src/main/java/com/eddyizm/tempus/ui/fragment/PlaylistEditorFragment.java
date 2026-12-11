@@ -1,10 +1,10 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.os.Bundle;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -105,7 +105,7 @@ public class PlaylistEditorFragment extends Fragment implements PlaylistDialogSo
         playlistEditorViewModel.getSaveResult().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
             playlistEditorViewModel.clearSaveResult();
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), message);
             playlistEditorViewModel.clearSavePending();
             bind.toolbar.getMenu().findItem(R.id.action_save_playlist).setEnabled(true);
             if (message == R.string.playlist_editor_dialog_action_save_success) {
@@ -128,7 +128,7 @@ public class PlaylistEditorFragment extends Fragment implements PlaylistDialogSo
                 // With the allowCache false the view model passes, the repository publishes null
                 // when the fetch fails or the playlist is gone, so there is nothing to edit and a
                 // blank list would read as an empty playlist.
-                Toast.makeText(requireContext(), R.string.playlist_editor_load_failure, Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), R.string.playlist_editor_load_failure);
                 NavHostFragment.findNavController(this).navigateUp();
             }
         });

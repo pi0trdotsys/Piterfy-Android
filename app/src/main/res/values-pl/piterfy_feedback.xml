@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: komunikaty, Ustawienia (najczęściej zmieniane, przywracanie domyślnych) i uzupełnienia parytetu PL/EN. -->
+<resources>
+    <string name="ps_group_frequent">Najczęściej zmieniane</string>
+    <string name="ps_group_frequent_summary">Skróty do opcji, których używasz najczęściej</string>
+    <string name="ps_reset_title">Przywróć domyślne</string>
+    <string name="ps_reset_summary">Tylko ta grupa. Serwer, konto i pobrane utwory zostają bez zmian.</string>
+    <string name="ps_reset_confirm_title">Przywrócić ustawienia domyślne?</string>
+    <string name="ps_reset_confirm_message">Ustawienia w grupie \"%2$s\" (%1$d) wrócą do wartości początkowych. Serwer, konto i pobrana muzyka nie są zmieniane.</string>
+    <string name="ps_reset_confirm_action">Przywróć</string>
+    <string name="ps_reset_none">W tej grupie nie ma nic do przywrócenia</string>
+    <string name="ps_reset_done">Przywrócono ustawienia domyślne</string>
+
+    <!-- uzupełnienia parytetu: napisy, które miały tylko wersję angielską -->
+    <string name="download_directory_set">Wybierz, gdzie zapisywać pobraną muzykę</string>
+    <string name="download_refresh_button_content_description">Odśwież pobrane elementy</string>
+    <string name="settings_permissions">Uprawnienia aplikacji</string>
+    <string name="track_info_station">Stacja</string>
+    <string-array name="dark_theme_style_titles">
+        <item>Standardowy</item>
+        <item>AMOLED (czysta czerń)</item>
+    </string-array>
+    <string-array name="aa_starred_for_made_for_you_titles">
+        <item>Wykonawcy oznaczeni gwiazdką</item>
+        <item>Albumy oznaczone gwiazdką</item>
+        <item>Utwory oznaczone gwiazdką</item>
+    </string-array>
+
+    <!-- napisy, które w wersji domyślnej (angielskiej) były po polsku: polski zostaje tutaj, angielski jest w values -->
+    <string name="piterfy_queue_actions">Opcje utworu w kolejce</string>
+    <string name="piterfy_download_center_title">Centrum pobierania</string>
+    <string name="piterfy_ux_favorite">Dodaj lub usuń z ulubionych</string>
+    <string name="piterfy_ux_options">Więcej opcji utworu</string>
+    <string name="piterfy_ux_sleep">Wyłącznik czasowy</string>
+    <string name="piterfy_ux_lyrics">Tekst utworu</string>
+    <string name="piterfy_ux_queue">Kolejka odtwarzania</string>
+    <string name="piterfy_ux_play_pause">Odtwórz lub wstrzymaj</string>
+    <string name="piterfy_ux_next">Następny utwór</string>
+</resources>

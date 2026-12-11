@@ -17,7 +17,7 @@
         android:id="@+id/album_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_margin="6dp"
+        android:layout_margin="@dimen/piterfy_space_6"
         android:scaleType="centerCrop"
         android:contentDescription="@string/widget_content_desc_album_art" />
 
@@ -26,8 +26,8 @@
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:layout_gravity="bottom|end"
-        android:layout_margin="10dp"
-        android:padding="10dp"
+        android:layout_margin="@dimen/piterfy_space_10"
+        android:padding="@dimen/piterfy_space_10"
         android:background="@drawable/widget_small_play_bg"
         android:contentDescription="@string/widget_content_desc_play_pause"
         android:scaleType="fitCenter"

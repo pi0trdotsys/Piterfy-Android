@@ -20,6 +20,7 @@
             app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
             <ImageView
+                android:importantForAccessibility="no"
                 android:id="@+id/artist_backdrop_image_view"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -55,23 +56,23 @@
             android:layout_height="wrap_content"
             android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingTop="18dp"
+            android:paddingTop="@dimen/piterfy_space_18"
             android:paddingBottom="120dp">
 
             <View
                 android:id="@+id/upper_button_divider"
                 style="@style/Divider"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp" />
+                android:layout_marginStart="@dimen/piterfy_space_18"
+                android:layout_marginEnd="@dimen/piterfy_space_18" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingTop="@dimen/piterfy_space_xs"
+                android:paddingBottom="@dimen/piterfy_space_xs"
+                android:paddingStart="@dimen/piterfy_space_m"
+                android:paddingEnd="@dimen/piterfy_space_m"
                 android:gravity="center_vertical">
 
 
@@ -88,9 +89,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
-                        android:padding="10dp"
+                        android:layout_marginStart="@dimen/piterfy_space_6"
+                        android:layout_marginEnd="@dimen/piterfy_space_6"
+                        android:padding="@dimen/piterfy_space_10"
                         android:text="@string/artist_page_shuffle_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_shuffle"
@@ -102,9 +103,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
-                        android:padding="10dp"
+                        android:layout_marginStart="@dimen/piterfy_space_6"
+                        android:layout_marginEnd="@dimen/piterfy_space_6"
+                        android:padding="@dimen/piterfy_space_10"
                         android:text="@string/artist_page_radio_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_feed"
@@ -116,7 +117,7 @@
                     android:id="@+id/button_favorite"
                     android:layout_width="34dp"
                     android:layout_height="34dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/piterfy_space_m"
                     android:layout_marginEnd="0dp"
                     android:background="@drawable/button_favorite_selector"
                     android:checked="false"
@@ -130,7 +131,7 @@
                     android:id="@+id/button_toggle_bio"
                     android:layout_width="34dp"
                     android:layout_height="34dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/piterfy_space_m"
                     android:layout_marginEnd="0dp"
                     android:background="@drawable/ic_info_stream"
                     android:foreground="?android:attr/selectableItemBackgroundBorderless"
@@ -143,7 +144,7 @@
                     android:id="@+id/button_more_options"
                     android:layout_width="34dp"
                     android:layout_height="34dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="@dimen/piterfy_space_m"
                     android:layout_marginEnd="0dp"
                     android:background="@drawable/ic_more_vert"
                     android:foreground="?android:attr/selectableItemBackgroundBorderless"
@@ -156,9 +157,9 @@
             <View
                 android:id="@+id/bottom_button_divider"
                 style="@style/Divider"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
-                android:layout_marginBottom="12dp" />
+                android:layout_marginStart="@dimen/piterfy_space_18"
+                android:layout_marginEnd="@dimen/piterfy_space_18"
+                android:layout_marginBottom="@dimen/piterfy_space_m" />
 
             <LinearLayout
                 android:id="@+id/artist_page_bio_sector"
@@ -179,8 +180,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="8dp"
+                        android:paddingStart="@dimen/piterfy_space_l"
+                        android:paddingEnd="@dimen/piterfy_space_s"
                         android:text="@string/artist_page_title_biography_section" />
 
                     <TextView
@@ -188,7 +189,7 @@
                         style="@style/TitleMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingEnd="16dp"
+                        android:paddingEnd="@dimen/piterfy_space_l"
                         android:text="@string/artist_page_title_biography_more_button" />
                 </LinearLayout>
 
@@ -197,10 +198,10 @@
                     style="@style/TitleMedium"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
-                    android:paddingStart="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="8dp" />
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_s"
+                    android:paddingEnd="@dimen/piterfy_space_l"
+                    android:paddingBottom="@dimen/piterfy_space_s" />
             </LinearLayout>
 
             <LinearLayout
@@ -221,8 +222,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="8dp"
+                        android:paddingStart="@dimen/piterfy_space_l"
+                        android:paddingEnd="@dimen/piterfy_space_s"
                         android:text="@string/artist_page_title_most_streamed_song_section" />
 
                     <TextView
@@ -230,8 +231,8 @@
                         style="@style/TitleMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingStart="5dp"
-                        android:paddingEnd="16dp"
+                        android:paddingStart="@dimen/piterfy_space_xs"
+                        android:paddingEnd="@dimen/piterfy_space_l"
                         android:text="@string/artist_page_title_most_streamed_song_see_all_button"
                         android:visibility="gone"
                         tools:visibility="visible"/>
@@ -243,8 +244,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/artist_top_songs_height"
                     android:paddingTop="@dimen/_6sdp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp" >
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingEnd="@dimen/piterfy_space_l" >
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -288,8 +289,8 @@
                         android:id="@+id/most_streamed_song_recycler_view"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginBottom="8dp"
+                        android:layout_marginTop="@dimen/piterfy_space_s"
+                        android:layout_marginBottom="@dimen/piterfy_space_s"
                         android:nestedScrollingEnabled="false"
                         android:clipToPadding="false"
                         android:visibility="gone"
@@ -310,10 +311,10 @@
                     style="@style/TitleLarge"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingEnd="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_s"
+                    android:paddingBottom="@dimen/piterfy_space_s"
                     android:text="@string/ux_artist_timeline" />
 
                 <FrameLayout
@@ -333,8 +334,8 @@
                     android:id="@+id/all_albums_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="@dimen/piterfy_space_s"
+                    android:layout_marginBottom="@dimen/piterfy_space_s"
                     android:clipToPadding="false"
                     android:orientation="vertical" />
             </LinearLayout>
@@ -357,8 +358,8 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="8dp"
+                        android:paddingStart="@dimen/piterfy_space_l"
+                        android:paddingEnd="@dimen/piterfy_space_s"
                         android:text="@string/artist_page_title_appears_on_section" />
 
                     <TextView
@@ -366,7 +367,7 @@
                         style="@style/TitleMedium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingEnd="16dp"
+                        android:paddingEnd="@dimen/piterfy_space_l"
                         android:text="@string/artist_page_title_most_streamed_song_see_all_button"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -375,11 +376,11 @@
                     android:id="@+id/appears_on_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="@dimen/piterfy_space_s"
+                    android:layout_marginBottom="@dimen/piterfy_space_s"
                     android:clipToPadding="false"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp" />
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingEnd="@dimen/piterfy_space_l" />
             </LinearLayout>
 
             <LinearLayout
@@ -394,20 +395,20 @@
                     style="@style/TitleLarge"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="20dp"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_s"
+                    android:paddingEnd="@dimen/piterfy_space_20"
                     android:text="@string/artist_page_title_album_more_like_this_button" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/similar_artists_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="@dimen/piterfy_space_l"
+                    android:layout_marginBottom="@dimen/piterfy_space_s"
                     android:clipToPadding="false"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp" />
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingEnd="@dimen/piterfy_space_l" />
 
             </LinearLayout>
         </LinearLayout>

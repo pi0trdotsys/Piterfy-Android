@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.app.Dialog
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.content.DialogInterface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -13,7 +14,6 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import com.eddyizm.tempus.R
@@ -288,14 +288,14 @@ class PiterfyAppearanceDialog : DialogFragment() {
     private fun pickTheme(id: String) {
         val occasion = PiterfyAppearance.activeOccasion() != null
         PiterfyAppearance.setChosenTheme(id)
-        if (occasion) Toast.makeText(requireContext(), R.string.appearance_overridden, Toast.LENGTH_LONG).show()
+        if (occasion) PiterfyFeedback.infoLong(requireContext(), R.string.appearance_overridden)
         changed()
     }
 
     private fun pickIcon(id: String) {
         val occasion = PiterfyAppearance.activeOccasion() != null
         PiterfyAppearance.setChosenIcon(id)
-        if (occasion) Toast.makeText(requireContext(), R.string.appearance_overridden, Toast.LENGTH_LONG).show()
+        if (occasion) PiterfyFeedback.infoLong(requireContext(), R.string.appearance_overridden)
         changed()
     }
 

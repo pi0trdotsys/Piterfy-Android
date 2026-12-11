@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.os.Bundle
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -8,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
-import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -174,7 +174,7 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
         val activity = activity as? MainActivity ?: return
         val child = PiterfyPlayHistoryStore.childOf(entry)
         if (child == null) {
-            Toast.makeText(requireContext(), R.string.piterfy_history_failed, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.error(requireContext(), R.string.piterfy_history_failed)
             return
         }
         MediaManager.replay(activity.mediaBrowserListenableFuture, child, if (resume) entry.positionMs else 0L)
@@ -186,7 +186,7 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
         val activity = activity as? MainActivity ?: return
         val child = PiterfyPlayHistoryStore.childOf(entry)
         if (child == null) {
-            Toast.makeText(requireContext(), R.string.piterfy_history_failed, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.error(requireContext(), R.string.piterfy_history_failed)
             return
         }
         PiterfyEnqueue.enqueue(activity, child, next)

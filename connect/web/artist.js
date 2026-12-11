@@ -37,12 +37,9 @@
     document.head.appendChild(link);
   }
 
+  // komunikaty: jedno wspólne miejsce (status.js → PiterfyStatus.toast)
   function toast(message) {
-    const node = document.createElement("div");
-    node.className = "pf-toast"; node.setAttribute("role", "status"); node.textContent = message;
-    document.body.appendChild(node);
-    setTimeout(() => node.classList.add("pf-toast-out"), 3700);
-    setTimeout(() => node.remove(), 4000);
+    const s = window.PiterfyStatus; return s && typeof s.toast === "function" ? s.toast(message) : null;
   }
 
   // ── dane ──

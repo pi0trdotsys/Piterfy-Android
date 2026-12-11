@@ -1,0 +1,17 @@
+appId: ${APP_ID}
+name: Zużycie i pamięć podręczna
+tags:
+  - settings
+---
+# Strona z .49: rozmiary okładek, transkrypcji i plików tymczasowych; pobrania tylko do odczytu. Test nie czyści niczego,
+# tylko otwiera okno i zamyka je przyciskiem wstecz.
+- launchApp
+- tapOn:
+    id: "action_settings"
+- tapOn: "Downloads and storage|Pobieranie i pamięć"
+- scrollUntilVisible:
+    element: "Usage and cache|Zużycie i pamięć podręczna"
+- tapOn: "Usage and cache|Zużycie i pamięć podręczna"
+- assertVisible: "Clear|Wyczyść"
+- back
+- assertVisible: "Downloads and storage|Pobieranie i pamięć"

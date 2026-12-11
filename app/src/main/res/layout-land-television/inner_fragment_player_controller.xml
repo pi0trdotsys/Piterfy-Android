@@ -5,20 +5,20 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#080D0B">
+        android:background="@color/piterfy_tv_bg">
     <TextView
         android:id="@+id/piterfy_playback_mode"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal" android:layout_marginTop="4dp" android:layout_marginBottom="4dp"
-        android:background="@drawable/piterfy_mode_badge" android:textColor="#10241A" android:textSize="14sp"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="@dimen/piterfy_space_xs" android:layout_marginBottom="@dimen/piterfy_space_xs"
+        android:background="@drawable/piterfy_mode_badge" android:textColor="@color/piterfy_tv_on_accent" android:textSize="14sp"
         android:textStyle="bold" android:visibility="gone" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="@dimen/piterfy_space_m">
     <com.google.android.material.button.MaterialButton
         android:id="@+id/player_remote_toggle"
         style="@style/Widget.Material3.Button.TextButton"
@@ -34,15 +34,15 @@
         android:id="@+id/player_cast_button"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="@dimen/piterfy_space_xs"
         android:visibility="gone" />
     </LinearLayout>
 <TextView
     android:id="@+id/piterfy_source_quality"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
- android:gravity="center" android:paddingHorizontal="16dp" android:paddingBottom="3dp" android:textSize="14sp"
- android:textStyle="bold" android:textColor="#FF1ED760" android:text=""/>
+ android:gravity="center" android:paddingHorizontal="@dimen/piterfy_space_l" android:paddingBottom="@dimen/piterfy_space_xs" android:textSize="14sp"
+ android:textStyle="bold" android:textColor="@color/piterfy_media_accent" android:text=""/>
 <androidx.media3.ui.PlayerControlView
     android:id="@+id/now_playing_media_controller_view"
     android:layout_width="match_parent"

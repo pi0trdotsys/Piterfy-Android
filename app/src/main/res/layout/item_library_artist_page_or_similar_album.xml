@@ -3,9 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:paddingEnd="8dp">
+    android:paddingEnd="@dimen/piterfy_space_s">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/artist_page_album_cover_image_view"
         android:layout_width="256dp"
         android:layout_height="256dp"
@@ -21,7 +22,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
         android:maxWidth="256dp"
-        android:paddingTop="8dp"
+        android:paddingTop="@dimen/piterfy_space_s"
         android:singleLine="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

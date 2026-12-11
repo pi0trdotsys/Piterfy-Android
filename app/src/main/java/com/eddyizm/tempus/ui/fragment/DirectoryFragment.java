@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -30,7 +31,6 @@ import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.repository.DirectoryRepository;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Directory;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -216,7 +216,7 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
     public void onMusicDirectoryPlay(Bundle bundle) {
         String directoryId = bundle.getString(Constants.MUSIC_DIRECTORY_ID);
         if (directoryId != null) {
-            Toast.makeText(requireContext(), getString(R.string.folder_play_collecting), Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), getString(R.string.folder_play_collecting));
             collectAndPlayDirectorySongs(directoryId);
         }
     }
@@ -230,11 +230,11 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
                 activity.runOnUiThread(() -> {
                     MediaManager.startQueue(mediaBrowserListenableFuture, allSongs, 0);
                     activity.setBottomSheetInPeek(true);
-                    Toast.makeText(requireContext(), getString(R.string.folder_play_playing, allSongs.size()), Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.info(requireContext(), getString(R.string.folder_play_playing, allSongs.size()));
                 });
             } else {
                 activity.runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), getString(R.string.folder_play_no_songs), Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(requireContext(), getString(R.string.folder_play_no_songs));
                 });
             }
         });

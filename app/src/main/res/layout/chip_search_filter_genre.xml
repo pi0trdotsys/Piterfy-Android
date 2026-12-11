@@ -6,7 +6,7 @@
     android:layout_height="wrap_content"
     android:checkable="true"
     android:gravity="center"
-    android:paddingLeft="8dp"
-    android:paddingRight="8dp"
+    android:paddingLeft="@dimen/piterfy_space_s"
+    android:paddingRight="@dimen/piterfy_space_s"
     app:chipStrokeWidth="1.5dp"
     app:ensureMinTouchTargetSize="false" />

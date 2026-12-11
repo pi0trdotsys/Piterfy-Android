@@ -17,10 +17,10 @@
     android:id="@+id/content_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="8dp"
-    android:paddingEnd="8dp"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingStart="@dimen/piterfy_space_s"
+    android:paddingEnd="@dimen/piterfy_space_s"
+    android:paddingTop="@dimen/piterfy_space_xs"
+    android:paddingBottom="@dimen/piterfy_space_xs">
 
     <ImageView
         android:id="@+id/album_art"
@@ -40,7 +40,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
-        android:layout_marginStart="8dp">
+        android:layout_marginStart="@dimen/piterfy_space_s">
 
         <TextView
             android:id="@+id/title"
@@ -75,7 +75,7 @@
             android:freezesText="true"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/piterfy_space_2"
             android:visibility="gone"/>
 
         <ProgressBar
@@ -83,7 +83,7 @@
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="2dp"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/piterfy_space_2"
             android:indeterminate="false"
             android:max="1000"
             android:progress="0"
@@ -94,7 +94,7 @@
         android:id="@+id/progress_art"
         android:layout_width="match_parent"
         android:layout_height="2dp"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="@dimen/piterfy_space_2"
         android:scaleType="fitXY"
         android:importantForAccessibility="no"
         android:visibility="gone" />
@@ -103,7 +103,7 @@
             android:id="@+id/timing"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/piterfy_space_2"
             android:orientation="horizontal">
 
             <TextView
@@ -134,7 +134,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/piterfy_space_xs"
             android:visibility="gone">
 
             <ImageButton
@@ -150,7 +150,7 @@
                 android:id="@+id/btn_repeat"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="@dimen/piterfy_space_xs"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/widget_content_desc_repeat"
                 android:src="@drawable/ic_repeat"

@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+name: Podcast z rozdziałami
+tags:
+  - podcasts
+---
+# Wymaga serwera Piterfy z audycją, która ma rozdziały (znaczniki). Wchodzi w Podcasty, otwiera pierwszą audycję i odcinek,
+# sprawdza spis rozdziałów i skok do wybranego rozdziału.
+- launchApp
+- tapOn: "Podcasts|Podcasty"
+- extendedWaitUntil:
+    visible: "Episodes|Odcinki"
+    timeout: 15000
+- tapOn:
+    id: "podcast_channel_title_text_view"
+    index: 0
+- tapOn:
+    id: "podcast_title_label"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "piterfy_detail_chapters_title"
+    timeout: 15000
+- tapOn:
+    id: "piterfy_detail_chapters_title"
+- assertVisible:
+    id: "piterfy_detail_chapters"
+    optional: true
+- back

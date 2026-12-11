@@ -83,9 +83,9 @@
     <string name="artist_page_title_appears_on_section">Występuje na</string>
     <string name="artist_page_title_biography_more_button">Więcej</string>
     <string name="artist_page_title_biography_section">Biografia</string>
-    <string name="artist_page_title_most_streamed_song_section">Top piosenki</string>
+    <string name="artist_page_title_most_streamed_song_section">Top utwory</string>
     <string name="artist_page_title_most_streamed_song_see_all_button">Zobacz wszystkie</string>
-	<string name="artist_page_title_most_streamed_song_unavailable">Brak top piosenek\n\nNaciśnij aby ukryć</string>
+	<string name="artist_page_title_most_streamed_song_unavailable">Brak top utworów\n\nNaciśnij aby ukryć</string>
     <string name="battery_optimization_negative_button">Ignoruj</string>
     <string name="battery_optimization_neutral_button">Nie pytaj ponownie</string>
     <string name="battery_optimization_positive_button">Wyłącz</string>
@@ -109,7 +109,7 @@
     <string name="download_directory_dialog_positive_button">Pobierz</string>
     <string name="download_directory_dialog_summary">Wszystkie utwory w tym folderze zostaną pobrane. Utwory dostępne w subfolderach nie zostaną pobrane.</string>
     <string name="download_directory_dialog_title">Pobierz utwory</string>
-    <string name="download_info_empty_subtitle">Gdy pobierzesz piosenkę, znajdziesz ją tutaj</string>
+    <string name="download_info_empty_subtitle">Gdy pobierzesz utwór, znajdziesz go tutaj</string>
     <string name="download_info_empty_title">Narazie brak pobranych!</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s elementów</string>
     <string name="download_item_single_subtitle_formatter">%1$s element</string>
@@ -189,10 +189,10 @@
     <string name="home_section_music">Muzyka</string>
     <string name="home_section_podcast">Podcasty</string>
     <string name="home_section_radio">Radio</string>
-    <string name="home_subtitle_best_of">Top piosenki od twoich ulubionych wykonawców</string>
-    <string name="home_subtitle_made_for_you">Stwórz miks z piosenki którą lubisz</string>
+    <string name="home_subtitle_best_of">Top utwory od twoich ulubionych wykonawców</string>
+    <string name="home_subtitle_made_for_you">Stwórz miks z utworu, który lubisz</string>
     <string name="home_subtitle_new_internet_radio_station">Dodaj nowe radio</string>
-    <string name="home_subtitle_new_podcast_channel">Dodaj nowy kanał podcastów</string>
+    <string name="home_subtitle_new_podcast_channel">Dodaj nową audycję</string>
     <string name="home_sync_starred_cancel">Anuluj</string>
     <string name="home_sync_starred_download">Pobierz</string>
     <string name="home_sync_starred_subtitle">Pobieranie tych utworów może zużyć dużo danych</string>
@@ -202,10 +202,10 @@
     <string name="home_sync_starred_artists_title">Synchronizacja wykonawców oznaczonych gwiazdką</string>
     <string name="home_sync_starred_artists_subtitle">Masz wykonawców oznaczonych gwiazdką, bez pobranej muzyki</string>
     <plurals name="home_sync_starred_songs_count">
-        <item quantity="one">%d piosenka wymaga synchronizacji</item>
-		<item quantity="few">%d piosenki wymagają synchronizacji</item>
-        <item quantity="many">%d piosenek wymaga synchronizacji</item>
-        <item quantity="other">%d piosenek wymaga synchronizacji</item>
+        <item quantity="one">%d utwór wymaga synchronizacji</item>
+		<item quantity="few">%d utwory wymagają synchronizacji</item>
+        <item quantity="many">%d utworów wymaga synchronizacji</item>
+        <item quantity="other">%d utworów wymaga synchronizacji</item>
     </plurals>
     <string name="home_title_best_of">Najlepsze</string>
     <string name="home_title_discovery">Odkrywanie</string>
@@ -225,7 +225,7 @@
     <string name="home_title_new_releases">Nowe wydania</string>
     <string name="home_title_newest_podcasts">Najnowsze podcasty</string>
     <string name="home_title_pinned_playlists">Playlisty</string>
-    <string name="home_title_podcast_channels">Kanały</string>
+    <string name="home_title_podcast_channels">Audycje</string>
     <string name="home_title_podcast_channels_see_all_button">Zobacz wszystkie</string>
     <string name="home_title_radio_station">Stacje radiowe</string>
     <string name="home_title_recently_added">Ostatnio dodane</string>
@@ -237,7 +237,7 @@
     <string name="home_title_starred_artists_see_all_button">Zobacz wszystkich</string>
     <string name="home_title_starred_tracks">★ Utwory oznaczone gwiazdką</string>
     <string name="home_title_starred_tracks_see_all_button">Zobacz wszystkie</string>
-    <string name="home_title_top_songs">Twoje top piosenki</string>
+    <string name="home_title_top_songs">Twoje top utwory</string>
     <string name="home_option_reorganize">Zmiana układu</string>
     <string name="label_dot_separator" translatable="false">•</string>
     <string name="label_placeholder" translatable="false">--</string>
@@ -285,7 +285,7 @@
     <string name="menu_sort_name">Nazwa</string>
     <string name="menu_sort_random">Losowo</string>
 	<string name="menu_sort_album_count">Liczba albumów</string>
-	<string name="menu_sort_song_count">Liczba piosenek</string>
+	<string name="menu_sort_song_count">Liczba utworów</string>
     <string name="menu_sort_date_created">Data utworzenia</string>
     <string name="menu_sort_recently_added">Ostatnio dodane</string>
     <string name="menu_sort_recently_played">Ostatnio odtwarzane</string>
@@ -333,11 +333,11 @@
     <string name="playlist_chooser_dialog_cancel_button">Anuluj</string>
     <string name="playlist_chooser_dialog_create_button">Utwórz</string>
     <string name="playlist_chooser_dialog_title">Dodaj do playlisty</string>
-    <string name="playlist_chooser_dialog_toast_add_success">Dodano piosenki do playlisty</string>
-    <string name="playlist_chooser_dialog_toast_add_failure">Nie udało się dodać piosenek do playlisty</string>
-    <string name="playlist_chooser_dialog_toast_remove_success">Usunięto piosenkę z playlisty</string>
-    <string name="playlist_chooser_dialog_toast_remove_failure">Nie udało się usunąć piosenki z playlisty</string>
-    <string name="playlist_chooser_dialog_toast_all_skipped">Pominięto wszystkie piosenki jako duplikaty</string>
+    <string name="playlist_chooser_dialog_toast_add_success">Dodano utwory do playlisty</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">Nie udało się dodać utworów do playlisty</string>
+    <string name="playlist_chooser_dialog_toast_remove_success">Usunięto utwór z playlisty</string>
+    <string name="playlist_chooser_dialog_toast_remove_failure">Nie udało się usunąć utworu z playlisty</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Pominięto wszystkie utwory jako duplikaty</string>
     <string name="playlist_chooser_dialog_visibility_public">Publiczna</string>
     <string name="playlist_chooser_dialog_visibility_private">Prywatna</string>
 	<string name="playlist_chooser_dialog_visibility_switch_label">Oznacz playlistę jako publiczną</string>
@@ -362,27 +362,27 @@
     <string name="playlist_details_dialog_title">Szczegóły playlisty</string>
     <string name="playlist_editor_load_failure">Nie udało się załadować playlisty</string>
     <string name="playlist_editor_removed_track">Usunięto z listy</string>
-    <string name="playlist_page_empty">Brak piosenek w tej playliście</string>
+    <string name="playlist_page_empty">Brak utworów w tej playliście</string>
     <string name="playlist_page_play_button">Odtwórz</string>
     <string name="playlist_page_shuffle_button">Odtwarzaj losowo</string>
-    <string name="playlist_song_count">Playlista  •  %1$d piosenek</string>
+    <string name="playlist_song_count">Playlista  •  %1$d utworów</string>
     <string name="podcast_bottom_sheet_add_to_queue">Dodaj do kolejki</string>
     <string name="podcast_bottom_sheet_delete">Usuń</string>
     <string name="podcast_bottom_sheet_download">Pobierz</string>
-    <string name="podcast_bottom_sheet_go_to_channel">Przejdź do kanału</string>
+    <string name="podcast_bottom_sheet_go_to_channel">Przejdź do audycji</string>
     <string name="podcast_bottom_sheet_play_next">Odtwórz jako następny</string>
     <string name="podcast_bottom_sheet_remove">Usuń</string>
-    <string name="podcast_channel_catalogue_title">Kanały</string>
-    <string name="podcast_channel_catalogue_title_expanded">Przeglądaj Kanały</string>
+    <string name="podcast_channel_catalogue_title">Audycje</string>
+    <string name="podcast_channel_catalogue_title_expanded">Przeglądaj audycje</string>
     <string name="podcast_channel_editor_dialog_hint_rss_url">Url RSS</string>
-    <string name="podcast_channel_editor_dialog_title">Kanał Podcastu</string>
+    <string name="podcast_channel_editor_dialog_title">Audycja podcastu</string>
     <string name="podcast_channel_not_supported_snackbar">Podcasty nie są obsługiwane przez ten serwer.</string>
     <string name="podcast_channel_page_title_description_section">Opis</string>
     <string name="podcast_channel_page_title_episode_section">Odcinki</string>
     <string name="podcast_channel_page_title_no_episode_available">Brak dostępnych odcinków</string>
     <string name="podcast_episode_download_request_snackbar">Twoje zapytanie zostało wysłane do serwera</string>
     <string name="podcast_info_empty_button">Naciśnij aby ukryć tę sekcję\nEfekty będą widoczne po restarcie</string>
-    <string name="podcast_info_empty_subtitle">Gdy dodasz kanał, znajdziesz go tutaj</string>
+    <string name="podcast_info_empty_subtitle">Gdy dodasz audycję, znajdziesz ją tutaj</string>
     <string name="podcast_info_empty_title">Nie znaleziono podcastów!</string>
     <string name="podcast_release_date_duration_formatter">%1$s  •  %2$s</string>
 	<string name="podcast_release_no_date">Brak daty</string>
@@ -425,7 +425,7 @@
     <string name="search_info_minimum_characters">Wpisz co najmniej trzy znaki</string>
     <string name="search_title_album">Albumy</string>
     <string name="search_title_artist">Wykonawcy</string>
-    <string name="search_title_song">Piosenki</string>
+    <string name="search_title_song">Utwory</string>
     <string name="search_title_empty_response">Brak wyników.</string>
     <string name="search_description_empty_response">Sprawdziliśmy odpowiedź twojego serwera, ale była pusta.</string>
     <string name="server_signup_dialog_action_low_security">Niskie bezpieczeństwo</string>
@@ -467,7 +467,7 @@
     <string name="settings_continuous_play_title">Inteligentne odtwarzanie</string>
     <string name="settings_number_tracks_keep_in_queue">Liczba utworów do utrzymania w kolejce</string>
     <string name="settings_number_tracks_keep_in_queue_summary">Dostosuj liczbę utworów utrzymywanych w kolejce zanim zostaną dodane utwory z odtwarzania bez przerwy</string>
-    <string name="settings_fallback_to_random_tracks_summary">Odtwarzaj zastępczo losowe piosenki jeśli podobne utwory nie są dostępne</string>
+    <string name="settings_fallback_to_random_tracks_summary">Odtwarzaj zastępczo losowe utwory jeśli podobne utwory nie są dostępne</string>
     <string name="settings_fallback_to_random_tracks_title">Zastąpienie losowymi utworami</string>
     <string name="settings_covers_cache">Rozmiar cache dla okładek</string>
     <string name="settings_data_saving_mode_summary">Aby zmniejszyć zużycie danych, unikaj pobierania okładek.</string>
@@ -478,7 +478,7 @@
     <string name="settings_download_folder_cleared">Utworzono folder pobierania.</string>
     <string name="settings_download_folder_set">Wybrano folder pobierania</string>
     <string name="settings_set_download_folder">Ustaw folder pobierania</string>
-	<string name="settings_song_preload_buffer">Bufor wstępnego ładowania piosenek</string>
+	<string name="settings_song_preload_buffer">Bufor wstępnego ładowania utworów</string>
     <string name="settings_song_preload_buffer_summary">Aktualna wartość: %1$s\nAby zmiany przyniosły efekt musisz zrestartować aplikację ręcznie.</string>
 	<string name="settings_precache_tracks">Ładuj wcześniej następne utwory [Eksperymentalne]</string>
     <string name="settings_precache_tracks_summary">W pełni ładuj następne utwory z kolejki do pamięci cache w tle, aby pomijanie było natychmiastowe i odtwarzanie mogło przetrwać krótkie utraty sygnału</string>
@@ -525,15 +525,15 @@
 	<string name="settings_androidauto_shuffle_starred_tracks">Odtwarzaj losowo utwory oznaczone gwiazdką</string>
 	<string name="settings_androidauto_shuffle_playlists">Odtarzaj losowo z playlisty</string>
 	<string name="settings_androidauto_shuffle_downloaded_tracks">Odtwarzaj losowo pobrane utwory</string>
-    <string name="settings_androidauto_shuffle_genre_songs_summary">Odtwórz losowe piosenki po wybraniu gatunku</string>
+    <string name="settings_androidauto_shuffle_genre_songs_summary">Odtwórz losowe utwory po wybraniu gatunku</string>
 	<string name="settings_androidauto_artists_view">Wykonawcy są wyświetlani według albumu</string>
 	<string name="settings_androidauto_starred_for_made_for_you">Oznaczone gwiazdką do mixu stworzonego dla ciebie</string>
     <string name="settings_audio_quality">Pokaż jakość audio</string>
     <string name="settings_audio_quality_summary">Bitrate i format audio będzie pokazywany dla każdego utworu.</string>
-    <string name="settings_song_rating">Pokaż ocenę piosenek w gwiazdkach</string>
-    <string name="settings_song_rating_summary">Jeżeli włączone, pokazuje ocenę w 5 gwiazdkach dla utworu na stronie piosenki\n\n*Wymaga ponownego uruchomienia aplikacji</string>
+    <string name="settings_song_rating">Pokaż ocenę utworów w gwiazdkach</string>
+    <string name="settings_song_rating_summary">Jeżeli włączone, pokazuje ocenę w 5 gwiazdkach dla utworu na stronie utworu\n\n*Wymaga ponownego uruchomienia aplikacji</string>
 	<string name="settings_track_number">Pokaż numer utworu</string>
-    <string name="settings_track_number_summary">Jeżeli włączone, pokazuje numer utworu piosenki która jest odtwarzana.</string>
+    <string name="settings_track_number_summary">Jeżeli włączone, pokazuje numer utworu, który jest odtwarzany.</string>
 	<string name="settings_album_year">Pokazuj rok wydania albumu</string>
     <string name="settings_album_year_summary">Jeżeli włączone, pokazuje rok każdego albumu na stronie wykonawcy.</string>
     <string name="settings_item_rating">Pokaż oceny elementów</string>
@@ -570,7 +570,7 @@
     <string name="settings_summary_skip_min_star_rating">Podczas słuchania radia wykonawcy, natychmiastowego miksu albo podczas odtwarzania losowego, utwory poniżej określonej oceny użytkownika będą ignorowane.</string>
     <string name="settings_summary_replay_gain">Normalizuje poziom głośności utworów. Pliki muszą zawierać odpowiednie metadane.</string>
 	<string name="settings_summary_loudness">Pozwala poprawić głośność urządzenia odtwarzającego dźwięk (np. głośników).\n\nJest zalecane dla ReplayGain -6, to pomoże uniknąć konfliktów z powstrzymywaniem przycinania.</string>
-    <string name="settings_summary_scrobble">Scrobbling jest funkcją która pozwala twojemu urządzeniu na wysyłanie informacji na temat piosenek których słuchasz do serwera muzyki. Te informacje pomagają tworzyć spersonalizowane rekomendacje na podstawie twojego gustu muzycznego.</string>
+    <string name="settings_summary_scrobble">Scrobbling jest funkcją która pozwala twojemu urządzeniu na wysyłanie informacji na temat utworów, których słuchasz do serwera muzyki. Te informacje pomagają tworzyć spersonalizowane rekomendacje na podstawie twojego gustu muzycznego.</string>
     <string name="settings_summary_share">Pozwala udostępnić użytkownikowi muzykę przez link. Ta funkcjonalność musi być wspierana i włączona na serwerze i jest ograniczona do pojedyńczych utworów, albumów i playlist.</string>
     <string name="settings_summary_syncing">Przywraca stan kolejki odtwarzania dla tego użytkownika. Zawiera utwory w kolejce, aktualnie odtwarzany utwór i pozycję w nim. Serwer musi wspierać tę funkcję.\n*To ustawienie nie działa na 100% na wszystkich serwerach/urządzeniach.</string>
     <string name="settings_summary_streaming_cache_size">%1$s \nAktualnie w użyciu:   %2$s MiB</string>
@@ -602,7 +602,7 @@
     <string name="settings_replay_gain_prevent_clipping_summary">Zmniejsz wzmocnienie gdy tag szczytu głośności utworu lub albumu pokazuje że sygnał zostanie przycięty po zastosowaniu ReplayGain.</string>
     <string name="settings_title_scrobble">Scrobble</string>
     <string name="settings_title_skip_min_star_rating">Ignoruj utwory na podstawie oceny</string>
-    <string name="settings_title_skip_min_star_rating_dialog">Piosenki z oceną:</string>
+    <string name="settings_title_skip_min_star_rating_dialog">Utwory z oceną:</string>
     <string name="settings_title_share">Udostępnianie</string>
 	<string name="settings_title_sound">Dźwięk</string>
     <string name="settings_title_syncing">Synchronizacja</string>
@@ -626,9 +626,9 @@
     <string name="share_unsupported_error">Udostępnianie nie jest wspierane lub włączone</string>
 	<string name="toolbar_navigation_drawer_open">Szuflada nawigacji otwarta</string>
     <string name="toolbar_navigation_drawer_closed">Szuflada nawigacji zamknięta</string>
-    <string name="favorite_icon_description">Polub</string>
+    <string name="favorite_icon_description">Dodaj do ulubionych</string>
     <string name="asset_link_clipboard_label">Link zasobu Piterfy</string>
-    <string name="asset_link_label_song">UID piosenki</string>
+    <string name="asset_link_label_song">UID utworu</string>
     <string name="asset_link_label_album">UID albumu</string>
     <string name="asset_link_label_artist">UID wykonmawcy</string>
     <string name="asset_link_label_playlist">UID playlisty</string>
@@ -636,7 +636,7 @@
     <string name="asset_link_label_year">UID roku</string>
     <string name="asset_link_label_unknown">UID zasobu</string>
     <string name="asset_link_error_unsupported">Niewspierany link zasobu</string>
-    <string name="asset_link_error_song">Piosenka nie mogła zostać otwarta</string>
+    <string name="asset_link_error_song">Utwór nie mógł zostać otwarty</string>
     <string name="asset_link_error_album">Album nie mógł zostać otwarty</string>
     <string name="asset_link_error_artist">Wykonawca nie mógł zostać otwarty</string>
     <string name="asset_link_error_playlist">Playlista nie mogła zostać otwarta</string>
@@ -661,7 +661,7 @@
     <string name="song_bottom_sheet_remove">Usuń z urządzenia</string>
     <string name="song_bottom_sheet_remove_from_playlist">Usuń z playlisty</string>
     <string name="song_bottom_sheet_undo">Cofnij</string>
-    <string name="song_bottom_sheet_undo_failure">Nie udało się odłożyć piosenki na miejsce</string>
+    <string name="song_bottom_sheet_undo_failure">Nie udało się odłożyć utworu na miejsce</string>
     <string name="song_bottom_sheet_share">Udostępnij</string>
     <string name="song_list_page_downloaded">Pobrane</string>
     <string name="song_list_page_most_played">Najczęściej odtwarzane utwory</string>
@@ -676,7 +676,7 @@
     <string name="starred_sync_dialog_positive_button">Kontynuuj i pobierz</string>
     <string name="starred_sync_dialog_summary">Pobieranie utworów oznaczonych gwiazdką może wymagać dużej ilośći danych.</string>
     <string name="starred_sync_dialog_title">Synchronizuj utwory oznaczone gwiazdką</string>
-    <string name="starred_artist_sync_dialog_summary">Pobieranie utworów artystów oznaczonych gwiazdką może wymagać dużej ilośći danych.</string>
+    <string name="starred_artist_sync_dialog_summary">Pobieranie utworów wykonawców oznaczonych gwiazdką może wymagać dużej ilośći danych.</string>
     <string name="starred_artist_sync_dialog_title">Synchronizacja wykonawców oznaczonych gwiazdką</string>
     <string name="starred_album_sync_dialog_summary">Pobieranie albumów oznaczonych gwiazdką może wymagać dużej ilośći danych.</string>
     <string name="starred_album_sync_dialog_title">Synchronizacja albumów oznaczonych gwiazdką</string>
@@ -737,10 +737,10 @@
         <item quantity="other">%d wykonawców do zsynchronizowania</item>
     </plurals>
     <plurals name="songs_download_started">
-        <item quantity="one">Pobieram %d piosenkę</item>
-		<item quantity="few">Pobieram %d piosenki</item>
-		<item quantity="many">Pobieram %d piosenek</item>
-        <item quantity="other">Pobieram %d piosenek</item>
+        <item quantity="one">Pobieram %d utwór</item>
+		<item quantity="few">Pobieram %d utwory</item>
+		<item quantity="many">Pobieram %d utworów</item>
+        <item quantity="other">Pobieram %d utworów</item>
     </plurals>
     <string name="equalizer_fragment_title">Korektor dźwięku</string>
     <string name="equalizer_reset">Reset</string>
@@ -752,16 +752,16 @@
     <string name="settings_equalizer_select">Wybierz equalizer do użycia</string>
     <string name="settings_equalizer_dialog_title">Equalizery</string>
     <string name="settings_album_detail">Pokaż szczegóły albumu</string>
-    <string name="settings_album_detail_summary">Jeżeli włączone, pokaż szczegóły albumu takie jak gatunek, ilość piosenek itp. na stronie albumu</string>
+    <string name="settings_album_detail_summary">Jeżeli włączone, pokaż szczegóły albumu takie jak gatunek, liczba utworów itp. na stronie albumu</string>
     <string name="settings_artist_sort_by_album_count">Sortuj wykonawców po ilości albumów</string>
     <string name="settings_artist_sort_by_album_count_summary">Jeżeli włączone, sortuje wykonawców po ilości albumów. Jeżeli wyłączone, sortuje albumy po nazwach.</string>
-    <string name="folder_play_collecting">Zbieranie piosenek z folderu…</string>
-    <string name="folder_play_playing">Odtwarzanie %d piosenek</string>
-    <string name="folder_play_no_songs">Nie znaleziono piosenek w folderze</string>
+    <string name="folder_play_collecting">Zbieranie utworów z folderu…</string>
+    <string name="folder_play_playing">Odtwarzanie %d utworów</string>
+    <string name="folder_play_no_songs">Nie znaleziono utworów w folderze</string>
     <string name="search_sort_title">Sortuj ostatnie wyszukiwania chronologicznie</string>
     <string name="search_sort_summary">Jeżeli włączone, sortuje wyszukiwania chronologicznie. Sortuje po naziwe jeżeli wyłączone.</string>
-	<string name="search_all_songs_loading">Getting wszystkich piosenek ...</string>
-    <string name="search_all_songs">Wszystkie %1$s piosenek</string>
+	<string name="search_all_songs_loading">Pobieranie wszystkich utworów…</string>
+    <string name="search_all_songs">Wszystkie %1$s utworów</string>
     <string name="search_all_songs_play">Odtwórz %1$s</string>
 	<string name="nav_drawer_index">Indeks</string>
 	    <string name="sleep_timer_dialog_title">Wyłącznik czasowy</string>
@@ -770,7 +770,7 @@
     <string name="sleep_timer_dialog_close">Zamknij</string>
     <string name="sleep_timer_custom_hint">Wpisz liczbę minut</string>
     <string name="sleep_timer_custom_set">Ustaw</string>
-    <string name="sleep_timer_dialog_end_of_track_active">Zatrzymaj po tej piosence</string>
+    <string name="sleep_timer_dialog_end_of_track_active">Zatrzymaj po tym utworze</string>
     <string name="sleep_timer_end_of_track_label">Koniec utworu</string>
     <!-- Duration options shown in the sleep-timer picker.
          The order must match MINUTE_VALUES in SleepTimerDialog: 5,10,15,20,30,45,60,END_OF_TRACK,CUSTOM. -->

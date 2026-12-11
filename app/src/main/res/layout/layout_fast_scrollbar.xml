@@ -17,10 +17,11 @@
         tools:text="A" />
 
     <ImageView
+        android:contentDescription="@string/a11y_fast_scroll"
         android:id="@+id/fastscroller_handle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="@dimen/piterfy_space_s"
+        android:layout_marginEnd="@dimen/piterfy_space_s"
         android:src="@drawable/fast_scrollbar_handle" />
 </merge>

@@ -60,6 +60,7 @@ public class App extends Application {
 
         ClientCertManager.setupSslSocketFactory(context);
         com.eddyizm.tempus.util.PiterfyConnectionMonitor.install(context);  // Piterfy: stan połączenia (belka offline / serwer nie odpowiada)
+        com.eddyizm.tempus.util.PiterfyFeedback.install(this);  // Piterfy: wierzchnia aktywność dla komunikatów z kontekstu aplikacji
         com.eddyizm.tempus.util.FavoriteRegistry.onAcceptedSongStar=()->com.eddyizm.tempus.service.PiterfyFavoriteDownloads.refreshSoon(context);
         scheduleBackgroundWork(context);
     }

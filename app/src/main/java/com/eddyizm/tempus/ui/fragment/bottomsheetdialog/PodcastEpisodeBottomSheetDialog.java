@@ -1,13 +1,13 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
@@ -129,7 +129,7 @@ public class PodcastEpisodeBottomSheetDialog extends BottomSheetDialogFragment i
 
         TextView goToChannel = view.findViewById(R.id.go_to_channel_text_view);
         goToChannel.setOnClickListener(v -> {
-            Toast.makeText(requireContext(), "Open the channel", Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), "Open the channel");
             dismissBottomSheet();
         });
     }

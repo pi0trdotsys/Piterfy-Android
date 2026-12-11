@@ -17,9 +17,9 @@
         style="?attr/materialButtonOutlinedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginHorizontal="@dimen/piterfy_space_l"
+        android:layout_marginTop="@dimen/piterfy_space_s"
+        android:layout_marginBottom="@dimen/piterfy_space_s"
         android:minHeight="56dp"
         android:text="@string/piterfy_download_center_title"
         android:textAllCaps="false"
@@ -45,6 +45,7 @@
         android:visibility="gone">
 
         <ImageView
+            android:importantForAccessibility="no"
             android:id="@+id/empty_description_image_view"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -59,7 +60,7 @@
             style="@style/LabelMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
+            android:paddingTop="@dimen/piterfy_space_m"
             android:text="@string/download_info_empty_title" />
 
         <TextView
@@ -77,7 +78,7 @@
         android:id="@+id/download_downloaded_sector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="@dimen/piterfy_space_l"
         android:visibility="gone"
         tools:visibility="visible">
 
@@ -105,8 +106,8 @@
             android:id="@+id/downloaded_refresh_image_view"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
+            android:layout_marginStart="@dimen/piterfy_space_m"
+            android:layout_marginEnd="@dimen/piterfy_space_m"
             android:background="@drawable/ic_refresh"
             android:contentDescription="@string/download_refresh_button_content_description"
             app:layout_constraintBottom_toBottomOf="@+id/downloaded_text_view_refreshable"
@@ -115,11 +116,12 @@
             app:layout_constraintTop_toTopOf="@+id/downloaded_text_view_refreshable" />
 
         <ImageView
+            android:contentDescription="@string/a11y_back"
             android:id="@+id/downloaded_go_back_image_view"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
-            android:layout_marginHorizontal="12dp"
+            android:layout_marginHorizontal="@dimen/piterfy_space_m"
             android:background="@drawable/ic_arrow_back"
             app:layout_constraintBottom_toBottomOf="@+id/downloaded_text_view_refreshable"
             app:layout_constraintEnd_toStartOf="@id/downloaded_group_by_image_view"
@@ -127,6 +129,7 @@
             app:layout_constraintTop_toTopOf="@+id/downloaded_text_view_refreshable" />
 
         <ImageView
+            android:contentDescription="@string/a11y_group_by"
             android:id="@+id/downloaded_group_by_image_view"
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -143,8 +146,8 @@
         android:layout_height="wrap_content"
         android:clipToPadding="false"
         android:nestedScrollingEnabled="false"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="12dp"
+        android:paddingHorizontal="@dimen/piterfy_space_m"
+        android:paddingTop="@dimen/piterfy_space_m"
         android:paddingBottom="@dimen/global_padding_bottom" />
 </LinearLayout>
 

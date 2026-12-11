@@ -13,6 +13,7 @@
         android:orientation="vertical">
 
         <ImageView
+            android:importantForAccessibility="no"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:adjustViewBounds="true"
@@ -25,7 +26,7 @@
             style="@style/LabelMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
+            android:paddingTop="@dimen/piterfy_space_m"
             android:text="@string/ca_info_title" />
 
         <TextView
@@ -36,7 +37,7 @@
             android:paddingStart="56dp"
             android:paddingEnd="56dp"
             android:text="@string/ca_info_description"
-            android:paddingBottom="20dp"/>
+            android:paddingBottom="@dimen/piterfy_space_20"/>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -56,14 +57,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/ca_info_button_restart"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/piterfy_space_s"
                 tools:ignore="ButtonStyle"/>
         </LinearLayout>
         <TextView
             style="@style/LabelMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
+            android:paddingTop="@dimen/piterfy_space_m"
             android:text="@string/ca_info_device_info" />
         <TextView
             android:id="@+id/crashInfoDeviceData"
@@ -74,7 +75,7 @@
             android:paddingStart="70dp"
             android:paddingEnd="70dp"
             android:text=""
-            android:paddingBottom="20dp"/>
+            android:paddingBottom="@dimen/piterfy_space_20"/>
     </LinearLayout>
 
 </LinearLayout>

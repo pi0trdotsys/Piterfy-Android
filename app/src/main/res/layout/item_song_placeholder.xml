@@ -8,7 +8,7 @@
             android:id="@+id/item_song_placeholder_artwork"
             android:layout_width="@dimen/_38sdp"
             android:layout_height="@dimen/_38sdp"
-            android:background="#dddddd"
+            android:background="@color/piterfy_placeholder_block"
             android:layout_marginEnd="@dimen/_6sdp" />
 
         <LinearLayout
@@ -21,7 +21,7 @@
                 android:id="@+id/item_song_placeholder_title"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_11sdp"
-                android:background="#dddddd"
+                android:background="@color/piterfy_placeholder_block"
 
                 android:layout_marginBottom="@dimen/_4sdp"
                 android:layout_marginEnd="@dimen/_100sdp" />
@@ -30,7 +30,7 @@
                 android:id="@+id/item_song_placeholder_artist"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_9sdp"
-                android:background="#dddddd"
+                android:background="@color/piterfy_placeholder_block"
                 android:layout_marginEnd="@dimen/_140sdp"/>
         </LinearLayout>
 

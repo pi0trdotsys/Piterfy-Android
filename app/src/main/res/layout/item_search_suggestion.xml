@@ -7,12 +7,13 @@
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:paddingLeft="16dp"
-    android:paddingTop="16dp"
-    android:paddingRight="16dp"
-    android:paddingBottom="16dp">
+    android:paddingLeft="@dimen/piterfy_space_l"
+    android:paddingTop="@dimen/piterfy_space_l"
+    android:paddingRight="@dimen/piterfy_space_l"
+    android:paddingBottom="@dimen/piterfy_space_l">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/search_suggestion_icon"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -26,7 +27,7 @@
         android:id="@+id/search_suggestion_title"
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="12dp"
+        android:layout_marginHorizontal="@dimen/piterfy_space_m"
         android:text="@string/label_placeholder"
         android:textAppearance="?attr/textAppearanceBody2"
         app:layout_constraintBottom_toBottomOf="@id/search_suggestion_icon"
@@ -35,6 +36,7 @@
         app:layout_constraintTop_toTopOf="@id/search_suggestion_icon" />
 
     <ImageView
+        android:contentDescription="@string/a11y_remove_suggestion"
         android:id="@+id/search_suggestion_delete_icon"
         android:layout_width="20dp"
         android:layout_height="20dp"

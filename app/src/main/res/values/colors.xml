@@ -49,7 +49,7 @@
     <color name="md_theme_dark_onSurface">#F1F6F2</color>
     <color name="md_theme_dark_surfaceVariant">#252D28</color>
     <color name="md_theme_dark_onSurfaceVariant">#AAB9AF</color>
-    <color name="md_theme_dark_outline">#535353</color>
+    <color name="md_theme_dark_outline">#6B6B6B</color>
     <color name="md_theme_dark_inverseOnSurface">#2B322A</color>
     <color name="md_theme_dark_inverseSurface">#DDE5D9</color>
     <color name="md_theme_dark_primaryInverse">#006E2D</color>
@@ -79,7 +79,7 @@
     <color name="md_theme_amoled_onSurface">#DDE5D9</color>
     <color name="md_theme_amoled_surfaceVariant">#1A1A1A</color>
     <color name="md_theme_amoled_onSurfaceVariant">#BCCBB9</color>
-    <color name="md_theme_amoled_outline">#3E4A40</color>
+    <color name="md_theme_amoled_outline">#5E6A60</color>
     <color name="md_theme_amoled_inverseSurface">#DDE5D9</color>
     <color name="md_theme_amoled_inverseOnSurface">#2B322A</color>
     <color name="md_theme_amoled_primaryInverse">#006E2D</color>

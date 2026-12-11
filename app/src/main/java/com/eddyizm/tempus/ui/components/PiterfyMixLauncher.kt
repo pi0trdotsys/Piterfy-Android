@@ -1,8 +1,8 @@
 package com.eddyizm.tempus.ui.components
 
 import android.os.Handler
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.os.Looper
-import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.LifecycleOwner
@@ -34,7 +34,7 @@ object PiterfyMixLauncher {
         fun finish(messageRes: Int?) {
             if (finished) return
             finished = true
-            if (messageRes != null) Toast.makeText(activity, messageRes, Toast.LENGTH_SHORT).show()
+            if (messageRes != null) PiterfyFeedback.info(activity, messageRes)
         }
         // serwer nie odpowiada: bez tego kafelek wyglądałby na zepsuty (pobranie playlist nie zgłasza błędu)
         main.postDelayed({ finish(R.string.tile_mix_failed) }, TIMEOUT_MS)

@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
 import android.content.ClipData;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -10,7 +11,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
@@ -138,7 +138,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
             if (activityBrowserFuture == null) return;
 
             isFirstBatch = true;
-            Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), R.string.bottom_sheet_generating_instant_mix);
 
             albumBottomSheetViewModel.getAlbumInstantMix(activity, album).observe(activity, media -> {
                 if (media == null || media.isEmpty()) return;
@@ -242,7 +242,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
                 NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
             } else {
-                Toast.makeText(requireContext(), getString(R.string.album_error_retrieving_artist), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), getString(R.string.album_error_retrieving_artist));
             }
 
             dismissBottomSheet();
@@ -257,7 +257,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
                 refreshShares();
                 dismissBottomSheet();
             } else {
-                Toast.makeText(requireContext(), getString(R.string.share_unsupported_error), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), getString(R.string.share_unsupported_error));
                 dismissBottomSheet();
             }
         }));

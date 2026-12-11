@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.Manifest
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.app.Activity
 import android.app.TimePickerDialog
 import android.content.Context
@@ -14,7 +15,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.eddyizm.tempus.R
@@ -285,7 +285,7 @@ object PiterfyNotifyDialog {
         }
         checkNow.setOnClickListener {
             if (!PiterfyNotifyStore.enabled(context)) {
-                Toast.makeText(context, R.string.notify_enable_first, Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.info(context, R.string.notify_enable_first)
                 return@setOnClickListener
             }
             checkNow.isEnabled = false
@@ -309,7 +309,7 @@ object PiterfyNotifyDialog {
         }
         sendTest.setOnClickListener {
             val sent = PiterfyNotifier.showTest(context)
-            Toast.makeText(context, if (sent) R.string.notify_test_sent else R.string.notify_test_blocked, Toast.LENGTH_SHORT).show()
+            if (sent) PiterfyFeedback.success(context, R.string.notify_test_sent) else PiterfyFeedback.error(context, R.string.notify_test_blocked)
             if (!sent) refresh()
         }
 

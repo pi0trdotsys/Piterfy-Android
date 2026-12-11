@@ -1,8 +1,8 @@
 package com.eddyizm.tempus.viewmodel;
 
 import android.app.Application;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.util.Log;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -92,7 +92,7 @@ public class PodcastChannelEditorViewModel extends AndroidViewModel {
     }
 
     private void showError(String message) {
-        Toast.makeText(getApplication(), message, Toast.LENGTH_LONG).show();
+        PiterfyFeedback.infoLong(getApplication(), message);
         errorMessage.setValue(message);
         Log.e(TAG, "Error shown: " + message);
     }

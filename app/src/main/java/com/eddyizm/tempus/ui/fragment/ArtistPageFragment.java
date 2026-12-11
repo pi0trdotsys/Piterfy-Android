@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -13,7 +14,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
@@ -153,7 +153,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
         Button bioToggle = view.findViewById(R.id.button_toggle_bio);
         bioToggle.setOnClickListener(v ->
-                Toast.makeText(getActivity(), R.string.artist_no_artist_info_toast, Toast.LENGTH_SHORT).show());
+                PiterfyFeedback.error(getActivity(), R.string.artist_no_artist_info_toast));
 
         Button moreOptions = view.findViewById(R.id.button_more_options);
         moreOptions.setOnClickListener(v -> {
@@ -486,7 +486,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.ALBUM_OBJECT, album.strippedForNav());
             onAlbumClick(bundle);
-        }, entry -> Toast.makeText(requireContext(), getString(R.string.ux_artist_new_release_note, entry.getTitle()), Toast.LENGTH_SHORT).show());
+        }, entry -> PiterfyFeedback.info(requireContext(), getString(R.string.ux_artist_new_release_note, entry.getTitle())));
     }
 
     private void navigateToAlbumList(String title, List<com.eddyizm.tempus.subsonic.models.AlbumID3> albums) {

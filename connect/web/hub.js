@@ -58,15 +58,16 @@
   }
   ensureStyles();
 
-  function toast(text, extra) {
-    const f = window.PiterfyFeel;
-    if (f && typeof f.toast === 'function') return f.toast(Object.assign({ text, ms: 4000 }, extra || {}));
-    const w = window.PiterfyWhy;
-    if (w && typeof w.notify === 'function') return w.notify(Object.assign({ text, ms: 4000 }, extra || {}));
-    const node = el('div', text, document.body, 'pf-toast');
-    node.setAttribute('role', 'status');
-    setTimeout(() => node.remove(), 4000);
-    return null;
+  // pusty panel: wspólny stan z status.js (PiterfyStatus.stateNode), a bez niego zwykły akapit
+  function emptyState(parent, title, hint) {
+    const s = window.PiterfyStatus;
+    if (s && typeof s.stateNode === 'function') parent.appendChild(s.stateNode('empty', { title, hint }));
+    else el('p', title + (hint ? ' ' + hint : ''), parent, 'pf-empty');
+  }
+
+  function toast(text, extra) {   // jedno wspólne miejsce komunikatów: status.js → PiterfyStatus.toast
+    const s = window.PiterfyStatus;
+    return s && typeof s.toast === 'function' ? s.toast(Object.assign({ text, ms: 4000 }, extra || {})) : null;
   }
 
   const podData = () => window.PiterfyPodcastData || null;
@@ -357,7 +358,7 @@
       }
       wrap.appendChild(sec);
     });
-    if (!wrap.children.length) el('p', 'Strona główna jest pusta. Włącz sekcje przyciskiem „Układ”.', wrap, 'pf-empty');
+    if (!wrap.children.length) emptyState(wrap, 'Strona główna jest pusta.', 'Włącz sekcje przyciskiem „Układ”.');
     if (old) old.replaceWith(wrap); else box.appendChild(wrap);
     ensureLayoutButton(box);
     if (layout.some((s) => s.id === 'episodes' && s.on)) fillEpisodes(sections.episodes);
@@ -489,7 +490,7 @@
     const digestHost = el('div', '', box, 'pf-digest-host');
     const shows = (d && d.shows) || [];
     if (!shows.length) {
-      el('p', 'Brak podcastów. Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.', box, 'pf-empty');
+      emptyState(box, 'Brak podcastów.', 'Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.');
       return;
     }
     const grid = el('div', '', box, 'pf-grid');

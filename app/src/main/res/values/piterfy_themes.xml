@@ -16,7 +16,7 @@
         <item name="colorOutline">#6E6E7F</item>
         <item name="colorOutlineVariant">#383849</item>
         <item name="colorPrimary">#FF4FA3</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#000000</item>
         <item name="colorPrimaryContainer">#511D3A</item>
         <item name="colorOnPrimaryContainer">#F5F5FA</item>
         <item name="colorSecondary">#00E5FF</item>
@@ -59,7 +59,7 @@
         <item name="colorSurfaceContainer">#FBF7EE</item>
         <item name="colorSurfaceContainerHigh">#F5EFE2</item>
         <item name="colorSurfaceContainerHighest">#EFE7D6</item>
-        <item name="colorOutline">#A1968A</item>
+        <item name="colorOutline">#95897C</item>
         <item name="colorOutlineVariant">#D7CDBD</item>
         <item name="colorPrimary">#B5483A</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -128,14 +128,14 @@
         <item name="colorSurfaceContainer">#FFFFFF</item>
         <item name="colorSurfaceContainerHigh">#FEF2F6</item>
         <item name="colorSurfaceContainerHighest">#FDE6EE</item>
-        <item name="colorOutline">#B597A2</item>
+        <item name="colorOutline">#AA8996</item>
         <item name="colorOutlineVariant">#E7CCD6</item>
         <item name="colorPrimary">#D81B60</item>
         <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">#F6CDDC</item>
         <item name="colorOnPrimaryContainer">#6C0E30</item>
         <item name="colorSecondary">#8E6AC8</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#000000</item>
         <item name="colorSecondaryContainer">#E8E1F4</item>
         <item name="colorOnSecondaryContainer">#473564</item>
     </style>
@@ -181,7 +181,7 @@
         <item name="colorPrimaryContainer">#4C401D</item>
         <item name="colorOnPrimaryContainer">#F6ECD2</item>
         <item name="colorSecondary">#B87333</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#000000</item>
         <item name="colorSecondaryContainer">#36230F</item>
         <item name="colorOnSecondaryContainer">#F6ECD2</item>
     </style>
@@ -250,7 +250,7 @@
         <item name="colorPrimaryContainer">#562E17</item>
         <item name="colorOnPrimaryContainer">#FFEFD9</item>
         <item name="colorSecondary">#9B5DE5</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#000000</item>
         <item name="colorSecondaryContainer">#301C48</item>
         <item name="colorOnSecondaryContainer">#FFEFD9</item>
     </style>
@@ -269,7 +269,7 @@
         <item name="colorOutline">#7A8880</item>
         <item name="colorOutlineVariant">#3B5144</item>
         <item name="colorPrimary">#FF4D4D</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#000000</item>
         <item name="colorPrimaryContainer">#542522</item>
         <item name="colorOnPrimaryContainer">#FFF3F0</item>
         <item name="colorSecondary">#3DDC84</item>
@@ -329,18 +329,18 @@
         <item name="colorOnSurface">#22331F</item>
         <item name="colorOnBackground">#22331F</item>
         <item name="colorSurfaceVariant">#E8F4DD</item>
-        <item name="colorOnSurfaceVariant">#6A8062</item>
+        <item name="colorOnSurfaceVariant">#657B5D</item>
         <item name="colorSurfaceContainerLowest">#F6FBF0</item>
         <item name="colorSurfaceContainerLow">#FAFDF8</item>
         <item name="colorSurfaceContainer">#FFFFFF</item>
         <item name="colorSurfaceContainerHigh">#F4FAEE</item>
         <item name="colorSurfaceContainerHighest">#E8F4DD</item>
-        <item name="colorOutline">#9BAB94</item>
-        <item name="colorOutlineVariant">#CFDDC4</item>
-        <item name="colorPrimary">#4FA84A</item>
+        <item name="colorOutline">#82957A</item>
+        <item name="colorOutlineVariant">#CEDCC3</item>
+        <item name="colorPrimary">#4BA046</item>
         <item name="colorOnPrimary">#000000</item>
-        <item name="colorPrimaryContainer">#D8ECD7</item>
-        <item name="colorOnPrimaryContainer">#285425</item>
+        <item name="colorPrimaryContainer">#D7EAD6</item>
+        <item name="colorOnPrimaryContainer">#265023</item>
         <item name="colorSecondary">#E8789F</item>
         <item name="colorOnSecondary">#000000</item>
         <item name="colorSecondaryContainer">#FAE4EC</item>
@@ -361,7 +361,7 @@
         <item name="colorOutline">#86666C</item>
         <item name="colorOutlineVariant">#4B2D34</item>
         <item name="colorPrimary">#E8314F</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#000000</item>
         <item name="colorPrimaryContainer">#4F121D</item>
         <item name="colorOnPrimaryContainer">#FFF4F5</item>
         <item name="colorSecondary">#FFFFFF</item>

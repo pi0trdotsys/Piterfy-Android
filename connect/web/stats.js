@@ -104,7 +104,7 @@
       tile("Rozmiar", core.fmtBytes(l.bytes), l.tracks ? "średnio " + core.fmtBytes(l.bytes / l.tracks) + " na utwór" : "") +
       tile("Bezstratne", lossyShare, core.fmtNum(l.lossless) + NBSP + "plików · hi-res: " + core.fmtNum(l.hires)) +
       tile("Nieodsłuchane", core.fmtPercent(l.unplayed, l.tracks), core.fmtNum(l.unplayed) + NBSP + "utworów czeka") +
-      tile("Polubione", core.fmtNum(l.starred), l.tracks ? core.fmtPercent(l.starred, l.tracks, 1) + " biblioteki" : "") + "</div>" +
+      tile("Ulubione", core.fmtNum(l.starred), l.tracks ? core.fmtPercent(l.starred, l.tracks, 1) + " biblioteki" : "") + "</div>" +
 
       section("Rachunek jakości",
         stacked(q.segments, "pf-st-stack-lg") +

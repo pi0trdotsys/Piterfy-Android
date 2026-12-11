@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog;
 
 import android.app.Dialog;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -12,7 +13,6 @@ import android.view.Window;
 import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.PopupWindow;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -337,7 +337,7 @@ public class RadioEditorDialog extends DialogFragment {
                 if (!isAdded() || popupBind == null) return;
                 popupBind.popupProgressBar.setVisibility(View.GONE);
                 popupBind.popupEmptyResults.setVisibility(View.VISIBLE);
-                Toast.makeText(requireContext(), getString(R.string.radio_search_error, t.getMessage()), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), getString(R.string.radio_search_error, t.getMessage()));
             }
         });
     }
@@ -355,16 +355,14 @@ public class RadioEditorDialog extends DialogFragment {
     private void setupObservers() {
         radioEditorViewModel.getIsSuccess().observe(this, isSuccess -> {
             if (isSuccess != null && isSuccess) {
-                Toast.makeText(requireContext(),
-                    radioEditorViewModel.getRadioToEdit() == null ?
-                            App.getContext().getString(R.string.radio_editor_dialog_added) : App.getContext().getString(R.string.radio_editor_dialog_updated),
-                    Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.success(requireContext(), radioEditorViewModel.getRadioToEdit() == null ?
+                            App.getContext().getString(R.string.radio_editor_dialog_added) : App.getContext().getString(R.string.radio_editor_dialog_updated));
                 dismissDialog();
             }
         });
         radioEditorViewModel.getErrorMessage().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
-                Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show();
+                PiterfyFeedback.error(requireContext(), error);
                 radioEditorViewModel.clearError();
             }
         });

@@ -1,11 +1,11 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
@@ -138,7 +138,7 @@ public class IndexFragment extends Fragment implements ClickCallback {
     public void onMusicIndexPlay(Bundle bundle) {
         String directoryId = bundle.getString(Constants.MUSIC_DIRECTORY_ID);
         if (directoryId != null) {
-            Toast.makeText(requireContext(), getString(R.string.folder_play_collecting), Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), getString(R.string.folder_play_collecting));
             collectAndPlayDirectorySongs(directoryId);
         }
     }
@@ -160,11 +160,11 @@ public class IndexFragment extends Fragment implements ClickCallback {
                 activity.runOnUiThread(() -> {
                     MediaManager.startQueue(mediaBrowserListenableFuture, allSongs, 0);
                     activity.setBottomSheetInPeek(true);
-                    Toast.makeText(requireContext(), getString(R.string.folder_play_playing, allSongs.size()), Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.info(requireContext(), getString(R.string.folder_play_playing, allSongs.size()));
                 });
             } else {
                 activity.runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), getString(R.string.folder_play_no_songs), Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(requireContext(), getString(R.string.folder_play_no_songs));
                 });
             }
         });

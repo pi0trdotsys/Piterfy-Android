@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog;
 
 import android.content.Context;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.widget.*;
 import androidx.media3.common.util.UnstableApi;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
@@ -29,7 +30,7 @@ public final class PiterfyPodcastSubscriptions {
                     checkbox.setEnabled(false);
                     try{PiterfyLibrary.request(new JSONObject().put("action","subscribe").put("id",show.getId()).put("enabled",checked),result->{
                         checkbox.setEnabled(true);if(checked)PiterfyPodcastDownloads.refreshSoon(context);
-                    },message->{checkbox.setEnabled(true);reverting[0]=true;checkbox.setChecked(!checked);reverting[0]=false;Toast.makeText(context,message,Toast.LENGTH_LONG).show();});}
+                    },message->{checkbox.setEnabled(true);reverting[0]=true;checkbox.setChecked(!checked);reverting[0]=false;PiterfyFeedback.error(context, message);});}
                     catch(JSONException ignored){checkbox.setEnabled(true);}
                 });
             }

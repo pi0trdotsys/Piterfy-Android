@@ -4,6 +4,7 @@
  *   connection (step)      → automat „serwer nieosiągalny”: dwie nieudane próby z rzędu włączają belkę, pierwszy sukces ją zdejmuje
  *   backoffMs / formatDelay → kolejne próby ponawiania (2 s, 4 s, 8 s, 15 s, 30 s, potem co minutę)
  *   snapPack / snapUnpack  → zapamiętane dane panelu w localStorage (klucz z wersją i użytkownikiem, ważne 7 dni, z limitem rozmiaru)
+ *   toastModel / stateModel / connectionAttr → jedna zwięzła forma komunikatu (toast), stanu pustego/ładowania/błędu i atrybutu html[data-pf-conn]
  *   skeletonMode           → „static” (bez pulsowania) na słabym urządzeniu, w trybie Lite, przy ograniczonym ruchu i oszczędzaniu danych
  *
  * Nie używa niczego nowszego niż Safari 15 (iPad mini 4). */
@@ -235,8 +236,37 @@
     return "pulse";
   }
 
+  // ── komunikaty i stany: jedna forma dla wszystkich paneli ──
+  const TOAST_TONES = ["info", "ok", "warn", "error"], STATE_KINDS = ["empty", "loading", "error"];
+
+  /** Toast z tekstu albo { text, action, ms, tone }: 4 s (7 z przyciskiem); błąd to role="alert". */
+  function toastModel(input) {
+    const o = input && typeof input === "object" ? input : { text: input };
+    const action = o.action ? String(o.action) : "", tone = TOAST_TONES.indexOf(o.tone) >= 0 ? o.tone : "info";
+    return { text: String(o.text == null ? "" : o.text).trim(), action, tone, ms: Number(o.ms) > 0 ? Math.min(Number(o.ms), 30000) : (action ? 7000 : 4000), role: tone === "error" ? "alert" : "status" };
+  }
+
+  /** Stan panelu: "empty" (title, hint, action), "loading" (szkielet) albo "error" (z describe(opts.error); retry:false bez przycisku). */
+  function stateModel(kind, opts) {
+    const o = opts || {}, k = STATE_KINDS.indexOf(kind) >= 0 ? kind : "empty";
+    if (k === "error") {
+      const info = describe(o.error), retry = info.action === "retry" && o.retry !== false;
+      return { kind: k, tone: info.tone, title: info.title, hint: info.hint, role: "alert", busy: false,
+        action: info.action === "login" ? { label: "Zaloguj się", href: "#/login" } : (retry ? { label: "Spróbuj ponownie", attr: o.retryAttr || "data-pf-status-retry" } : null) };
+    }
+    if (k === "loading") return { kind: k, tone: "info", title: String(o.title || ""), hint: "", role: "status", busy: true, lines: Math.max(1, Math.min(Number(o.lines) || 3, 8)), action: null };
+    const a = o.action && o.action.label ? { label: String(o.action.label), attr: o.action.attr || "", href: o.action.href || "" } : null;
+    return { kind: k, tone: "info", title: String(o.title || ""), hint: String(o.hint || ""), role: "status", busy: false, action: a };
+  }
+
+  /** html[data-pf-conn]: "offline", "down" (serwer nie odpowiada) albo "". */
+  function connectionAttr(conn) { return !conn ? "" : conn.offline ? "offline" : conn.down ? "down" : ""; }
+
+  /** Krótkie „dlaczego” dla wyszarzonej akcji (title / toast). */
+  function needsNetText(attr) { return attr === "offline" ? "Wymaga sieci — urządzenie jest offline." : attr === "down" ? "Wymaga serwera — teraz nie odpowiada." : ""; }
+
   return {
-    CONNECTION_KINDS, FAIL_THRESHOLD, SNAP_PREFIX, SNAP_VERSION, SNAP_MAX_AGE_MS, SNAP_MAX_CHARS,
+    CONNECTION_KINDS, TOAST_TONES, STATE_KINDS, toastModel, stateModel, connectionAttr, needsNetText, FAIL_THRESHOLD, SNAP_PREFIX, SNAP_VERSION, SNAP_MAX_AGE_MS, SNAP_MAX_CHARS,
     kindOf, describe, line, failLine, countsAsDown, statusKind, subsonicKind,
     backoffMs, formatDelay, connectionInitial, connectionStep, barText, trackedPath,
     snapKey, snapPack, snapUnpack, foreignSnapshotKeys, ageLabel, skeletonMode,

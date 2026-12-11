@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.os.Bundle
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -8,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
-import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -138,7 +138,7 @@ class PiterfyListenLaterSheet : BottomSheetDialogFragment() {
         val activity = activity as? MainActivity ?: return
         val children = PiterfyListenLater.from(entries, index).mapNotNull { PiterfyPodcastStore.childOf(it) }
         if (children.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.podcast_listen_later_failed, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.error(requireContext(), R.string.podcast_listen_later_failed)
             return
         }
         MediaManager.startQueue(activity.mediaBrowserListenableFuture, children, 0)

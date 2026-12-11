@@ -11,7 +11,7 @@
  * wyboru ruch jest pełny — Piterfy celowo nie słucha systemowego „ogranicz ruch”, patrz piterfy.css). Wtedy czasy
  * zapadają się do ~0, sprężyny stają się zwykłymi krzywymi, a „oddychanie” fali i wybuchy znikają. */
 
-@property --pf-now-accent-safe { syntax: "<color>"; inherits: true; initial-value: #1db954; }
+@property --pf-now-accent-safe { syntax: "<color>"; inherits: true; initial-value: var(--pf-accent); }
 @property --pf-on-accent { syntax: "<color>"; inherits: true; initial-value: #000000; }
 
 :root {
@@ -69,21 +69,21 @@
 
 /* ── kolejka (okno „Twoja kolejka”): uchwyt przenoszenia i wiersz podniesiony palcem ── */
 .pf-queue-row { position: relative; touch-action: pan-y; }
-.pf-queue-handle { position: absolute; right: 0; top: 8px; padding: 10px 12px; color: var(--pf-muted, #aab9af); font-size: 18px; line-height: 1; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; }
-.pf-queue-row.pf-queue-lifted { z-index: 2; background: var(--pf-raised, #202922); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); border-radius: 14px; scale: 1.015; transition: none; }
+.pf-queue-handle { position: absolute; right: 0; top: 8px; padding: 10px 12px; color: var(--pf-muted, #aab9af); font-size: var(--pf-fs-xl); line-height: 1; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; }
+.pf-queue-row.pf-queue-lifted { z-index: 2; background: var(--pf-raised, #202922); box-shadow: 0 14px 30px var(--pf-shade-2); border-radius: var(--pf-r-md); scale: 1.015; transition: none; }
 .pf-queue-row:not(.pf-queue-lifted) { transition: translate var(--pf-dur-fast) var(--pf-ease-out); }
 
 /* ── wybuch serca przy polubieniu ── */
 .pf-burst { position: fixed; z-index: 2147483000; width: 0; height: 0; pointer-events: none; }
 .pf-burst i {
   position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--pf-now-accent-safe, #1db954);
+  background: var(--pf-now-accent-safe, var(--pf-accent));
   animation: pf-burst-dot var(--pf-dur-slow) var(--pf-ease-out) forwards;
   transform: rotate(var(--a)) translateY(0) scale(1);
 }
 .pf-burst b {
   position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%;
-  border: 2px solid var(--pf-now-accent-safe, #1db954);
+  border: 2px solid var(--pf-now-accent-safe, var(--pf-accent));
   animation: pf-burst-ring var(--pf-dur-slow) var(--pf-ease-out) forwards;
 }
 @keyframes pf-burst-dot { to { transform: rotate(var(--a)) translateY(-26px) scale(0.2); opacity: 0; } }
@@ -94,11 +94,11 @@
 .pf-undo {
   position: fixed; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom, 0px)); z-index: 100002;
   width: max-content; max-width: min(520px, calc(100vw - 24px)); box-sizing: border-box;
-  display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; border-radius: 999px;
+  display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; border-radius: var(--pf-r-pill);
   background: #1e1e1e; /* zapas dla przeglądarek bez color-mix (Safari < 16.2) */
-  background: color-mix(in srgb, #1c1c1c 92%, var(--pf-now-accent-safe, #1db954)); color: #f4f4f4;
-  border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-  font: 600 14px/1.35 Figtree, system-ui, sans-serif;
+  background: color-mix(in srgb, #1c1c1c 92%, var(--pf-now-accent-safe, var(--pf-accent))); color: #f4f4f4;
+  border: 1px solid var(--pf-ov-2); box-shadow: 0 14px 34px var(--pf-shade-2);
+  font: 600 var(--pf-fs-base)/1.35 Figtree, system-ui, sans-serif;
   inset: auto auto calc(112px + env(safe-area-inset-bottom, 0px)) 50%; margin: 0; overflow: visible;   /* wygląd [popover] z UA wyzerowany */
   transform: translateX(-50%);
   animation: pf-undo-in var(--pf-dur-normal) var(--pf-spring) both;
@@ -106,12 +106,12 @@
 .pf-undo.pf-undo-out { animation: pf-undo-out var(--pf-dur-fast) var(--pf-ease-in) forwards; }
 .pf-undo > span { overflow-wrap: anywhere; padding-block: 6px; }
 .pf-undo button {
-  flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--pf-now-accent-safe, #1db954); color: var(--pf-on-accent, #000);
+  flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--pf-r-pill); cursor: pointer;
+  background: var(--pf-now-accent-safe, var(--pf-accent)); color: var(--pf-on-accent, #000);
   font: 750 13px/1 Figtree, system-ui, sans-serif; letter-spacing: 0.2px;
 }
 .pf-undo button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.pf-undo .pf-undo-x { background: transparent; color: #cfd8d2; min-width: 40px; padding: 0; font-size: 18px; }
+.pf-undo .pf-undo-x { background: transparent; color: #cfd8d2; min-width: 40px; padding: 0; font-size: var(--pf-fs-xl); }
 .pf-mobile-bar ~ .pf-undo, body:has(.pf-mobile-bar:not([hidden])) .pf-undo { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 @keyframes pf-undo-in { from { opacity: 0; transform: translate(-50%, 16px) scale(0.94); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 @keyframes pf-undo-out { to { opacity: 0; transform: translate(-50%, 10px) scale(0.97); } }
@@ -119,8 +119,8 @@
 /* ── gesty: podpowiedź podwójnego tapnięcia i okładka pod palcem ── */
 .pf-seek-hint {
   position: fixed; z-index: 2147483000; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; pointer-events: none;
-  display: flex; align-items: center; justify-content: center; font: 800 15px/1 Figtree, system-ui, sans-serif;
-  background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: center; justify-content: center; font: 800 var(--pf-fs-lg)/1 Figtree, system-ui, sans-serif;
+  background: var(--pf-shade-2);
   background: color-mix(in srgb, #000 55%, transparent); color: #fff; backdrop-filter: blur(6px);
   animation: pf-seek-hint 0.6s var(--pf-ease-out) forwards;
 }
@@ -139,9 +139,9 @@
 .pf-wave-host[data-pf-wave="ready"] .rc-slider-handle { opacity: 0; transition: opacity var(--pf-dur-fast); }
 .pf-wave-host[data-pf-wave="ready"].pf-scrub .rc-slider-handle { opacity: 1; }
 .pf-wave-bubble {
-  position: absolute; bottom: calc(50% + 24px); left: 0; z-index: 2; pointer-events: none; padding: 5px 10px; border-radius: 999px;
+  position: absolute; bottom: calc(50% + 24px); left: 0; z-index: 2; pointer-events: none; padding: 5px 10px; border-radius: var(--pf-r-pill);
   transform: translateX(-50%) scale(0.9); opacity: 0; transition: opacity var(--pf-dur-fast), transform var(--pf-dur-fast) var(--pf-spring);
-  background: var(--pf-now-accent-safe, #1db954); color: var(--pf-on-accent, #000);
+  background: var(--pf-now-accent-safe, var(--pf-accent)); color: var(--pf-on-accent, #000);
   font: 750 12px/1 Figtree, system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .pf-wave-host.pf-scrub > .pf-wave-bubble { opacity: 1; transform: translateX(-50%) scale(1); }

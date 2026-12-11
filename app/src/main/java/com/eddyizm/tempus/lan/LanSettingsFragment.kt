@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.lan
 
 import android.Manifest
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,7 +14,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.InputFilter
 import android.view.View
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -138,7 +138,7 @@ class LanSettingsFragment : PreferenceFragmentCompat() {
                 name.text = trimmed
                 name.summary = trimmed
                 if (LanReceiverService.running) {
-                    Toast.makeText(app, R.string.lan_name_saved, Toast.LENGTH_LONG).show()
+                    PiterfyFeedback.successLong(app, R.string.lan_name_saved)
                 }
                 false
             }

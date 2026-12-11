@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: Odtworzenie utworu z biblioteki
+tags:
+  - smoke
+  - playback
+---
+# Otwiera bibliotekę, wchodzi w pierwszy album i uruchamia pierwszy utwór; sprawdza, że mini odtwarzacz się pojawia
+# i że opcje wstrzymania działają. Wymaga serwera z choć jednym albumem.
+- launchApp
+- tapOn: "Library|Biblioteka"
+- tapOn:
+    id: "album_name_label"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "search_result_song_title_text_view"
+    timeout: 15000
+- tapOn:
+    id: "search_result_song_title_text_view"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "player_bottom_sheet"
+    timeout: 15000
+- assertVisible: "Play or pause|Odtwórz lub wstrzymaj"
+- tapOn: "Play or pause|Odtwórz lub wstrzymaj"
+- tapOn: "Play or pause|Odtwórz lub wstrzymaj"

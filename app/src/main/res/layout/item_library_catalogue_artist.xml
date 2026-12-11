@@ -5,6 +5,7 @@
     android:layout_height="wrap_content">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/artist_catalogue_cover_image_view"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -21,8 +22,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
-        android:paddingTop="8dp"
-        android:paddingBottom="16dp"
+        android:paddingTop="@dimen/piterfy_space_s"
+        android:paddingBottom="@dimen/piterfy_space_l"
         android:singleLine="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

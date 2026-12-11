@@ -28,7 +28,7 @@ function makeEnv(options) {
     const el = {
       tag, hidden: false, disabled: false, textContent: "", dataset: {}, attrs: {}, children: [], isConnected: false, id: "", className: "",
       setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
-      hasAttribute(k) { return k in this.attrs; },
+      hasAttribute(k) { return k in this.attrs; }, removeAttribute(k) { delete this.attrs[k]; },
       appendChild(c) { c.isConnected = true; this.children.push(c); return c; },
       querySelector(sel) { return (this.parts || {})[sel] || null; },
       closest() { return null; },
@@ -210,7 +210,7 @@ test("status.js: przycisk „Spróbuj ponownie” sprawdza serwer od razu i wysy
   env.fetchCalls.length = 0;
   env.queue.push({ status: 200 });
   const retryButton = { hasAttribute: (n) => n === "data-pf-status-retry" };
-  env.fire("document", "click", { target: { closest: () => retryButton }, preventDefault() {} });
+  env.fire("document", "click", { target: { closest: (sel) => (/needs-net/.test(sel) ? null : retryButton) }, preventDefault() {} });
   await env.flush();
   assert.ok(env.events.includes("pf-status-retry"));
   assert.equal(env.fetchCalls.length, 1);
@@ -220,7 +220,7 @@ test("status.js: przycisk „Spróbuj ponownie” sprawdza serwer od razu i wysy
   await env.window.fetch("/rest/a").catch(() => {});
   await env.window.fetch("/rest/b").catch(() => {});
   assert.equal(env.bar().hidden, false);
-  env.fire("document", "click", { target: { closest: () => ({ hasAttribute: (n) => n === "data-pf-status-hide" }) }, preventDefault() {} });
+  env.fire("document", "click", { target: { closest: (sel) => (/needs-net/.test(sel) ? null : { hasAttribute: (n) => n === "data-pf-status-hide" }) }, preventDefault() {} });
   assert.equal(env.bar().hidden, true);
 });
 

@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.annotation.SuppressLint;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -16,7 +17,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 import android.widget.SearchView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -370,7 +370,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 // this toast may be overkill...
-                Toast.makeText(requireContext(), "Search: " + query, Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.info(requireContext(), "Search: " + query);
                 filterArtists(query);
                 return true;
             }

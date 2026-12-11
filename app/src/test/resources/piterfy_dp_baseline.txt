@@ -1,0 +1,25 @@
+# Twarde odstępy dp (margin/padding różne od 0) w res/layout*, stan zapisany przy wprowadzeniu skali odstępów.
+# PiterfySpacingRatchetTest: liczba w pliku nie może wzrosnąć, a układu spoza listy nie wolno dopisać z twardym dp.
+# Zmniejszając liczbę (zamiana na @dimen/piterfy_space_*), zaktualizuj też ten plik.
+layout-land-television/activity_main.xml	2
+layout-land/fragment_album_page.xml	4
+layout-land/fragment_crash_info.xml	4
+layout-land/fragment_playlist_page.xml	2
+layout-land/inner_fragment_player_controller_layout.xml	1
+layout-sw600dp-land/inner_fragment_player_controller_layout.xml	1
+layout/dialog_playlist_chooser.xml	4
+layout/fragment_album_page.xml	2
+layout/fragment_artist_page.xml	2
+layout/fragment_crash_info.xml	4
+layout/fragment_download.xml	2
+layout/fragment_home_tab_podcast.xml	2
+layout/fragment_home_tab_radio.xml	2
+layout/fragment_login.xml	1
+layout/fragment_playlist_page.xml	4
+layout/fragment_search.xml	1
+layout/inner_fragment_player_lyrics.xml	4
+layout/item_horizontal_track.xml	1
+layout/item_login_server2.xml	1
+layout/item_player_queue_song.xml	1
+layout/nav_drawer_header.xml	2
+layout/piterfy_tv_player_controls.xml	1

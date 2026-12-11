@@ -1,7 +1,7 @@
 package com.eddyizm.tempus.service
 
 import android.content.Intent
-import android.widget.Toast
+import com.eddyizm.tempus.util.PiterfyFeedback
 import androidx.lifecycle.LiveData
 import androidx.annotation.OptIn
 import androidx.lifecycle.Observer
@@ -33,7 +33,7 @@ object PiterfyNotifyActions {
         val id = intent.getStringExtra(EXTRA_ID)
         if (type.isNullOrEmpty() || id.isNullOrEmpty()) return
         val future = activity.mediaBrowserListenableFuture
-        fun failed() = Toast.makeText(activity, R.string.notify_play_failed, Toast.LENGTH_SHORT).show()
+        fun failed() = PiterfyFeedback.error(activity, R.string.notify_play_failed)
         fun start(children: List<Child>?) {
             if (children.isNullOrEmpty()) failed() else MediaManager.startQueue(future, children, 0)
         }

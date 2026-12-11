@@ -1,10 +1,10 @@
 package com.eddyizm.tempus.service;
 
 import android.content.Context;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -206,7 +206,7 @@ public final class PiterfyRadioManager {
         lastChangeAt = System.currentTimeMillis();
         lastFailAt = 0;
         STATE.postValue(newLabel);
-        Toast.makeText(App.getContext(), newLabel, Toast.LENGTH_SHORT).show();
+        PiterfyFeedback.info(App.getContext(), newLabel);
         return generation;
     }
 
@@ -323,6 +323,6 @@ public final class PiterfyRadioManager {
 
     private static void toast(int resId) {
         Context context = App.getContext();
-        MAIN.post(() -> Toast.makeText(context, resId, Toast.LENGTH_SHORT).show());
+        MAIN.post(() -> PiterfyFeedback.info(context, resId));
     }
 }

@@ -16,6 +16,6 @@
     app:tabPaddingStart="0dp"
     app:tabPaddingTop="0dp"
     app:tabRippleColor="@null"
-    app:tabSelectedTextColor="#FF000000"
+    app:tabSelectedTextColor="@color/piterfy_on_accent"
     app:tabTextAppearance="@style/PiterfyChipText"
     app:tabTextColor="@color/piterfy_chip_text" />

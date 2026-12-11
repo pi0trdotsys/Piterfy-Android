@@ -1,7 +1,6 @@
 package com.eddyizm.tempus.util;
 
 import android.os.Bundle;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -61,7 +60,7 @@ public final class AssetLinkNavigator {
                 openYear(assetLink.id);
                 break;
             default:
-                Toast.makeText(activity, R.string.asset_link_error_unsupported, Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(activity, R.string.asset_link_error_unsupported);
                 break;
         }
     }
@@ -73,7 +72,7 @@ public final class AssetLinkNavigator {
             public void onChanged(Child child) {
                 liveData.removeObserver(this);
                 if (child == null) {
-                    Toast.makeText(activity, R.string.asset_link_error_song, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(activity, R.string.asset_link_error_song);
                     return;
                 }
                 SongBottomSheetViewModel viewModel = new ViewModelProvider(activity).get(SongBottomSheetViewModel.class);
@@ -95,7 +94,7 @@ public final class AssetLinkNavigator {
             public void onChanged(AlbumID3 album) {
                 liveData.removeObserver(this);
                 if (album == null) {
-                    Toast.makeText(activity, R.string.asset_link_error_album, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(activity, R.string.asset_link_error_album);
                     return;
                 }
                 Bundle args = new Bundle();
@@ -113,7 +112,7 @@ public final class AssetLinkNavigator {
             public void onChanged(ArtistID3 artist) {
                 liveData.removeObserver(this);
                 if (artist == null) {
-                    Toast.makeText(activity, R.string.asset_link_error_artist, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(activity, R.string.asset_link_error_artist);
                     return;
                 }
                 Bundle args = new Bundle();
@@ -131,7 +130,7 @@ public final class AssetLinkNavigator {
             public void onChanged(Playlist playlist) {
                 liveData.removeObserver(this);
                 if (playlist == null) {
-                    Toast.makeText(activity, R.string.asset_link_error_playlist, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(activity, R.string.asset_link_error_playlist);
                     return;
                 }
                 Bundle args = new Bundle();
@@ -145,7 +144,7 @@ public final class AssetLinkNavigator {
     private void openGenre(@NonNull String genreName) {
         String trimmed = genreName.trim();
         if (trimmed.isEmpty()) {
-            Toast.makeText(activity, R.string.asset_link_error_unsupported, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.error(activity, R.string.asset_link_error_unsupported);
             return;
         }
 
@@ -167,7 +166,7 @@ public final class AssetLinkNavigator {
             args.putString(Constants.MEDIA_BY_YEAR, Constants.MEDIA_BY_YEAR);
             navigateSafely(R.id.songListPageFragment, args);
         } catch (NumberFormatException ex) {
-            Toast.makeText(activity, R.string.asset_link_error_unsupported, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.error(activity, R.string.asset_link_error_unsupported);
         }
     }
 

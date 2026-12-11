@@ -1,13 +1,13 @@
 package com.eddyizm.tempus.ui.login
 
 import android.content.Intent
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.URLUtil
 import android.widget.ArrayAdapter
-import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
@@ -216,11 +216,7 @@ class LoginServerFragment : Fragment() {
         binding.deleteButton.setOnClickListener {
             serverViewModel.deleteServer(serverList[selectedServerPosition])
             updateSelectedServer(0)
-            Toast.makeText(
-                context,
-                getString(R.string.la_server_toast_deleted),
-                Toast.LENGTH_SHORT
-            ).show()
+            PiterfyFeedback.success(context, getString(R.string.la_server_toast_deleted))
         }
     }
 
@@ -322,19 +318,11 @@ class LoginServerFragment : Fragment() {
 
             if (selectedServerPosition == 0) {
                 serverViewModel.insertServer(newServer)
-                Toast.makeText(
-                    context,
-                    getString(R.string.la_server_toast_created),
-                    Toast.LENGTH_SHORT
-                ).show()
+                PiterfyFeedback.success(context, getString(R.string.la_server_toast_created))
                 updateSelectedServer(0)
             } else {
                 serverViewModel.updateServer(newServer)
-                Toast.makeText(
-                    context,
-                    getString(R.string.la_server_toast_updated),
-                    Toast.LENGTH_SHORT
-                ).show()
+                PiterfyFeedback.success(context, getString(R.string.la_server_toast_updated))
                 updateSelectedServer(0)
             }
         }
@@ -383,11 +371,7 @@ class LoginServerFragment : Fragment() {
 
     private fun testConnection() {
         binding.testButton.isEnabled = false
-        Toast.makeText(
-            context,
-            getString(R.string.la_server_toast_connection_testing),
-            Toast.LENGTH_SHORT
-        ).show()
+        PiterfyFeedback.info(context, getString(R.string.la_server_toast_connection_testing))
 
         SystemRepository().checkUserCredential(
             App.getSubsonicClientInstance(serverList[selectedServerPosition]),
@@ -396,7 +380,6 @@ class LoginServerFragment : Fragment() {
                     showTestResult(
                         R.string.la_server_toast_connection_error,
                         exception.message,
-                        Toast.LENGTH_LONG,
                         exception
                     )
                 }
@@ -410,14 +393,13 @@ class LoginServerFragment : Fragment() {
                     else
                         R.string.la_server_toast_connection_error
 
-                    showTestResult(messageId, exception.message, Toast.LENGTH_LONG, exception)
+                    showTestResult(messageId, exception.message, exception)
                 }
 
                 override fun onSuccess(password: String?, token: String?, salt: String?) {
                     showTestResult(
                         R.string.la_server_toast_connection_success,
-                        null,
-                        Toast.LENGTH_SHORT
+                        null
                     )
                 }
             }
@@ -426,7 +408,7 @@ class LoginServerFragment : Fragment() {
 
     // The answer can arrive after the screen is gone. The text is resolved past the guard because
     // getString reaches requireContext, which throws once the fragment is detached.
-    private fun showTestResult(messageId: Int, detail: String?, duration: Int, failure: Exception? = null) {
+    private fun showTestResult(messageId: Int, detail: String?, failure: Exception? = null) {
         val binding = _binding ?: return
         binding.testButton.isEnabled = true
 
@@ -441,7 +423,7 @@ class LoginServerFragment : Fragment() {
         } else {
             getString(messageId) + if (detail == null) "" else "\n" + detail
         }
-        Toast.makeText(context, message, duration).show()
+        if (failure != null) PiterfyFeedback.error(context, message) else PiterfyFeedback.success(context, message)
     }
 
     companion object {

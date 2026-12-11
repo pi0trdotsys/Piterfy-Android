@@ -43,8 +43,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
+            android:paddingStart="@dimen/piterfy_space_s"
+            android:paddingEnd="@dimen/piterfy_space_s"
             android:elevation="0dp"
             style="@style/PiterfyBottomNav"
             app:menu="@menu/bottom_nav_menu" />

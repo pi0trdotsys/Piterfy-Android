@@ -1,11 +1,11 @@
 package com.eddyizm.tempus.service
 
 import android.content.BroadcastReceiver
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.PiterfyNotifyClient
 import com.eddyizm.tempus.util.PiterfyNotifyModel
@@ -38,8 +38,7 @@ class PiterfyNotifyReceiver : BroadcastReceiver() {
                     PiterfyNotifier.cancel(app, notificationId)
                 }
                 Handler(Looper.getMainLooper()).post {
-                    Toast.makeText(app, if (ok) app.getString(R.string.notify_muted_toast, name) else app.getString(R.string.notify_mute_failed),
-                        Toast.LENGTH_SHORT).show()
+                    if (ok) PiterfyFeedback.success(app, app.getString(R.string.notify_muted_toast, name)) else PiterfyFeedback.error(app, R.string.notify_mute_failed)
                 }
             } finally {
                 pending.finish()

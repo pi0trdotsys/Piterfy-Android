@@ -35,7 +35,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_gravity="center_vertical"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="@dimen/piterfy_space_s"
                 android:background="@drawable/piterfy_avatar_bg"
                 android:clickable="true"
                 android:focusable="true"
@@ -47,7 +47,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="P"
-                    android:textColor="#FF000000"
+                    android:textColor="@color/piterfy_on_accent"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 

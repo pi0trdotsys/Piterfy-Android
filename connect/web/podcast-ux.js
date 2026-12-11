@@ -71,11 +71,8 @@
     } catch (_) { /* odtwarzacz sam zdecyduje */ }
   }
   function notify(options) {
-    const f = window.PiterfyFeel;
-    if (f && typeof f.toast === 'function') return f.toast(options);
-    const w = window.PiterfyWhy;
-    if (w && typeof w.notify === 'function') return w.notify(options);
-    return null;
+    const s = window.PiterfyStatus;   // jedno wspólne miejsce komunikatów: status.js → PiterfyStatus.toast
+    return s && typeof s.toast === 'function' ? s.toast(options) : null;
   }
   function getJson(url) {
     const controller = new AbortController();

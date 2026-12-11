@@ -1,13 +1,13 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
@@ -286,12 +286,12 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         if(bind==null||index<0||index>=playerSongQueueAdapter.getItems().size())return;
         Child song=playerSongQueueAdapter.getItem(index);
         if(action.equals("pin")){
-            com.eddyizm.tempus.util.PiterfyLibrary.pin(song.getId(),!com.eddyizm.tempus.util.PiterfyLibrary.isPinned(song.getId()),ignored->{if(bind!=null)playerSongQueueAdapter.notifyDataSetChanged();},message->{if(bind!=null)Toast.makeText(requireContext(),message,Toast.LENGTH_LONG).show();});return;
+            com.eddyizm.tempus.util.PiterfyLibrary.pin(song.getId(),!com.eddyizm.tempus.util.PiterfyLibrary.isPinned(song.getId()),ignored->{if(bind!=null)playerSongQueueAdapter.notifyDataSetChanged();},message->{if(bind!=null)PiterfyFeedback.infoLong(requireContext(), message);});return;
         }
         MediaManager.getCurrentIndex(mediaBrowserListenableFuture,new com.eddyizm.tempus.interfaces.MediaIndexCallback(){ @Override public void onRecovery(int current){
             if(bind==null||index>=playerSongQueueAdapter.getItems().size()||playerSongQueueAdapter.getItem(index)!=song)return;
             List<Child> items=playerSongQueueAdapter.getItems();
-            if(index==current){com.eddyizm.tempus.util.PiterfyHaptics.reject(bind.getRoot());playerSongQueueAdapter.notifyDataSetChanged();Toast.makeText(requireContext(),"Bieżący utwór pozostaje w kolejce. Wybierz następny utwór, aby go usunąć.",Toast.LENGTH_SHORT).show();return;}
+            if(index==current){com.eddyizm.tempus.util.PiterfyHaptics.reject(bind.getRoot());playerSongQueueAdapter.notifyDataSetChanged();PiterfyFeedback.info(requireContext(), "Bieżący utwór pozostaje w kolejce. Wybierz następny utwór, aby go usunąć.");return;}
             if(action.equals("next")){
                 int target=com.eddyizm.tempus.util.PiterfyQueuePlan.playNextTarget(index,current,items.size());
                 if(target<0)return;
@@ -304,7 +304,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             List<String> expected=items.stream().map(Child::getId).collect(Collectors.toCollection(ArrayList::new));expected.remove(index);
             MediaManager.remove(mediaBrowserListenableFuture,items,index);playerSongQueueAdapter.notifyDataSetChanged();
             if(!remote)com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(),"Usunięto: "+song.getTitle(),
-                ()->MediaManager.restoreQueueItem(mediaBrowserListenableFuture,song,index,expected,()->{if(bind!=null)Toast.makeText(requireContext(),"Kolejka zmieniła się. Nie przywrócono starego układu.",Toast.LENGTH_SHORT).show();}));
+                ()->MediaManager.restoreQueueItem(mediaBrowserListenableFuture,song,index,expected,()->{if(bind!=null)PiterfyFeedback.info(requireContext(), "Kolejka zmieniła się. Nie przywrócono starego układu.");}));
         }});
     }
 
@@ -458,7 +458,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 List<Child> items = playerSongQueueAdapter.getItems();
                 int start = current + 1;
                 if (current < 0 || start + 1 >= items.size()) {
-                    Toast.makeText(requireContext(), R.string.piterfy_dj_energy_nothing, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.info(requireContext(), R.string.piterfy_dj_energy_nothing);
                     toggleFabMenu();
                     return;
                 }
@@ -476,7 +476,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 }
                 com.eddyizm.tempus.util.PiterfyDjFeatures.prefetch(ids);   // brakujące cechy na następny raz
                 if (known < com.eddyizm.tempus.util.PiterfyEnergyQueue.MIN_MOVABLE) {
-                    Toast.makeText(requireContext(), R.string.piterfy_dj_energy_not_ready, Toast.LENGTH_LONG).show();
+                    PiterfyFeedback.infoLong(requireContext(), R.string.piterfy_dj_energy_not_ready);
                     toggleFabMenu();
                     return;
                 }
@@ -485,7 +485,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 List<String> order = com.eddyizm.tempus.util.PiterfyEnergyQueue.order(currentFeatures, upcoming,
                         com.eddyizm.tempus.util.PiterfyDjFeatures.waveEnabled());
                 if (order.equals(ids)) {
-                    Toast.makeText(requireContext(), R.string.piterfy_dj_energy_already, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.info(requireContext(), R.string.piterfy_dj_energy_already);
                     toggleFabMenu();
                     return;
                 }
@@ -511,10 +511,10 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                         com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(), getString(R.string.piterfy_dj_energy_done, jump),
                                 () -> MediaManager.reorderUpcoming(mediaBrowserListenableFuture, before, from, afterIds,
                                         () -> applyQueueOrder(before, from),
-                                        () -> { if (bind != null) Toast.makeText(requireContext(), R.string.piterfy_queue_undo_stale, Toast.LENGTH_SHORT).show(); }));
+                                        () -> { if (bind != null) PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_undo_stale); }));
                     }
                 }, () -> {
-                    if (bind != null) Toast.makeText(requireContext(), R.string.piterfy_queue_undo_stale, Toast.LENGTH_SHORT).show();
+                    if (bind != null) PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_undo_stale);
                 });
             } catch (Exception e) {
                 Log.e(TAG, "Error ordering queue by energy", e);
@@ -559,7 +559,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                     com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(),
                             getResources().getQuantityString(R.plurals.piterfy_queue_cleared, removed.size(), removed.size()),
                             () -> MediaManager.restoreQueueRange(mediaBrowserListenableFuture, removed, restoreAt, expected, () -> {
-                                if (bind != null) Toast.makeText(requireContext(), R.string.piterfy_queue_undo_stale, Toast.LENGTH_SHORT).show();
+                                if (bind != null) PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_undo_stale);
                             }));
                 }
 
@@ -583,7 +583,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         List<Child> queueSongs = playerSongQueueAdapter.getItems();
 
         if (queueSongs == null || queueSongs.isEmpty()) {
-            Toast.makeText(requireContext(), "Queue is empty", Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.error(requireContext(), "Queue is empty");
             toggleFabMenu();
             return;
         }
@@ -607,7 +607,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         List<Child> queueSongs = playerSongQueueAdapter.getItems();
 
         if (queueSongs == null || queueSongs.isEmpty()) {
-            Toast.makeText(requireContext(), "Queue is empty", Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.error(requireContext(), "Queue is empty");
             toggleFabMenu();
             return;
         }
@@ -632,9 +632,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             if (downloaderManager != null) {
                 downloaderManager.download(mediaItemsToDownload, downloadModels);
                 downloadCount = queueSongs.size();
-                Toast.makeText(requireContext(), 
-                    getResources().getQuantityString(R.plurals.songs_download_started, downloadCount, downloadCount), 
-                    Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.success(requireContext(), getResources().getQuantityString(R.plurals.songs_download_started, downloadCount, downloadCount));
                     
                 new Handler().postDelayed(() -> {
                     if (playerSongQueueAdapter != null) {
@@ -643,7 +641,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 }, 1000);
             } else {
                 Log.e(TAG, "DownloaderManager not initialized. Check DownloadUtil.");
-                Toast.makeText(requireContext(), "Download service unavailable.", Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), "Download service unavailable.");
             }
         } else {
             for (Child song : queueSongs) {
@@ -654,9 +652,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             }
             
             if (downloadCount > 0) {
-                Toast.makeText(requireContext(),
-                    getResources().getQuantityString(R.plurals.songs_download_started, downloadCount, downloadCount),
-                    Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.success(requireContext(), getResources().getQuantityString(R.plurals.songs_download_started, downloadCount, downloadCount));
                     
                 new Handler().postDelayed(() -> {
                     if (playerSongQueueAdapter != null) {
@@ -664,7 +660,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                     }
                 }, 2000);
             } else {
-                Toast.makeText(requireContext(), "All songs already downloaded", Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.info(requireContext(), "All songs already downloaded");
             }
         }
         
@@ -696,9 +692,9 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                     
                     MediaManager.startQueue(mediaBrowserListenableFuture, playQueue.getEntries(), currentIndex);
                     
-                    Toast.makeText(requireContext(), "Queue loaded", Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.success(requireContext(), "Queue loaded");
                 } else {
-                    Toast.makeText(requireContext(), "No saved queue found", Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.info(requireContext(), "No saved queue found");
                 }
                 
                 toggleFabMenu();

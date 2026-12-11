@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.lan
 
 import android.content.ComponentName
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.content.Context
 import android.net.nsd.NsdServiceInfo
 import android.os.Handler
@@ -16,7 +17,6 @@ import com.eddyizm.tempus.util.Preferences
 import org.json.JSONObject
 import org.json.JSONArray
 import com.eddyizm.tempus.subsonic.models.Child
-import android.widget.Toast
 import java.net.InetSocketAddress
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -320,7 +320,7 @@ object LanRemoteSession {
     }
 
     private fun notify(message: Int) {
-        main.post { appContext?.let { Toast.makeText(it, message, Toast.LENGTH_LONG).show() } }
+        main.post { appContext?.let { PiterfyFeedback.infoLong(it, message)} }
     }
 
     /** True means the action belongs to the selected receiver, even if it is unavailable. */

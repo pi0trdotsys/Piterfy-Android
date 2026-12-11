@@ -1,0 +1,29 @@
+appId: ${APP_ID}
+name: Ustawienia - skróty, wyszukiwanie i przywracanie domyślnych
+tags:
+  - smoke
+  - settings
+---
+# Sprawdza trzy rzeczy w Ustawieniach: sekcja „Najczęściej zmieniane" jest na górze i rozwinięta, wyszukiwarka znajduje opcję,
+# a „Przywróć domyślne" pyta o potwierdzenie (anulujemy: test niczego nie zmienia).
+- launchApp
+- tapOn:
+    id: "action_settings"
+- extendedWaitUntil:
+    visible: "Frequently changed|Najczęściej zmieniane"
+    timeout: 15000
+- assertVisible: "Language|Język"
+# wyszukiwanie
+- tapOn:
+    id: "action_search"
+- inputText: "wifi"
+- assertVisible: ".*Wi-Fi.*"
+- back
+# reset w grupie Wygląd
+- tapOn: "Appearance|Wygląd"
+- scrollUntilVisible:
+    element: "Restore defaults|Przywróć domyślne"
+- tapOn: "Restore defaults|Przywróć domyślne"
+- assertVisible: "Restore defaults\\?|Przywrócić ustawienia domyślne\\?"
+- tapOn: "Cancel|Anuluj"
+- assertVisible: "Appearance|Wygląd"

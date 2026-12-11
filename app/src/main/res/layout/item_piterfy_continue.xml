@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
  xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="300dp" android:layout_height="wrap_content"
- android:minHeight="100dp" android:padding="12dp" android:layout_marginEnd="12dp" android:background="?attr/colorSurfaceVariant">
- <ImageView android:id="@+id/continue_listening_cover_image_view" android:layout_width="64dp" android:layout_height="64dp"
+ android:minHeight="100dp" android:padding="@dimen/piterfy_space_m" android:layout_marginEnd="@dimen/piterfy_space_m" android:background="?attr/colorSurfaceVariant">
+ <ImageView android:importantForAccessibility="no" android:id="@+id/continue_listening_cover_image_view" android:layout_width="64dp" android:layout_height="64dp"
  android:scaleType="centerCrop" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent"/>
  <com.eddyizm.tempus.ui.components.PiterfyProgressRing android:id="@+id/continue_listening_progress" android:layout_width="22dp" android:layout_height="22dp"
- android:layout_margin="4dp" android:importantForAccessibility="no" android:visibility="gone"
+ android:layout_margin="@dimen/piterfy_space_xs" android:importantForAccessibility="no" android:visibility="gone"
  app:layout_constraintBottom_toBottomOf="@id/continue_listening_cover_image_view" app:layout_constraintEnd_toEndOf="@id/continue_listening_cover_image_view"/>
  <TextView android:id="@+id/continue_listening_title_label" android:layout_width="0dp" android:layout_height="wrap_content"
- android:layout_marginStart="12dp" android:fontFamily="@font/figtree_family" android:textStyle="bold" android:textSize="14sp" android:maxLines="2" android:ellipsize="end"
+ android:layout_marginStart="@dimen/piterfy_space_m" android:fontFamily="@font/figtree_family" android:textStyle="bold" android:textSize="14sp" android:maxLines="2" android:ellipsize="end"
  android:textColor="?attr/colorOnSurface" app:layout_constraintStart_toEndOf="@id/continue_listening_cover_image_view" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent"/>
  <TextView android:id="@+id/continue_listening_album_label" android:layout_width="0dp" android:layout_height="wrap_content"
  android:fontFamily="@font/figtree_family" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"
  android:textColor="?attr/colorOnSurfaceVariant" app:layout_constraintStart_toStartOf="@id/continue_listening_title_label" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toBottomOf="@id/continue_listening_title_label"/>
  <TextView android:id="@+id/continue_listening_resume_label" android:layout_width="0dp" android:layout_height="wrap_content"
- android:fontFamily="@font/figtree_family" android:textSize="12sp" android:textColor="?attr/colorPrimary" android:layout_marginTop="4dp"
+ android:fontFamily="@font/figtree_family" android:textSize="12sp" android:textColor="?attr/colorPrimary" android:layout_marginTop="@dimen/piterfy_space_xs"
  app:layout_constraintStart_toStartOf="@id/continue_listening_title_label" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toBottomOf="@id/continue_listening_album_label" app:layout_constraintBottom_toBottomOf="parent"/>
 </androidx.constraintlayout.widget.ConstraintLayout>

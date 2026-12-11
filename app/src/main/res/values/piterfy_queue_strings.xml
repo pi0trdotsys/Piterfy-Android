@@ -1,4 +1,4 @@
 <resources>
-    <string name="piterfy_queue_actions">Opcje utworu w kolejce</string>
-    <string name="piterfy_download_center_title">Centrum pobierania</string>
+    <string name="piterfy_queue_actions">Queue item options</string>
+    <string name="piterfy_download_center_title">Download center</string>
 </resources>

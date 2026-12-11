@@ -1,7 +1,6 @@
 package com.eddyizm.tempus.util
 
 import android.view.View
-import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.App
 import com.eddyizm.tempus.R
@@ -24,13 +23,13 @@ object PiterfyEpisodeOpener {
     @JvmStatic
     fun open(activity: MainActivity, hit: PiterfyTranscriptModel.Hit, anchor: View, isActive: () -> Boolean, done: (Boolean) -> Unit) {
         if (NetworkUtil.isOffline()) {
-            Toast.makeText(activity, R.string.transcript_open_failed, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.error(activity, R.string.transcript_open_failed)
             done(false)
             return
         }
         PiterfyHaptics.tick(anchor)
         fun failed() {
-            if (isActive()) Toast.makeText(activity, R.string.transcript_open_failed, Toast.LENGTH_SHORT).show()
+            if (isActive()) PiterfyFeedback.error(activity, R.string.transcript_open_failed)
             done(false)
         }
         App.getSubsonicClientInstance(false).getBrowsingClient().getSong(hit.id).enqueue(object : Callback<ApiResponse> {
@@ -42,7 +41,7 @@ object PiterfyEpisodeOpener {
                 MediaManager.startQueue(activity.mediaBrowserListenableFuture, listOf(song), 0, start)
                 PiterfyHaptics.confirm(anchor)
                 if (hit.startMs != null) {
-                    Toast.makeText(activity, activity.getString(R.string.transcript_playing_from, PiterfyTranscriptModel.formatTime(start)), Toast.LENGTH_SHORT).show()
+                    PiterfyFeedback.info(activity, activity.getString(R.string.transcript_playing_from, PiterfyTranscriptModel.formatTime(start)))
                 }
                 done(true)
             }

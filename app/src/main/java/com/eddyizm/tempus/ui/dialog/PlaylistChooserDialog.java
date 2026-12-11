@@ -1,9 +1,9 @@
 package com.eddyizm.tempus.ui.dialog;
 
 import android.app.Dialog;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
@@ -111,7 +111,7 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
             Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
             playlistChooserViewModel.addSongsToPlaylist(this, getDialog(), playlist.getId());
         } else {
-            Toast.makeText(requireContext(), R.string.playlist_chooser_dialog_toast_add_failure, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.error(requireContext(), R.string.playlist_chooser_dialog_toast_add_failure);
         }
     }
 }

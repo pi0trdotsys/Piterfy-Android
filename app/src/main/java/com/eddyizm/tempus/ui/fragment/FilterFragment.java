@@ -1,10 +1,10 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.os.Bundle;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -61,7 +61,7 @@ public class FilterFragment extends Fragment {
             if (filterViewModel.getFilters().size() > 1)
                 activity.navController.navigate(R.id.action_filterFragment_to_songListPageFragment, bundle);
             else
-                Toast.makeText(requireContext(), getString(R.string.filter_info_selection), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.info(requireContext(), getString(R.string.filter_info_selection));
         });
     }
 

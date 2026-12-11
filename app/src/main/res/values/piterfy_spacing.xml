@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Piterfy: drobne stopnie odstępów obok skali głównej z piterfy_tokens.xml (xs 4, s 8, m 12, l 16, xl 24, xxl 32).
+  Skala główna jest pilnowana testem PiterfyTokenScaleTest. Te stopnie istnieją, bo ~1800 odstępów w układach miało wartości
+  spoza skali (2, 6, 10, 18, 20 dp) i zamiana na najbliższy token zmieniłaby wygląd bez możliwości obejrzenia go na urządzeniu.
+  Nowe układy mają używać skali głównej; test PiterfySpacingRatchetTest nie pozwala, by liczba twardych dp rosła.
+-->
+<resources>
+    <!-- Kreski i szczeliny -->
+    <dimen name="piterfy_space_1">1dp</dimen>
+    <dimen name="piterfy_space_2">2dp</dimen>
+    <!-- Pół stopnia między skalą główną -->
+    <dimen name="piterfy_space_6">6dp</dimen>
+    <dimen name="piterfy_space_10">10dp</dimen>
+    <dimen name="piterfy_space_18">18dp</dimen>
+    <dimen name="piterfy_space_20">20dp</dimen>
+    <!-- Ujemny margines (nakładanie elementów) -->
+    <dimen name="piterfy_space_neg_s">-8dp</dimen>
+</resources>

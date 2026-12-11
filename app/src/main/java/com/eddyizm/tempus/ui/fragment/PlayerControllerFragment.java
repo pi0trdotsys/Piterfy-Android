@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ClipData;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -24,7 +25,6 @@ import android.widget.LinearLayout;
 import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.ToggleButton;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.PopupMenu;
@@ -417,7 +417,7 @@ public class PlayerControllerFragment extends Fragment {
                       } catch (Exception ignored) { }
                       if (item.getItemId() == R.id.action_music_queue || item.getItemId() == R.id.action_podcast_queue) {
                           boolean found = com.eddyizm.tempus.util.PiterfyQueues.restore(item.getItemId() == R.id.action_podcast_queue, mediaBrowserListenableFuture);
-                          if (!found) Toast.makeText(requireContext(), "Ta kolejka jest jeszcze pusta", Toast.LENGTH_SHORT).show();
+                          if (!found) PiterfyFeedback.info(requireContext(), "Ta kolejka jest jeszcze pusta");
                           return true;
                       }
                       if (item.getItemId() == R.id.action_piterfy_radio) {
@@ -431,7 +431,7 @@ public class PlayerControllerFragment extends Fragment {
                               if (current == null) return true;
                               var song = com.eddyizm.tempus.util.MappingUtil.mapToChild(current);
                               boolean podcast = com.eddyizm.tempus.util.PiterfyQueues.podcast(song);
-                              java.util.function.Consumer<String> message = text -> { if (isAdded()) Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show(); };
+                              java.util.function.Consumer<String> message = text -> { if (isAdded()) PiterfyFeedback.infoLong(requireContext(), text); };
                               if (item.getItemId() == R.id.action_podcast_subscribe) {
                                   if (!podcast || song.getAlbumId() == null) { message.accept("Wybierz odcinek podcastu"); return true; }
                                   var subscriptions = com.eddyizm.tempus.util.PiterfyLibrary.cached().optJSONArray("subscriptions");
@@ -998,8 +998,7 @@ public class PlayerControllerFragment extends Fragment {
         chip.setOnLongClickListener(v -> {
             if (assetLink != null) {
                 AssetLinkUtil.copyToClipboard(requireContext(), assetLink);
-                Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, id), Toast.LENGTH_SHORT)
-                        .show();
+                PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, id));
             }
             return true;
         });
@@ -1037,8 +1036,7 @@ public class PlayerControllerFragment extends Fragment {
         });
         view.setOnLongClickListener(v -> {
             AssetLinkUtil.copyToClipboard(requireContext(), assetLink);
-            Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, assetLink.id),
-                    Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, assetLink.id));
             return true;
         });
     }
@@ -1305,7 +1303,7 @@ public class PlayerControllerFragment extends Fragment {
                                     ratingViewModel.rate(restored);
                                     media.setUserRating(restored);
                                     if (songRatingBar != null) songRatingBar.setRating(restored);
-                                    if (bind != null) Toast.makeText(requireContext(), R.string.piterfy_rating_restored, Toast.LENGTH_SHORT).show();
+                                    if (bind != null) PiterfyFeedback.info(requireContext(), R.string.piterfy_rating_restored);
                                 });
                             }
                         }
@@ -1418,7 +1416,7 @@ public class PlayerControllerFragment extends Fragment {
                 ClipboardManager clipboardManager = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 ClipData clipData = ClipData.newPlainText(getString(R.string.app_name), text);
                 clipboardManager.setPrimaryClip(clipData);
-                Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, text), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, text));
             }
             return true;
         });
@@ -1451,7 +1449,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void navigateToEqualizerFragment() {
         if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
-            Toast.makeText(requireContext(), R.string.lan_receiver_audio_settings, Toast.LENGTH_LONG).show();
+            PiterfyFeedback.infoLong(requireContext(), R.string.lan_receiver_audio_settings);
             return;
         }
         NavController navController = NavHostFragment.findNavController(this);

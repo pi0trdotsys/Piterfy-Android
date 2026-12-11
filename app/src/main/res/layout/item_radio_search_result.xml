@@ -4,12 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
-    android:paddingStart="16dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="6dp">
+    android:paddingStart="@dimen/piterfy_space_l"
+    android:paddingTop="@dimen/piterfy_space_6"
+    android:paddingEnd="@dimen/piterfy_space_s"
+    android:paddingBottom="@dimen/piterfy_space_6">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/station_cover_image_view"
         android:layout_width="44dp"
         android:layout_height="44dp"
@@ -22,7 +23,7 @@
         style="@style/LabelMedium"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
         android:ellipsize="end"
         android:singleLine="true"
         android:text="@string/label_placeholder"
@@ -37,7 +38,7 @@
         style="@style/LabelSmall"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_m"
         android:ellipsize="end"
         android:singleLine="true"
         android:text="@string/label_placeholder"
@@ -55,8 +56,8 @@
         android:textAllCaps="false"
         android:textSize="12sp"
         android:minWidth="0dp"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
+        android:paddingStart="@dimen/piterfy_space_s"
+        android:paddingEnd="@dimen/piterfy_space_s"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />

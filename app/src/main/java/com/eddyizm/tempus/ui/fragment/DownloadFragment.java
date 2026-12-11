@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -38,7 +39,6 @@ import com.google.common.util.concurrent.ListenableFuture;
 import android.content.Intent;
 import android.app.Activity;
 import android.net.Uri;
-import android.widget.Toast;
 
 import java.util.Collections;
 import java.util.List;
@@ -157,15 +157,11 @@ public class DownloadFragment extends Fragment implements ClickCallback {
             }
 
             if (count == -1) {
-                Toast.makeText(requireContext(), R.string.download_refresh_no_directory, Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), R.string.download_refresh_no_directory);
             } else if (count == 0) {
-                Toast.makeText(requireContext(), R.string.download_refresh_no_changes, Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.info(requireContext(), R.string.download_refresh_no_changes);
             } else {
-                Toast.makeText(
-                        requireContext(),
-                        getResources().getQuantityString(R.plurals.download_refresh_removed, count, count),
-                        Toast.LENGTH_SHORT
-                ).show();
+                PiterfyFeedback.success(requireContext(), getResources().getQuantityString(R.plurals.download_refresh_removed, count, count));
             }
         });
 
@@ -342,7 +338,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
                 );
                 Preferences.setDownloadDirectoryUri(uri.toString());
                 ExternalAudioReader.refreshCache();
-                Toast.makeText(requireContext(), "Download directory set", Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.info(requireContext(), "Download directory set");
             }
         }
     }

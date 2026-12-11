@@ -1,12 +1,12 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.content.Context
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.text.format.Formatter
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.service.PiterfyOfflinePrep
@@ -106,16 +106,16 @@ object PiterfyOfflinePrepDialog {
         }
         runNow.setOnClickListener {
             if (!PiterfyOfflinePrepStore.enabled(context)) {
-                Toast.makeText(context, R.string.offprep_enable_first, Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.info(context, R.string.offprep_enable_first)
             } else {
                 PiterfyOfflinePrep.runSoon(context)
-                Toast.makeText(context, R.string.offprep_run_queued, Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.success(context, R.string.offprep_run_queued)
             }
         }
         clear.setOnClickListener {
             val count = PiterfyOfflinePrepStore.usage(context).first
             if (count == 0) {
-                Toast.makeText(context, R.string.offprep_clear_none, Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.info(context, R.string.offprep_clear_none)
                 return@setOnClickListener
             }
             MaterialAlertDialogBuilder(context)
@@ -123,7 +123,7 @@ object PiterfyOfflinePrepDialog {
                 .setNegativeButton(R.string.offprep_cancel, null)
                 .setPositiveButton(R.string.offprep_clear_confirm_button) { _, _ ->
                     val removed = PiterfyOfflinePrepStore.clear(context)
-                    Toast.makeText(context, context.getString(R.string.offprep_clear_done, removed), Toast.LENGTH_SHORT).show()
+                    PiterfyFeedback.success(context, context.getString(R.string.offprep_clear_done, removed))
                     refresh()
                 }.show()
         }

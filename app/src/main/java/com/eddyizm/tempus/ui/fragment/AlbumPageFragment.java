@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,7 +12,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
@@ -246,7 +246,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                 bind.albumArtistLabel.setOnLongClickListener(v -> {
                     if (artistLink != null) {
                         AssetLinkUtil.copyToClipboard(requireContext(), artistLink);
-                        Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, artistLink.id), Toast.LENGTH_SHORT).show();
+                        PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, artistLink.id));
                         return true;
                     }
                     return false;
@@ -260,7 +260,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                         AssetLinkUtil.AssetLink yearLink = buildYearLink(album.getYear());
                         if (yearLink != null) {
                             AssetLinkUtil.copyToClipboard(requireContext(), yearLink);
-                            Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, yearLink.id), Toast.LENGTH_SHORT).show();
+                            PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, yearLink.id));
                         }
                         return true;
                     });
@@ -326,7 +326,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             pendingArtistObserver = artist -> {
                 removePendingArtistObserver();
                 if (artist == null) {
-                    Toast.makeText(requireContext(), R.string.album_error_retrieving_artist, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.error(requireContext(), R.string.album_error_retrieving_artist);
                     return;
                 }
 

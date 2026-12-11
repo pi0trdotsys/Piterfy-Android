@@ -19,7 +19,7 @@
     <string name="stats_weekly_sub">Ostatnie %1$d dni na serwerze</string>
     <string name="stats_weekly_none">Brak danych z tego tygodnia.</string>
     <string name="stats_weekly_discoveries">Odkrycia</string>
-    <string name="stats_weekly_discoveries_value">+%1$s nowych · %2$s polubionych · %3$s w koszu</string>
+    <string name="stats_weekly_discoveries_value">+%1$s nowych · %2$s ulubionych · %3$s w koszu</string>
     <string name="stats_weekly_discoveries_pending">%1$s w trakcie pobierania</string>
     <string name="stats_weekly_learned">Czego się nauczyłem</string>
     <string name="stats_weekly_top_sources">Źródła, które lubisz</string>

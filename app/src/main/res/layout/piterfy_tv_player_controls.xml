@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#080D0B">
+    android:background="@color/piterfy_tv_bg">
 
     <ImageView android:id="@+id/tv_player_backdrop" android:layout_width="match_parent"
         android:layout_height="match_parent" android:scaleType="centerCrop"
@@ -11,12 +11,12 @@
         android:layout_height="match_parent" android:background="@drawable/piterfy_tv_player_shade" />
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-        android:paddingHorizontal="24dp" android:paddingBottom="16dp" android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/piterfy_space_xl" android:paddingBottom="@dimen/piterfy_space_l" android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <androidx.viewpager2.widget.ViewPager2 android:id="@+id/player_media_cover_view_pager"
             android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="4"
-            android:layout_marginEnd="24dp" />
+            android:layout_marginEnd="@dimen/piterfy_space_xl" />
 
         <ScrollView android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="6" android:fillViewport="true">
@@ -24,15 +24,15 @@
                 android:orientation="vertical" android:gravity="center_vertical">
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/piterfy_tv_now_playing" android:textColor="#76EFA5"
+                    android:text="@string/piterfy_tv_now_playing" android:textColor="@color/piterfy_tv_accent"
                     android:textSize="16sp" android:textStyle="bold" android:letterSpacing=".12"
-                    android:layout_marginBottom="6dp" />
+                    android:layout_marginBottom="@dimen/piterfy_space_6" />
                 <TextView
                     android:id="@+id/player_media_title_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textSize="34sp"
-                    android:textColor="#F3FFF7"
+                    android:textColor="@color/piterfy_tv_text_strong"
                     android:maxLines="2"
                     android:ellipsize="end"
                     android:textStyle="bold" />
@@ -41,7 +41,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textSize="22sp"
-                    android:textColor="#E1F3E7"
+                    android:textColor="@color/piterfy_tv_text"
                     android:maxLines="1"
                     android:ellipsize="end" />
                 <TextView
@@ -49,23 +49,23 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textSize="16sp"
-                    android:textColor="#B6CBBE"
+                    android:textColor="@color/piterfy_tv_text_muted"
                     android:maxLines="1"
                     android:ellipsize="end" />
 
                 <androidx.media3.ui.DefaultTimeBar android:id="@id/exo_progress"
                     android:layout_width="match_parent" android:layout_height="44dp"
-                    app:bar_height="5dp" app:played_color="#76EFA5"
-                    app:scrubber_color="#76EFA5" app:buffered_color="#627D6C" app:unplayed_color="#334238" />
+                    app:bar_height="5dp" app:played_color="@color/piterfy_tv_accent"
+                    app:scrubber_color="@color/piterfy_tv_accent" app:buffered_color="@color/piterfy_tv_buffered" app:unplayed_color="@color/piterfy_tv_unplayed" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
                     <TextView android:id="@id/exo_position" android:layout_width="0dp"
-                        android:layout_weight="1" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#E1F3E7" />
+                        android:layout_weight="1" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/piterfy_tv_text" />
                     <TextView android:id="@id/exo_duration" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#E1F3E7" />
+                        android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/piterfy_tv_text" />
                 </LinearLayout>
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:gravity="center_vertical" android:layout_marginTop="10dp">
+                    android:gravity="center_vertical" android:layout_marginTop="@dimen/piterfy_space_10">
                     <ImageButton
                         android:id="@+id/exo_prev" style="@style/PiterfyTvIconButton"
                         android:layout_width="0dp"
@@ -74,15 +74,16 @@
                         android:contentDescription="@string/piterfy_tv_previous"
                         android:layout_weight="1" />
                     <ImageButton
+                        android:contentDescription="@string/exo_controls_play_description"
                         android:id="@+id/exo_play_pause" style="@style/ExoStyledControls.Button.Center.PlayPause"
                         android:layout_width="0dp"
                         android:layout_height="64dp"
                         android:layout_weight="1"
-                        android:layout_marginHorizontal="8dp"
+                        android:layout_marginHorizontal="@dimen/piterfy_space_s"
                         android:padding="14dp"
                         android:scaleType="centerInside"
                         android:background="@drawable/piterfy_tv_primary"
-                        app:tint="#10241A" />
+                        app:tint="@color/piterfy_tv_on_accent" />
                     <ImageButton
                         android:id="@+id/exo_next" style="@style/PiterfyTvIconButton"
                         android:layout_width="0dp"
@@ -96,7 +97,7 @@
 
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp">
+                        android:layout_marginTop="@dimen/piterfy_space_10">
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:gravity="center_vertical" app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent"
@@ -183,9 +184,9 @@
                     <TextView android:id="@+id/player_media_bitrate" android:layout_width="wrap_content"
 
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="@dimen/piterfy_space_s"
                             android:textSize="16sp"
-                            android:textColor="#E1F3E7" />
+                            android:textColor="@color/piterfy_tv_text" />
                     <LinearLayout android:id="@+id/player_sleep_timer_container" android:layout_width="wrap_content"
                         android:layout_height="wrap_content" android:gravity="center_vertical">
                         <ImageButton
@@ -198,7 +199,7 @@
 
                                 android:layout_height="wrap_content"
                                 android:textSize="16sp"
-                                android:textColor="#E1F3E7"
+                                android:textColor="@color/piterfy_tv_text"
                                 android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>
@@ -208,7 +209,7 @@
                     <RatingBar android:id="@+id/song_rating_bar" android:layout_width="wrap_content"
                         android:layout_height="wrap_content" android:numStars="5" android:stepSize="1" />
                     <TextView android:id="@+id/rating_text" android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" android:textSize="16sp" android:textColor="#E1F3E7" />
+                        android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/piterfy_tv_text" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

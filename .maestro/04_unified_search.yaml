@@ -1,0 +1,21 @@
+appId: ${APP_ID}
+name: Wyszukiwanie zunifikowane
+tags:
+  - smoke
+  - search
+---
+# Jedno pole szuka w bibliotece, podcastach, transkryptach i słówkach; wyniki są w sekcjach. Zapytanie podaj przez --env QUERY=...
+# (domyślnie krótkie, popularne słowo).
+- launchApp
+- tapOn:
+    id: "action_search"
+- inputText: ${QUERY || "the"}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Songs|Utwory"
+    timeout: 20000
+- assertVisible: "Albums|Albumy"
+- scrollUntilVisible:
+    element: "Podcasts|Podcasty"
+    optional: true
+- back

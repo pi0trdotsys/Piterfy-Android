@@ -7,8 +7,11 @@ import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.ClickablePreferenceCategory
+import com.eddyizm.tempus.util.PiterfySettingsFrequent
 import com.eddyizm.tempus.util.PiterfySettingsGroups
 import com.eddyizm.tempus.util.PiterfySettingsGroups.Group
+import com.eddyizm.tempus.util.PiterfySettingsReset
+import com.eddyizm.tempus.util.PiterfySettingsUsage
 
 /**
  * Piterfy: porządek w Ustawieniach na ekranie. Wołane raz po zbudowaniu ekranu (XML + opcje dodawane w kodzie): przenosi opcje ze starych
@@ -74,7 +77,18 @@ object PiterfySettingsLayout {
             }
             sources.add(PiterfySettingsGroups.Source(categoryId, nodes))
         }
-        val plan = PiterfySettingsGroups.plan(sources, titleGroups(context))
+        val rawPlan = PiterfySettingsGroups.plan(sources, titleGroups(context))
+
+        // „Najczęściej zmieniane”: kilka opcji z różnych grup przenosimy pod własny nagłówek na samej górze (wybór: [PiterfySettingsFrequent])
+        val topIds = rawPlan.values.flatten().toSet()
+        val idByKey = LinkedHashMap<String, String>()
+        for (id in topIds) {
+            val pref = byId[id] ?: continue
+            val key = pref.key
+            if (pref !is PreferenceGroup && !key.isNullOrEmpty()) idByKey[key] = id
+        }
+        val frequentIds = PiterfySettingsFrequent.pick(idByKey.keys, PiterfySettingsUsage.counts(context)).mapNotNull { idByKey[it] }
+        val plan = rawPlan.mapValues { (_, ids) -> ids.filter { it !in frequentIds } }
 
         // odepnij przenoszone węzły z kategorii źródłowych
         for (category in known.keys) {
@@ -97,12 +111,26 @@ object PiterfySettingsLayout {
             headers[group] = header
         }
 
-        // kolejność końcowa: grupy, wiersze akcji, konto, nieznane kategorie, zaawansowane, aktualizacje i „O aplikacji”
+        var frequentHeader: ClickablePreferenceCategory? = null
+        if (frequentIds.isNotEmpty()) {
+            frequentHeader = ClickablePreferenceCategory(context, null).also { header ->
+                header.key = PiterfySettingsFrequent.HEADER_KEY
+                header.setGroupHeader(true)
+                header.title = context.getString(R.string.ps_group_frequent)
+                header.summary = context.getString(R.string.ps_group_frequent_summary)
+                header.setIcon(R.drawable.ic_settings_group_frequent)
+                header.isIconSpaceReserved = true
+                header.order = Preference.DEFAULT_ORDER
+            }
+        }
+
+        // kolejność końcowa: najczęściej zmieniane, grupy, wiersze akcji, konto, nieznane kategorie, zaawansowane, aktualizacje i „O aplikacji”
         val others = top.filter { it !in known.keys }
         val rows = others.filter { it.key in ROW_KEYS }
         val tail = others.filter { it.key == GITHUB_UPDATE_KEY || it.title?.toString() == context.getString(R.string.settings_about_title) }
         val middle = others.filter { it !in rows && it !in tail }
         val ordered = ArrayList<Preference>()
+        frequentHeader?.let { ordered.add(it) }
         for (group in PiterfySettingsGroups.ORDER) {
             if (group == Group.ACCOUNT) {
                 ordered.addAll(rows)
@@ -126,6 +154,66 @@ object PiterfySettingsLayout {
                 header.addPreference(pref)
             }
         }
+        frequentHeader?.let { header ->
+            for (id in frequentIds) {
+                val pref = byId[id] ?: continue
+                pref.order = Preference.DEFAULT_ORDER
+                header.addPreference(pref)
+            }
+        }
+    }
+
+    // ── „Przywróć domyślne” ───────────────────────────────────────────────────────────────────────────────────────
+
+    /** Klucz wiersza „Przywróć domyślne” w grupie (nie zapisuje żadnej wartości). */
+    @JvmStatic
+    fun resetRowKey(group: Group) = "piterfy_reset_${group.id}"
+
+    /** Grupa, do której należy nagłówek o tym kluczu (`piterfy_group_*`), albo null (np. „Najczęściej zmieniane”). */
+    @JvmStatic
+    fun groupOfHeader(key: String?): Group? = PiterfySettingsGroups.ORDER.firstOrNull { PiterfySettingsGroups.headerKey(it) == key }
+
+    /**
+     * Dokłada na końcu każdej grupy, która na to pozwala ([PiterfySettingsReset.canReset]), wiersz „Przywróć domyślne”. Samo kliknięcie
+     * obsługuje [onReset] (ekran pyta o potwierdzenie i kasuje zapisane wartości). Wołać po [regroup].
+     */
+    @JvmStatic
+    fun installResetRows(screen: PreferenceScreen, onReset: (Group, List<String>) -> Unit) {
+        val context = screen.context
+        for (i in 0 until screen.preferenceCount) {
+            val header = screen.getPreference(i) as? PreferenceGroup ?: continue
+            val group = groupOfHeader(header.key) ?: continue
+            if (!PiterfySettingsReset.canReset(group) || header.findPreference<Preference>(resetRowKey(group)) != null) continue
+            val keys = resettableKeys(group, header)
+            if (keys.isEmpty()) continue
+            val row = Preference(context)
+            row.key = resetRowKey(group)
+            row.title = context.getString(R.string.ps_reset_title)
+            row.summary = context.getString(R.string.ps_reset_summary)
+            row.isPersistent = false
+            row.isIconSpaceReserved = false
+            row.order = Preference.DEFAULT_ORDER
+            row.setOnPreferenceClickListener {
+                onReset(group, resettableKeys(group, header))
+                true
+            }
+            header.addPreference(row)
+        }
+    }
+
+    /** Klucze opcji z wartością, które reset danej grupy może przywrócić (bez akcji, serwera, konta i pobrań). */
+    @JvmStatic
+    fun resettableKeys(group: Group, header: PreferenceGroup): List<String> {
+        val keys = ArrayList<String?>()
+        fun visit(g: PreferenceGroup) {
+            for (i in 0 until g.preferenceCount) {
+                val pref = g.getPreference(i)
+                if (pref is PreferenceGroup) visit(pref)
+                else if (pref.isPersistent && pref.javaClass != Preference::class.java) keys.add(pref.key)
+            }
+        }
+        visit(header)
+        return PiterfySettingsReset.keysToReset(group, keys)
     }
 
     private fun node(pref: Preference, id: String, byId: MutableMap<String, Preference>): PiterfySettingsGroups.Node {

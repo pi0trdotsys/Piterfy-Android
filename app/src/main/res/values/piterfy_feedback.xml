@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: komunikaty, Ustawienia (najczęściej zmieniane, przywracanie domyślnych) i uzupełnienia parytetu PL/EN. -->
+<resources>
+    <string name="ps_group_frequent">Frequently changed</string>
+    <string name="ps_group_frequent_summary">Shortcuts to the options you use most</string>
+    <string name="ps_reset_title">Restore defaults</string>
+    <string name="ps_reset_summary">Only this group. Your server, account and downloads stay as they are.</string>
+    <string name="ps_reset_confirm_title">Restore defaults?</string>
+    <string name="ps_reset_confirm_message">%1$d settings in \"%2$s\" go back to their original values. Your server, account and downloaded music are not affected.</string>
+    <string name="ps_reset_confirm_action">Restore</string>
+    <string name="ps_reset_none">Nothing to restore in this group</string>
+    <string name="ps_reset_done">Defaults restored</string>
+</resources>

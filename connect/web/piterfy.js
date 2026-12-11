@@ -1080,14 +1080,8 @@
     button.classList.add("pf-has-avatar");
   }
 
-  function toast(text) {
-    const t = document.createElement("div");
-    t.className = "pf-toast";
-    t.setAttribute("role", "status");
-    t.textContent = text;
-    document.body.appendChild(t);
-    setTimeout(() => t.classList.add("pf-toast-out"), 3700);  // łagodne zniknięcie
-    setTimeout(() => t.remove(), 4000);
+  function toast(text) {   // jedno wspólne miejsce komunikatów: status.js → PiterfyStatus.toast
+    const s = window.PiterfyStatus; return s && typeof s.toast === "function" ? s.toast(text) : null;
   }
 
   // Zmiana widoku: treść wjeżdża łagodnie (animacja w piterfy.css), o ile użytkownik nie wyłączył ruchu.
@@ -1477,11 +1471,19 @@
     return !q ? all : all.filter((s) => [s.title, s.artist, s.album].join(" ").toLowerCase().includes(q));
   }
 
+  // pusty panel: wspólny stan z status.js (PiterfyStatus.stateHtml), a bez niego zwykły akapit
+  function emptyHtml(title, hint) {
+    const status = statusApi();
+    return status && status.stateHtml ? status.stateHtml("empty", { title, hint }) : '<p class="pf-empty">' + esc(title + (hint ? " " + hint : "")) + "</p>";
+  }
+
   function likedRows() {
     const songs = likedSongs();
     if (!songs.length) {
-      return '<p class="pf-empty">' + (activeSongState().query ? "Nic nie pasuje do „" + esc(activeSongState().query) + "”." :
-        (root.dataset.pfRoute==="utwory"?"Brak utworów muzycznych. Podcasty znajdziesz w osobnej kategorii.":"Nie masz jeszcze polubionych utworów. Kliknij serduszko przy utworze — trafi tutaj.")) + "</p>";
+      const query = activeSongState().query;
+      return query ? emptyHtml("Nic nie pasuje do „" + query + "”.") :
+        root.dataset.pfRoute === "utwory" ? emptyHtml("Brak utworów muzycznych.", "Podcasty znajdziesz w osobnej kategorii.") :
+        emptyHtml("Nie masz jeszcze ulubionych utworów.", "Kliknij serduszko przy utworze — trafi tutaj.");
     }
     const visible=root.dataset.pfRoute==="utwory"?songs.slice(0,musicTracks.visible):songs;
     return visible.map((s, i) => '<div class="pf-song" data-pf-song="' + esc(s.id) + '" tabindex="0" role="button" aria-label="Odtwórz: ' + esc(s.title) + '">' +
@@ -1539,7 +1541,7 @@
       '<div class="pf-listen-slot"></div>' +
       (d.shows.length ? '<div class="pf-grid">' + d.shows.map((a) => card("#/album/" + a.id + "/show", a.name,
         plural(a.songCount || 0, "odcinek", "odcinki", "odcinków"), cover(a.coverArt), { noPlay: true, kind: "podcast" })).join("") + "</div>" :
-        '<p class="pf-empty">Brak podcastów. Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.</p>');
+        emptyHtml("Brak podcastów.", "Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków."));
   }
 
   // stats.js i audit.js zwracają błędy jako { error, info } (info = PiterfyStatus.describe); strona traktuje je jak odrzucone zapytanie

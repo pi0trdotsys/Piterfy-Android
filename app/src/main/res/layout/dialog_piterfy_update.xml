@@ -3,8 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="8dp">
+    android:paddingHorizontal="@dimen/piterfy_space_xl"
+    android:paddingTop="@dimen/piterfy_space_s">
 
     <TextView
         android:id="@+id/update_versions"
@@ -16,7 +16,7 @@
         android:id="@+id/update_size"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="@dimen/piterfy_space_2"
         android:alpha="0.7"
         android:textAppearance="?attr/textAppearanceBodySmall" />
 
@@ -24,14 +24,14 @@
         android:id="@+id/update_notes_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/piterfy_space_l"
         android:text="@string/update_notes_title"
         android:textAppearance="?attr/textAppearanceLabelLarge" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/piterfy_space_xs"
         android:fadeScrollbars="true">
 
         <TextView
@@ -46,14 +46,14 @@
         android:id="@+id/update_progress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/piterfy_space_l"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/update_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/piterfy_space_s"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:visibility="gone" />
 </LinearLayout>

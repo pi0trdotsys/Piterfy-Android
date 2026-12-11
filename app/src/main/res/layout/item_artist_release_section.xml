@@ -19,15 +19,15 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:paddingStart="16dp"
-            android:paddingEnd="8dp" />
+            android:paddingStart="@dimen/piterfy_space_l"
+            android:paddingEnd="@dimen/piterfy_space_s" />
 
         <TextView
             android:id="@+id/main_albums_see_all_text_view"
             style="@style/TitleMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingEnd="16dp"
+            android:paddingEnd="@dimen/piterfy_space_l"
             android:text="@string/artist_page_title_most_streamed_song_see_all_button"
             android:visibility="gone" />
     </LinearLayout>
@@ -36,11 +36,11 @@
         android:id="@+id/main_albums_recycler_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginTop="@dimen/piterfy_space_s"
+        android:layout_marginBottom="@dimen/piterfy_space_s"
         android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="@dimen/piterfy_space_l"
+        android:paddingEnd="@dimen/piterfy_space_l"
         app:layout_constraintEnd_toEndOf="@+id/album_section_title"
         app:layout_constraintStart_toStartOf="@+id/album_section_title"
         app:layout_constraintTop_toBottomOf="@+id/album_section_title" />

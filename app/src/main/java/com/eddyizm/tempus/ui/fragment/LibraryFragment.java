@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.os.Bundle;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,7 +18,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.Navigation;
 
-import android.widget.Toast;
 
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -145,7 +145,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
             return true;
         });
         bind.albumCatalogueSampleTextViewRefreshable.setOnClickListener( v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.info(requireContext(), R.string.library_toast_long_press_to_refresh)
         );
 
         // Artist
@@ -154,7 +154,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
             return true;
         });
         bind.artistCatalogueSampleTextViewRefreshable.setOnClickListener( v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.info(requireContext(), R.string.library_toast_long_press_to_refresh)
         );
 
         // Genre
@@ -163,7 +163,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
             return true;
         });
         bind.genreCatalogueSampleTextViewRefreshable.setOnClickListener(v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.info(requireContext(), R.string.library_toast_long_press_to_refresh)
         );
 
         // Playlist
@@ -172,7 +172,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
             return true;
         });
         bind.playlistCatalogueSampleTextViewRefreshable.setOnClickListener( v ->
-            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.info(requireContext(), R.string.library_toast_long_press_to_refresh)
         );
     }
 

@@ -1,11 +1,11 @@
-#pf-lyrics-button{position:fixed;left:20px;bottom:105px;z-index:1250;background:#181818;color:#fff;border:1px solid #383838;border-radius:24px;padding:12px 18px;min-height:44px;font:600 13px system-ui;cursor:pointer}
-#pf-lyrics-dialog{box-sizing:border-box;width:min(960px,calc(100vw - 24px));height:86dvh;max-height:960px;padding:28px 36px 20px;border:1px solid #426750;border-radius:24px;color:#fff;background:linear-gradient(150deg,#285c40,#10251b);font:16px/1.5 system-ui;overflow:hidden}
-#pf-lyrics-dialog[open]{display:flex;flex-direction:column;gap:12px}#pf-lyrics-dialog::backdrop,.pf-lyrics-adjust::backdrop{background:#000b;backdrop-filter:blur(8px)}
-#pf-lyrics-dialog header{display:flex;gap:16px;align-items:center;justify-content:space-between}#pf-lyrics-dialog h2{font-size:18px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pf-lyrics-dialog button,.pf-lyrics-adjust button{font:inherit;cursor:pointer}
-#pf-lyrics-dialog header button,#pf-lyrics-dialog footer button,.pf-lyrics-adjust button{background:#ffffff12;color:inherit;border:1px solid #ffffff30;border-radius:24px;padding:10px 16px;min-height:44px;white-space:nowrap}
-.pf-lyrics-source{color:#bed9c8;font-size:13px;margin:0;min-height:24px}.pf-lyrics-content{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:80px 0 180px;scroll-padding-block:100px}.pf-lyric-line{display:block;width:100%;background:none;border:none;text-align:left;padding:0;margin:0 0 26px;color:#8eb59d;font:700 clamp(24px,3.3vw,42px)/1.4 system-ui!important;transition:color .2s,transform .2s;overflow-wrap:anywhere}.pf-lyric-line.past{color:#b4d6bf}.pf-lyric-line.active{color:white;transform:translateX(4px)}#pf-lyrics-dialog p.pf-lyric-line{color:white}#pf-lyrics-dialog button:focus-visible,#pf-lyrics-button:focus-visible{outline:2px solid #1ed760;outline-offset:3px}
-#pf-lyrics-dialog footer{display:flex;gap:8px;flex-wrap:wrap}.pf-lyrics-adjust{background:#182a20;color:white;border:1px solid #426750;border-radius:20px;padding:24px;width:min(420px,calc(100vw - 40px))}.pf-lyrics-adjust button{margin:4px}
-@media(max-width:600px){#pf-lyrics-button{left:12px;bottom:205px}#pf-lyrics-dialog{width:100vw;height:100dvh;max-height:none;max-width:none;border-radius:0;padding:20px 20px max(16px,env(safe-area-inset-bottom))}.pf-lyrics-content{padding-top:45px}.pf-lyric-line{font-size:28px!important}#pf-lyrics-dialog footer{gap:6px}#pf-lyrics-dialog footer button{font-size:12px;padding:9px 12px}}
+#pf-lyrics-button{position:fixed;left:20px;bottom:105px;z-index:1250;background:#181818;color:#fff;border:1px solid #383838;border-radius:var(--pf-r-xl);padding:12px 18px;min-height:44px;font:600 var(--pf-fs-md) system-ui;cursor:pointer}
+#pf-lyrics-dialog{box-sizing:border-box;width:min(960px,calc(100vw - 24px));height:86dvh;max-height:960px;padding:28px 36px 20px;border:1px solid #426750;border-radius:var(--pf-r-xl);color:#fff;background:linear-gradient(150deg,#285c40,#10251b);font:var(--pf-fs-lg)/1.5 system-ui;overflow:hidden}
+#pf-lyrics-dialog[open]{display:flex;flex-direction:column;gap:var(--pf-sp-3)}#pf-lyrics-dialog::backdrop,.pf-lyrics-adjust::backdrop{background:#000b;backdrop-filter:blur(8px)}
+#pf-lyrics-dialog header{display:flex;gap:var(--pf-sp-4);align-items:center;justify-content:space-between}#pf-lyrics-dialog h2{font-size:var(--pf-fs-xl);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pf-lyrics-dialog button,.pf-lyrics-adjust button{font:inherit;cursor:pointer}
+#pf-lyrics-dialog header button,#pf-lyrics-dialog footer button,.pf-lyrics-adjust button{background:#ffffff12;color:inherit;border:1px solid #ffffff30;border-radius:var(--pf-r-xl);padding:10px 16px;min-height:44px;white-space:nowrap}
+.pf-lyrics-source{color:#bed9c8;font-size:var(--pf-fs-md);margin:0;min-height:24px}.pf-lyrics-content{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:80px 0 180px;scroll-padding-block:100px}.pf-lyric-line{display:block;width:100%;background:none;border:none;text-align:left;padding:0;margin:0 0 26px;color:#8eb59d;font:700 clamp(24px,3.3vw,42px)/1.4 system-ui!important;transition:color .2s,transform .2s;overflow-wrap:anywhere}.pf-lyric-line.past{color:#b4d6bf}.pf-lyric-line.active{color:white;transform:translateX(4px)}#pf-lyrics-dialog p.pf-lyric-line{color:white}#pf-lyrics-dialog button:focus-visible,#pf-lyrics-button:focus-visible{outline:2px solid var(--pf-accent-hover);outline-offset:3px}
+#pf-lyrics-dialog footer{display:flex;gap:var(--pf-sp-2);flex-wrap:wrap}.pf-lyrics-adjust{background:#182a20;color:white;border:1px solid #426750;border-radius:var(--pf-r-lg);padding:24px;width:min(420px,calc(100vw - 40px))}.pf-lyrics-adjust button{margin:4px}
+@media(max-width:600px){#pf-lyrics-button{left:12px;bottom:205px}#pf-lyrics-dialog{width:100vw;height:100dvh;max-height:none;max-width:none;border-radius:0;padding:20px 20px max(16px,env(safe-area-inset-bottom))}.pf-lyrics-content{padding-top:45px}.pf-lyric-line{font-size:var(--pf-fs-xxxl)!important}#pf-lyrics-dialog footer{gap:6px}#pf-lyrics-dialog footer button{font-size:var(--pf-fs-sm);padding:9px 12px}}
 @media not all{.pf-lyric-line{transition:none;transform:none!important}}
 
 /* ═════ styl Apple Music: duża aktywna linia, dalsze mniejsze, przygaszone i rozmyte, wypełnienie „karaoke” ═════
@@ -21,10 +21,10 @@ p.pf-lyric-line{cursor:default;--ly-scale:1;--ly-alpha:.92;--ly-blur:0px}
 .pf-lyric-line.active .pf-lyric-text{background:linear-gradient(90deg,#fff 0,#fff calc(var(--pf-lyric-progress,0) * 100%),rgba(255,255,255,.42) calc(var(--pf-lyric-progress,0) * 100% + 5%));
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;-webkit-box-decoration-break:slice;box-decoration-break:slice}
 .pf-lyric-line:hover{--ly-alpha:.85}.pf-lyric-line.active:hover{--ly-alpha:1}
-.pf-lyric-line:focus-visible{outline:2px solid #fff;outline-offset:6px;border-radius:10px}
+.pf-lyric-line:focus-visible{outline:2px solid #fff;outline-offset:6px;border-radius:var(--pf-r-md)}
 /* Liquid Glass: aktywna linia na szklanej pigułce */
-:root[data-pf-glass] .pf-lyric-line.active{background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border-radius:20px;
-  padding:8px 16px;margin-left:-16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.22)}
+:root[data-pf-glass] .pf-lyric-line.active{background:linear-gradient(135deg,var(--pf-ov-3),var(--pf-ov-1));border-radius:var(--pf-r-lg);
+  padding:8px 16px;margin-left:-16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px var(--pf-ov-3),0 8px 24px rgba(0,0,0,.22)}
 @media(max-width:600px){.pf-lyric-line{font-size:clamp(24px,7vw,30px)!important}}
 @media not all{.pf-lyric-line{transition:none}}
 
@@ -35,5 +35,5 @@ p.pf-lyric-line{cursor:default;--ly-scale:1;--ly-alpha:.92;--ly-blur:0px}
 #pf-lyrics-dialog footer button.busy{opacity:.6;cursor:progress}
 #pf-lyrics-dialog footer button:disabled{opacity:.45}
 p.pf-lyric-line{cursor:pointer}
-p.pf-lyric-line.picked{outline:2px solid rgba(255,255,255,.55);outline-offset:6px;border-radius:10px}
-@media(max-width:600px){.pf-lyric-tr{font-size:17px}}
+p.pf-lyric-line.picked{outline:2px solid rgba(255,255,255,.55);outline-offset:6px;border-radius:var(--pf-r-md)}
+@media(max-width:600px){.pf-lyric-tr{font-size:var(--pf-fs-xl)}}

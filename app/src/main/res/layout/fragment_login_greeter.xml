@@ -3,9 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingHorizontal="24dp">
+    android:paddingHorizontal="@dimen/piterfy_space_xl">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/appLogo"
         android:layout_width="@dimen/_100sdp"
         android:layout_height="@dimen/_100sdp"
@@ -40,7 +41,7 @@
             android:id="@+id/appDescription"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/piterfy_space_s"
             android:text="@string/la_greeting_description"
             android:textSize="@dimen/_14sdp"
             android:gravity="center" />

@@ -8,17 +8,18 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_20"
+        android:layout_marginTop="@dimen/piterfy_space_m"
+        android:layout_marginEnd="@dimen/piterfy_space_m"
         android:clipChildren="false">
 
         <!-- Header -->
         <ImageView
+            android:importantForAccessibility="no"
             android:id="@+id/share_cover_image_view"
             android:layout_width="54dp"
             android:layout_height="54dp"
-            android:layout_margin="2dp"
+            android:layout_margin="@dimen/piterfy_space_2"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -29,8 +30,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:ellipsize="marquee"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_m"
             android:singleLine="true"
             android:text="@string/label_placeholder"
             app:layout_constraintBottom_toTopOf="@+id/share_subtitle_text_view"
@@ -44,8 +45,8 @@
             style="@style/LabelSmall"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_m"
             android:text="@string/label_placeholder"
             app:layout_constraintBottom_toBottomOf="@+id/share_cover_image_view"
             app:layout_constraintEnd_toEndOf="parent"
@@ -59,8 +60,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="12dp"
+        android:paddingTop="@dimen/piterfy_space_s"
+        android:paddingBottom="@dimen/piterfy_space_m"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintRight_toRightOf="parent">
 
@@ -71,10 +72,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="@dimen/piterfy_space_20"
+            android:paddingTop="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_20"
+            android:paddingBottom="@dimen/piterfy_space_m"
             android:text="@string/share_bottom_sheet_copy_link" />
 
         <TextView
@@ -84,10 +85,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="@dimen/piterfy_space_20"
+            android:paddingTop="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_20"
+            android:paddingBottom="@dimen/piterfy_space_m"
             android:text="@string/share_bottom_sheet_update" />
 
         <TextView
@@ -97,10 +98,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="@dimen/piterfy_space_20"
+            android:paddingTop="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_20"
+            android:paddingBottom="@dimen/piterfy_space_m"
             android:text="@string/share_bottom_sheet_delete" />
     </LinearLayout>
 </LinearLayout>

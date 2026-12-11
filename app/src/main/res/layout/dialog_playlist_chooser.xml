@@ -7,7 +7,7 @@
         android:id="@+id/playlist_dialog_chooser_visibility_switch"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="@dimen/piterfy_space_m"
         android:paddingStart="30dp"
         android:paddingEnd="30dp"
         android:checked="false"
@@ -21,7 +21,7 @@
         android:paddingStart="30dp"
         android:paddingEnd="30dp"
         android:text="@string/playlist_chooser_dialog_visibility_summary_v2"
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="@dimen/piterfy_space_s"/>
 
     <TextView
         android:id="@+id/no_playlists_created_text_view"
@@ -30,9 +30,9 @@
         android:layout_height="wrap_content"
         android:clipToPadding="false"
         android:gravity="center"
-        android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="@dimen/piterfy_space_l"
+        android:paddingTop="@dimen/piterfy_space_l"
+        android:paddingEnd="@dimen/piterfy_space_l"
         android:text="@string/playlist_chooser_dialog_empty"
         android:visibility="gone" />
 
@@ -41,7 +41,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/piterfy_space_s"
         android:clipToPadding="false" />
 
     <LinearLayout
@@ -52,7 +52,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:weightSum="2"
-        android:layout_marginTop="16dp">
+        android:layout_marginTop="@dimen/piterfy_space_l">
 
         <Button
             android:id="@+id/playlist_chooser_dialog_create_button"
@@ -68,7 +68,7 @@
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/piterfy_space_s"
             android:layout_weight="1"
             android:layout_gravity="end"
             android:text="@string/playlist_chooser_dialog_cancel_button"/>

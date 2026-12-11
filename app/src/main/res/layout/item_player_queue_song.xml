@@ -6,16 +6,17 @@
     android:clipChildren="false"
     android:foreground="?attr/selectableItemBackground"
     android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp">
+    android:paddingHorizontal="@dimen/piterfy_space_l"
+    android:paddingTop="@dimen/piterfy_space_xs"
+    android:paddingBottom="@dimen/piterfy_space_xs">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/queue_song_cover_image_view"
         android:layout_width="52dp"
         android:layout_height="52dp"
         android:layout_gravity="center"
-        android:layout_margin="2dp"
+        android:layout_margin="@dimen/piterfy_space_2"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -24,14 +25,15 @@
         android:id="@+id/cover_art_overlay"
         android:layout_width="52dp"
         android:layout_height="52dp"
-        android:layout_marginStart="2dp"
-        android:background="#80000000"
+        android:layout_marginStart="@dimen/piterfy_space_2"
+        android:background="@color/piterfy_media_scrim"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
+        android:contentDescription="@string/a11y_now_playing"
         android:id="@+id/play_pause_icon"
         android:layout_width="28dp"
         android:layout_height="28dp"
@@ -47,9 +49,9 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
-        android:paddingStart="12dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="12dp"
+        android:paddingStart="@dimen/piterfy_space_m"
+        android:paddingTop="@dimen/piterfy_space_10"
+        android:paddingEnd="@dimen/piterfy_space_m"
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constraintEnd_toStartOf="@+id/rating_indicator_image_view"
@@ -64,8 +66,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
-        android:paddingStart="12dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="@dimen/piterfy_space_m"
+        android:paddingEnd="@dimen/piterfy_space_xs"
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constrainedWidth="true"
@@ -75,7 +77,8 @@
         app:layout_constraintBottom_toBottomOf="@+id/queue_song_cover_image_view"/>
 
     <ImageButton android:id="@+id/piterfy_queue_more"
-        android:layout_width="44dp" android:layout_height="44dp"
+        android:layout_width="@dimen/piterfy_touch_min" android:layout_height="@dimen/piterfy_touch_min"
+        android:padding="@dimen/piterfy_space_2"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_more_vert" android:contentDescription="@string/piterfy_queue_actions"
         app:tint="?attr/colorOnSurface"
@@ -85,14 +88,15 @@
         android:id="@+id/rating_indicator_image_view"
         android:layout_width="42dp"
         android:layout_height="wrap_content"
-        android:paddingVertical="8dp"
-        android:layout_marginHorizontal="12dp"
+        android:paddingVertical="@dimen/piterfy_space_s"
+        android:layout_marginHorizontal="@dimen/piterfy_space_m"
         app:layout_constraintBottom_toBottomOf="@+id/queue_song_cover_image_view"
         app:layout_constraintEnd_toStartOf="@+id/download_indicator_icon"
         app:layout_constraintStart_toEndOf="@+id/queue_song_title_text_view"
         app:layout_constraintTop_toTopOf="@+id/queue_song_cover_image_view">
 
         <ImageView
+            android:contentDescription="@string/favorite_icon_description"
             android:id="@+id/preferred_icon"
             android:layout_width="18dp"
             android:layout_height="18dp"
@@ -114,30 +118,35 @@
             app:layout_constraintTop_toBottomOf="@id/preferred_icon">
 
             <ImageView
+                android:contentDescription="@string/a11y_rating_1"
                 android:id="@+id/one_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@string/a11y_rating_2"
                 android:id="@+id/two_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@string/a11y_rating_3"
                 android:id="@+id/three_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@string/a11y_rating_4"
                 android:id="@+id/four_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@string/a11y_rating_5"
                 android:id="@+id/five_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
@@ -147,10 +156,11 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ImageView
+        android:contentDescription="@string/piterfy_downloaded"
         android:id="@+id/download_indicator_icon"
         android:layout_width="20dp"
         android:layout_height="20dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="@dimen/piterfy_space_s"
         android:visibility="gone"
         android:src="@drawable/ic_download"
         app:layout_constraintBottom_toBottomOf="@+id/queue_song_cover_image_view"
@@ -159,6 +169,7 @@
         tools:visibility="visible" />
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/queue_song_holder_image"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

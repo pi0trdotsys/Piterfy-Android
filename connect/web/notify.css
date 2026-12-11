@@ -3,62 +3,62 @@
 
 /* ── dzwonek w pasku u góry ── */
 .pf-nf-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:44px;min-height:44px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
-.pf-nf-bell:hover{background:rgba(255,255,255,.12)}
-.pf-nf-bell:focus-visible,.pf-nf-dialog button:focus-visible,.pf-nf-switch input:focus-visible{outline:2px solid #1ed760;outline-offset:2px}
+.pf-nf-bell:hover{background:var(--pf-ov-2)}
+.pf-nf-bell:focus-visible,.pf-nf-dialog button:focus-visible,.pf-nf-switch input:focus-visible{outline:2px solid var(--pf-accent-hover);outline-offset:2px}
 .pf-nf-bell svg{width:22px;height:22px}
-.pf-nf-badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#1ed760;color:#04170c;font:700 11px/18px system-ui,sans-serif;text-align:center}
+.pf-nf-badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:var(--pf-accent-hover);color:#04170c;font:700 var(--pf-fs-xs)/18px system-ui,sans-serif;text-align:center}
 .pf-nf-badge[hidden]{display:none}
 
 /* ── okno ── */
-.pf-nf-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:88vh;padding:20px 22px 18px;border:1px solid #426750;border-radius:24px;background:#10281c;color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pf-nf-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:88vh;padding:20px 22px 18px;border:1px solid #426750;border-radius:var(--pf-r-xl);background:#10281c;color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .pf-nf-dialog::backdrop{background:rgba(0,0,0,.72)}
 html:not([data-pf-lite]) .pf-nf-dialog::backdrop{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.pf-nf-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
-.pf-nf-dialog h2{display:flex;align-items:center;gap:10px;margin:0;font:700 20px/1.2 system-ui,sans-serif}
-.pf-nf-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.pf-nf-btn,.pf-nf-close,.pf-nf-mute{min-height:44px;padding:8px 16px;border-radius:24px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:inherit;font:600 13px system-ui,sans-serif;cursor:pointer}
-.pf-nf-btn{display:inline-flex;align-items:center;gap:8px}
+.pf-nf-dialog header{display:flex;align-items:center;justify-content:space-between;gap:var(--pf-sp-3);margin-bottom:8px}
+.pf-nf-dialog h2{display:flex;align-items:center;gap:10px;margin:0;font:700 var(--pf-fs-xxl)/1.2 system-ui,sans-serif}
+.pf-nf-tools{display:flex;flex-wrap:wrap;gap:var(--pf-sp-2);margin:0 0 12px}
+.pf-nf-btn,.pf-nf-close,.pf-nf-mute{min-height:44px;padding:8px 16px;border-radius:var(--pf-r-xl);border:1px solid var(--pf-ov-4);background:var(--pf-ov-1);color:inherit;font:600 var(--pf-fs-md) system-ui,sans-serif;cursor:pointer}
+.pf-nf-btn{display:inline-flex;align-items:center;gap:var(--pf-sp-2)}
 .pf-nf-btn:disabled{opacity:.45;cursor:default}
 .pf-nf-gear svg{width:16px;height:16px}
 
 /* ── lista ── */
 .pf-nf-section{margin:0 0 14px}
-.pf-nf-group{display:flex;align-items:center;gap:8px;margin:12px 0 6px;color:#bed9c8;font:700 12px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.pf-nf-group{display:flex;align-items:center;gap:var(--pf-sp-2);margin:12px 0 6px;color:#bed9c8;font:700 var(--pf-fs-sm)/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .pf-nf-ico svg{width:18px;height:18px;display:block}
 .pf-nf-list{margin:0;padding:0;list-style:none}
-.pf-nf-item{display:flex;align-items:stretch;gap:6px;margin:0 0 6px;border-radius:16px;background:rgba(255,255,255,.04)}
-.pf-nf-item.pf-nf-new{background:rgba(30,215,96,.1);box-shadow:inset 3px 0 0 #1ed760}
-.pf-nf-main{display:flex;align-items:flex-start;gap:12px;flex:1 1 auto;min-width:0;min-height:48px;padding:10px 12px;border:0;border-radius:16px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
-.pf-nf-main:hover{background:rgba(255,255,255,.06)}
+.pf-nf-item{display:flex;align-items:stretch;gap:6px;margin:0 0 6px;border-radius:var(--pf-r-lg);background:var(--pf-ov-1)}
+.pf-nf-item.pf-nf-new{background:rgba(30,215,96,.1);box-shadow:inset 3px 0 0 var(--pf-accent-hover)}
+.pf-nf-main{display:flex;align-items:flex-start;gap:var(--pf-sp-3);flex:1 1 auto;min-width:0;min-height:48px;padding:10px 12px;border:0;border-radius:var(--pf-r-lg);background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.pf-nf-main:hover{background:var(--pf-ov-1)}
 .pf-nf-main .pf-nf-ico{flex:0 0 auto;margin-top:2px;color:#9fe3b9}
 .pf-nf-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
-.pf-nf-title{font:600 15px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
-.pf-nf-text{color:#cfe5d7;font:500 13px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
-.pf-nf-time{color:#9fb7a8;font:500 12px/1.4 system-ui,sans-serif}
-.pf-nf-dot{flex:0 0 auto;width:10px;height:10px;margin-top:6px;border-radius:50%;background:#1ed760}
-.pf-nf-mute{align-self:center;flex:0 0 auto;margin-right:8px;padding:6px 12px;font-size:12px}
-.pf-nf-muted-name{flex:1 1 auto;align-self:center;padding:10px 14px;font:600 14px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
-.pf-nf-empty{margin:14px 2px;color:#bed9c8;font:500 14px/1.5 system-ui,sans-serif}
-.pf-nf-error{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(255,120,100,.14);color:#ffc5bb;font:500 14px/1.45 system-ui,sans-serif}
+.pf-nf-title{font:600 var(--pf-fs-lg)/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+.pf-nf-text{color:#cfe5d7;font:500 var(--pf-fs-md)/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.pf-nf-time{color:#9fb7a8;font:500 var(--pf-fs-sm)/1.4 system-ui,sans-serif}
+.pf-nf-dot{flex:0 0 auto;width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--pf-accent-hover)}
+.pf-nf-mute{align-self:center;flex:0 0 auto;margin-right:8px;padding:6px 12px;font-size:var(--pf-fs-sm)}
+.pf-nf-muted-name{flex:1 1 auto;align-self:center;padding:10px 14px;font:600 var(--pf-fs-base)/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.pf-nf-empty{margin:14px 2px;color:#bed9c8;font:500 var(--pf-fs-base)/1.5 system-ui,sans-serif}
+.pf-nf-error{margin:10px 0;padding:10px 12px;border-radius:var(--pf-r-md);background:rgba(255,120,100,.14);color:#ffc5bb;font:500 var(--pf-fs-base)/1.45 system-ui,sans-serif}
 
 /* ── ustawienia: przełączniki grup ── */
 .pf-nf-switches{display:flex;flex-direction:column;gap:6px}
-.pf-nf-switch{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,.04);cursor:pointer}
-.pf-nf-switch input{flex:0 0 auto;width:24px;height:24px;accent-color:#1ed760}
+.pf-nf-switch{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 12px;border-radius:var(--pf-r-lg);background:var(--pf-ov-1);cursor:pointer}
+.pf-nf-switch input{flex:0 0 auto;width:24px;height:24px;accent-color:var(--pf-accent-hover)}
 .pf-nf-switch-text{display:flex;flex-direction:column;gap:2px}
-.pf-nf-switch-title{font:600 15px/1.35 system-ui,sans-serif}
-.pf-nf-switch-help{color:#b3cbbd;font:500 13px/1.4 system-ui,sans-serif}
+.pf-nf-switch-title{font:600 var(--pf-fs-lg)/1.35 system-ui,sans-serif}
+.pf-nf-switch-help{color:#b3cbbd;font:500 var(--pf-fs-md)/1.4 system-ui,sans-serif}
 
 /* ── tryb Lite: większe cele dotykowe, brak cieni i przejść ── */
 html[data-pf-lite] .pf-nf-bell{min-width:48px;min-height:48px}
-html[data-pf-lite] .pf-nf-btn,html[data-pf-lite] .pf-nf-close,html[data-pf-lite] .pf-nf-mute{min-height:48px;padding:10px 18px;font-size:14px}
+html[data-pf-lite] .pf-nf-btn,html[data-pf-lite] .pf-nf-close,html[data-pf-lite] .pf-nf-mute{min-height:48px;padding:10px 18px;font-size:var(--pf-fs-base)}
 html[data-pf-lite] .pf-nf-main{min-height:56px}
 html[data-pf-lite] .pf-nf-dialog{box-shadow:none}
 html[data-pf-lite] .pf-nf-dialog *{-webkit-transition:none;transition:none;-webkit-animation:none;animation:none}
 
 /* ── wąski ekran: przyciski w pionie, wyciszenie pod treścią ── */
 @media(max-width:520px){
-  .pf-nf-dialog{padding:16px 14px 14px;border-radius:20px}
+  .pf-nf-dialog{padding:16px 14px 14px;border-radius:var(--pf-r-lg)}
   .pf-nf-item{flex-wrap:wrap}
   .pf-nf-mute{margin:0 0 8px 12px}
 }

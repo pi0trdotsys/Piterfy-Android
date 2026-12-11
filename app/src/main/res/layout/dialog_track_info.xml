@@ -6,20 +6,21 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
+        android:layout_marginHorizontal="@dimen/piterfy_space_xl"
         android:orientation="vertical">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp">
+            android:layout_marginTop="@dimen/piterfy_space_xl">
 
             <ImageView
+                android:importantForAccessibility="no"
                 android:id="@+id/track_cover_info_image_view"
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:layout_gravity="center"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="@dimen/piterfy_space_s"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@+id/trak_title_info_text_view"
                 app:layout_constraintStart_toStartOf="parent"
@@ -55,20 +56,20 @@
             style="@style/TitleMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" />
+            android:layout_marginTop="@dimen/piterfy_space_l" />
 
         <LinearLayout
             android:id="@+id/title_info_sector"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="@dimen/piterfy_space_l">
 
             <TextView
                 android:id="@+id/title_key_sector"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_title" />
 
             <TextView
@@ -82,7 +83,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/album_info_sector"
@@ -94,7 +95,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_album" />
 
             <TextView
@@ -108,7 +109,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/artist_info_sector"
@@ -120,7 +121,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_artist" />
 
             <TextView
@@ -134,7 +135,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/station_info_sector"
@@ -147,7 +148,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_station" />
 
             <TextView
@@ -161,7 +162,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/track_number_info_sector"
@@ -173,7 +174,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_track_number" />
 
             <TextView
@@ -187,7 +188,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/year_info_sector"
@@ -199,7 +200,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_year" />
 
             <TextView
@@ -213,7 +214,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/genre_info_sector"
@@ -225,7 +226,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_genre" />
 
             <TextView
@@ -239,7 +240,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/size_info_sector"
@@ -251,7 +252,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_size" />
 
             <TextView
@@ -265,7 +266,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/content_type_info_sector"
@@ -277,7 +278,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_content_type" />
 
             <TextView
@@ -291,7 +292,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/suffix_info_sector"
@@ -303,7 +304,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_suffix" />
 
             <TextView
@@ -317,7 +318,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/transcoded_content_type_info_sector"
@@ -329,7 +330,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_transcoded_content_type" />
 
             <TextView
@@ -343,7 +344,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/transcoded_suffix_info_sector"
@@ -355,7 +356,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_transcoded_suffix" />
 
             <TextView
@@ -369,7 +370,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/duration_info_sector"
@@ -381,7 +382,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_duration" />
 
             <TextView
@@ -395,7 +396,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/bitrate_info_sector"
@@ -407,7 +408,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_bitrate" />
 
             <TextView
@@ -421,7 +422,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/sampling_rate_info_sector"
@@ -433,7 +434,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_sampling_rate" />
 
             <TextView
@@ -447,7 +448,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/bit_depth_info_sector"
@@ -459,7 +460,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_bit_depth" />
 
             <TextView
@@ -473,7 +474,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/path_info_sector"
@@ -485,7 +486,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_path" />
 
             <TextView
@@ -499,7 +500,7 @@
         <View
             style="@style/Divider"
             android:layout_gravity="center_vertical"
-            android:layout_marginVertical="8dp" />
+            android:layout_marginVertical="@dimen/piterfy_space_s" />
 
         <LinearLayout
             android:id="@+id/disc_number_info_sector"
@@ -511,7 +512,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="4"
-                android:paddingEnd="8dp"
+                android:paddingEnd="@dimen/piterfy_space_s"
                 android:text="@string/track_info_disc_number" />
 
             <TextView

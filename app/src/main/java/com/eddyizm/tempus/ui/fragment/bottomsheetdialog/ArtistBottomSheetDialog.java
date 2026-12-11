@@ -1,13 +1,13 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.Nullable;
@@ -111,7 +111,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             if (activityBrowserFuture == null) return;
 
             isFirstBatch = true;
-            Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), R.string.bottom_sheet_generating_instant_mix);
 
             artistBottomSheetViewModel.getArtistInstantMix(activity, artist).observe(activity, media -> {
                 if (media == null || media.isEmpty()) return;
@@ -172,7 +172,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             if (addToQueue != null) addToQueue.setEnabled(false);
             if (addToPlaylist != null) addToPlaylist.setEnabled(false);
 
-            Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), R.string.artist_bottom_sheet_loading_tracks);
 
             androidx.lifecycle.Observer<java.util.List<com.eddyizm.tempus.subsonic.models.Child>> observer = new androidx.lifecycle.Observer<java.util.List<com.eddyizm.tempus.subsonic.models.Child>>() {
                 @Override
@@ -201,7 +201,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             if (addToQueue != null) addToQueue.setEnabled(false);
             if (addToPlaylist != null) addToPlaylist.setEnabled(false);
 
-            Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), R.string.artist_bottom_sheet_loading_tracks);
 
             androidx.lifecycle.Observer<java.util.List<com.eddyizm.tempus.subsonic.models.Child>> observer = new androidx.lifecycle.Observer<java.util.List<com.eddyizm.tempus.subsonic.models.Child>>() {
                 @Override
@@ -229,7 +229,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             if (addToQueue != null) addToQueue.setEnabled(false);
             if (addToPlaylist != null) addToPlaylist.setEnabled(false);
 
-            Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), R.string.artist_bottom_sheet_loading_tracks);
 
             androidx.lifecycle.Observer<java.util.List<com.eddyizm.tempus.subsonic.models.Child>> observer = new androidx.lifecycle.Observer<java.util.List<com.eddyizm.tempus.subsonic.models.Child>>() {
                 @Override

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="piterfy_radar">Nowości od Twoich artystów</string>
+    <string name="piterfy_radar">Nowości od Twoich wykonawców</string>
     <string name="piterfy_radar_fetch">Dociągnij</string>
     <string name="piterfy_radar_queued">W kolejce…</string>
     <string name="piterfy_radar_progress">Pobieram %1$d/%2$d</string>

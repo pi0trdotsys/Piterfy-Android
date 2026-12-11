@@ -908,3 +908,30 @@ Czego nie sprawdzono: nie było fizycznego iPhone'a SE, więc wszystko wyżej to
 - **Sieć:** liczba i rozmiar żądań przy zimnym starcie PWA (próg orientacyjny: 25 plików Lite).
 
 Dla porównania nagraj to samo z `?lite=0` (pełna wersja) i z Lite z poprzedniej wersji aplikacji.
+
+### Strona: spójny wygląd, jedne komunikaty i dostępność (web)
+
+Strona ma teraz tokeny projektowe `--pf-*` w `piterfy.css` (skala czcionek 11–28 px, promienie, odstępy, kolory stanów i nakładek); opis, zasady i test pilnujący, żeby „gołych” kolorów i rozmiarów czcionek nie przybywało, są w `docs/design-tokens-web.md`. Wygląd się praktycznie nie zmienił (rozmiary idą do najbliższego stopnia skali). Akcent zielony podąża teraz za kolorem motywu okolicznościowego także tam, gdzie wcześniej był na stałe zielony.
+
+Komunikaty w całej stronie (zapisano, nie udało się, „Cofnij”) idą przez jedno wejście `PiterfyStatus.toast`, a puste panele i błędy mają wspólny wygląd i role dla czytników ekranu (`stateHtml`/`stateNode`). Gdy urządzenie jest offline albo serwer nie odpowiada, akcje wymagające serwera (radio wykonawcy i albumu, przyciski DJ-a) są wyszarzone, a dotknięcie mówi dlaczego, zamiast kończyć się błędem. Dostępność: widoczny fokus z klawiatury, cele dotykowe co najmniej 44 px na telefonie, w Lite okno „Teraz gra” przenosi fokus do siebie i oddaje go przyciskowi, który je otworzył, a przycisk otwierający ma `aria-expanded`. Nazewnictwo: „Ulubione” zamiast „Polubione”.
+
+
+### Spójne odstępy, kolory i dostępność w układach Androida
+
+To porządki w wyglądzie od środka, bez zmiany tego, jak aplikacja wygląda (poza poprawkami kontrastu niżej):
+
+- **Odstępy z tokenów:** margines i dopełnienie w układach idą z `@dimen/piterfy_space_*` zamiast ~1800 twardych `Ndp` (skala 4/8/12/16/24/32 dp i drobne stopnie 1/2/6/10/18/20 dp). Nowy układ nie może mieć twardego dp, a test pilnuje, żeby ich liczba nie rosła.
+- **Kolory bez `#RRGGBB`:** kolory zależne od motywu idą z atrybutów Material3, a te o stałej wartości (na okładce, na stałej ciemnej powierzchni odtwarzacza, ekran TV) z `piterfy_fixed_colors.xml`.
+- **Kontrast:** nowy test liczy kontrast WCAG dla motywu jasnego, ciemnego, OLED i wszystkich motywów wyglądu. Poprawione: obrys w motywie ciemnym i OLED jest wyraźniejszy, a w kilku motywach wyglądu (Noir Neon, Boże Narodzenie, Biało-czerwony, Sakura, Złoto, Halloween, Wiosna) tekst na przyciskach akcentu ma lepszy kontrast (czasem czerń zamiast bieli).
+- **Dostępność:** wszystkie ikony i przyciski bez opisu dostały opis dla TalkBack (albo zostały oznaczone jako ozdobne), przyciski sterowania odtwarzaczem na tablecie i w poziomie oraz przyciski „więcej” na listach mają obszar dotyku 48 dp, a przyciski narzędzi tekstu piosenki rosną razem z rozmiarem czcionki.
+- **Nie sprawdzono na urządzeniu:** wygląd po zamianach (głównie 3/5/7/9 dp na najbliższy token, powiększone przyciski) oraz czytanie przez TalkBack i czcionka 200%.
+
+Szczegóły i lista wyjątków: `docs/design-tokens-android.md`.
+
+## Spójność i UX: komunikaty, ustawienia, język (Piterfy)
+
+- **Jeden system komunikatów.** Krótkie komunikaty (sukces, informacja, błąd, „Cofnij”) pokazują się teraz zawsze w tym samym miejscu i stylu, nad dolną nawigacją lub w oknie, które jest otwarte, a nie jako różne dymki systemowe. Błędy zostają dłużej, mają wyjaśnienie po ludzku i, gdy ma to sens, akcję „Spróbuj ponownie”. Czytnik ekranu ogłasza je od razu.
+- **Najczęściej zmieniane.** Na górze Ustawień jest rozwinięta sekcja z kilkoma opcjami, które zmienia się najczęściej (domyślnie motyw, język, ciągłe odtwarzanie, tylko Wi-Fi…). Z czasem dopasowuje się do tego, co zmieniasz na tym telefonie; licznik jest tylko lokalny i nigdzie nie jest wysyłany.
+- **Przywróć domyślne.** Na końcu każdej grupy ustawień (poza Serwerem i Kontem) jest wiersz „Przywróć domyślne”. Pyta o potwierdzenie i cofa tylko opcje tej grupy; adres serwera, konto, uprawnienia, foldery i pobrana muzyka są nietykalne.
+- **Jednolite nazwy.** W całej polskiej wersji: „utwór” (nie piosenka), „wykonawca”, „audycja” (podcast, nie kanał), „ulubione” (nie polubione). Pełny słownik: `docs/terminology.md`. Wersja angielska jest teraz kompletna i nie zawiera polskich opisów.
+- **Testy UI.** W `.maestro/` jest sześć krótkich przepływów (start, odtwarzanie, podcast z rozdziałami, wyszukiwanie, ustawienia, pamięć podręczna). Uruchamianie: `docs/ui-testing.md`.

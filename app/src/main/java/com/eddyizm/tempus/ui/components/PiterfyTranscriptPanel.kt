@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.components
 
 import android.content.ClipData
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
@@ -28,7 +29,6 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -773,7 +773,7 @@ class PiterfyTranscriptPanel private constructor(
         val now = position.asLong
         val loop = when (kind) {
             PiterfyLoopPlan.Kind.SENTENCE -> {
-                if (!t.timed) { Toast.makeText(context, R.string.learn_loop_untimed, Toast.LENGTH_SHORT).show(); return }
+                if (!t.timed) { PiterfyFeedback.info(context, R.string.learn_loop_untimed); return }
                 val segment = if (activeSegment >= 0) activeSegment else PiterfyTranscriptModel.activeIndex(t, now).coerceAtLeast(0)
                 PiterfyLoopPlan.sentenceRange(t, segment, id)
             }
@@ -781,8 +781,7 @@ class PiterfyTranscriptPanel private constructor(
             PiterfyLoopPlan.Kind.ONCE -> null
         }
         if (loop == null) {
-            Toast.makeText(context, if (kind == PiterfyLoopPlan.Kind.CHAPTER) R.string.learn_loop_no_chapters else R.string.learn_loop_untimed,
-                Toast.LENGTH_SHORT).show()
+            PiterfyFeedback.info(context, if (kind == PiterfyLoopPlan.Kind.CHAPTER) R.string.learn_loop_no_chapters else R.string.learn_loop_untimed)
             return
         }
         PiterfyHaptics.confirm(list)
@@ -959,7 +958,7 @@ class PiterfyTranscriptPanel private constructor(
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
             ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.transcript_title), text))
         PiterfyHaptics.confirm(holder.row)
-        Toast.makeText(context, R.string.transcript_copied, Toast.LENGTH_SHORT).show()
+        PiterfyFeedback.success(context, R.string.transcript_copied)
         return true
     }
 

@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,7 +12,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.PopupMenu;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -513,9 +513,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                             }
 
                             if (downloadedCount > 0) {
-                                Toast.makeText(requireContext(),
-                                        getResources().getQuantityString(R.plurals.songs_download_started, downloadedCount, downloadedCount),
-                                        Toast.LENGTH_SHORT).show();
+                                PiterfyFeedback.success(requireContext(), getResources().getQuantityString(R.plurals.songs_download_started, downloadedCount, downloadedCount));
                             }
                         }
 
@@ -574,9 +572,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         }
 
                         if (songsToDownload > 0) {
-                            Toast.makeText(requireContext(),
-                                getResources().getQuantityString(R.plurals.songs_download_started, songsToDownload, songsToDownload),
-                                Toast.LENGTH_SHORT).show();
+                            PiterfyFeedback.success(requireContext(), getResources().getQuantityString(R.plurals.songs_download_started, songsToDownload, songsToDownload));
                         }
                     }
 
@@ -713,9 +709,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         }
 
                         if (songsToDownload > 0) {
-                            Toast.makeText(requireContext(),
-                                getResources().getQuantityString(R.plurals.songs_download_started, songsToDownload, songsToDownload),
-                                Toast.LENGTH_SHORT).show();
+                            PiterfyFeedback.success(requireContext(), getResources().getQuantityString(R.plurals.songs_download_started, songsToDownload, songsToDownload));
                         }
                     }
 
@@ -1520,7 +1514,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
             if (mediaBrowserListenableFuture != null) {
                 final boolean[] playbackStarted = {false};
-                Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.info(requireContext(), R.string.bottom_sheet_generating_instant_mix);
                 homeViewModel.getMediaInstantMix(getViewLifecycleOwner(), track)
                         .observe(getViewLifecycleOwner(), songs -> {
                             if (playbackStarted[0] || songs == null || songs.isEmpty()) return;

@@ -22,7 +22,7 @@ THEMES = [
     ("christmas",    "Boże Narodzenie",     "Christmas",        True,  "#D62828", "#FF4D4D", "#3DDC84", "#0A1410", "#13241B", "#1C3326", "#FFF3F0", "#B7C7BC"),
     ("valentine",    "Walentynki",          "Valentine's",      True,  "#E5195E", "#FF5C8A", "#FFB3C6", "#14050B", "#240B14", "#34121F", "#FFEEF3", "#D09AAB"),
     ("newyear",      "Sylwester",           "New Year",         True,  "#F5C542", "#F5C542", "#C0C8FF", "#05070F", "#0E1424", "#17203A", "#F8F5E8", "#A9B0C8"),
-    ("easter",       "Wiosna / Wielkanoc",  "Spring / Easter",  False, "#7BC96F", "#4FA84A", "#E8789F", "#F6FBF0", "#FFFFFF", "#E8F4DD", "#22331F", "#6A8062"),
+    ("easter",       "Wiosna / Wielkanoc",  "Spring / Easter",  False, "#7BC96F", "#4BA046", "#E8789F", "#F6FBF0", "#FFFFFF", "#E8F4DD", "#22331F", "#657B5D"),
     ("independence", "Biało-czerwony",      "Red and white",    True,  "#DC143C", "#E8314F", "#FFFFFF", "#0E0508", "#1E0C11", "#2C1219", "#FFF4F5", "#C79BA2"),
     ("birthday",     "Urodziny Piterfy",    "Piterfy birthday", True,  "#1DB954", "#1ED760", "#FFC107", "#000000", "#121212", "#1E1E1E", "#FFFFFF", "#B3B3B3"),
 ]

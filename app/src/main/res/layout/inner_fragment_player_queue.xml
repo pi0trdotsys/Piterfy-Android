@@ -14,7 +14,7 @@
             android:id="@+id/player_queue_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:paddingTop="8dp"
+            android:paddingTop="@dimen/piterfy_space_s"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     </com.eddyizm.tempus.helper.recyclerview.NestedScrollableHost>
@@ -26,14 +26,14 @@
         android:orientation="vertical"
         android:gravity="end"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_margin="@dimen/piterfy_space_l"
         app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior">
 
         <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
             android:id="@+id/fab_history_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/piterfy_history_title"
             app:icon="@android:drawable/ic_menu_recent_history" />
@@ -42,7 +42,7 @@
             android:id="@+id/fab_save_to_playlist"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/player_queue_save_to_playlist"
             app:icon="@android:drawable/ic_menu_edit" />
@@ -51,7 +51,7 @@
             android:id="@+id/fab_clear_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/player_queue_clean_all_button"
             app:icon="@android:drawable/ic_menu_delete" />
@@ -60,7 +60,7 @@
             android:id="@+id/fab_download_all"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/menu_download_all_button"
             app:icon="@android:drawable/stat_sys_download_done" />
@@ -69,7 +69,7 @@
             android:id="@+id/fab_load_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/player_queue_load_queue"
             app:icon="@android:drawable/ic_menu_revert" />
@@ -78,7 +78,7 @@
             android:id="@+id/fab_energy_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/piterfy_dj_energy_queue"
             app:icon="@android:drawable/ic_menu_sort_by_size" />
@@ -87,7 +87,7 @@
             android:id="@+id/fab_shuffle_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="@dimen/piterfy_space_s"
             android:visibility="gone"
             android:text="@string/content_description_shuffle_button"
             app:icon="@drawable/ic_shuffle" />

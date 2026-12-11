@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.app.Activity;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -16,7 +17,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -134,7 +134,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
                                 Preferences.setDownloadDirectoryUri(uri.toString());
                                 ExternalAudioReader.refreshCache();
-                                Toast.makeText(requireContext(), R.string.settings_download_folder_set, Toast.LENGTH_SHORT).show();
+                                PiterfyFeedback.info(requireContext(), R.string.settings_download_folder_set);
                                 checkDownloadDirectory();
                             }
                         }
@@ -163,11 +163,48 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         return view;
     }
 
+    // Piterfy: lokalny licznik zmian opcji (tylko na tym telefonie) zasila sekcję „Najczęściej zmieniane”
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener usageListener = (prefs, key) -> {
+        android.content.Context ctx = getContext();
+        if (ctx != null) com.eddyizm.tempus.util.PiterfySettingsUsage.record(ctx, key);
+    };
+
     @Override
     public void onStart() {
         super.onStart();
         activity.setBottomNavigationBarVisibility(false);
         activity.setBottomSheetVisibility(false);
+        PreferenceManager.getDefaultSharedPreferences(requireContext()).registerOnSharedPreferenceChangeListener(usageListener);
+    }
+
+    @Override
+    public void onStop() {
+        android.content.Context ctx = getContext();
+        if (ctx != null) PreferenceManager.getDefaultSharedPreferences(ctx).unregisterOnSharedPreferenceChangeListener(usageListener);
+        super.onStop();
+    }
+
+    // Piterfy: „Przywróć domyślne” dla grupy: pytamy o potwierdzenie i kasujemy tylko zapisane wartości wskazanych kluczy
+    // (serwer, konto i pobrania są wykluczone w PiterfySettingsReset). Aktywność tworzy się od nowa, żeby motyw i język od razu wróciły.
+    private void confirmResetGroup(com.eddyizm.tempus.util.PiterfySettingsGroups.Group group, List<String> keys) {
+        if (keys.isEmpty()) {
+            PiterfyFeedback.info(requireContext(), R.string.ps_reset_none);
+            return;
+        }
+        Preference header = findPreference(com.eddyizm.tempus.util.PiterfySettingsGroups.INSTANCE.headerKey(group));
+        CharSequence title = header != null && header.getTitle() != null ? header.getTitle() : group.getId();
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.ps_reset_confirm_title)
+                .setMessage(getString(R.string.ps_reset_confirm_message, keys.size(), title))
+                .setPositiveButton(R.string.ps_reset_confirm_action, (dialog, which) -> {
+                    android.content.SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(requireContext()).edit();
+                    for (String key : keys) editor.remove(key);
+                    editor.apply();
+                    PiterfyFeedback.showAfterRestart(R.string.ps_reset_done);
+                    requireActivity().recreate();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override
@@ -175,6 +212,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         super.onResume();
 
         expandedCategories.clear();
+        expandedCategories.add(com.eddyizm.tempus.util.PiterfySettingsFrequent.HEADER_KEY);  // skróty do najczęstszych opcji są od razu rozwinięte
 
         setStreamingCacheSize();
         setAppLanguage();
@@ -223,7 +261,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         check.setSummary(getString(R.string.update_check_now_summary, installed));
         check.setOnPreferenceClickListener(preference -> {
             if (!PiterfyUpdateManager.INSTANCE.supported()) {
-                Toast.makeText(requireContext(), R.string.update_debug_build, Toast.LENGTH_LONG).show();
+                PiterfyFeedback.infoLong(requireContext(), R.string.update_debug_build);
                 return true;
             }
             preference.setSummary(R.string.update_checking);
@@ -241,8 +279,8 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                 if (!isAdded() || getActivity() == null) return;
                 requireActivity().runOnUiThread(() -> {
                     preference.setSummary(getString(R.string.update_check_now_summary, installed));
-                    if (error) Toast.makeText(requireContext(), R.string.update_check_failed, Toast.LENGTH_LONG).show();
-                    else if (found == null) Toast.makeText(requireContext(), R.string.update_latest, Toast.LENGTH_SHORT).show();
+                    if (error) PiterfyFeedback.error(requireContext(), R.string.update_check_failed);
+                    else if (found == null) PiterfyFeedback.info(requireContext(), R.string.update_latest);
                     else PiterfyUpdateDialog.show(requireActivity(), found);
                 });
             });
@@ -257,6 +295,10 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         // Piterfy: porządek w Ustawieniach: opcje według zadań (Wygląd, Odtwarzanie, Podcasty, ...), klucze preferencji bez zmian
         com.eddyizm.tempus.ui.components.PiterfySettingsLayout.regroup(getPreferenceScreen());
         com.eddyizm.tempus.ui.components.PiterfySettingsLayout.applySummaries(getPreferenceScreen());
+        com.eddyizm.tempus.ui.components.PiterfySettingsLayout.installResetRows(getPreferenceScreen(), (group, keys) -> {
+            confirmResetGroup(group, keys);
+            return kotlin.Unit.INSTANCE;
+        });
 
         // Piterfy: aktualizacja z poziomu aplikacji dotyczy obu wariantów (oba APK są w wydaniu GitHuba)
         setupUpdateCheck();
@@ -960,7 +1002,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                     Preferences.setDownloadDirectoryUri(null);
                     Preferences.setDownloadStoragePreference(0);
                     ExternalAudioReader.refreshCache();
-                    Toast.makeText(requireContext(), R.string.settings_download_folder_cleared, Toast.LENGTH_SHORT).show();
+                    PiterfyFeedback.success(requireContext(), R.string.settings_download_folder_cleared);
                     checkStorage();
                     checkDownloadDirectory();
                 } else {

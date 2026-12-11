@@ -1,11 +1,11 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.content.Intent
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.ui.components.PiterfyWrappedCard
@@ -157,7 +157,7 @@ class PiterfyWrappedDialog : PiterfyPageDialog() {
             }
             startActivity(Intent.createChooser(send, s(R.string.stats_share)))
         } catch (_: Exception) {
-            Toast.makeText(ctx, R.string.stats_share_failed, Toast.LENGTH_LONG).show()
+            PiterfyFeedback.error(ctx, R.string.stats_share_failed)
         }
     }
 

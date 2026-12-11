@@ -11,9 +11,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
-        android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="@dimen/piterfy_space_l"
+        android:paddingTop="@dimen/piterfy_space_l"
+        android:paddingEnd="@dimen/piterfy_space_l"
         android:text="@string/home_subtitle_new_internet_radio_station"
         android:textAllCaps="true"
         android:textColor="?attr/colorPrimary"
@@ -27,8 +27,8 @@
         style="@style/TitleLarge"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="@dimen/piterfy_space_l"
+        android:paddingEnd="@dimen/piterfy_space_l"
         android:text="@string/piterfy_radio_live"
         app:layout_constraintTop_toBottomOf="@id/internet_radio_station_pre_text_view"
         app:layout_constraintStart_toStartOf="parent"
@@ -42,7 +42,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingTop="8dp"
+        android:paddingTop="@dimen/piterfy_space_s"
         android:paddingBottom="@dimen/global_padding_bottom"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -63,6 +63,7 @@
         app:layout_constraintTop_toBottomOf="@id/internet_radio_station_title_text_view">
 
         <ImageView
+            android:importantForAccessibility="no"
             android:id="@+id/empty_description_image_view"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -77,7 +78,7 @@
             style="@style/LabelMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
+            android:paddingTop="@dimen/piterfy_space_m"
             android:text="@string/radio_station_info_empty_title" />
 
         <TextView
@@ -92,8 +93,8 @@
         <View
             style="@style/Divider"
             android:layout_width="64dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginTop="@dimen/piterfy_space_m"
+            android:layout_marginBottom="@dimen/piterfy_space_m" />
 
         <TextView
             android:id="@+id/hide_section_button"

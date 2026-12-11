@@ -1,7 +1,7 @@
 package com.eddyizm.tempus.service
 
 import android.os.SystemClock
-import android.widget.Toast
+import com.eddyizm.tempus.util.PiterfyFeedback
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -315,7 +315,7 @@ object PiterfySmartPlayback {
             if (fresh.isNotEmpty()) {
                 pending.addAll(fresh)
                 since = every()  // pierwszy nowy utwór od razu jako następny
-                Toast.makeText(App.getContext(), "Znalazłem ${fresh.size} nowych podobnych utworów — dorzucę je do kolejki", Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.info(App.getContext(), "Znalazłem ${fresh.size} nowych podobnych utworów — dorzucę je do kolejki")
             }
         }, { radioBusy = false })
     }
@@ -326,7 +326,7 @@ object PiterfySmartPlayback {
         rememberRecommended(listOf(song.id))
         rememberReasons(listOf(song), radioSeedArtists, true)
         MediaManager.enqueue(target, listOf(song), true)
-        Toast.makeText(App.getContext(), "Nowość na serwerze: ${song.artist ?: ""} — ${song.title ?: ""}", Toast.LENGTH_SHORT).show()
+        PiterfyFeedback.info(App.getContext(), "Nowość na serwerze: ${song.artist ?: ""} — ${song.title ?: ""}")
     }
 
     private fun stopRadio() {

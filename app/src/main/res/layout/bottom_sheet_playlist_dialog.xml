@@ -8,17 +8,18 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="12dp"
+        android:layout_marginStart="@dimen/piterfy_space_20"
+        android:layout_marginTop="@dimen/piterfy_space_m"
+        android:layout_marginEnd="@dimen/piterfy_space_m"
         android:clipChildren="false">
 
         <!-- Header -->
         <ImageView
+            android:importantForAccessibility="no"
             android:id="@+id/playlist_cover_image_view"
             android:layout_width="54dp"
             android:layout_height="54dp"
-            android:layout_margin="2dp"
+            android:layout_margin="@dimen/piterfy_space_2"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -27,8 +28,8 @@
             android:id="@+id/button_favorite"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginTop="@dimen/piterfy_space_s"
+            android:layout_marginEnd="@dimen/piterfy_space_s"
             android:background="@drawable/button_favorite_selector"
             android:checked="false"
             android:foreground="?android:attr/selectableItemBackgroundBorderless"
@@ -45,10 +46,10 @@
             style="@style/LabelMedium"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="@dimen/piterfy_space_s"
             android:ellipsize="marquee"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_m"
             android:singleLine="true"
             android:text="@string/label_placeholder"
             app:layout_constraintEnd_toStartOf="@id/button_favorite"
@@ -60,8 +61,8 @@
             style="@style/LabelSmall"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_m"
             android:text="@string/label_placeholder"
             app:layout_constraintEnd_toStartOf="@id/button_favorite"
             app:layout_constraintStart_toEndOf="@+id/playlist_cover_image_view"
@@ -74,16 +75,16 @@
         layout="@layout/view_asset_link_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="20dp"
-        android:paddingEnd="12dp" />
+        android:paddingStart="@dimen/piterfy_space_20"
+        android:paddingEnd="@dimen/piterfy_space_m" />
 
     <LinearLayout
         android:id="@+id/option_linear_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="12dp"
+        android:paddingTop="@dimen/piterfy_space_s"
+        android:paddingBottom="@dimen/piterfy_space_m"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintRight_toRightOf="parent">
 
@@ -94,10 +95,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="@dimen/piterfy_space_20"
+            android:paddingTop="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_20"
+            android:paddingBottom="@dimen/piterfy_space_m"
             android:text="@string/song_bottom_sheet_play_next" />
 
         <TextView
@@ -107,10 +108,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="@dimen/piterfy_space_20"
+            android:paddingTop="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_20"
+            android:paddingBottom="@dimen/piterfy_space_m"
             android:text="@string/song_bottom_sheet_add_to_queue" />
 
         <TextView
@@ -120,10 +121,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="@dimen/piterfy_space_20"
+            android:paddingTop="@dimen/piterfy_space_m"
+            android:paddingEnd="@dimen/piterfy_space_20"
+            android:paddingBottom="@dimen/piterfy_space_m"
             android:text="@string/song_bottom_sheet_share"
             android:visibility="gone"/>
     </LinearLayout>

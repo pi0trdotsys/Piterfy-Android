@@ -344,6 +344,7 @@
     const expand = el("button", "pf-lite-expand", bar);
     expand.type = "button";
     expand.setAttribute("aria-label", "Otwórz odtwarzacz");
+    expand.setAttribute("aria-expanded", "false");
     ui.barCover = el("span", "pf-lite-cover", expand);
     const meta = el("span", "pf-lite-meta", expand);
     ui.barTitle = el("b", "pf-lite-title", meta);
@@ -366,8 +367,10 @@
     const sheet = el("div", "pf-lite-sheet", wrap);
     sheet.setAttribute("role", "dialog");
     sheet.setAttribute("aria-label", "Teraz gra");
+    sheet.setAttribute("aria-modal", "true");
     ui.sheet = sheet;
     const close = button("pf-lite-close", "Zwiń odtwarzacz", "down", sheet);
+    ui.close = close;
     close.addEventListener("click", () => setOpen(false));
     ui.art = el("div", "pf-lite-art", sheet);
     const info = el("div", "pf-lite-info", sheet);
@@ -396,7 +399,7 @@
     ui.shuffle = button("pf-lite-btn pf-lite-small", "Losowo", "shuffle", sub);
     ui.repeat = button("pf-lite-btn pf-lite-small pf-lite-repeat", "Powtarzanie", "repeat", sub);
     el("b", "pf-lite-one", ui.repeat, "1");
-    ui.like = button("pf-lite-btn pf-lite-small pf-lite-like", "Polub utwór", "heart", sub);
+    ui.like = button("pf-lite-btn pf-lite-small pf-lite-like", "Dodaj do ulubionych", "heart", sub);
     ui.queue = button("pf-lite-btn pf-lite-small", "Kolejka", "queue", sub);
     ui.caps = button("pf-lite-btn pf-lite-small pf-lite-capsbtn", "Napisy", "caps", sub);
     ui.caps.setAttribute("aria-pressed", "false");
@@ -446,8 +449,9 @@
     open = value;
     ui.wrap.setAttribute("data-open", value ? "1" : "0");
     root.toggleAttribute("data-pf-lite-open", value);
+    if (ui.expand) ui.expand.setAttribute("aria-expanded", value ? "true" : "false");
     if (value) setPop(false);
-    if (value) { syncMeta(true); paintAll(); } else if (ui.expand) ui.expand.focus();
+    if (value) { syncMeta(true); paintAll(); if (ui.close) ui.close.focus(); } else if (ui.expand) ui.expand.focus();
     if (capsMounted && window.PiterfyLiteCaptions) { if (value && view === "captions") window.PiterfyLiteCaptions.show(); else if (!value) window.PiterfyLiteCaptions.hide(); }   // napisy liczą tylko na widoku
   }
 
@@ -533,7 +537,7 @@
 
   function paintLike() {
     ui.like.setAttribute("aria-pressed", liked ? "true" : "false");
-    ui.like.setAttribute("aria-label", liked ? "Usuń z polubionych" : "Polub utwór");
+    ui.like.setAttribute("aria-label", liked ? "Usuń z ulubionych" : "Dodaj do ulubionych");
     ui.like.classList.toggle("pf-on", liked);
   }
 

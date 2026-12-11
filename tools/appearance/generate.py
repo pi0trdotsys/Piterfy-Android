@@ -71,8 +71,34 @@ def luminance(hex_color):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def _linear(c):
+    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def wcag_luminance(hex_color):
+    r, g, b = [_linear(int(hex_color[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    """Współczynnik kontrastu WCAG 2.x między dwoma kolorami #RRGGBB (1..21)."""
+    la, lb = wcag_luminance(a), wcag_luminance(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
 def on_color(hex_color):
-    return "#000000" if luminance(hex_color) > 0.5 else "#FFFFFF"
+    """Tekst na kolorze: czerń albo biel, zależnie od tego, która ma większy kontrast WCAG (wcześniej decydowała jasność bez linearyzacji)."""
+    return "#000000" if contrast(hex_color, "#000000") >= contrast(hex_color, "#FFFFFF") else "#FFFFFF"
+
+
+def outline_color(muted, bg, surface, need=3.05):
+    """Obrys komponentów: zaczyna od dawnej mieszanki (65% przygaszonego tekstu, 35% tła) i przesuwa się ku przygaszonemu
+    tekstowi, aż kontrast z powierzchnią osiągnie 3:1 (WCAG 1.4.11, granice elementów interfejsu)."""
+    for step in range(7, -1, -1):
+        candidate = mix(muted, bg, step * 0.05)
+        if contrast(candidate, surface) >= need:
+            return candidate
+    return muted
 
 
 def esc(text):
@@ -229,7 +255,7 @@ def theme_colors(t):
     mid = mix(surface, high, 0.5)
     return dict(
         background=bg, surface=surface, low=mix(bg, surface, 0.5), container=surface, containerHigh=mid, highest=high,
-        variant=high, outline=mix(muted, bg, 0.35), outlineVariant=mix(high, muted, 0.2),
+        variant=high, outline=outline_color(muted, bg, surface), outlineVariant=mix(high, muted, 0.2),
         onSurface=text, onVariant=muted,
         primary=accent, onPrimary=on_color(accent),
         primaryContainer=mix(accent, bg, 0.7) if dark else mix(accent, "#FFFFFF", 0.78),

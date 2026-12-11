@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: Start aplikacji i dolna nawigacja
+tags:
+  - smoke
+---
+# Zakłada zalogowaną aplikację (zob. docs/ui-testing.md). Zimny start, ekran główny, trzy zakładki dolnej nawigacji.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Home|Strona główna"
+    timeout: 20000
+- assertVisible: "Library|Biblioteka"
+- assertVisible: "Download|Pobrane"
+- tapOn: "Library|Biblioteka"
+- assertVisible: "Library|Biblioteka"
+- tapOn: "Download|Pobrane"
+- tapOn: "Home|Strona główna"
+- assertVisible: "Home|Strona główna"

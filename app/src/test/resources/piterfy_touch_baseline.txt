@@ -1,0 +1,29 @@
+# Klikalne elementy (ImageButton albo clickable) o stałym wymiarze poniżej 48 dp bez minWidth/minHeight: wyjątki znane przy wprowadzaniu
+# testu dostępności. Wiele z nich to RemoteViews widżetu (waga zamiast szerokości) albo ikony rysowane jako background, których nie wolno
+# rozciągać bez obejrzenia na urządzeniu. PiterfyAccessibilityGuardTest nie pozwala dopisać nowych.
+layout/fragment_toolbar.xml#toolbar_avatar
+layout/piterfy_tv_player_controls.xml#exo_next
+layout/piterfy_tv_player_controls.xml#exo_play_pause
+layout/piterfy_tv_player_controls.xml#exo_prev
+layout/player_header_bottom_sheet.xml#player_header_bookmark_media_button
+layout/player_header_bottom_sheet.xml#player_header_fast_forward_media_button
+layout/player_header_bottom_sheet.xml#player_header_next_media_button
+layout/player_header_bottom_sheet.xml#player_header_rewind_media_button
+layout/widget_layout_compact.xml#btn_repeat
+layout/widget_layout_compact.xml#btn_shuffle
+layout/widget_layout_large.xml#btn_next
+layout/widget_layout_large.xml#btn_play_pause
+layout/widget_layout_large.xml#btn_prev
+layout/widget_layout_large.xml#btn_repeat
+layout/widget_layout_large.xml#btn_shuffle
+layout/widget_layout_large_short.xml#btn_next
+layout/widget_layout_large_short.xml#btn_play_pause
+layout/widget_layout_large_short.xml#btn_prev
+layout/widget_layout_large_short.xml#btn_repeat
+layout/widget_layout_large_short.xml#btn_shuffle
+layout/widget_layout_medium.xml#btn_next
+layout/widget_layout_medium.xml#btn_play_pause
+layout/widget_layout_medium.xml#btn_prev
+layout/widget_layout_medium.xml#btn_repeat
+layout/widget_layout_medium.xml#btn_shuffle
+layout/widget_layout_small.xml#btn_play_pause

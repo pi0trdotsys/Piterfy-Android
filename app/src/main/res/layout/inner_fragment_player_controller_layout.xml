@@ -29,6 +29,7 @@
             app:layout_constraintBottom_toBottomOf="parent" />
 
         <ImageButton
+            android:contentDescription="@string/track_info_dialog_title"
             android:id="@+id/player_info_track"
             android:layout_width="wrap_content"
             android:layout_height="@dimen/_50sdp"
@@ -40,7 +41,7 @@
             app:layout_constraintTop_toTopOf="@id/player_media_quality_sector_center"
             app:layout_constraintBottom_toBottomOf="@id/player_media_quality_sector_center"
             app:srcCompat="@drawable/ic_info_stream"
-            app:tint="#FFFFFFFF" />
+            app:tint="@color/piterfy_on_media" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/player_media_quality_sector_center"
@@ -89,8 +90,8 @@
         layout="@layout/view_asset_link_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="@dimen/piterfy_space_l"
+        android:layout_marginEnd="@dimen/piterfy_space_l"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/player_media_quality_sector" />
@@ -117,9 +118,9 @@
         style="@style/HeadlineLarge"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="@dimen/piterfy_space_xl"
+        android:layout_marginTop="@dimen/piterfy_space_s"
+        android:layout_marginEnd="@dimen/piterfy_space_s"
         android:ellipsize="marquee"
         android:singleLine="true"
         android:text="@string/label_placeholder"
@@ -133,12 +134,12 @@
         style="@style/TitleMedium"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginStart="@dimen/piterfy_space_xl"
+        android:layout_marginEnd="@dimen/piterfy_space_xl"
         android:ellipsize="marquee"
         android:singleLine="true"
         android:textSize="16sp"
-        android:textColor="#FFB3B3B3"
+        android:textColor="@color/piterfy_on_media_muted"
         android:text="@string/label_placeholder"
         app:layout_constraintEnd_toStartOf="@+id/button_favorite"
         app:layout_constraintStart_toStartOf="parent"
@@ -161,9 +162,9 @@
         <RatingBar
             android:id="@+id/song_rating_bar"
             style="?android:attr/ratingBarStyleIndicator"
-            android:progressTint="#FFFFFFFF"
-            android:progressBackgroundTint="#4DFFFFFF"
-            android:secondaryProgressTint="#4DFFFFFF"
+            android:progressTint="@color/piterfy_on_media"
+            android:progressBackgroundTint="@color/piterfy_media_track"
+            android:secondaryProgressTint="@color/piterfy_media_track"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:numStars="5"
@@ -175,7 +176,7 @@
             android:id="@+id/rating_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/piterfy_space_s"
             android:textSize="12sp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:text=""/>
@@ -194,7 +195,7 @@
         app:layout_constraintBottom_toBottomOf="@+id/player_media_title_label"
         app:layout_constraintEnd_toStartOf="@id/player_overflow_button"
         app:layout_constraintTop_toTopOf="@+id/player_media_title_label"
-        app:tint="#FFFFFFFF"
+        app:tint="@color/piterfy_on_media"
         android:contentDescription="@string/piterfy_ux_favorite" />
 
     <ImageButton
@@ -202,14 +203,14 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginStart="0dp"
-        android:layout_marginEnd="12dp"
+        android:layout_marginEnd="@dimen/piterfy_space_m"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_more_vert"
         app:layout_constraintBottom_toBottomOf="@+id/player_media_title_label"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/player_media_title_label"
-        app:tint="#FFFFFFFF"
-        android:padding="12dp"
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_m"
         android:contentDescription="@string/piterfy_ux_options" />
 
     <TextView
@@ -217,10 +218,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginStart="24dp"
-        android:paddingBottom="4dp"
+        android:layout_marginStart="@dimen/piterfy_space_xl"
+        android:paddingBottom="@dimen/piterfy_space_xs"
         android:text="@string/label_placeholder"
-        android:textColor="#FFB3B3B3"
+        android:textColor="@color/piterfy_on_media_muted"
         android:textSize="11sp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/exo_progress" />
@@ -230,8 +231,8 @@
         android:id="@id/exo_progress"
         android:layout_width="0dp"
         android:layout_height="52dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="@dimen/piterfy_space_l"
+        android:layout_marginEnd="@dimen/piterfy_space_l"
         android:contentDescription="@string/piterfy_waveform_description"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -242,10 +243,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginEnd="24dp"
-        android:paddingBottom="4dp"
+        android:layout_marginEnd="@dimen/piterfy_space_xl"
+        android:paddingBottom="@dimen/piterfy_space_xs"
         android:text="@string/label_placeholder"
-        android:textColor="#FFB3B3B3"
+        android:textColor="@color/piterfy_on_media_muted"
         android:textSize="11sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/exo_progress" />
@@ -254,7 +255,7 @@
         android:id="@+id/placeholder_view_left"
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:layout_marginStart="24dp"
+        android:layout_marginStart="@dimen/piterfy_space_xl"
         app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_left"
         app:layout_constraintEnd_toStartOf="@+id/placeholder_view_middle_left"
         app:layout_constraintStart_toStartOf="parent"
@@ -293,17 +294,18 @@
         android:id="@+id/placeholder_view_right"
         android:layout_width="32dp"
         android:layout_height="32dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginEnd="@dimen/piterfy_space_xl"
         app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_right"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_shuffle_off_description"
         android:id="@+id/exo_shuffle"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="24dp"
+        android:layout_marginStart="@dimen/piterfy_space_xl"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_left"
@@ -311,10 +313,11 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_left"
         app:srcCompat="@drawable/ic_shuffle"
-        app:tint="#FFFFFFFF"
-        android:padding="12dp" />
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_m" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_rewind_description"
         android:id="@+id/exo_rew"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -325,10 +328,11 @@
         app:layout_constraintEnd_toStartOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintStart_toEndOf="@id/placeholder_view_left"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
-        app:tint="#FFFFFFFF"
-        android:padding="12dp" />
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_m" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_previous_description"
         android:id="@+id/exo_prev"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -339,26 +343,28 @@
         app:layout_constraintStart_toEndOf="@id/placeholder_view_left"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_skip_previous"
-        app:tint="#FFFFFFFF"
-        android:padding="10dp" />
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_10" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_play_description"
         android:id="@id/exo_play_pause"
         style="@style/ExoStyledControls.Button.Center.PlayPause"
         android:layout_width="68dp"
         android:layout_height="68dp"
         android:layout_marginTop="0dp"
         android:background="@drawable/piterfy_play_circle"
-        android:padding="16dp"
+        android:padding="@dimen/piterfy_space_l"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toTopOf="@+id/player_quick_action_view"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/exo_progress"
         app:layout_constraintVertical_bias=".45"
-        app:tint="#FF000000" />
+        app:tint="@color/piterfy_on_accent" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_next_description"
         android:id="@+id/exo_next"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -369,10 +375,11 @@
         app:layout_constraintStart_toEndOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_skip_next"
-        app:tint="#FFFFFFFF"
-        android:padding="10dp" />
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_10" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_fastforward_description"
         android:id="@+id/exo_ffwd"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -383,14 +390,15 @@
         app:layout_constraintStart_toEndOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_forward"
-        app:tint="#FFFFFFFF"
-        android:padding="12dp" />
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_m" />
 
     <ImageButton
+        android:contentDescription="@string/exo_controls_repeat_off_description"
         android:id="@+id/exo_repeat_toggle"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginEnd="@dimen/piterfy_space_xl"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_right"
@@ -398,14 +406,14 @@
         app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right"
         app:srcCompat="@drawable/ic_repeat"
-        app:tint="#FFFFFFFF"
-        android:padding="12dp" />
+        app:tint="@color/piterfy_on_media"
+        android:padding="@dimen/piterfy_space_m" />
 
     <ToggleButton
         android:id="@+id/player_skip_silence_toggle_button"
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginEnd="24dp"
+        android:layout_marginEnd="@dimen/piterfy_space_xl"
         android:background="@drawable/button_skip_silence_selector"
         android:text=""
         android:textOff=""
@@ -414,7 +422,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right"
-        app:tint="#FFFFFFFF" />
+        app:tint="@color/piterfy_on_media" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/player_quick_action_view"
@@ -441,10 +449,10 @@
                 android:id="@+id/player_sleep_timer_button"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:padding="12dp"
+                android:padding="@dimen/piterfy_space_m"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 app:srcCompat="@drawable/ic_timer"
-                app:tint="#FFFFFFFF"
+                app:tint="@color/piterfy_on_media"
         android:contentDescription="@string/piterfy_ux_sleep" />
 
             <TextView
@@ -462,14 +470,14 @@
             android:id="@+id/player_open_lyrics_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="16dp"
+            android:padding="@dimen/piterfy_space_l"
             android:background="?attr/selectableItemBackgroundBorderless"
             app:layout_constraintStart_toEndOf="@+id/player_sleep_timer_container"
             app:layout_constraintEnd_toStartOf="@+id/player_open_queue_button"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:srcCompat="@drawable/ic_lyrics"
-            app:tint="#FFFFFFFF"
+            app:tint="@color/piterfy_on_media"
         android:contentDescription="@string/piterfy_ux_lyrics" />
 
 
@@ -478,14 +486,14 @@
             android:id="@+id/player_open_queue_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="16dp"
+            android:padding="@dimen/piterfy_space_l"
             android:background="?attr/selectableItemBackgroundBorderless"
             app:layout_constraintStart_toEndOf="@+id/player_open_lyrics_button"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:srcCompat="@drawable/ic_queue"
-            app:tint="#FFFFFFFF"
+            app:tint="@color/piterfy_on_media"
         android:contentDescription="@string/piterfy_ux_queue" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

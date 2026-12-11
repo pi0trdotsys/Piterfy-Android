@@ -4,10 +4,11 @@
     android:layout_height="wrap_content"
     android:clipChildren="false"
     android:orientation="horizontal"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingTop="@dimen/piterfy_space_xs"
+    android:paddingBottom="@dimen/piterfy_space_xs">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/music_folder_cover_image_view"
         android:layout_width="52dp"
         android:layout_height="52dp"
@@ -31,7 +32,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
-        android:layout_marginEnd="12dp"
+        android:layout_marginEnd="@dimen/piterfy_space_m"
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constraintBottom_toBottomOf="@id/music_folder_cover_image_view"
@@ -40,11 +41,12 @@
         app:layout_constraintTop_toTopOf="@+id/music_folder_cover_image_view" />
 
     <ImageView
+        android:contentDescription="@string/content_description_more_options"
         android:id="@+id/music_folder_more_button"
         android:layout_width="22dp"
         android:layout_height="22dp"
-        android:layout_marginStart="4dp"
-        android:layout_marginEnd="4dp"
+        android:layout_marginStart="@dimen/piterfy_space_xs"
+        android:layout_marginEnd="@dimen/piterfy_space_xs"
         android:background="@drawable/ic_navigate_next"
         android:foreground="?android:attr/selectableItemBackgroundBorderless"
         app:layout_constraintBottom_toBottomOf="@id/music_folder_title_text_view"

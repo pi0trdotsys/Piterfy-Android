@@ -109,8 +109,34 @@
     try { window.dispatchEvent(new CustomEvent(name)); } catch (e) { /* bardzo stara przeglądarka: bez zdarzeń */ }
   }
 
+  /** html[data-pf-conn] (offline | down | brak) i wyszarzenie akcji data-pf-needs-net. */
+  function syncConnAttr() {
+    const value = core.connectionAttr(conn);
+    if (value) { if (root.getAttribute("data-pf-conn") !== value) root.setAttribute("data-pf-conn", value); }
+    else if (root.hasAttribute("data-pf-conn")) root.removeAttribute("data-pf-conn");
+    syncNeedsNet(value);
+  }
+
+  function syncNeedsNet(value) {
+    if (typeof document.querySelectorAll !== "function") return;
+    const why = core.needsNetText(value);
+    document.querySelectorAll("[data-pf-needs-net]").forEach((node) => {
+      if (value) {
+        if (!node.hasAttribute("data-pf-net-title")) node.setAttribute("data-pf-net-title", node.getAttribute("title") || "");
+        node.setAttribute("aria-disabled", "true");
+        node.setAttribute("title", why);
+      } else if (node.hasAttribute("data-pf-net-title")) {
+        const old = node.getAttribute("data-pf-net-title");
+        if (old) node.setAttribute("title", old); else node.removeAttribute("title");
+        node.removeAttribute("data-pf-net-title");
+        node.removeAttribute("aria-disabled");
+      }
+    });
+  }
+
   function feed(event) {
     conn = core.connectionStep(conn, event, Date.now());
+    syncConnAttr();
     if (conn.changed === "down") onDown();
     else if (conn.changed === "up") onUp();
   }
@@ -203,6 +229,54 @@
       '. <button type="button" class="pf-status-link" data-pf-status-retry>Spróbuj ponownie</button></p>';
   }
 
+  // ── jedna forma komunikatu (toast) i stanu panelu (pusty / ładowanie / błąd) ──
+  /** toast("tekst") albo toast({ text, action, onAction, ms, tone }): PiterfyFeel, PiterfyWhy (Lite) albo prosty .pf-toast. */
+  function toast(input) {
+    const m = core.toastModel(input);
+    if (!m.text) return null;
+    const options = { text: m.text, action: m.action || undefined, onAction: input && input.onAction, ms: m.ms, tone: m.tone };
+    const feel = window.PiterfyFeel, why = window.PiterfyWhy;
+    if (feel && typeof feel.toast === "function") return feel.toast(options);
+    if (why && typeof why.notify === "function") return why.notify(options);
+    const node = document.createElement("div");
+    node.className = "pf-toast";
+    node.setAttribute("role", m.role);
+    node.textContent = m.text;
+    (document.body || root).appendChild(node);
+    setTimeout(() => node.classList.add("pf-toast-out"), Math.max(0, m.ms - 300));
+    setTimeout(() => node.remove(), m.ms);
+    return { dismiss: () => node.remove() };
+  }
+
+  const STATE_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>';
+
+  /** stateNode("empty"|"loading"|"error", opts): jedna struktura .pf-state i jedne role ARIA; tekst tylko przez textContent. */
+  function stateNode(kind, opts) {
+    const m = core.stateModel(kind, opts);
+    const node = document.createElement("div");
+    node.className = "pf-state" + (m.kind === "empty" ? " pf-empty" : "");
+    node.setAttribute("data-kind", m.kind);
+    node.setAttribute("data-tone", m.tone);
+    node.setAttribute("role", m.role);
+    if (m.busy) node.setAttribute("aria-busy", "true");
+    const add = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; node.appendChild(e); return e; };
+    if (m.kind === "loading") {
+      if (m.title) add("span", "pf-state-sr", m.title);
+      for (let i = 0; i < m.lines; i++) add("span", "pf-skeleton pf-state-skel" + (i === m.lines - 1 ? " pf-state-skel-short" : ""));
+      return node;
+    }
+    if (m.kind === "error") add("span", "pf-state-icon").innerHTML = STATE_ICON;
+    if (m.title) add("b", "pf-state-title", m.title);
+    if (m.hint) add("p", "pf-state-hint", m.hint);
+    const a = m.action;
+    if (a) {
+      const control = add(a.href ? "a" : "button", "pf-status-btn", a.label);
+      if (a.href) control.setAttribute("href", a.href); else { control.setAttribute("type", "button"); if (a.attr) control.setAttribute(a.attr, ""); }
+    }
+    return node;
+  }
+  const stateHtml = (kind, opts) => stateNode(kind, opts).outerHTML;
+
   // ── zapamiętane dane paneli ──
   const snapshot = {
     /** { data, at, age } z poprzedniej wizyty tego użytkownika albo null. */
@@ -244,6 +318,14 @@
   }
 
   // ── zdarzenia ──
+  // dotknięcie wyszarzonej akcji (data-pf-needs-net) tylko wyjaśnia, czemu nie działa
+  document.addEventListener("click", (e) => {
+    const blocked = e.target && e.target.closest ? e.target.closest("[data-pf-needs-net]") : null, value = core.connectionAttr(conn);
+    if (!blocked || !value) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toast({ text: core.needsNetText(value), tone: "warn" });
+  }, true);
   document.addEventListener("click", (e) => {
     const target = e.target && e.target.closest ? e.target.closest("[data-pf-status-retry], [data-pf-status-hide]") : null;
     if (!target) return;
@@ -261,9 +343,10 @@
   installFetchWatch();
   purgeForeign();
   if (navigator.onLine === false) feed({ type: "offline" });
+  else syncConnAttr();
 
   window.PiterfyStatus = {
-    describe: core.describe, line: core.line, failLine: core.failLine, errorHtml, staleHtml, snapshot, retry,
+    describe: core.describe, line: core.line, failLine: core.failLine, errorHtml, staleHtml, snapshot, retry, toast, stateHtml, stateNode, syncNeedsNet: () => syncNeedsNet(core.connectionAttr(conn)),
     state: () => ({ down: conn.down, offline: conn.offline, attempt: conn.attempt }),
     core,
   };

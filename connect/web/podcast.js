@@ -45,11 +45,8 @@
   }
 
   function notify(options) {
-    const f = feel();
-    if (f && typeof f.toast === 'function') return f.toast(options);
-    const w = window.PiterfyWhy;
-    if (w && typeof w.notify === 'function') return w.notify(options);
-    return null;
+    const s = window.PiterfyStatus;   // jedno wspólne miejsce komunikatów: status.js → PiterfyStatus.toast
+    return s && typeof s.toast === 'function' ? s.toast(options) : null;
   }
   const buzz = (kind) => { const f = feel(); try { if (f && typeof f[kind] === 'function') f[kind](); } catch (_) { /* bez haptyki */ } };
   const plural = (n) => (n === 1 ? 'odcinek' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'odcinki' : 'odcinków');

@@ -58,6 +58,7 @@ function makeEnv(options) {
       seek: (ms) => { calls.seek.push(ms / 1000); state.position = ms / 1000; },
     },
     PiterfyFeel: { toast: (o) => { calls.toast.push(o); return { dismiss() {} }; } },
+    PiterfyStatus: { toast: (o) => { calls.toast.push(o); return { dismiss() {} }; } },   // jedno wspólne wejście komunikatów (status.js)
   };
   ctx.window = ctx;
   vm.createContext(ctx);

@@ -4,6 +4,7 @@
     android:layout_height="wrap_content">
 
     <ImageView
+        android:importantForAccessibility="no"
         android:id="@+id/track_cover_image_view"
         android:layout_width="156dp"
         android:layout_height="156dp"

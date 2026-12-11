@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
 import android.content.ClipData;
+import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -11,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
@@ -169,7 +169,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             }
 
             isFirstBatch = true;
-            Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.info(requireContext(), R.string.bottom_sheet_generating_instant_mix);
 
             songBottomSheetViewModel.getInstantMix(activity, song).observe(activity, media -> {
 
@@ -299,7 +299,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
                                     @Override
                                     public void onFailure() {
                                         if (activity.bind == null) return;
-                                        Toast.makeText(activity, R.string.song_bottom_sheet_undo_failure, Toast.LENGTH_SHORT).show();
+                                        PiterfyFeedback.error(activity, R.string.song_bottom_sheet_undo_failure);
                                     }
                                 }))
                                 .show();
@@ -308,7 +308,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
                     @Override
                     public void onFailure() {
                         if (activity.bind == null) return;
-                        Toast.makeText(activity, R.string.playlist_chooser_dialog_toast_remove_failure, Toast.LENGTH_SHORT).show();
+                        PiterfyFeedback.error(activity, R.string.playlist_chooser_dialog_toast_remove_failure);
                     }
 
                     @Override
@@ -337,7 +337,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
                 bundle.putParcelable(Constants.ALBUM_OBJECT, album);
                 NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, bundle);
             } else
-                Toast.makeText(requireContext(), getString(R.string.song_bottom_sheet_error_retrieving_album), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), getString(R.string.song_bottom_sheet_error_retrieving_album));
 
             dismissBottomSheet();
         }));
@@ -351,7 +351,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
                 NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
             } else
-                Toast.makeText(requireContext(), getString(R.string.song_bottom_sheet_error_retrieving_artist), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), getString(R.string.song_bottom_sheet_error_retrieving_artist));
 
             dismissBottomSheet();
         }));
@@ -367,7 +367,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
                 refreshShares();
                 dismissBottomSheet();
             } else {
-                Toast.makeText(requireContext(), getString(R.string.share_unsupported_error), Toast.LENGTH_SHORT).show();
+                PiterfyFeedback.error(requireContext(), getString(R.string.share_unsupported_error));
                 dismissBottomSheet();
             }
         }));
@@ -435,7 +435,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         chip.setOnLongClickListener(v -> {
             AssetLinkUtil.copyToClipboard(requireContext(), assetLink);
-            Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, id), Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, id));
             return true;
         });
 
@@ -480,7 +480,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         view.setOnClickListener(v -> ((MainActivity) requireActivity()).openAssetLink(assetLink, !AssetLinkUtil.TYPE_SONG.equals(assetLink.type)));
         view.setOnLongClickListener(v -> {
             AssetLinkUtil.copyToClipboard(requireContext(), assetLink);
-            Toast.makeText(requireContext(), getString(R.string.asset_link_copied_toast, assetLink.id), Toast.LENGTH_SHORT).show();
+            PiterfyFeedback.success(requireContext(), getString(R.string.asset_link_copied_toast, assetLink.id));
             return true;
         });
     }

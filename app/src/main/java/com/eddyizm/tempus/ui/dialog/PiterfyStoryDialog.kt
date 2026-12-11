@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.dialog
 
 import android.app.Dialog
+import com.eddyizm.tempus.util.PiterfyFeedback
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
@@ -19,7 +20,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -324,7 +324,7 @@ class PiterfyStoryDialog : DialogFragment(), PiterfyStoryView.Listener {
                     ?: throw IllegalStateException("insert")
                 ctx.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 ctx.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-                Toast.makeText(ctx, R.string.story_saved, Toast.LENGTH_SHORT).show()
+                PiterfyFeedback.success(ctx, R.string.story_saved)
             } else {
                 // przed Androidem 10 zapis do galerii wymagałby uprawnienia, więc tam „zapisz” otwiera zwykłe udostępnianie
                 val folder = File(ctx.cacheDir, "wrapped").apply { mkdirs() }
@@ -342,7 +342,7 @@ class PiterfyStoryDialog : DialogFragment(), PiterfyStoryView.Listener {
             }
             bitmap.recycle()
         } catch (_: Exception) {
-            Toast.makeText(ctx, R.string.story_save_failed, Toast.LENGTH_LONG).show()
+            PiterfyFeedback.error(ctx, R.string.story_save_failed)
         }
     }
 

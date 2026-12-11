@@ -119,10 +119,11 @@ function makeEnv(options) {
     setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; },
     clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].live = false; },
     PiterfyFeel: { toast: (o) => { calls.toast.push(o); return { dismiss() {} }; } },
+    PiterfyStatus: { toast: (o) => { calls.toast.push(o); return { dismiss() {} }; }, failLine: require('./status-core.js').failLine },   // jedno wspólne wejście komunikatów (status.js)
     PiterfyLibrary: { play: (songs, index) => { calls.plays.push({ songs, index }); return Promise.resolve(); } },
     addEventListener: (type, fn) => winListeners.push({ type, fn }),
   };
-  if (opts.status) ctx.PiterfyStatus = opts.status;
+  if (opts.status) ctx.PiterfyStatus = Object.assign({ toast: ctx.PiterfyStatus.toast }, opts.status);
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(CORE, ctx);

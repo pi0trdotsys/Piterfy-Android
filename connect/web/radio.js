@@ -54,13 +54,9 @@
     const similar = async (id, count) => list(((await subsonic("getSimilarSongs2", { id, count })).similarSongs2 || {}).song);
     const topSongs = async (artist, count) => list(((await subsonic("getTopSongs", { artist, count })).topSongs || {}).song);
 
-    // ── drobne UI: toast (styl .pf-toast z piterfy.css), chip „Radio: …”, zdarzenie dla innych modułów ──
-    function toast(message) {
-      const node = document.createElement("div");
-      node.className = "pf-toast"; node.setAttribute("role", "status"); node.textContent = message;
-      document.body.appendChild(node);
-      setTimeout(() => node.classList.add("pf-toast-out"), 3700);
-      setTimeout(() => node.remove(), 4000);
+    // ── drobne UI: toast (PiterfyStatus.toast), chip „Radio: …”, zdarzenie dla innych modułów ──
+    function toast(message) {   // jedno wspólne miejsce komunikatów: status.js → PiterfyStatus.toast
+      const s = window.PiterfyStatus; return s && typeof s.toast === "function" ? s.toast(message) : null;
     }
     const css = document.createElement("style");
     css.id = "pf-radio-css";
@@ -224,7 +220,7 @@
         const row = document.createElement("div");
         row.className = "pf-radio-row"; row.dataset.pfRadioFor = key;
         const pill = document.createElement("button");
-        pill.type = "button"; pill.className = "pf-radio-pill";
+        pill.type = "button"; pill.className = "pf-radio-pill"; pill.setAttribute("data-pf-needs-net", "");
         pill.innerHTML = ICON + "<span>" + (match[1] === "artist" ? "Radio wykonawcy" : "Radio z albumu") + "</span>";
         pill.addEventListener("click", () => start(match[1] === "artist" ? { artistId: decodeURIComponent(match[2]) } : { albumId: decodeURIComponent(match[2]) }));
         row.appendChild(pill);

@@ -114,6 +114,7 @@ function makeEnv(options) {
     },
     setTimeout: () => 1, clearTimeout: () => {}, setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; },
     PiterfyFeel: { toast: (o) => { calls.toast.push(o); return null; } },
+    PiterfyStatus: { toast: (o) => { calls.toast.push(o); return null; } },   // jedno wspólne wejście komunikatów (status.js)
     PiterfyLibrary: { play: (songs, index, position) => { calls.plays.push({ ids: JSON.parse(JSON.stringify(songs.map((s) => s.id))), index, position }); return Promise.resolve(); } },
     PiterfyListen: { add: (songs) => { calls.queued.push(JSON.parse(JSON.stringify(songs.map((s) => s.id)))); return songs.length; } },
     PiterfyTranscript: { open: () => { calls.transcriptOpen += 1; } },

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Piterfy: kolory o stałej wartości, niezależne od motywu jasny/ciemny/OLED, bo leżą na okładce, ściemnieniu okładki albo na stałej
+  ciemnej powierzchni (odtwarzacz, ekran TV). Wcześniej były wpisane jako #RRGGBB w układach; wartości zostały te same, więc wygląd
+  się nie zmienia. Kolory zależne od motywu to Material3 (?attr/colorOnSurface itd.) i piterfy_tokens_colors.xml.
+  Test PiterfyColorAdoptionTest pilnuje, żeby układy nie wracały do literałów #RRGGBB.
+-->
+<resources>
+    <!-- Tekst i ikony na okładce / ściemnieniu (odtwarzacz, nagłówek albumu i playlisty) -->
+    <color name="piterfy_on_media">#FFFFFFFF</color>
+    <color name="piterfy_on_media_muted">#FFB3B3B3</color>
+    <color name="piterfy_on_media_subtle">#B3FFFFFF</color>
+    <color name="piterfy_on_media_hint">#B8D9C3</color>
+    <!-- Czarny tekst i ikony na jaskrawym akcencie (przyciski, wybrana zakładka, inicjał awatara) -->
+    <color name="piterfy_on_accent">#FF000000</color>
+    <color name="piterfy_media_accent">#FF1ED760</color>
+    <!-- Ściemnienia i półprzezroczyste powierzchnie na okładce -->
+    <color name="piterfy_media_scrim">#80000000</color>
+    <color name="piterfy_media_scrim_soft">#66000000</color>
+    <color name="piterfy_media_chip">#33FFFFFF</color>
+    <color name="piterfy_media_track">#4DFFFFFF</color>
+    <color name="piterfy_media_track_faint">#40FFFFFF</color>
+    <!-- Szare bloki szkieletu listy -->
+    <color name="piterfy_placeholder_block">#FFDDDDDD</color>
+    <!-- Ekran odtwarzacza na telewizorze: stała ciemna zieleń -->
+    <color name="piterfy_tv_bg">#FF080D0B</color>
+    <color name="piterfy_tv_accent">#FF76EFA5</color>
+    <color name="piterfy_tv_on_accent">#FF10241A</color>
+    <color name="piterfy_tv_text_strong">#FFF3FFF7</color>
+    <color name="piterfy_tv_text">#FFE1F3E7</color>
+    <color name="piterfy_tv_text_muted">#FFB6CBBE</color>
+    <color name="piterfy_tv_buffered">#FF627D6C</color>
+    <color name="piterfy_tv_unplayed">#FF334238</color>
+    <!-- Próbki motywów kolorystycznych w ustawieniach wyglądu (pokazują kolor motywu, więc nie zależą od aktualnego) -->
+    <color name="piterfy_swatch_orange">#FFFF5722</color>
+    <color name="piterfy_swatch_green">#FF1DB954</color>
+    <color name="piterfy_swatch_blue">#FF1976D2</color>
+    <color name="piterfy_swatch_purple">#FF7B1FA2</color>
+    <color name="piterfy_swatch_amber">#FFFFA000</color>
+    <color name="piterfy_swatch_teal">#FF00796B</color>
+    <color name="piterfy_swatch_slate">#FF455A64</color>
+</resources>
