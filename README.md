@@ -12,6 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/pi0trdotsys/Piterfy-Android" alt="License"></a>
   <a href="https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml"><img src="https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Piterfy-Android"><img src="https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Piterfy-Android" alt="OpenSSF Scorecard"></a>
 </p>
 
 Piterfy combines a native Android app with a web player built on Navidrome. Listen to your library, discover new tracks with the DJ and return to the music you liked, even without an internet connection.
