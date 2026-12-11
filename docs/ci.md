@@ -30,6 +30,12 @@ uprawnienia tylko do odczytu (`contents: read`) i nie używa sekretów, więc be
   operacyjne, analiza). Job `release` startuje dopiero po jego przejściu (`needs: gate`). Androida testuje i buduje sam job `release` tymi samymi
   poleceniami co dotąd (testy, lint, build obu wariantów z podpisem), dlatego bramka dostaje `android: 'false'`. Logika podpisywania,
   sekrety, nazwy artefaktów i publikacja wydania nie zmieniły się.
+- **Weryfikacja wydania:** APK z `github_release.yml` mają poświadczenie pochodzenia buildu (kto, z którego commita i workflow je zbudował),
+  a wydanie zawiera obok nich `piterfy.sbom.cdx.json` (SBOM w formacie CycloneDX z plików lock, bez zależności Gradle). Sprawdzenie:
+  `gh attestation verify <plik.apk> --repo pi0trdotsys/Piterfy-Android`. Poświadczenie powstaje tylko przy tagu, nie przy ręcznym
+  uruchomieniu. Przed bramką CI job `preflight` sprawdza, czy sekrety podpisu (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS_GITHUB`,
+  `KEY_PASSWORD_GITHUB`) są ustawione, i wymienia brakujące. Podpisywanie się nie zmieniło. Próba bez publikacji: Actions, „Piterfy signed
+  release", „Run workflow" (przy braku tagu pomija publikację i poświadczenie).
 - **Noc (`nightly.yml`):** codziennie o 02:23 UTC pełna bramka (z Androidem) oraz build `assemble*Release` obu wariantów bez podpisu
   (to jedyne miejsce, gdzie R8 i zasoby release są sprawdzane poza wydaniem). Testy instrumentalne są pomijane. Porażka zakłada
   zgłoszenie z etykietą `ci-nightly` albo dopisuje komentarz do otwartego. Można go też uruchomić ręcznie (`workflow_dispatch`).
