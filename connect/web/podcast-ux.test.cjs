@@ -208,7 +208,9 @@ test("wznowienie odcinka w miejscu, do którego przewinięto: podpowiedź wraca 
 test("podłączenie: loader ładuje rdzeń przed modułem, a arkusz dołącza sam moduł", () => {
   const piterfy = read("piterfy.js");
   const block = piterfy.slice(piterfy.indexOf("// piterfy-why-loader\n"), piterfy.indexOf("// piterfy-why-loader-end"));
-  assert.match(block, /Promise\.all\(\["why-core\.js", "podcast-core\.js", "podcast-ux-core\.js"\]\.map\(load\)\)\.then\(\(\) => \["why\.js", "podcast\.js", "podcast-ux\.js"\]\.forEach\(load\)\)/);
+  // rdzenie najpierw, potem moduły; w Lite moduły dochodzą po chwili spokoju (PiterfyDefer.later), w pełnej wersji od razu
+  assert.match(block, /Promise\.all\(\["why-core\.js", "podcast-core\.js", "podcast-ux-core\.js"\]\.map\(load\)\)\.then\(\(\) => \{ if \(window\.PiterfyDefer\) window\.PiterfyDefer\.later\(startUi, 3000\); else startUi\(\); \}\)/);
+  assert.match(block, /const startUi = \(\) => \["why\.js", "podcast\.js", "podcast-ux\.js"\]\.forEach\(load\)/);
   assert.match(SOURCE, /\/piterfy-ui\/podcast-ux\.css/);
   const workflow = fs.readFileSync(path.join(__dirname, "..", "..", ".github", "workflows", "github_release.yml"), "utf8");
   ["podcast-ux-core.js", "podcast-ux.js", "podcast-ux-core.test.cjs", "podcast-ux-toc.test.cjs", "podcast-ux-return.test.cjs", "podcast-ux.test.cjs", "transcript-layout.test.cjs"].forEach((f) => assert.ok(workflow.includes("connect/web/" + f), "CI nie sprawdza " + f));

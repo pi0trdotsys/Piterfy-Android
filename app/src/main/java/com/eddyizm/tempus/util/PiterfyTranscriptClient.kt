@@ -23,7 +23,7 @@ object PiterfyTranscriptClient {
     private const val MISS_CACHE = 60
     private const val MISS_TTL_MS = 10 * 60_000L
     private const val PENDING_RETRY_MS = 20_000L
-    private const val DIR = "piterfy-transcripts"
+    const val DIR = "piterfy-transcripts"
 
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())

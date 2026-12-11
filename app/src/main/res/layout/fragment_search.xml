@@ -21,6 +21,18 @@
             android:paddingTop="64dp"
             android:paddingBottom="@dimen/global_padding_bottom">
 
+            <!--  Uwaga o źródłach (offline, część źródeł nie odpowiedziała)  -->
+            <TextView
+                android:id="@+id/search_unified_note"
+                style="@style/Widget.Piterfy.Caption"
+                android:accessibilityLiveRegion="polite"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/piterfy_space_l"
+                android:paddingTop="@dimen/piterfy_space_s"
+                android:paddingEnd="@dimen/piterfy_space_l"
+                android:visibility="gone" />
+
             <!--  Artist  -->
             <LinearLayout
                 android:id="@+id/search_artist_sector"
@@ -126,6 +138,98 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
+            </LinearLayout>
+
+            <!--  Podcasty: audycje i odcinki (wyszukiwanie zunifikowane)  -->
+            <LinearLayout
+                android:id="@+id/search_podcast_sector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/piterfy_space_s"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/TitleLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_xl"
+                    android:paddingEnd="@dimen/piterfy_space_l"
+                    android:text="@string/piterfy_search_podcasts" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/search_result_show_recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/piterfy_space_s"
+                    android:clipToPadding="false"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_s"
+                    android:paddingEnd="@dimen/piterfy_space_s"
+                    android:paddingBottom="@dimen/piterfy_space_s"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/search_result_episode_recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:paddingTop="@dimen/piterfy_space_s"
+                    android:paddingBottom="@dimen/piterfy_space_s" />
+            </LinearLayout>
+
+            <!--  Transkrypcje: fragmenty rozmów z odcinków  -->
+            <LinearLayout
+                android:id="@+id/search_transcript_sector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/piterfy_space_s"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/TitleLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_xl"
+                    android:paddingEnd="@dimen/piterfy_space_l"
+                    android:paddingBottom="@dimen/piterfy_space_s"
+                    android:text="@string/piterfy_search_transcripts" />
+
+                <LinearLayout
+                    android:id="@+id/search_transcript_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!--  Słówka z trybu nauki  -->
+            <LinearLayout
+                android:id="@+id/search_words_sector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/piterfy_space_s"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/TitleLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/piterfy_space_l"
+                    android:paddingTop="@dimen/piterfy_space_xl"
+                    android:paddingEnd="@dimen/piterfy_space_l"
+                    android:paddingBottom="@dimen/piterfy_space_s"
+                    android:text="@string/piterfy_search_words" />
+
+                <LinearLayout
+                    android:id="@+id/search_words_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <LinearLayout

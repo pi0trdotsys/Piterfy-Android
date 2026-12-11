@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: wyszukiwanie zunifikowane (biblioteka, podcasty, transkrypcje, słówka w jednym polu) -->
+    <string name="piterfy_search_podcasts">Podcasty</string>
+    <string name="piterfy_search_transcripts">W transkrypcjach</string>
+    <string name="piterfy_search_words">Słówka</string>
+    <string name="piterfy_search_note_offline">Offline: szukam tylko w pobranych i w zapisanych słówkach.</string>
+    <string name="piterfy_search_note_partial">Część źródeł nie odpowiedziała, więc wyniki mogą być niepełne.</string>
+    <string name="piterfy_search_word_cd">Słowo %1$s, znaczenie %2$s</string>
+    <string name="piterfy_search_word_due">do powtórki</string>
+</resources>

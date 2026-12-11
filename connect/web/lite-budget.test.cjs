@@ -1,7 +1,9 @@
 /* Budżet trybu Lite (iPad mini 4, Safari 15, 2 GB RAM): sprawdza, ile plików i bajtów ładują loadery z końca piterfy.js na starcie w trybie Lite
  * i że ciężkie moduły się tam nie wkradają. Loadery są uruchamiane w udawanej stronie (vm), więc test zna prawdziwą listę plików, a nie zgadywaną.
  *
- * Progi pochodzą z pomiaru po odchudzeniu (docs/wip/lite-captions-volume.md): start Lite 28 plików / 482 671 B (przed: 39 / 701 146 B).
+ * Progi pochodzą z pomiaru po odchudzeniu (docs/wip/lite-captions-volume.md): start Lite 28 plików / 482 671 B (przed: 39 / 701 146 B); potem odroczenie
+ * interfejsu podcastów (why.js, podcast.js, podcast-ux.js, ~68 KB) do chwili spokoju: 25 plików, ok. 418 KB na samym starcie. Do tego boot.js dopisuje w Lite
+ * jeszcze lite-governor.js (~5 KB, poza tą listą, bo nie pochodzi z loaderów piterfy.js; jego próg jest niżej).
  * Test nie zastępuje próby na prawdziwym iPadzie, ale łapie najczęstszy błąd: ktoś dokłada kolejny moduł do ścieżki startu Lite.
  * Dodajesz plik świadomie? Dopisz go do LITE_STARTUP i podnieś próg, z uzasadnieniem w commicie. */
 const test = require("node:test");
@@ -70,13 +72,13 @@ const bytes = (files) => files.reduce((sum, f) => sum + size(f), 0);
 const LITE_STARTUP = [
   "cover.css", "cover-core.js", "cover.js", "status-core.js", "status.js", "connect.js", "radio.js", "prefs-core.js", "appearance.js",
   "continue-core.js", "continue.js", "hub-core.js", "hub.js", "why.css", "podcast.css", "why-core.js", "podcast-core.js", "podcast-ux-core.js",
-  "why.js", "podcast.js", "podcast-ux.js", "transcript-core.js", "lite.css", "lite-core.js", "lite.js", "library.js", "offline-core.js", "offline-sync.js",
+  "transcript-core.js", "lite.css", "lite-core.js", "lite.js", "library.js", "offline-core.js", "offline-sync.js",
 ];
 // Moduły, które NIE mogą ładować się na starcie Lite (ciężkie albo dociągane dopiero na żądanie).
 const NOT_AT_STARTUP = [
   "lyrics.js", "lyrics-core.js", "lyrics.css", "transcript.js", "transcript.css", "lang.js", "lang-core.js", "lang.css",
   "stats.js", "stats-core.js", "audit.js", "audit-core.js", "notify.js", "notify-core.js",
-  "lite-captions.js", "lite-captions-core.js", "lite-hint.js",
+  "lite-captions.js", "lite-captions-core.js", "lite-hint.js", "why.js", "podcast.js", "podcast-ux.js",   // trzy ostatnie dochodzą po chwili spokoju (patrz test niżej)
   "miniplayer.js", "crossfade.js", "canvas.js", "glass.js", "morph.js", "speed.js", "artist.js", "radar.js", "dj-core.js", "dj-flow.js", "feel.js", "gestures.js", "wave.js", "motion.css",
 ];
 
@@ -92,11 +94,26 @@ test("start Lite: budżet plików i bajtów (przed odchudzeniem: 39 plików / 70
   const files = await startup({ lite: true });
   const total = bytes(files);
   const css = bytes(files.filter((f) => f.endsWith(".css")));
-  assert.ok(files.length <= 28, "plików: " + files.length + " (próg 28)");
-  assert.ok(total <= 500000, "bajtów: " + total + " (próg 500 000)");
-  assert.ok(css <= 32000, "CSS ładowany przez loadery: " + css + " (próg 32 000)");
-  assert.ok(size("lite.css") <= 24000, "lite.css: " + size("lite.css") + " (próg 24 000)");
-  assert.ok(size("lite.js") <= 40000, "lite.js: " + size("lite.js") + " (próg 40 000)");
+  assert.ok(files.length <= 25, "plików: " + files.length + " (próg 25)");
+  assert.ok(total <= 425000, "bajtów: " + total + " (próg 425 000)");
+  assert.ok(css <= 28000, "CSS ładowany przez loadery: " + css + " (próg 28 000)");
+  assert.ok(size("lite.css") <= 20000, "lite.css: " + size("lite.css") + " (próg 20 000)");
+  assert.ok(size("lite.js") <= 36000, "lite.js: " + size("lite.js") + " (próg 36 000)");
+  assert.ok(size("lite-governor.js") <= 6000, "lite-governor.js: " + size("lite-governor.js") + " (próg 6 000)");
+  assert.ok(total + size("lite-governor.js") <= 430000, "start Lite razem z regulatorem timerów (próg 430 000)");
+});
+
+test("Lite: interfejs podcastów (why.js, podcast.js, podcast-ux.js) dochodzi po chwili spokoju albo przy pierwszym dotyku, a nie na starcie", async () => {
+  const late = ["why.js", "podcast.js", "podcast-ux.js"];
+  const startupFiles = await startup({ lite: true });
+  late.forEach((f) => assert.ok(!startupFiles.includes(f), f + " nie na starcie"));
+  ["why-core.js", "podcast-core.js", "podcast-ux-core.js", "why.css", "podcast.css"].forEach((f) => assert.ok(startupFiles.includes(f), f + " zostaje na starcie (korzysta z niego strona startowa)"));
+  const afterTimer = await startup({ lite: true, flushTimers: true });
+  late.forEach((f) => assert.ok(afterTimer.includes(f), f + " po czasie"));
+  const afterTouch = await startup({ lite: true, events: [{ name: "touchstart" }] });
+  late.forEach((f) => assert.ok(afterTouch.includes(f), f + " po dotyku"));
+  const full = await startup({ lite: false });
+  late.forEach((f) => assert.ok(full.includes(f), f + " w pełnej wersji ładuje się od razu, bez zmian"));
 });
 
 test("start Lite jest wyraźnie lżejszy niż pełna wersja", async () => {

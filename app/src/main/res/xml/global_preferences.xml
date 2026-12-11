@@ -63,6 +63,11 @@
             android:summary="@string/offprep_pref_summary" />
 
         <Preference
+            android:key="piterfy_cache_usage"
+            android:title="@string/cacheu_pref_title"
+            android:summary="@string/cacheu_pref_summary" />
+
+        <Preference
             android:key="piterfy_notify"
             android:title="@string/notify_pref_title"
             android:summary="@string/notify_pref_summary" />

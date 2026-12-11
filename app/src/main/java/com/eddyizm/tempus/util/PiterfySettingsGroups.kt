@@ -46,7 +46,7 @@ object PiterfySettingsGroups {
             "streaming_cache_size", "image_cache_size", "streaming_cache_storage", "download_storage", "set_download_directory",
             "delete_download_storage", "sync_starred_tracks_for_offline_use", "sync_starred_albums_for_offline_use",
             "sync_starred_artists_for_offline_use", "download_wifi_only", "precache_tracks_count", "precache_wifi_only",
-            "audio_transcode_download", "audio_transcode_format_download", "max_bitrate_download", "piterfy_offline_prep",
+            "audio_transcode_download", "audio_transcode_format_download", "max_bitrate_download", "piterfy_offline_prep", "piterfy_cache_usage",
             "auto_download_lyrics") +
         // Serwer i połączenie: biblioteka, sieć, jakość strumienia
         keys(Group.SERVER,

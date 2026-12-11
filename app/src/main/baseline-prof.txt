@@ -1,0 +1,125 @@
+# Piterfy: ręcznie napisany baseline profile (Baseline Profile Format).
+#
+# Dlaczego ręcznie: nie ma tu urządzenia ani modułu Macrobenchmark, który wygenerowałby go z prawdziwego przebiegu.
+# Reguły z wildcardami obejmują ścieżki, które na pewno działają przy zimnym starcie, na ekranie głównym, na listach,
+# w odtwarzaczu i w podcastach. Profil nie zmienia zachowania aplikacji, tylko mówi ART, co skompilować z góry (AOT)
+# zamiast interpretować i kompilować JIT przy pierwszym użyciu.
+#
+# Składnia: H = metoda „gorąca", S = używana przy starcie, P = po starcie. `**` obejmuje dowolny ciąg.
+# Reguły bez dopasowania są pomijane (profgen tylko ostrzega), więc usunięta klasa niczego nie psuje.
+#
+# Jak wygenerować prawdziwy profil i porównać czasy: docs/performance.md.
+
+# --- Start procesu: Application, motyw, preferencje, połączenie, zadania w tle ---
+HSPLcom/eddyizm/tempus/App;->**(**)**
+Lcom/eddyizm/tempus/App;
+HSPLcom/eddyizm/tempus/helper/ThemeHelper**;->**(**)**
+HSPLcom/eddyizm/tempus/util/Preferences;->**(**)**
+Lcom/eddyizm/tempus/util/Preferences;
+HSPLcom/eddyizm/tempus/util/ClientCertManager;->**(**)**
+HSPLcom/eddyizm/tempus/util/PiterfyConnection**;->**(**)**
+HSPLcom/eddyizm/tempus/util/PiterfyMotion**;->**(**)**
+HSPLcom/eddyizm/tempus/util/PiterfyCover**;->**(**)**
+HSPLcom/eddyizm/tempus/util/CacheUtil;->**(**)**
+HSPLcom/eddyizm/tempus/util/Constants;->**(**)**
+HSPLcom/eddyizm/tempus/util/MusicUtil;->**(**)**
+HSPLcom/eddyizm/tempus/util/UIUtil;->**(**)**
+HSPLcom/eddyizm/tempus/util/Util;->**(**)**
+HSPLcom/eddyizm/tempus/service/PiterfyJobPlan;->**(**)**
+HSPLcom/eddyizm/tempus/service/PiterfyNotifier;->**(**)**
+HSPLcom/eddyizm/tempus/appearance/**;->**(**)**
+
+# --- Aktywność główna: układ, nawigacja, dolny panel odtwarzacza, szkło, przejścia ---
+HSPLcom/eddyizm/tempus/ui/activity/MainActivity;->**(**)**
+Lcom/eddyizm/tempus/ui/activity/MainActivity;
+HSPLcom/eddyizm/tempus/databinding/ActivityMainBinding;->**(**)**
+HSPLcom/eddyizm/tempus/navigation/**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyGlass**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyTransitions**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyWindow**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyConnectionBanner**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/MainViewModel;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/PlayerBottomSheetViewModel;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/PlaybackViewModel;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/base/**;->**(**)**
+
+# --- Ekran główny: zakładki, panel Piterfy, listy poziome, okładki ---
+HSPLcom/eddyizm/tempus/ui/fragment/HomeFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/HomeTab**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/LandingFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyHomePanel**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfySkeletonView**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyStateView**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/HomeViewModel;->**(**)**
+HSPLcom/eddyizm/tempus/repository/AlbumRepository;->**(**)**
+HSPLcom/eddyizm/tempus/repository/ArtistRepository;->**(**)**
+HSPLcom/eddyizm/tempus/repository/SongRepository;->**(**)**
+HSPLcom/eddyizm/tempus/repository/PlaylistRepository;->**(**)**
+HSPLcom/eddyizm/tempus/repository/PodcastRepository;->**(**)**
+HSPLcom/eddyizm/tempus/repository/QueueRepository;->**(**)**
+HSPLcom/eddyizm/tempus/repository/SystemRepository;->**(**)**
+HSPLcom/eddyizm/tempus/database/**;->**(**)**
+HSPLcom/eddyizm/tempus/subsonic/**;->**(**)**
+HSPLcom/eddyizm/tempus/glide/**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyCoverArt**;->**(**)**
+
+# --- Listy i adaptery (RecyclerView): onCreateViewHolder / onBindViewHolder i diffy ---
+HSPLcom/eddyizm/tempus/ui/adapter/**;->**(**)**
+HSPLcom/eddyizm/tempus/interfaces/**;->**(**)**
+HSPLcom/eddyizm/tempus/helper/recyclerview/**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/LibraryFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/AlbumPageFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/AlbumCatalogueFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/ArtistPageFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/ArtistCatalogueFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PlaylistPageFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/SearchFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/DownloadFragment;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/Library**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/Album**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/Artist**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/Playlist**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/Search**;->**(**)**
+
+# --- Odtwarzacz: serwis, sesja, kolejka, okładka, tekst, sterowanie ---
+HSPLcom/eddyizm/tempus/service/BaseMediaService;->**(**)**
+HSPLcom/eddyizm/tempus/service/BaseSessionCallback;->**(**)**
+HSPLcom/eddyizm/tempus/service/MediaManager;->**(**)**
+HSPLcom/eddyizm/tempus/service/MediaServiceExtension**;->**(**)**
+HSPLcom/eddyizm/tempus/service/QueuePreloader**;->**(**)**
+HSPLcom/eddyizm/tempus/service/SyncBitmapLoader**;->**(**)**
+HSPLcom/eddyizm/tempus/service/PiterfySmartPlayback**;->**(**)**
+HSPLcom/eddyizm/tempus/service/PiterfyCrossfade**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PlayerBottomSheetFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PlayerControllerFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PlayerCoverFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PlayerQueueFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PlayerLyricsFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/pager/**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/NowPlayingArtworkPager**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyWaveformTimeBar**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyProgressRing**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyHeartBurst**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyLyric**;->**(**)**
+
+# --- Podcasty: sterowanie, transkrypcja, rozdziały, odcinki ---
+HSPLcom/eddyizm/tempus/service/PiterfyPodcast**;->**(**)**
+HSPLcom/eddyizm/tempus/service/PiterfyAdSkipper**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyPodcastControls**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyTranscriptPanel**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/components/PiterfyEpisodeDetail**;->**(**)**
+HSPLcom/eddyizm/tempus/ui/fragment/PiterfyPodcastShowFragment;->**(**)**
+HSPLcom/eddyizm/tempus/ui/dialog/PiterfyChaptersSheet**;->**(**)**
+HSPLcom/eddyizm/tempus/viewmodel/PiterfyPodcastViewModel;->**(**)**
+
+# --- Biblioteki na ścieżce startu i przewijania ---
+HSPLandroidx/recyclerview/widget/**;->**(**)**
+HSPLandroidx/fragment/app/**;->**(**)**
+HSPLandroidx/navigation/**;->**(**)**
+HSPLandroidx/lifecycle/**;->**(**)**
+HSPLandroidx/preference/PreferenceManager;->**(**)**
+HSPLcom/bumptech/glide/**;->**(**)**
+HSPLcom/google/android/material/bottomsheet/**;->**(**)**
+HSPLcom/google/android/material/bottomnavigation/**;->**(**)**
+HSPLandroidx/media3/session/MediaBrowser**;->**(**)**
+HSPLandroidx/media3/session/MediaController**;->**(**)**

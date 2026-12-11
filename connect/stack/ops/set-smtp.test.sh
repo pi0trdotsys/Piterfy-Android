@@ -93,7 +93,7 @@ eq "$(grep -c '^SMTP_HOST=' "$STACK/.env")" 1 "dokładnie jeden SMTP_HOST"
 eq "$(ls "$STACK"/.env.bak-smtp-* 2>/dev/null | wc -l | tr -d ' ')" 1 "powstała kopia .env.bak-smtp-*"
 if grep -q "stare-haslo" "$STACK"/.env.bak-smtp-* 2>/dev/null; then ok "kopia zawiera dawną zawartość"; else bad "kopia nie zawiera dawnej zawartości"; fi
 eq "$(ls -A "$STACK" | grep -c '^\.env\.new')" 0 "brak plików tymczasowych .env.new.*"
-perm() { stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1"; }
+perm() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }   # GNU najpierw: na Linuksie `stat -f` to status systemu plików
 eq "$(perm "$STACK/.env")" 640 "uprawnienia .env zachowane (640)"
 eq "$(perm "$(ls "$STACK"/.env.bak-smtp-* | head -1)")" 640 "kopia ma te same uprawnienia"
 

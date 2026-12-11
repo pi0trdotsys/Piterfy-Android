@@ -98,6 +98,18 @@ test("boot.js w trybie Lite nie ładuje szkła ani speed.js, a zasłona jest pro
   assert.ok(r.timers.some(([, ms]) => ms === 4000));
 });
 
+test("boot.js: tryb Lite dopisuje regulator timerów zaraz po lite.css (przed resztą skryptów), pełna wersja go nie ładuje", () => {
+  const on = runBoot({ search: "?lite=1" });
+  const css = on.written.indexOf('id="pf-lite-css"');
+  const governor = on.written.indexOf('src="/piterfy-ui/lite-governor.js?v=123-boot-1"');
+  assert.ok(css >= 0 && governor > css, "lite-governor.js ma iść po lite.css");
+  const firstOtherScript = on.written.search(/<script src="\/piterfy-ui\/(?!lite-governor)/);
+  assert.ok(firstOtherScript < 0 || governor < firstOtherScript, "regulator musi być przed każdym innym skryptem Piterfy");
+  assert.match(runBoot({ store: { "pf-lite": "1" } }).written, /lite-governor\.js/);
+  assert.doesNotMatch(runBoot({}).written, /lite-governor/);
+  assert.doesNotMatch(runBoot({ search: "?lite=0", store: { "pf-lite": "1" } }).written, /lite-governor/);
+});
+
 test("boot.js: stary Safari (brak AbortSignal.timeout i spółki) dostaje compat-core.js przed resztą", () => {
   const old = runBoot({ oldBrowser: true });
   assert.match(old.written, /compat-core\.js\?v=123-boot-1/);

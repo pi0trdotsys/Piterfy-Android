@@ -60,14 +60,38 @@ public class App extends Application {
 
         ClientCertManager.setupSslSocketFactory(context);
         com.eddyizm.tempus.util.PiterfyConnectionMonitor.install(context);  // Piterfy: stan połączenia (belka offline / serwer nie odpowiada)
-        com.eddyizm.tempus.service.PiterfyPodcastDownloads.schedule(context);
-        com.eddyizm.tempus.service.PiterfyUpdateJob.schedule(context);
-        com.eddyizm.tempus.service.PiterfyAppearanceJob.schedule(context);
-        com.eddyizm.tempus.service.PiterfyFavoriteDownloads.schedule(context);
-        com.eddyizm.tempus.service.PiterfyOfflinePrep.schedule(context);  // Przygotuj offline: planuje albo usuwa zadanie wg ustawień
-        com.eddyizm.tempus.service.PiterfyNotifier.ensureChannels(context);   // kanały powiadomień o nowościach (osobne wyciszanie w systemie)
-        com.eddyizm.tempus.service.PiterfyNotifyJob.schedule(context);        // powiadomienia o nowościach: planuje albo usuwa zadanie wg ustawień
         com.eddyizm.tempus.util.FavoriteRegistry.onAcceptedSongStar=()->com.eddyizm.tempus.service.PiterfyFavoriteDownloads.refreshSoon(context);
+        scheduleBackgroundWork(context);
+    }
+
+    /**
+     * Piterfy: planowanie zadań w tle i kanały powiadomień to rozmowy z systemem przez IPC (JobScheduler,
+     * NotificationManager) — niepotrzebne na ścieżce zimnego startu w wątku głównym. Wszystko jest idempotentne
+     * i nic z tego nie jest potrzebne przed pierwszą klatką, więc idzie do osobnego wątku.
+     */
+    @OptIn(markerClass = UnstableApi.class)
+    private static void scheduleBackgroundWork(Context context) {
+        Thread worker = new Thread(() -> {
+            runStartupStep("podcasts", () -> com.eddyizm.tempus.service.PiterfyPodcastDownloads.schedule(context));
+            runStartupStep("update", () -> com.eddyizm.tempus.service.PiterfyUpdateJob.schedule(context));
+            runStartupStep("appearance", () -> com.eddyizm.tempus.service.PiterfyAppearanceJob.schedule(context));
+            runStartupStep("favorites", () -> com.eddyizm.tempus.service.PiterfyFavoriteDownloads.schedule(context));
+            runStartupStep("offline", () -> com.eddyizm.tempus.service.PiterfyOfflinePrep.schedule(context));  // Przygotuj offline: planuje albo usuwa zadanie wg ustawień
+            runStartupStep("cache", () -> com.eddyizm.tempus.service.PiterfyCacheJob.schedule(context));         // sprzątanie pamięci podręcznej: raz na dobę, tylko podczas ładowania
+            runStartupStep("channels", () -> com.eddyizm.tempus.service.PiterfyNotifier.ensureChannels(context));   // kanały powiadomień o nowościach (osobne wyciszanie w systemie)
+            runStartupStep("notify", () -> com.eddyizm.tempus.service.PiterfyNotifyJob.schedule(context));        // powiadomienia o nowościach: planuje albo usuwa zadanie wg ustawień
+        }, "PiterfyStartup");
+        worker.setPriority(Thread.MIN_PRIORITY);
+        worker.start();
+    }
+
+    // Jeden zepsuty krok nie może zatrzymać pozostałych ani wywrócić aplikacji w wątku tła.
+    private static void runStartupStep(String name, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException e) {
+            android.util.Log.w("App", "Startup step failed: " + name, e);
+        }
     }
 
     public static App getInstance() {

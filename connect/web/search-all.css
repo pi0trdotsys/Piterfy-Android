@@ -1,0 +1,11 @@
+/* Piterfy — dodatkowe sekcje karty wyszukiwania na stronie „Podcasty” (search-all.js): odcinki, audycje i słówka pod wynikami z transkrypcji. */
+.pf-all{margin:12px 0 0}
+.pf-all h3{margin:14px 0 6px;font-size:15px;font-weight:700}
+.pf-all ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pf-all li{padding:10px 12px;border-radius:12px;background:#ffffff0d}
+.pf-all li strong{display:block}
+.pf-all li em,.pf-all li small{display:block;opacity:.75;font-style:normal;font-size:13px}
+.pf-all li p{margin:4px 0 0;font-size:14px}
+.pf-all a,.pf-all button{min-height:44px;display:inline-flex;align-items:center}
+.pf-all a{color:inherit;text-decoration:underline}
+.pf-all-note{margin:8px 0 0;opacity:.75;font-size:13px}

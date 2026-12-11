@@ -25,7 +25,7 @@ import java.util.concurrent.Executors
  */
 class PiterfyUpdateJob : JobService() {
     companion object {
-        private const val JOB = 72851
+        private const val JOB = 72891  // 72851/72852 zajmuje PiterfyFavoriteDownloads (kolidowało)
         private const val CHANNEL = "piterfy_update"
         private const val NOTIFICATION = 72851
 

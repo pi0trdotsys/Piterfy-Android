@@ -278,6 +278,12 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             return true;
         });
 
+        Preference cacheUsage = findPreference("piterfy_cache_usage");
+        if (cacheUsage != null) cacheUsage.setOnPreferenceClickListener(p -> {
+            com.eddyizm.tempus.ui.dialog.PiterfyCacheUsageDialog.show(requireContext());
+            return true;
+        });
+
         Preference newsNotify = findPreference("piterfy_notify");
         if (newsNotify != null) newsNotify.setOnPreferenceClickListener(p -> {
             com.eddyizm.tempus.ui.dialog.PiterfyNotifyDialog.show(requireContext());

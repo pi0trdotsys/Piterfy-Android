@@ -34,8 +34,8 @@ android {
         //noinspection OldTargetApi
         targetSdk = 37
 
-        versionCode 96
-        versionName '4.29.0-piterfy.48'  // Piterfy: wersja Tempus + numer wydania Piterfy
+        versionCode 97
+        versionName '4.29.0-piterfy.49'  // Piterfy: wersja Tempus + numer wydania Piterfy
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {
@@ -131,6 +131,8 @@ dependencies {
     implementation libs.androidx.splashscreen
     implementation libs.androidx.appcompat
     implementation libs.androidx.swiperefreshlayout
+    // Piterfy: instaluje baseline-prof.txt (app/src/main) przy pierwszym uruchomieniu, także poza Google Play
+    implementation libs.androidx.profileinstaller
 
     // Compose
     implementation platform(libs.androidx.compose.bom)
