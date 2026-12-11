@@ -18,6 +18,10 @@ Piterfy łączy natywną aplikację Android z odtwarzaczem webowym opartym na Na
 
 ## Zobacz Piterfy
 
+| Ekran główny | Biblioteka | Odtwarzacz | Ustawienia |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/android-home.png" alt="Piterfy na Androidzie: ekran główny z DJ-em, Odkrywaj, ulubionymi i paskiem odtwarzania" width="190"> | <img src="docs/screenshots/android-biblioteka.png" alt="Piterfy na Androidzie: biblioteka z folderami, albumami i wykonawcami" width="190"> | <img src="docs/screenshots/android-odtwarzacz.png" alt="Piterfy na Androidzie: odtwarzacz z falą dźwięku, jakością i oceną rekomendacji" width="190"> | <img src="docs/screenshots/android-ustawienia.png" alt="Piterfy na Androidzie: ustawienia z sekcją Najczęściej zmieniane" width="190"> |
+
 ![Piterfy Web: strona startowa z biblioteką, playlistami Odkrywaj i paskiem odtwarzania](docs/screenshots/web-biblioteka.jpg)
 
 | Android · osobny katalog podcastów | Web · Piterfy DJ |

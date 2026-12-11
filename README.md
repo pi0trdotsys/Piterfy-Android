@@ -19,6 +19,10 @@ Piterfy combines a native Android app with a web player built on Navidrome. List
 
 ## See Piterfy
 
+| Home | Library | Player | Settings |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/android-home.png" alt="Piterfy on Android: home screen with the DJ, Discover, favourites and the player bar" width="190"> | <img src="docs/screenshots/android-biblioteka.png" alt="Piterfy on Android: library with folders, albums and artists" width="190"> | <img src="docs/screenshots/android-odtwarzacz.png" alt="Piterfy on Android: the player with the waveform, sound quality and recommendation feedback" width="190"> | <img src="docs/screenshots/android-ustawienia.png" alt="Piterfy on Android: settings with the Most changed section" width="190"> |
+
 ![Piterfy Web: home page with the library, Discover playlists and the player bar](docs/screenshots/web-biblioteka.jpg)
 
 | Android · separate podcast catalogue | Web · Piterfy DJ |
