@@ -6,10 +6,32 @@ on:
 permissions:
   contents: write
 jobs:
+  # Tylko sprawdza, czy sekrety podpisu są ustawione (nazwy, nigdy wartości), zanim ruszy długa bramka CI.
+  preflight:
+    name: Sekrety podpisu
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Sprawdź, czy sekrety podpisu są ustawione
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_GITHUB: ${{ secrets.KEY_ALIAS_GITHUB }}
+          KEY_PASSWORD_GITHUB: ${{ secrets.KEY_PASSWORD_GITHUB }}
+        run: |
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS_GITHUB KEY_PASSWORD_GITHUB; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Brak sekretów repozytorium:$missing. Ustaw je w Settings > Secrets and variables > Actions (zobacz PITERFY.md i docs/ci.md)."
+            exit 1
+          fi
   # Wydanie powstaje dopiero po przejściu bramki CI (Python, strona, skrypty operacyjne). Androida testuje i buduje job `release`
   # poniżej tymi samymi poleceniami co zawsze (z podpisem), więc bramka go nie dubluje.
   gate:
     name: Bramka CI
+    needs: preflight
     uses: ./.github/workflows/ci.yml
     with:
       android: ${{ 'false' }}
@@ -19,8 +41,22 @@ jobs:
   release:
     needs: gate
     runs-on: ubuntu-latest
+    # id-token i attestations: tylko do poświadczenia pochodzenia APK (tylko ten job).
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Wypisuje zależności z plików lock; zależności Gradle nie są w nim ujęte. Plik trafia do wydania obok APK.
+      - name: SBOM zależności
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/piterfy.sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -144,6 +180,17 @@ jobs:
           mkdir -p release-maps
           gzip -c app/build/outputs/mapping/tempusRelease/mapping.txt > release-maps/tempus-mapping.txt.gz
           gzip -c app/build/outputs/mapping/degoogledRelease/mapping.txt > release-maps/degoogled-mapping.txt.gz
+      - name: Prepare the SBOM for the release
+        run: |
+          mkdir -p release-sbom
+          cp "$RUNNER_TEMP/piterfy.sbom.cdx.json" release-sbom/
+      - name: Provenance attestation for the APKs
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            app/build/outputs/apk/tempus/release/*.apk
+            app/build/outputs/apk/degoogled/release/*.apk
       - name: Publish verified release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
@@ -154,6 +201,7 @@ jobs:
             app/build/outputs/apk/tempus/release/*.apk
             app/build/outputs/apk/degoogled/release/*.apk
             release-maps/*.gz
+            release-sbom/*.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
