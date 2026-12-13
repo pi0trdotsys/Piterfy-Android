@@ -112,3 +112,6 @@ Gramy na Maxa | https://anchor.fm/s/8e292a0/podcast/rss | last=5
 MKwadrat Podcast | https://mkwadratpodcast.pl/feed/podcast/ | last=3
 Giant Bombcast | https://www.spreaker.com/show/5928697/episodes/feed | last=2
 Kinda Funny Gamescast | https://feeds.megaphone.fm/ROOSTER3727935380 | last=3
+
+# Własny podcast Pitera: technologia, AI, Linux, rynek urządzeń mobilnych (codziennie rano, Robuś i Mila).
+Telefon, który robi wszystko za ciebie | https://muse.ai/podcasts/feed/1555827270939839/5c99c184-34fc-4073-8ffa-9422c11dd3a4 | last=14
