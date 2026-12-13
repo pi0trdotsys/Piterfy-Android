@@ -26,3 +26,10 @@
 
 -keep class **.reflect.TypeToken { *; }
 -keep class * extends **.reflect.TypeToken
+# Piterfy: indeks odcinków podcastów zapisywany Gsonem (PiterfyPodcastLibrary.RawIndex).
+# Bez sygnatur generycznych R8 wycina typ Map<String, ShowIndex> i Gson czyta wartości jako
+# LinkedTreeMap, co kończy się ClassCastException przy wejściu w zakładkę Podcasty (release).
+-keepattributes Signature
+-keep class com.eddyizm.tempus.util.PiterfyPodcastLibrary$RawIndex { *; }
+-keep class com.eddyizm.tempus.util.PiterfyPodcastLibrary$ShowIndex { *; }
+-keep class com.eddyizm.tempus.util.PiterfyPodcastLibrary$Stub { *; }

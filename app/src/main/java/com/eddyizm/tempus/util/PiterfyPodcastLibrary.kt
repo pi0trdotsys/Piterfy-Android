@@ -170,7 +170,9 @@ object PiterfyPodcastLibrary {
         if (json.isNullOrBlank()) return emptyMap()
         return try {
             val raw = gson.fromJson(json, RawIndex::class.java) ?: return emptyMap()
-            raw.entries.orEmpty()
+            // R8 bez sygnatur generycznych potrafi oddać wartości jako LinkedTreeMap;
+            // odrzucamy takie wpisy zamiast wywalać się ClassCastException przy użyciu.
+            raw.entries.orEmpty().filterValues { it is ShowIndex }
         } catch (_: Exception) {
             emptyMap()
         }
