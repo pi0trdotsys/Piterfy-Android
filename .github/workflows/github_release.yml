@@ -4,7 +4,7 @@ on:
     tags: ['v*-piterfy.*']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   # Tylko sprawdza, czy sekrety podpisu są ustawione (nazwy, nigdy wartości), zanim ruszy długa bramka CI.
   preflight:
