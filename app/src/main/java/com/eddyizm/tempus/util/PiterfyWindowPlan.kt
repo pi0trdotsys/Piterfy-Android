@@ -1,5 +1,7 @@
 package com.eddyizm.tempus.util
 
+import kotlin.math.roundToInt
+
 /**
  * Piterfy: układ pełnego odtwarzacza zależny od rozmiaru okna. Czysta logika (bez Androida), żeby dało się ją sprawdzić testem
  * jednostkowym: wybór układu (jednopanelowy jak na telefonie albo dwupanelowy na tablecie, składanym urządzeniu i dużym oknie),
@@ -98,4 +100,16 @@ object PiterfySheetPlan {
      */
     @JvmStatic
     fun settledByUser(wasMoving: Boolean, expanded: Boolean, collapsed: Boolean): Boolean = wasMoving && (expanded || collapsed)
+
+    /**
+     * Dokąd (w pikselach od góry zawartości panelu) rysować wnętrze pełnego odtwarzacza. Zwinięty panel ma [headerPx] nagłówka,
+     * ale sięga jeszcze pod dolną nawigację; przy szklanej (półprzezroczystej) nawigacji przebijały przez nią napisy i przyciski
+     * pełnego odtwarzacza. Wnętrze kończy się więc tam, gdzie zaczyna się nawigacja ([navTopInContent], w układzie zawartości),
+     * lecz nigdy wyżej niż nagłówek. Bez widocznej nawigacji ([navTopInContent] == null) nic się nie przycina.
+     */
+    @JvmStatic
+    fun contentClipBottom(contentHeight: Int, headerPx: Int, navTopInContent: Float?): Int {
+        if (navTopInContent == null) return contentHeight
+        return navTopInContent.roundToInt().coerceIn(headerPx.coerceIn(0, contentHeight), contentHeight)
+    }
 }

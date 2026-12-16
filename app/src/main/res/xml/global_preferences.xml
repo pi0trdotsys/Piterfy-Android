@@ -68,6 +68,11 @@
             android:summary="@string/bg_pref_summary" />
 
         <Preference
+            android:key="piterfy_crash_log"
+            android:title="@string/crash_pref_title"
+            android:summary="@string/crash_pref_summary" />
+
+        <Preference
             android:key="piterfy_cache_usage"
             android:title="@string/cacheu_pref_title"
             android:summary="@string/cacheu_pref_summary" />

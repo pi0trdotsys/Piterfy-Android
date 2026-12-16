@@ -28,6 +28,7 @@ import com.eddyizm.tempus.ui.components.PiterfyCoverArtDrawable;
 import com.eddyizm.tempus.ui.components.PiterfyCoverTileDrawable;
 import com.eddyizm.tempus.util.PiterfyCoverArt;
 import com.eddyizm.tempus.util.PiterfyCoverColors;
+import com.eddyizm.tempus.util.PiterfyCoverRequestPlan;
 import com.eddyizm.tempus.util.PiterfyCoverSize;
 import com.eddyizm.tempus.util.PiterfyMotion;
 import com.eddyizm.tempus.util.Preferences;
@@ -200,7 +201,7 @@ public class CustomGlideRequest {
             this.type = type;
             this.coverId = item;
 
-            if (item != null) {
+            if (PiterfyCoverRequestPlan.fetchesFromServer(type == ResourceType.Folder, item)) {
                 this.item = createUrl(item, Preferences.getImageSize());
             }
 
@@ -230,7 +231,7 @@ public class CustomGlideRequest {
          */
         public Builder size(int dp) {
             this.targetDp = dp;
-            if (coverId != null) {
+            if (PiterfyCoverRequestPlan.fetchesFromServer(type == ResourceType.Folder, coverId)) {
                 float density = appContext.getResources().getDisplayMetrics().density;
                 this.item = createUrl(coverId, PiterfyCoverSize.pick(Preferences.getImageSize(), dp, density));
             }

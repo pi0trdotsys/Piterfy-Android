@@ -110,4 +110,27 @@ class PiterfySheetPlanTest {
         assertFalse(PiterfySheetPlan.settledByUser(wasMoving = false, expanded = true, collapsed = false))   // przywrócony po starcie
         assertFalse(PiterfySheetPlan.settledByUser(wasMoving = true, expanded = false, collapsed = false))   // ukryty
     }
+
+    @Test fun contentIsNotClippedWithoutVisibleNavigation() {
+        assertEquals(2000, PiterfySheetPlan.contentClipBottom(2000, 150, null))
+    }
+
+    @Test fun collapsedContentEndsWhereTheNavigationStarts() {
+        // zwinięty panel: nagłówek 150 px, nawigacja zaczyna się równo pod nim, więc pod nią nie ma nic z pełnego odtwarzacza
+        assertEquals(150, PiterfySheetPlan.contentClipBottom(2000, 150, 150f))
+        // nawigacja wyżej niż nagłówek: nagłówek nigdy nie jest przycinany
+        assertEquals(150, PiterfySheetPlan.contentClipBottom(2000, 150, 40f))
+        assertEquals(150, PiterfySheetPlan.contentClipBottom(2000, 150, -30f))
+    }
+
+    @Test fun expandedOrDraggedPanelShowsEverythingAboveTheNavigation() {
+        assertEquals(900, PiterfySheetPlan.contentClipBottom(2000, 150, 900f))
+        assertEquals(2000, PiterfySheetPlan.contentClipBottom(2000, 150, 2000f))    // nawigacja wyjechała poza panel
+        assertEquals(2000, PiterfySheetPlan.contentClipBottom(2000, 150, 3500f))    // panel schowany albo nawigacja pod ekranem
+    }
+
+    @Test fun clipNeverFailsOnDegenerateSizes() {
+        assertEquals(0, PiterfySheetPlan.contentClipBottom(0, 150, 10f))            // jeszcze bez układu
+        assertEquals(100, PiterfySheetPlan.contentClipBottom(100, 150, 20f))        // nagłówek wyższy niż zawartość
+    }
 }

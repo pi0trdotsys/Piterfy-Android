@@ -82,6 +82,7 @@ class RetrofitClient(subsonic: Subsonic) {
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor(PiterfyEndpointSupportInterceptor())   // Piterfy: funkcja, której serwer nie ma (501), nie jest pytana drugi raz
             .addInterceptor(getHttpLoggingInterceptor())
             .addInterceptor(cacheUtil.offlineInterceptor)
             // Piterfy: wyniki żądań zasilają stan połączenia (belka „offline / serwer nie odpowiada”)

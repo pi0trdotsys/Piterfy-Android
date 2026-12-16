@@ -48,6 +48,8 @@ public class App extends Application {
                 .eventListener(null) //default: null
                 .customCrashDataCollector(null) //default: null
                 .apply();
+        // Piterfy: lokalny dziennik awarii; ZAWSZE po CaocConfig (zawija jego handler, bez I/O na starcie), wyjątek idzie dalej bez zmian
+        com.eddyizm.tempus.util.PiterfyCrashLog.install(this, BuildConfig.VERSION_NAME);
 
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
         // Piterfy: domyślnie ciemny — tak jak Preferences.getTheme()

@@ -632,10 +632,11 @@ public class MainActivity extends BaseActivity {
 
                 @Override
                 public void onSlide(@NonNull View view, float slideOffset) {
-                    animateBottomSheet(slideOffset);
+                    // najpierw nawigacja: przycięcie wnętrza panelu (PiterfyGlass) liczy się z jej aktualnego położenia
                     if (!isLandscape) {
                          animateBottomNavigation(slideOffset, navigationHeight);
                     }
+                    animateBottomSheet(slideOffset);
                     if (lastState == BottomSheetBehavior.STATE_DRAGGING
                             && com.eddyizm.tempus.util.PiterfySheetPlan.crossedThreshold(lastOffset, slideOffset)) {
                         com.eddyizm.tempus.util.PiterfyHaptics.tick(view);

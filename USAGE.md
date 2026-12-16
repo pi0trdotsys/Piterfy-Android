@@ -978,8 +978,24 @@ Telefony Xiaomi, Redmi i POCO (HyperOS/MIUI) oraz kilku innych producentów zatr
 (i ile w trakcie odtwarzania) oraz kilka ostatnich zdarzeń z powodem. Wszystko zostaje na telefonie; dane są dostępne od Androida 11.
 Przycisk **Otwórz ustawienia baterii** prowadzi do listy aplikacji (wybierz dla Piterfy „Nie optymalizuj”), a na Xiaomi pojawia się też skrót do **Autostartu**.
 Po dwóch zatrzymaniach w tygodniu aplikacja raz na dwa tygodnie podpowie to sama. Nie sprawdzono na prawdziwym HyperOS.
+
+### Dziennik awarii (Android)
+
+Gdy aplikacja się wywróci (nieobsłużony wyjątek), Piterfy zapisuje na telefonie krótki wpis: datę, wątek, klasę wyjątku, komunikat i skrócony ślad stosu (do 5 tys. znaków, z początkiem i z końcem, żeby zostało miejsce awarii i przyczyna „Caused by”).
+**Ustawienia → Zaawansowane → Dziennik awarii** pokazuje ostatnie 15 awarii (data, klasa, komunikat). **Kopiuj** wkłada cały dziennik do schowka razem z wersją aplikacji i modelem telefonu, żeby można go było wkleić do zgłoszenia; **Wyczyść** usuwa wpisy (z „Cofnij”).
+
+- **Nic nie jest wysyłane.** Dziennik leży w jednym pliku w pamięci aplikacji; tekst opuszcza telefon dopiero wtedy, gdy sam go skopiujesz. Nie ma nowych uprawnień.
+- **Sekrety są usuwane przed zapisem:** zapytania w adresach URL (`?u=…&t=…&s=…`), loginy w adresie, nagłówki `Authorization` i `Cookie`, tokeny `Bearer`/`Basic` oraz parametry `u=`, `t=`, `s=`, `p=`, `token=`, `apiKey=`, `password=` zamieniają się na `[redacted]`.
+- **Ekran awarii działa jak dotąd.** Dziennik zawija obsługę z CustomActivityOnCrash i zawsze oddaje jej ten sam wyjątek; błąd zapisu dziennika nigdy nie zastępuje prawdziwej awarii.
+- **Czego tu nie ma:** awarie natywne (SIGSEGV), brak odpowiedzi aplikacji (ANR) i zabicie procesu przez system, bo to nie są wyjątki Javy; zabicia są w oknie **Praca w tle**. Nie sprawdzono na prawdziwej awarii na urządzeniu.
 ## Diagnostyka głównego wątku: StrictMode (Piterfy, tylko debug)
 
 - **Co to jest.** W buildach debug aplikacja włącza StrictMode i tylko loguje: odczyty i zapisy dysku, sieć na głównym wątku oraz niezamknięte strumienie, bazy i wycieki aktywności. W wydaniu nie robi nic.
 - **Jak zobaczyć naruszenia.** Podłącz telefon i uruchom `adb logcat -s StrictMode`; każdy wpis ma ślad stosu wskazujący miejsce w kodzie.
 - **Pamięć „ostatnio znane” list** (półki ekranu głównego i Biblioteki) czyta i zapisuje plik w tle (`PiterfyBackground`), a świeża odpowiedź serwera nigdy nie jest przykrywana starszą listą z dysku.
+
+## Funkcje, których serwer nie ma (Piterfy)
+
+- **Pamięć o niewspieranych funkcjach.** Navidrome nie obsługuje podcastów Subsonica. Po pierwszej odpowiedzi HTTP 501 aplikacja zapamiętuje, że ten serwer nie ma danej funkcji, i przez dobę nie pyta o nią ponownie (dotąd każde wejście w Podcasty wysyłało 2–3 zbędne zapytania). Ekrany wyglądają tak samo jak wcześniej, bo odpowiedź i tak nie była „udana”.
+- **Co NIE jest zapamiętywane.** Błędy 500/502/503/504, przekroczenia czasu i brak sieci nigdy nie wyłączają funkcji; 404 liczy się tylko dla kilku opcjonalnych list (podcasty, stacje radiowe, udostępnienia, zakładki) bez identyfikatora. Pamięć dotyczy jednego adresu serwera, więc po przełączeniu na inny serwer zaczyna od zera, a po dobie wygasa sama (serwer mógł zostać zaktualizowany).
+- **Foldery muzyczne bez zapytań o okładki.** Lista „Foldery z muzyką” i indeks wykonawców nie wysyłają już do serwera `getCoverArt` z nazwą w roli identyfikatora (zawsze błąd 70 „Artwork not found”); od razu pokazują ikonę folderu.

@@ -44,7 +44,7 @@ public class MusicIndexAdapter extends RecyclerView.Adapter<MusicIndexAdapter.Vi
         holder.item.musicIndexTitleTextView.setText(artist.getName());
 
         CustomGlideRequest.Builder
-                .from(holder.itemView.getContext(), artist.getName(), CustomGlideRequest.ResourceType.Directory)
+                .from(holder.itemView.getContext(), null, CustomGlideRequest.ResourceType.Directory)   // Piterfy: nazwa to nie identyfikator okładki (zawsze błąd 70), od razu ikona katalogu
                 .build()
                 .into(holder.item.musicIndexCoverImageView);
     }

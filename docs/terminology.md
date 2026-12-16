@@ -25,6 +25,7 @@ zabronionych poniżej. Nowe pojęcie dopisz tutaj, zanim wejdzie do napisów.
 | Ekran opcji | **Ustawienia** | Settings | preferencje | |
 | Serwer muzyki | **Serwer** | Server | | |
 | Działanie aplikacji, gdy nie jest na ekranie | **Praca w tle** | Background activity | działanie w tle | Dotyczy zatrzymywania aplikacji przez system (oszczędzanie baterii); nie mylić z „pobraniami w tle”. |
+| Zapis nieobsłużonych wyjątków aplikacji, tylko na telefonie | **Dziennik awarii** | Crash log | raport błędów, log błędów | Lokalny, nic nie jest wysyłane; „kopiuj” do schowka zamiast „udostępnij”. Nie mylić z „Pracą w tle” (zabicie procesu przez system). |
 
 ## Akcje i komunikaty
 
