@@ -28,7 +28,6 @@ import com.eddyizm.tempus.util.PiterfySheetPlan
 import com.eddyizm.tempus.util.PiterfyMotion
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.color.MaterialColors
-import java.lang.ref.WeakReference
 
 /**
  * Piterfy: „Liquid Glass” — wspólne narzędzia: aktualny plan (siła, tryb), tła ze szkła, instalacja na dolnej nawigacji
@@ -143,7 +142,6 @@ object PiterfyGlass {
             header.background = glass
             if (plan.blur) bindBlur(header, content, glass)
         }
-        clipContentUnderNav(sheet, header)
         val offset = slideOffset.coerceIn(0f, 1f)
         header.background.alpha = (255 * (1f - (offset * 3f).coerceAtMost(1f))).toInt()
         val bg = sheet.background
@@ -154,35 +152,27 @@ object PiterfyGlass {
         }
     }
 
-    private var clipRoot: WeakReference<View>? = null
-
     /**
-     * Zawartość panelu (tło, treść pełnego odtwarzacza, panel boczny) sięga pod dolną nawigację, a ta ze szkłem jest
-     * półprzezroczysta: przy zwiniętym panelu przebijały przez nią napisy jakości, prędkość i inne przyciski pełnego odtwarzacza.
-     * Wnętrze jest więc rysowane tylko nad nawigacją (nagłówek mini odtwarzacza zostaje w całości). Liczone z położenia, nie ze
-     * stanu panelu, więc działa też w trakcie przeciągania; przy zmianie układu liczone ponownie.
+     * Panel odtwarzacza ma pełną wysokość ekranu, a zwinięty pokazuje tylko swoją górę: nagłówek mini odtwarzacza i, pod nim, początek
+     * pełnego odtwarzacza (jakość, prędkość, pomijanie ciszy), który zasłaniała nieprzezroczysta dolna nawigacja. Szklana nawigacja
+     * jest półprzezroczysta, więc te napisy przez nią przebijały. Cały panel jest więc rysowany tylko nad nawigacją (nagłówek zostaje
+     * w całości). Liczone z położenia panelu i nawigacji, a nie ze stanu, więc działa przy przeciąganiu; nie zależy od szkła ani od
+     * tego, czy fragment odtwarzacza już jest w panelu (poprzednia wersja siedziała w [onSheetSlide] i nie wykonywała się po starcie).
+     * Wołane przed każdą klatką z `OnPreDrawListener` w MainActivity.
      */
-    private fun clipContentUnderNav(sheet: View, header: View) {
-        val root = header.parent as? View ?: return
-        if (clipRoot?.get() !== root) {
-            clipRoot = WeakReference(root)
-            root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyContentClip(sheet, root, header) }
-        }
-        applyContentClip(sheet, root, header)
-    }
-
-    private fun applyContentClip(sheet: View, root: View, header: View) {
-        val height = root.height
-        if (height <= 0 || root.width <= 0) return
-        val nav = sheet.rootView.findViewById<View>(com.eddyizm.tempus.R.id.bottom_navigation)
-        val navTop = if (nav != null && nav.visibility == View.VISIBLE && nav.height > 0) nav.top + nav.translationY - sheet.top - root.top else null
-        val headerPx = header.layoutParams?.height?.takeIf { it > 0 } ?: header.height
+    @JvmStatic
+    fun clipSheetUnderNav(sheet: View, nav: View?) {
+        val height = sheet.height
+        val width = sheet.width
+        if (height <= 0 || width <= 0) return
+        val navTop = if (nav != null && nav.visibility == View.VISIBLE && nav.height > 0) nav.top + nav.translationY - (sheet.top + sheet.translationY) else null
+        val headerPx = sheet.resources.getDimensionPixelSize(com.eddyizm.tempus.R.dimen.bottom_sheet_peek_height)
         val bottom = PiterfySheetPlan.contentClipBottom(height, headerPx, navTop)
-        val current = root.clipBounds
+        val current = sheet.clipBounds
         if (bottom >= height) {
-            if (current != null) root.clipBounds = null
-        } else if (current == null || current.bottom != bottom || current.right != root.width) {
-            root.clipBounds = Rect(0, 0, root.width, bottom)
+            if (current != null) sheet.clipBounds = null
+        } else if (current == null || current.bottom != bottom || current.right != width) {
+            sheet.clipBounds = Rect(0, 0, width, bottom)
         }
     }
 

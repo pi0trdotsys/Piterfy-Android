@@ -96,6 +96,7 @@ public class MainActivity extends BaseActivity {
     private FragmentManager fragmentManager;
     private NavHostFragment navHostFragment;
     private BottomNavigationView bottomNavigationView;
+    private android.view.ViewTreeObserver.OnPreDrawListener sheetClipListener;
     private FrameLayout bottomNavigationViewFrame;
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
@@ -353,6 +354,11 @@ public class MainActivity extends BaseActivity {
         connectivityStatusReceiverManager(false);
         if (isFinishing()) PlaylistRepository.resetKeptSync();
         if (!isChangingConfigurations()) ConnectionUtil.expirePingDeferral();
+        if (sheetClipListener != null && bind != null) {
+            android.view.ViewTreeObserver vto = bind.playerBottomSheet.getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnPreDrawListener(sheetClipListener);
+            sheetClipListener = null;
+        }
         bind = null;
     }
 
@@ -463,6 +469,14 @@ public class MainActivity extends BaseActivity {
         bottomSheetController.addCallback(bottomSheetCallback);
         bottomSheetController.replaceFragment(R.id.player_bottom_sheet);
         bottomSheetController.checkAfterStateChanged(mainViewModel);
+
+        // Piterfy: panel odtwarzacza rysowany tylko nad dolną nawigacją (szklana jest półprzezroczysta, a pod nią leży góra pełnego odtwarzacza);
+        // przed każdą klatką, bo panel i nawigacja przesuwają się bez ponownego układu, a fragment odtwarzacza wchodzi do panelu później
+        sheetClipListener = () -> {
+            if (bind != null) com.eddyizm.tempus.ui.components.PiterfyGlass.clipSheetUnderNav(bottomSheetView, bind.bottomNavigation);
+            return true;
+        };
+        bottomSheetView.getViewTreeObserver().addOnPreDrawListener(sheetClipListener);
     }
 
     public void initBackPressedDispatcher() {
@@ -632,7 +646,7 @@ public class MainActivity extends BaseActivity {
 
                 @Override
                 public void onSlide(@NonNull View view, float slideOffset) {
-                    // najpierw nawigacja: przycięcie wnętrza panelu (PiterfyGlass) liczy się z jej aktualnego położenia
+                    // najpierw nawigacja (przycięcie panelu pod nawigacją liczy się z jej położenia w następnej klatce)
                     if (!isLandscape) {
                          animateBottomNavigation(slideOffset, navigationHeight);
                     }
