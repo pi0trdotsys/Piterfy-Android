@@ -95,7 +95,6 @@ public class ArtistSimilarAdapter extends RecyclerView.Adapter<ArtistSimilarAdap
             com.eddyizm.tempus.util.PiterfyActionMenuUi.exposeLongPress(itemView);
             itemView.setOnLongClickListener(v -> onLongClick());
 
-            item.artistNameLabel.setSelected(true);
         }
 
         public void onClick() {

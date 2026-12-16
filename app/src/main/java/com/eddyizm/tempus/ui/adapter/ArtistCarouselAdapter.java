@@ -90,7 +90,6 @@ public class ArtistCarouselAdapter extends RecyclerView.Adapter<ArtistCarouselAd
                 return true;
             });
 
-            item.artistNameLabel.setSelected(true);
         }
     }
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: przełącznik w ustawieniach to MaterialSwitch (jak w oknach dialogowych), a nie systemowy Switch.
+     Dzięki temu włączony i wyłączony stan mają ten sam rozmiar i leżą w jednej linii przy prawej krawędzi,
+     a kolory (ścieżka colorPrimary, kciuk colorOnPrimary) biorą się z motywu, więc akcent jest jeden.
+     Podmienia układ z androidx.preference; id musi zostać android:id/switch_widget. -->
+<com.google.android.material.materialswitch.MaterialSwitch
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/switch_widget"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@null"
+    android:clickable="false"
+    android:focusable="false" />

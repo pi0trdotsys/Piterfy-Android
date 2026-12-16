@@ -16,4 +16,7 @@
     <dimen name="piterfy_space_20">20dp</dimen>
     <!-- Ujemny margines (nakładanie elementów) -->
     <dimen name="piterfy_space_neg_s">-8dp</dimen>
+    <!-- Okładka na półkach Biblioteki (albumy, wykonawcy): ~34% szerokości telefonu (dawniej 172dp = ~42%), żeby na pierwszym ekranie było widać
+         początek kolejnej półki; na tabletach (values-sw600dp/piterfy_shelf.xml) zostaje dawny rozmiar -->
+    <dimen name="piterfy_library_cover">140dp</dimen>
 </resources>

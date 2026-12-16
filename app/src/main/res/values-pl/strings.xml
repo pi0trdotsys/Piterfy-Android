@@ -451,22 +451,22 @@
     <string name="settings_allow_playlist_duplicates">Zezwalaj na dodawania duplikatów do playlist</string>
     <string name="settings_allow_playlist_duplicates_summary">Jeżeli włączone, duplikaty nie będą sprawdzane podczas dodawania do playlisty.</string>
     <string name="settings_audio_transcode_download_format">Format transkodowania</string>
-    <string name="settings_audio_transcode_download_priority_summary">Jeżeli włączone, Piterfy nie będzię wymuszał pobierania utworu z ustawieniami transkodowania wybranymi poniżej.</string>
+    <string name="settings_audio_transcode_download_priority_summary">Piterfy nie wymusza ustawień transkodowania wybranych poniżej przy pobieraniu.</string>
     <string name="settings_audio_transcode_download_priority_title">Priorytetyzuj ustawienia serwera używanego do strumieniowania w pobieraniach</string>
     <string name="settings_audio_transcode_download_summary">Jeżeli włączone, Piterfy będzie pobierał transkodowane utwory.</string>
     <string name="settings_audio_transcode_download_title">Pobieraj transkodowane utwory</string>
     <string name="settings_audio_transcode_format_download">Format transkodowania dla pobierania</string>
     <string name="settings_audio_transcode_format_mobile">Format transkodowania w sieci komórkowej</string>
     <string name="settings_audio_transcode_format_wifi">Format transkodowania w sieci Wi-Fi</string>
-    <string name="settings_audio_transcode_priority_summary">Jeżeli włączone, Piterfy nie będzie wymuszał strumieniowania utworu z ustawieniami transkodowania wybranymi poniżej.</string>
+    <string name="settings_audio_transcode_priority_summary">Piterfy nie wymusza ustawień transkodowania wybranych poniżej przy strumieniowaniu.</string>
     <string name="settings_audio_transcode_priority_title">Priorytetyzuj ustawienia transkodowania serwera</string>
     <string name="settings_audio_transcode_priority_toast">Priorytet przy transkodowaniu utworu danego serwerowi</string>
     <string name="settings_choose_download_folder">Wybierz folder dla pobranych plików muzycznych</string>
     <string name="settings_clear_download_folder">Wyczyść folder pobierania</string>
-    <string name="settings_continuous_play_summary">Gra dalej różnorodnymi, podobnymi utworami z biblioteki, co kilka utworów dorzuca coś nowego i po cichu sprowadza podobne utwory, których jeszcze nie ma na serwerze</string>
+    <string name="settings_continuous_play_summary">Gra dalej podobnymi utworami z biblioteki i dokłada nowe, których nie masz jeszcze na serwerze</string>
     <string name="settings_continuous_play_title">Inteligentne odtwarzanie</string>
     <string name="settings_number_tracks_keep_in_queue">Liczba utworów do utrzymania w kolejce</string>
-    <string name="settings_number_tracks_keep_in_queue_summary">Dostosuj liczbę utworów utrzymywanych w kolejce zanim zostaną dodane utwory z odtwarzania bez przerwy</string>
+    <string name="settings_number_tracks_keep_in_queue_summary">Ile utworów zostaje w kolejce, zanim doda kolejne inteligentne odtwarzanie</string>
     <string name="settings_fallback_to_random_tracks_summary">Odtwarzaj zastępczo losowe utwory jeśli podobne utwory nie są dostępne</string>
     <string name="settings_fallback_to_random_tracks_title">Zastąpienie losowymi utworami</string>
     <string name="settings_covers_cache">Rozmiar cache dla okładek</string>
@@ -481,7 +481,7 @@
 	<string name="settings_song_preload_buffer">Bufor wstępnego ładowania utworów</string>
     <string name="settings_song_preload_buffer_summary">Aktualna wartość: %1$s\nAby zmiany przyniosły efekt musisz zrestartować aplikację ręcznie.</string>
 	<string name="settings_precache_tracks">Ładuj wcześniej następne utwory [Eksperymentalne]</string>
-    <string name="settings_precache_tracks_summary">W pełni ładuj następne utwory z kolejki do pamięci cache w tle, aby pomijanie było natychmiastowe i odtwarzanie mogło przetrwać krótkie utraty sygnału</string>
+    <string name="settings_precache_tracks_summary">Wczytuje w tle następne utwory z kolejki: szybkie pomijanie i odporność na krótkie utraty sygnału</string>
     <string name="settings_precache_wifi_only">Wczytuj wcześniej tylko na Wi-Fi</string>
     <string name="settings_precache_wifi_only_summary">Wstrzymaj wcześniejsze wczytywanie na ograniczonym połączeniu</string>
     <string name="settings_system_equalizer_summary">Zmień ustawienia audio</string>
@@ -492,7 +492,7 @@
     <string name="settings_support_discussion_link">https://github.com/eddyizm/tempus/discussions</string>
     <string name="settings_github_update">Aktualizacje</string>
     <string name="settings_github_update_title">Sprawdzaj dostępność nowych aktualizacji na githubie</string>
-    <string name="settings_github_update_summary">Jeżeli używana jest wersja z githuba, domyślnie aplikacja będzie sprawdzać czy są dostępne nowe wydania apk. Kliknij przełącznik aby, wyłączyć automatyczne sprawdzanie</string>
+    <string name="settings_github_update_summary">Sprawdza nowe wydania APK (wersja z GitHuba). Wyłącz, by nie sprawdzać automatycznie.</string>
     <string name="settings_support_summary">Dołącz do dyskusji i wsparcia społeczności</string>
     <string name="settings_support_title">Wsparcie użytkowników</string>
     <string name="settings_scan_result">Skanowanie: naliczono %1$d utworów</string>
@@ -507,7 +507,7 @@
     <string name="settings_max_bitrate_wifi">Bitrate dla Wi-Fi</string>
     <string name="settings_media_cache">Rozmiar plików cache dla mediów</string>
     <string name="settings_music_directory">Pokaż foldery z muzyką</string>
-    <string name="settings_music_directory_summary">Jeżeli włączone, widoczna będzie sekcja z folderami z muzyką. Weź pod uwagę że żeby funkcja nawigacji po folderach działała poprawnie, serwer musi wspierać tę funkcję.</string>
+    <string name="settings_music_directory_summary">Pokazuje sekcję z folderami muzyki. Serwer musi obsługiwać przeglądanie folderów.</string>
     <string name="settings_podcast">Pokazuj podcasty</string>
     <string name="settings_podcast_summary">Jeżeli włączone, widoczna będzie sekcja z podcastami. Zrestartuj aplikację aby, zmiany przyniosły pełny efekt.</string>
     <string name="settings_playlist_sort">Sortowanie playlist</string>
@@ -539,7 +539,7 @@
     <string name="settings_item_rating">Pokaż oceny elementów</string>
     <string name="settings_item_rating_summary">Jeżeli włączone, ocena elementów oraz czy jest oznaczony jako ulubiony będą pokazywane.</string>
     <string name="settings_queue_syncing_countdown">Timer synchronizacji</string>
-    <string name="settings_queue_syncing_summary">Jeżeli włączone, użytkownik będzie miał możliwość zapisania kolejki i będzie miał możliwość załadowania jej stanu przy otwarciu aplikacji.</string>
+    <string name="settings_queue_syncing_summary">Zapisuje kolejkę i wczytuje ją przy otwarciu aplikacji.</string>
     <string name="settings_queue_syncing_title">Synchronizuj kolejkę odtwarzania dla tego użytkownika [Niedokończone]</string>
     <string name="settings_show_mini_shuffle_button">Pokaż przycisk odtwarzania losowego</string>
     <string name="settings_show_mini_shuffle_button_summary">Jeżeli włączone, pokazuje przycisk losowego odtwarzania, i usuwa przycisk serca w mini odtwarzaczu</string>
@@ -550,7 +550,7 @@
     <string name="settings_enable_drawer_on_landscape">Włącz szufladę w trybie pionowym</string>
     <string name="settings_enable_drawer_on_landscape_summary">Odblokowywuje boczną szufladę trybu poziomego w trybie pionowym.</string>
     <string name="settings_hide_bottom_navbar_on_portrait">Ukryj dolny pasek nawigacji w trybie pionowym [Eksperymentalne]</string>
-    <string name="settings_hide_bottom_navbar_on_portrait_summary">Eksperymentalne. Zwiększa ilość miejsca w pionie przez usunięcie dolnego paska nawigacji. Zmiany przyniosą efekt po restarcie.</string>
+    <string name="settings_hide_bottom_navbar_on_portrait_summary">Eksperymentalne. Więcej miejsca w pionie bez dolnego paska; po restarcie.</string>
     <string name="settings_auto_download_lyrics">Automatyczne pobieranie tesktów</string>
     <string name="settings_auto_download_lyrics_summary">Automatycznie zapisuj teksty jeżeli, są dostępne aby, mogły być wyświetlane offline.</string>
     <string name="settings_replay_gain">Normalizacja głośności (ReplayGain)</string>
@@ -599,7 +599,7 @@
     <string name="settings_loudness_preamp_db">%1$d dB</string>
     <string name="settings_title_replay_gain">Wzmocnienie głośności przy ponownym odtwarzaniu</string>
 	<string name="settings_replay_gain_prevent_clipping_title">Powstrzymuj przycinanie</string>
-    <string name="settings_replay_gain_prevent_clipping_summary">Zmniejsz wzmocnienie gdy tag szczytu głośności utworu lub albumu pokazuje że sygnał zostanie przycięty po zastosowaniu ReplayGain.</string>
+    <string name="settings_replay_gain_prevent_clipping_summary">Zmniejsza wzmocnienie, gdy tag szczytu wskazuje, że ReplayGain przycina sygnał.</string>
     <string name="settings_title_scrobble">Scrobble</string>
     <string name="settings_title_skip_min_star_rating">Ignoruj utwory na podstawie oceny</string>
     <string name="settings_title_skip_min_star_rating_dialog">Utwory z oceną:</string>
@@ -614,9 +614,9 @@
     <string name="settings_transcoded_download">Transkodowane pobieranie</string>
     <string name="settings_version_summary" translatable="false">3.1.0</string>
     <string name="settings_version_title">Wersja</string>
-    <string name="settings_wifi_only_summary">Pytaj o potwierdzenie od użytkownika przed strumieniowaniem przez sieć komórkową.</string>
+    <string name="settings_wifi_only_summary">Pytaj przed strumieniowaniem przez sieć komórkową</string>
     <string name="settings_wifi_only_title">Alert o strumieniowaniu tylko przez Wi-Fi</string>
-    <string name="settings_download_wifi_only_summary">Pobierania zostaną wstrzymane podczas używania danych komórkowych i zostaną automatycznie wznowione po połączeniu z Wi-Fi.</string>
+    <string name="settings_download_wifi_only_summary">Pobieranie wstrzymuje się na danych komórkowych i wznawia po połączeniu z Wi-Fi</string>
     <string name="settings_download_wifi_only_title">Pobieraj tylko przez Wi-Fi</string>
     <string name="share_bottom_sheet_copy_link">Kopiuj link</string>
     <string name="share_bottom_sheet_delete">Usuń udostępnianie</string>

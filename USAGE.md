@@ -908,6 +908,8 @@ Tryb Lite robi teraz mniej pracy, gdy po prostu gra muzyka i nic się nie dzieje
 - **Lżejszy start:** interfejs podcastów (`why.js`, `podcast.js`, `podcast-ux.js`, ok. 68 KB) ładuje się po załadowaniu strony i chwili spokoju albo przy pierwszym dotyku, a nie na starcie. Start Lite to 25 plików i ok. 417 KB (było 28 i 485 KB, a przed pierwszym odchudzaniem 39 i 701 KB), plus mały regulator timerów.
 - **Głośność na iPhonie:** iPhone ma przyciski głośności na boku, więc Lite nie pokazuje tam suwaka i **nie dotyka Web Audio**. Wcześniej suwak kierował cały dźwięk przez dodatkowy graf `AudioContext`, co na starym iPhonie może przerywać dźwięk i psuć odtwarzanie przy zablokowanym ekranie. Na iPadzie suwak działa jak dotąd (tam bez Web Audio nie ma regulacji z aplikacji).
 
+**Małe ekrany (320×568):** na iPhonie SE pierwszej generacji pełny ekran „Teraz gra” mieści się teraz w 320 pt bez przewijania w bok: rząd poprzedni/odtwarzaj/następny i pięć małych przycisków poniżej zwężają się (przyciski ≥ 48 px, odtwarzaj 88 px), tytuł zawija się do dwóch linii, a wykonawca do jednej z „…”. Przy niskim oknie (pasek adresu i dolny pasek Safari zostawiają ok. 460 pt) okładka się zmniejsza, a poniżej 480 pt znika, żeby wszystkie przyciski były widoczne bez przewijania. Sprawdzone w wbudowanej przeglądarce przy 320×568, 320×460 i 568×320 (poziomo: bez przewijania w bok, ekran przewija się w pionie); prawdziwego iPhone'a SE z Safari 15 nie było.
+
 Czego nie sprawdzono: nie było fizycznego iPhone'a SE, więc wszystko wyżej to zmiany z przeglądu kodu i testów (`lite-perf.test.cjs`, `lite-governor.test.cjs`, `lite-budget.test.cjs`), a nie zmierzony zysk.
 
 **Jak zmierzyć na iPhonie SE (z Maca):** w iPhonie włącz Ustawienia → Safari → Zaawansowane → Inspektor WWW, podłącz kablem, na Macu Safari → menu Develop → [nazwa iPhone'a] → aplikacja Piterfy. W zakładce **Osie czasu** nagraj 30 s przy grającej muzyce i przewijaniu listy, potem sprawdź:
@@ -974,9 +976,10 @@ Szczegóły i dodawanie akcji: `docs/ui-actions.md`.
 ### Praca w tle: gdy system zatrzymuje muzykę (Android)
 
 Telefony Xiaomi, Redmi i POCO (HyperOS/MIUI) oraz kilku innych producentów zatrzymują aplikacje w tle, żeby oszczędzać baterię, i potrafią przerwać odtwarzanie.
-**Ustawienia → Odtwarzanie → Praca w tle** pokazuje, czy optymalizacja baterii jest włączona dla Piterfy, ile razy system zatrzymał aplikację w ostatnich 7 dniach
-(i ile w trakcie odtwarzania) oraz kilka ostatnich zdarzeń z powodem. Wszystko zostaje na telefonie; dane są dostępne od Androida 11.
-Przycisk **Otwórz ustawienia baterii** prowadzi do listy aplikacji (wybierz dla Piterfy „Nie optymalizuj”), a na Xiaomi pojawia się też skrót do **Autostartu**.
+**Ustawienia → Odtwarzanie → Praca w tle** pokazuje, czy optymalizacja baterii jest włączona dla Piterfy, jedno zdanie o ostatnich 7 dniach
+(np. „telefon zamknął Piterfy 10 razy, ani razu w trakcie muzyki”; gdy zamknięcia trafiały w muzykę, a oszczędzanie baterii jest włączone, dochodzi rada), pięć
+ostatnich zatrzymań (godzina i powód) oraz osobno, szarym tekstem, zwykłe zamknięcia, które do podsumowania się nie liczą. Wszystko zostaje na telefonie; dane są dostępne od Androida 11.
+Przyciski **Otwórz ustawienia baterii** (lista aplikacji: wybierz dla Piterfy „Nie optymalizuj”) i, na Xiaomi, **Otwórz Autostart** są przypięte na dole okna i zawsze widoczne; przewija się tylko treść.
 Po dwóch zatrzymaniach w tygodniu aplikacja raz na dwa tygodnie podpowie to sama. Nie sprawdzono na prawdziwym HyperOS.
 
 ### Dziennik awarii (Android)

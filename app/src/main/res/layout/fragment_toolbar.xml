@@ -47,7 +47,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="P"
-                    android:textColor="@color/piterfy_on_accent"
+                    android:textColor="?attr/colorOnPrimary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 

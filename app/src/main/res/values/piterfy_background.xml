@@ -7,12 +7,24 @@
     <string name="bg_explain">Some phones (Xiaomi, Redmi, POCO and others) stop apps in the background to save battery, which can cut off music. Nothing here leaves your phone.</string>
     <string name="bg_battery_unrestricted">Battery optimization: off for Piterfy</string>
     <string name="bg_battery_restricted">Battery optimization: on for Piterfy. Choose \"Don\'t optimize\" for Piterfy in the list.</string>
-    <string name="bg_kills_week">Stopped by the system in the last 7 days: %1$d (while playing: %2$d)</string>
+    <plurals name="bg_summary_idle">
+        <item quantity="one">In the last 7 days the phone closed Piterfy %1$d time, never while playing.</item>
+        <item quantity="other">In the last 7 days the phone closed Piterfy %1$d times, never while playing.</item>
+    </plurals>
+    <plurals name="bg_summary_some">
+        <item quantity="one">In the last 7 days the phone closed Piterfy %1$d times, %2$d of them while playing.</item>
+        <item quantity="other">In the last 7 days the phone closed Piterfy %1$d times, %2$d of them while playing.</item>
+    </plurals>
+    <plurals name="bg_summary_all">
+        <item quantity="one">In the last 7 days the phone closed Piterfy %1$d time, while playing.</item>
+        <item quantity="other">In the last 7 days the phone closed Piterfy %1$d times, every time while playing.</item>
+    </plurals>
+    <string name="bg_summary_advice">Turning off battery optimization for Piterfy is worth a try.</string>
     <string name="bg_kills_none">The system has not stopped Piterfy in the last 7 days.</string>
     <string name="bg_unsupported">This Android version does not report why an app was stopped, so no events are recorded.</string>
-    <string name="bg_recent_title">Recent events</string>
-    <string name="bg_event">%1$s · %2$s</string>
-    <string name="bg_event_playing">%1$s · %2$s · was playing</string>
+    <string name="bg_recent_title">Recent stops</string>
+    <string name="bg_normal_title">Normal closes (not counted in the summary)</string>
+    <string name="bg_event_playing">%1$s · while playing</string>
     <string name="bg_open_battery">Open battery settings</string>
     <string name="bg_open_autostart">Open Autostart (Xiaomi)</string>
     <string name="bg_open_failed">Could not open the settings. Find Piterfy in the system app settings.</string>

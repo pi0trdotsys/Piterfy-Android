@@ -71,11 +71,9 @@ public class ShareBottomSheetDialog extends BottomSheetDialogFragment implements
 
         TextView shareTitle = view.findViewById(R.id.share_title_text_view);
         shareTitle.setText(shareBottomSheetViewModel.getShare().getDescription());
-        shareTitle.setSelected(true);
 
         TextView shareSubtitle = view.findViewById(R.id.share_subtitle_text_view);
         shareSubtitle.setText(requireContext().getString(R.string.share_subtitle_item, UIUtil.getReadableDate(share.getExpires())));
-        shareSubtitle.setSelected(true);
 
         TextView copyLink = view.findViewById(R.id.copy_link_text_view);
         copyLink.setOnClickListener(v -> {

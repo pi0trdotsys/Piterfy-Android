@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_title">Statistics for nerds</string>
+    <string name="stats_tile_title">Statistics</string>
     <string name="stats_pref_summary">Library anatomy and server health</string>
     <string name="wrapped_pref_summary">Your month or year in music: story, card and listener type</string>
     <string name="stats_tab_library">Library</string>

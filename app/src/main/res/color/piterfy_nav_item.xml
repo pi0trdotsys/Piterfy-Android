@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: ikony i podpisy dolnej nawigacji. Aktywny w kolorze akcentu motywu, reszta przygaszona; bez stałych kolorów,
+     żeby akcent był jeden (ten sam co chipy, przyciski tekstowe i przełączniki). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="#FFA4EDC2" android:state_checked="true" />
-    <item android:color="#FFAAB9AF" />
+    <item android:color="?attr/colorPrimary" android:state_checked="true" />
+    <item android:color="?attr/colorOnSurfaceVariant" />
 </selector>

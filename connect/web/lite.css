@@ -1,7 +1,6 @@
-/* Piterfy — tryb Lite (słabe urządzenia, np. iPad mini 4 z Safari 15): wszystko pod html[data-pf-lite], ładowane tylko w tym trybie
- * (boot.js dopisuje ten arkusz, gdy pf-lite=1). Zasady: żadnych rozmyć, cieni, gradientów, filtrów i animacji, płaskie ciemne powierzchnie,
- * systemowy krój pisma, dotyk co najmniej 44 px, a odtwarzacz z DUŻYMI przyciskami (dolny pasek + pełny ekran „Teraz gra”, lite.js).
- * Bez nowoczesnych funkcji CSS (zagnieżdżanie, color-mix, dvh, @container): wszystko ma działać w Safari 15. */
+/* Piterfy — tryb Lite (słabe urządzenia, np. iPad mini 4, Safari 15): wszystko pod html[data-pf-lite], ładowane tylko w tym trybie (boot.js).
+ * Bez rozmyć, cieni, gradientów, filtrów i animacji; płaskie ciemne powierzchnie, system font, dotyk ≥ 44 px, DUŻE przyciski odtwarzacza.
+ * Bez nowoczesnych funkcji CSS (zagnieżdżanie, color-mix, dvh, @container). */
 
 html[data-pf-lite] { --pf-lite-bar: 88px; }
 
@@ -19,7 +18,7 @@ html[data-pf-lite] *::after {
   scroll-behavior: auto !important;
   -webkit-tap-highlight-color: transparent;
 }
-/* animacje wyłączone poza kręcącymi się wskaźnikami ładowania (bez nich nie widać, że coś się dzieje) */
+/* animacje wyłączone (poza wskaźnikami ładowania) */
 html[data-pf-lite] :not(.MuiCircularProgress-root):not(.MuiCircularProgress-svg):not(.MuiCircularProgress-circle):not(.MuiLinearProgress-bar):not(.MuiLinearProgress-root),
 html[data-pf-lite] :not(.MuiCircularProgress-root):not(.MuiCircularProgress-svg):not(.MuiCircularProgress-circle)::before,
 html[data-pf-lite] :not(.MuiCircularProgress-root):not(.MuiCircularProgress-svg):not(.MuiCircularProgress-circle)::after {
@@ -27,13 +26,13 @@ html[data-pf-lite] :not(.MuiCircularProgress-root):not(.MuiCircularProgress-svg)
 }
 html[data-pf-lite] :focus-visible { outline: 3px solid #ffffff !important; outline-offset: 2px; }
 
-/* ── 2. krój pisma systemowy (Figtree z Google Fonts nie jest pobierany) ── */
+/* ── 2. krój systemowy ── */
 html[data-pf-lite][data-pf-lite] body,
 html[data-pf-lite][data-pf-lite] body * {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
 }
 
-/* ── 3. płaskie powierzchnie zamiast poświat i gradientów ── */
+/* ── 3. płaskie powierzchnie ── */
 html[data-pf-lite] .pf-home-head::before,
 html[data-pf-lite] .pf-home-head::after,
 html[data-pf-lite] .pf-card-art::after,
@@ -55,7 +54,7 @@ html[data-pf-lite] .pf-ap-dialog::backdrop,
 html[data-pf-lite] dialog::backdrop { background: rgba(0, 0, 0, 0.75) !important; }
 html[data-pf-lite] header.MuiAppBar-root { background: #000000 !important; }
 
-/* ── 4. listy lżejsze dla układu i malowania ── */
+/* ── 4. listy ── */
 html[data-pf-lite] .pf-card,
 html[data-pf-lite] .pf-tile,
 html[data-pf-lite] .audio-lists-panel .audio-item { contain: content; }
@@ -79,8 +78,7 @@ html[data-pf-lite] .pf-sec-head a,
 html[data-pf-lite] .pf-chips a { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; padding-right: 8px; }
 
 /* ── 6. natywny odtwarzacz Navidrome ──
- * Gdy lite.js zbudował własny, natywny panel zostaje w DOM (steruje nim własnymi przyciskami), ale poza ekranem — nie pochłania dotyku
- * ani malowania. Gdy lite.js się nie załaduje (brak data-pf-lite-player), natywny panel dostaje powiększone sterowanie. */
+ * Przy własnym odtwarzaczu natywny panel zostaje w DOM poza ekranem; bez lite.js (brak data-pf-lite-player) dostaje powiększone sterowanie. */
 html[data-pf-lite-player] .react-jinke-music-player-main .music-player-panel,
 html[data-pf-lite-player] .react-jinke-music-player-mobile {
   position: fixed !important; left: -10000px !important; top: 0 !important; width: 760px !important; height: 100px !important;
@@ -174,7 +172,7 @@ html[data-pf-lite]:not([data-pf-lite-player]) .react-jinke-music-player-main .rc
 .pf-lite-one { display: none; position: absolute; right: 12px; bottom: 10px; font-size: 14px; line-height: 1; color: #1db954; }
 .pf-lite-repeat.pf-one .pf-lite-one { display: block; }
 
-/* głośność: suwak, −/+ i wyciszenie (pod „Teraz gra” i w oknie nad paskiem); wszystkie cele dotykowe ≥ 60 px */
+/* głośność: suwak, −/+ i wyciszenie; cele dotykowe ≥ 60 px */
 .pf-lite-volw { width: 100%; max-width: 560px; color: #d0d0d0; font-size: 16px; }
 .pf-lite-volhead { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 2px; }
 .pf-lite-vollabel { font-weight: 700; color: #ffffff; font-variant-numeric: tabular-nums; }
@@ -194,7 +192,7 @@ html[data-pf-lite]:not([data-pf-lite-player]) .react-jinke-music-player-main .rc
 .pf-lite-capsbtn[aria-pressed="true"] svg path { stroke: #1db954; }
 .pf-lite-off { min-height: 48px; padding: 0 22px; border: 1px solid #444444; border-radius: 24px; background: none; color: #b3b3b3; font-size: 15px; flex: 0 0 auto; }
 
-/* poziomo (iPad 1024×768): okładka po lewej, sterowanie po prawej */
+/* poziomo (iPad): okładka z lewej */
 @media (orientation: landscape) and (min-width: 700px) {
   .pf-lite-sheet { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-items: center; align-items: center; column-gap: 44px; row-gap: 14px; padding-left: 40px; padding-right: 40px; }
   .pf-lite-np[data-open="0"] .pf-lite-sheet { display: none; }
@@ -216,8 +214,7 @@ html[data-pf-lite]:not([data-pf-lite-player]) .react-jinke-music-player-main .rc
 }
 
 /* ── 8. napisy (tekst piosenki / transkrypcja ze śledzeniem i tłumaczeniem; lite-captions.js) ──
- * Panel jest ukryty, dopóki „Napisy” nie zostaną włączone na „Teraz gra”. Wtedy okładka, dodatkowe przyciski i głośność znikają, a lista
- * dostaje całą wolną wysokość (siatka: nagłówek, napisy, postęp, sterowanie). Żadnych cieni, rozmyć ani animacji CSS. */
+ * Po włączeniu „Napisy” okładka, dodatkowe przyciski i głośność znikają; lista dostaje wolną wysokość. */
 .pf-lite-cap { display: none; }
 .pf-lite-np[data-open="1"][data-view="captions"] .pf-lite-sheet {
   display: grid; grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px 14px;
@@ -263,9 +260,27 @@ html[data-pf-lite]:not([data-pf-lite-player]) .react-jinke-music-player-main .rc
 .pf-lite-cap-row.pf-on .pf-lite-cap-tr { color: #cfcfcf; font-weight: 400; }
 .pf-lite-cap-list[data-tr="0"] .pf-lite-cap-tr { display: none; }
 
-/* poziomo (iPad 1024×768): pasek postępu w wierszu nagłówka, więc lista dostaje więcej wysokości */
+/* poziomo (iPad) */
 @media (orientation: landscape) and (min-width: 700px) {
   .pf-lite-np[data-open="1"][data-view="captions"] .pf-lite-sheet { grid-template-columns: 60px minmax(0, 1fr) minmax(280px, 44%); grid-template-rows: auto minmax(0, 1fr) auto; }
   .pf-lite-np[data-open="1"][data-view="captions"] .pf-lite-seek { grid-column: 3; grid-row: 1; justify-self: stretch; max-width: none; }
   .pf-lite-np[data-open="1"][data-view="captions"] .pf-lite-main { grid-column: 1 / -1; grid-row: 3; }
 }
+
+/* ── 9. małe ekrany (iPhone SE 1. gen.: 320×568, z paskami Safari ok. 460): rzędy 328 i 338 px wystawały poza 320 pt ── */
+@media (max-width: 340px) {
+  .pf-lite-sheet { padding-left: 16px; padding-right: 16px; }
+  .pf-lite-info .pf-lite-title { font-size: 1.375rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .pf-lite-info .pf-lite-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pf-lite-time { min-width: 46px; }
+  .pf-lite-main { gap: 16px; }
+  .pf-lite-prev, .pf-lite-next { width: 64px; height: 64px; }
+  .pf-lite-play-big { width: 88px; height: 88px; }
+  .pf-lite-sub { gap: 10px; }
+  .pf-lite-small, .pf-lite-close { width: 48px; height: 48px; }
+}
+@media (max-height: 600px) {
+  .pf-lite-sheet { gap: 10px; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .pf-lite-art { max-width: 22vh; max-height: 22vh; }
+}
+@media (max-height: 480px) { .pf-lite-art { display: none; } }

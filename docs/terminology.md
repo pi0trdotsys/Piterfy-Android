@@ -23,8 +23,10 @@ zabronionych poniżej. Nowe pojęcie dopisz tutaj, zanim wejdzie do napisów.
 | Zapamiętane słowa z trybu nauki | **Słówka** | Words | | Słownik użytkownika. |
 | Cała muzyka na serwerze | **Biblioteka** | Library | kolekcja | |
 | Ekran opcji | **Ustawienia** | Settings | preferencje | |
+| Skrót do ekranu statystyk (Ekran główny) | **Statystyki** (pełna nazwa okna: „Statystyki dla nerdów”) | Statistics (window: Statistics for nerds) | | Kafelek jest krótki, żeby nie zawijał się do dwóch linii. |
+| Zbiorcza playlista odkryć | **Wszystkie odkrycia** | All discoveries | | Napis na kafelku Ekranu głównego dla playlisty „Odkrywaj”; playlista z datą zostaje „Odkrywaj 16.12”. |
 | Serwer muzyki | **Serwer** | Server | | |
-| Działanie aplikacji, gdy nie jest na ekranie | **Praca w tle** | Background activity | działanie w tle | Dotyczy zatrzymywania aplikacji przez system (oszczędzanie baterii); nie mylić z „pobraniami w tle”. |
+| Działanie aplikacji, gdy nie jest na ekranie | **Praca w tle** | Background activity | działanie w tle | Dotyczy zatrzymywania aplikacji przez system (oszczędzanie baterii); nie mylić z „pobraniami w tle”. W podsumowaniu: „telefon zamknął Piterfy N razy” (nie „ubił”, nie „zabił”). |
 | Zapis nieobsłużonych wyjątków aplikacji, tylko na telefonie | **Dziennik awarii** | Crash log | raport błędów, log błędów | Lokalny, nic nie jest wysyłane; „kopiuj” do schowka zamiast „udostępnij”. Nie mylić z „Pracą w tle” (zabicie procesu przez system). |
 
 ## Akcje i komunikaty

@@ -165,7 +165,6 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
             cover = root.findViewById(R.id.artist_catalogue_cover_image_view);
             name = root.findViewById(R.id.artist_name_label);
 
-            name.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
             // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania

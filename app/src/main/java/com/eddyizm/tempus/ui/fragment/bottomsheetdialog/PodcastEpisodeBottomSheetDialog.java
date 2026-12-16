@@ -84,7 +84,6 @@ public class PodcastEpisodeBottomSheetDialog extends BottomSheetDialogFragment i
         TextView titlePodcast = view.findViewById(R.id.podcast_title_text_view);
         titlePodcast.setText(podcastEpisodeBottomSheetViewModel.getPodcastEpisode().getTitle());
 
-        titlePodcast.setSelected(true);
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);
         playNext.setOnClickListener(v -> {

@@ -210,8 +210,10 @@ public class ToolbarFragment extends Fragment {
         boolean visible = canChoose && isLibraryScopedScreen() && isLibraryScopedTab();
 
         // Podcast and Radio are the tabs the library never reaches, so the line carries the
-        // server instead of nothing. No caret there, since nothing is tappable.
-        boolean showServerName = !visible && serverName != null && isLibraryScopedScreen();
+        // server instead of nothing. No caret there, since nothing is tappable. A server named
+        // like the app would only repeat the title above it, so the line is left out then.
+        boolean showServerName = !visible && isLibraryScopedScreen()
+                && com.eddyizm.tempus.util.PiterfyToolbarPlan.showServerLine(serverName, getString(R.string.app_name));
 
         bind.toolbarTitleContainer.setClickable(visible);
         bind.toolbarMusicLibraryTextView.setVisibility(visible || showServerName ? View.VISIBLE : View.GONE);

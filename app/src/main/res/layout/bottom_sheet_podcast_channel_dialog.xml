@@ -29,7 +29,7 @@
             style="@style/LabelMedium"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:ellipsize="marquee"
+            android:ellipsize="end"
             android:paddingStart="@dimen/piterfy_space_m"
             android:paddingEnd="@dimen/piterfy_space_m"
             android:maxLines="3"

@@ -383,8 +383,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                     java.util.Arrays.asList(item.songCoverImageView, item.coverArtOverlay, item.trackNumberTextView, item.coverImageSeparator),
                     item.playPauseIcon);
 
-            item.searchResultSongTitleTextView.setSelected(true);
-            item.searchResultSongSubtitleTextView.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
             itemView.setOnLongClickListener(v -> onLongClick());

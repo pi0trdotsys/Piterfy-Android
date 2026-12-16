@@ -93,4 +93,54 @@ class PiterfyBackgroundHealthTest {
         assertFalse(PiterfyBackgroundHealth.isXiaomiFamily("samsung", "samsung"))
         assertFalse(PiterfyBackgroundHealth.isXiaomiFamily(null, null))
     }
+
+    @Test fun summaryHasNoKillsKind() {
+        val s = PiterfyBackgroundHealth.summary(emptyList(), now)
+        assertEquals(PiterfyBackgroundHealth.SummaryKind.NONE, s.kind)
+        assertEquals(0, s.kills)
+        assertFalse(s.warrantsAdvice)
+    }
+
+    @Test fun summaryCountsOnlySystemKillsInTheWindow() {
+        val s = PiterfyBackgroundHealth.summary(
+            listOf(kill(1), kill(3), kill(9), kill(2, PiterfyBackgroundHealth.REASON_USER_REQUESTED), kill(2, PiterfyBackgroundHealth.REASON_CRASH)), now)
+        assertEquals(PiterfyBackgroundHealth.SummaryKind.IDLE_ONLY, s.kind)   // dziewiąty dzień i zwykłe zakończenia nie liczą się
+        assertEquals(2, s.kills)
+        assertEquals(0, s.whilePlaying)
+        assertFalse("bez ubicia w trakcie muzyki nie dajemy rady o baterii", s.warrantsAdvice)
+    }
+
+    @Test fun summaryDistinguishesSomeAndAllWhilePlaying() {
+        val some = PiterfyBackgroundHealth.summary(listOf(kill(1, playing = true), kill(2), kill(3)), now)
+        assertEquals(PiterfyBackgroundHealth.SummaryKind.SOME_PLAYING, some.kind)
+        assertEquals(3, some.kills); assertEquals(1, some.whilePlaying)
+        assertTrue(some.warrantsAdvice)
+        val all = PiterfyBackgroundHealth.summary(listOf(kill(1, playing = true), kill(2, playing = true)), now)
+        assertEquals(PiterfyBackgroundHealth.SummaryKind.ALL_PLAYING, all.kind)
+        assertEquals(2, all.kills); assertEquals(2, all.whilePlaying)
+        assertTrue(all.warrantsAdvice)
+    }
+
+    @Test fun singleKillWhilePlayingIsAllPlayingNotSome() {
+        // „1 razy, w tym 1 raz” byłoby błędem językowym: jedno zamknięcie w trakcie muzyki to wariant „wszystkie”
+        val s = PiterfyBackgroundHealth.summary(listOf(kill(1, playing = true)), now)
+        assertEquals(PiterfyBackgroundHealth.SummaryKind.ALL_PLAYING, s.kind)
+        assertEquals(1, s.kills)
+    }
+
+    @Test fun summaryNeverReportsMorePlayingThanKills() {
+        // zabicie w trakcie muzyki spoza okna nie może zawyżyć liczby „w tym”
+        val s = PiterfyBackgroundHealth.summary(listOf(kill(1), kill(2, playing = true)), now)
+        assertTrue(s.whilePlaying <= s.kills)
+    }
+
+    @Test fun recentSeparatesNormalExitsAndKeepsNewestFirst() {
+        val normal = kill(1, PiterfyBackgroundHealth.REASON_EXIT_SELF)
+        val events = listOf(kill(5), kill(2), normal, kill(4), kill(3, PiterfyBackgroundHealth.REASON_CRASH), kill(6), kill(7))
+        val (stops, normals) = PiterfyBackgroundHealth.recent(events, max = 5)
+        assertEquals(5, stops.size)
+        assertEquals(listOf(normal), normals)
+        assertTrue("najnowsze pierwsze", stops.zipWithNext().all { (a, b) -> a.at >= b.at })
+        assertTrue("zwykłe zakończenia nie trafiają na listę zatrzymań", stops.none { PiterfyBackgroundHealth.classify(it.reason) == Kind.NORMAL })
+    }
 }

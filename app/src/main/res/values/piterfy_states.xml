@@ -44,6 +44,8 @@
     <string name="piterfy_state_podcast_shows_message">Add shows to podcasts.txt on the Piterfy server, then refresh the list.</string>
     <string name="piterfy_state_podcast_episodes_title">No episodes yet</string>
     <string name="piterfy_state_podcast_episodes_message">This show has no episodes on the server yet.</string>
+    <string name="piterfy_state_library_title">Your library is empty</string>
+    <string name="piterfy_state_library_message">The server returned no albums, artists or playlists. Pull down to refresh, or rescan the library on the server.</string>
     <string name="piterfy_state_library_albums_title">No albums in the library</string>
     <string name="piterfy_state_library_albums_message">The server returned no albums. A library rescan may help.</string>
     <string name="piterfy_state_library_artists_title">No artists in the library</string>

@@ -43,6 +43,8 @@
     <string name="piterfy_state_podcast_shows_message">Dopisz audycje w pliku podcasts.txt na serwerze Piterfy i odśwież listę.</string>
     <string name="piterfy_state_podcast_episodes_title">Brak odcinków</string>
     <string name="piterfy_state_podcast_episodes_message">Ta audycja nie ma jeszcze odcinków na serwerze.</string>
+    <string name="piterfy_state_library_title">Biblioteka jest pusta</string>
+    <string name="piterfy_state_library_message">Serwer nie zwrócił albumów, wykonawców ani playlist. Pociągnij w dół, żeby odświeżyć, albo przeskanuj bibliotekę na serwerze.</string>
     <string name="piterfy_state_library_albums_title">Brak albumów w bibliotece</string>
     <string name="piterfy_state_library_albums_message">Serwer nie zwrócił albumów. Może pomóc ponowne skanowanie biblioteki.</string>
     <string name="piterfy_state_library_artists_title">Brak wykonawców w bibliotece</string>

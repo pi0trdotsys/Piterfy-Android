@@ -123,7 +123,6 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
         TextView titleAlbum = view.findViewById(R.id.album_title_text_view);
         titleAlbum.setText(albumBottomSheetViewModel.getAlbum().getName());
-        titleAlbum.setSelected(true);
 
         TextView artistAlbum = view.findViewById(R.id.album_artist_text_view);
         artistAlbum.setText(albumBottomSheetViewModel.getAlbum().getArtist());

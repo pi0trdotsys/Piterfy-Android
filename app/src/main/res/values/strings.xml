@@ -448,22 +448,22 @@
     <string name="settings_allow_playlist_duplicates">Allow adding duplicates to playlist</string>
     <string name="settings_allow_playlist_duplicates_summary">If enabled, duplicates won\'t be checked while adding to a playlist.</string>
     <string name="settings_audio_transcode_download_format">Transcode format</string>
-    <string name="settings_audio_transcode_download_priority_summary">If enabled, Piterfy will not force download the track with the transcode settings below.</string>
+    <string name="settings_audio_transcode_download_priority_summary">Piterfy will not force the transcode settings below when downloading.</string>
     <string name="settings_audio_transcode_download_priority_title">Prioritize server settings used for streaming in downloads</string>
     <string name="settings_audio_transcode_download_summary">If enabled, Piterfy will download transcoded tracks.</string>
     <string name="settings_audio_transcode_download_title">Download transcoded tracks</string>
     <string name="settings_audio_transcode_format_download">Transcode format for downloads</string>
     <string name="settings_audio_transcode_format_mobile">Transcode format in mobile</string>
     <string name="settings_audio_transcode_format_wifi">Transcode format in Wi-Fi</string>
-    <string name="settings_audio_transcode_priority_summary">If enabled, Piterfy will not force stream the track with the transcode settings below.</string>
+    <string name="settings_audio_transcode_priority_summary">Piterfy will not force the transcode settings below when streaming.</string>
     <string name="settings_audio_transcode_priority_title">Prioritize server transcode settings</string>
     <string name="settings_audio_transcode_priority_toast">Priority on transcoding of track given to server</string>
     <string name="settings_choose_download_folder">Choose a folder for downloaded music files</string>
     <string name="settings_clear_download_folder">Clear download folder</string>
-    <string name="settings_continuous_play_summary">Keeps music playing with varied similar songs from your library, mixes one in every few tracks, and quietly fetches new similar songs you do not have on the server yet</string>
+    <string name="settings_continuous_play_summary">Keeps playing similar songs from your library and adds new ones you do not have on the server yet</string>
     <string name="settings_continuous_play_title">Smart playback</string>
     <string name="settings_number_tracks_keep_in_queue">Number of tracks to keep in queue</string>
-    <string name="settings_number_tracks_keep_in_queue_summary">Adjust the number of tracks to keep in queue before starting to add tracks with continuous play</string>
+    <string name="settings_number_tracks_keep_in_queue_summary">How many tracks stay queued before smart playback adds more</string>
     <string name="settings_fallback_to_random_tracks_summary">Play random songs as a fallback when similar tracks are unavailable</string>
     <string name="settings_fallback_to_random_tracks_title">Fallback to random tracks</string>
     <string name="settings_covers_cache">Size of artwork cache</string>
@@ -478,7 +478,7 @@
     <string name="settings_song_preload_buffer">Song preload buffer</string>
     <string name="settings_song_preload_buffer_summary">Current value: %1$s\nFor the change to take effect you must manually restart the app.</string>
     <string name="settings_precache_tracks">Pre-cache upcoming tracks [Experimental]</string>
-    <string name="settings_precache_tracks_summary">Fully cache the next tracks of the queue in the background, so skips start instantly and playback survives short signal drops</string>
+    <string name="settings_precache_tracks_summary">Caches the next queued tracks in the background for instant skips and short signal drops</string>
     <string name="settings_precache_wifi_only">Pre-cache on Wi-Fi only</string>
     <string name="settings_precache_wifi_only_summary">Pause pre-caching while on a metered connection</string>
     <string name="settings_system_equalizer_summary">Adjust audio settings</string>
@@ -489,7 +489,7 @@
     <string name="settings_support_discussion_link" translatable="false">https://github.com/eddyizm/tempus/discussions</string>
     <string name="settings_github_update">Updates</string>
     <string name="settings_github_update_title">Check github for release updates</string>
-    <string name="settings_github_update_summary">If using the github version, by default app will check for new apk release. Toggle to disable automatic github checks</string>
+    <string name="settings_github_update_summary">Checks for new APK releases (GitHub version). Turn off to stop automatic checks.</string>
     <string name="settings_support_summary">Join community discussions and support</string>
     <string name="settings_support_title">User support</string>
     <string name="settings_scan_result">Scanning: counting %1$d tracks</string>
@@ -504,7 +504,7 @@
     <string name="settings_max_bitrate_wifi">Bitrate in Wi-Fi</string>
     <string name="settings_media_cache">Size of media file cache</string>
     <string name="settings_music_directory">Show music directories</string>
-    <string name="settings_music_directory_summary">If enabled, show the music directory section. Please note that for folder navigation to work properly, the server must support this feature.</string>
+    <string name="settings_music_directory_summary">Show the music folders section. The server must support folder browsing.</string>
     <string name="settings_podcast">Show podcast</string>
     <string name="settings_podcast_summary">If enabled, show the podcast section. Restart the app for it to take full effect.</string>
     <string name="settings_playlist_sort">Playlist sorting</string>
@@ -536,7 +536,7 @@
     <string name="settings_item_rating">Show item rating</string>
     <string name="settings_item_rating_summary">If enabled, the item\'s rating and whether it is marked as a favorite will be displayed.</string>
     <string name="settings_queue_syncing_countdown">Sync timer</string>
-    <string name="settings_queue_syncing_summary">If enabled, the user will have the ability to save their play queue and will have the ability to load state when opening the application.</string>
+    <string name="settings_queue_syncing_summary">Save your play queue and load it again when the app opens.</string>
     <string name="settings_queue_syncing_title">Sync play queue for this user [Not Fully Baked]</string>
     <string name="settings_show_mini_shuffle_button">Show Shuffle button</string>
     <string name="settings_show_mini_shuffle_button_summary">If enabled, show the shuffle button, remove the heart in the mini player</string>
@@ -548,7 +548,7 @@
     <string name="settings_enable_drawer_on_landscape">Enable drawer on portrait</string>
     <string name="settings_enable_drawer_on_landscape_summary">Unlocks the lateral landscape menu drawer on portrait.</string>
     <string name="settings_hide_bottom_navbar_on_portrait">Hide bottom navbar on portrait [Experimental]</string>
-    <string name="settings_hide_bottom_navbar_on_portrait_summary">Increases vertical space by removing the bottom navbar. The changes will take effect on restart.</string>
+    <string name="settings_hide_bottom_navbar_on_portrait_summary">Experimental. More vertical space without the bottom bar; applies after restart.</string>
     <string name="settings_auto_download_lyrics">Auto download lyrics</string>
     <string name="settings_auto_download_lyrics_summary">Automatically save lyrics when they are available so they can be shown while offline.</string>
     <string name="settings_replay_gain">Set replay gain mode</string>
@@ -598,7 +598,7 @@
     <string name="settings_loudness_preamp_db">%1$d dB</string>
     <string name="settings_title_replay_gain">Replay Gain</string>
     <string name="settings_replay_gain_prevent_clipping_title">Prevent clipping</string>
-    <string name="settings_replay_gain_prevent_clipping_summary">Reduce gain when the track or album peak tag indicates the signal would clip after applying ReplayGain.</string>
+    <string name="settings_replay_gain_prevent_clipping_summary">Lowers gain when the peak tag shows ReplayGain would clip the signal.</string>
     <string name="settings_title_scrobble">Scrobble</string>
     <string name="settings_title_skip_min_star_rating">Ignore tracks based on rating</string>
     <string name="settings_title_skip_min_star_rating_dialog">Songs with a rating of:</string>
@@ -613,9 +613,9 @@
     <string name="settings_transcoded_download">Transcoded download</string>
     <string name="settings_version_summary" translatable="false">3.1.0</string>
     <string name="settings_version_title">Version</string>
-    <string name="settings_wifi_only_summary">Ask for user confirmation before streaming over mobile network.</string>
+    <string name="settings_wifi_only_summary">Ask before streaming over mobile data</string>
     <string name="settings_wifi_only_title">Stream via Wi-Fi only alert</string>
-    <string name="settings_download_wifi_only_summary">Downloads will pause on mobile data and resume automatically on Wi-Fi.</string>
+    <string name="settings_download_wifi_only_summary">Downloads pause on mobile data and resume on Wi-Fi</string>
     <string name="settings_download_wifi_only_title">Download only on Wi-Fi</string>
     <string name="share_bottom_sheet_copy_link">Copy link</string>
     <string name="share_bottom_sheet_delete">Delete share</string>

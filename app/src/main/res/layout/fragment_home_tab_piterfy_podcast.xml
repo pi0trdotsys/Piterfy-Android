@@ -34,7 +34,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clipToPadding="false"
+        android:fadingEdge="horizontal"
+        android:fadingEdgeLength="@dimen/piterfy_space_xl"
         android:paddingEnd="@dimen/piterfy_space_l"
+        android:requiresFadingEdge="horizontal"
         android:scrollbars="none">
 
     <LinearLayout

@@ -7,12 +7,30 @@
     <string name="bg_explain">Niektóre telefony (Xiaomi, Redmi, POCO i inne) zatrzymują aplikacje w tle, żeby oszczędzać baterię, co może przerwać muzykę. Nic z tego nie opuszcza telefonu.</string>
     <string name="bg_battery_unrestricted">Optymalizacja baterii: wyłączona dla Piterfy</string>
     <string name="bg_battery_restricted">Optymalizacja baterii: włączona dla Piterfy. Na liście wybierz dla Piterfy „Nie optymalizuj”.</string>
-    <string name="bg_kills_week">Zatrzymania przez system w ostatnich 7 dniach: %1$d (w trakcie odtwarzania: %2$d)</string>
+    <plurals name="bg_summary_idle">
+        <item quantity="one">W ostatnich 7 dniach telefon zamknął Piterfy %1$d raz, ani razu w trakcie muzyki.</item>
+        <item quantity="few">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, ani razu w trakcie muzyki.</item>
+        <item quantity="many">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, ani razu w trakcie muzyki.</item>
+        <item quantity="other">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, ani razu w trakcie muzyki.</item>
+    </plurals>
+    <plurals name="bg_summary_some">
+        <item quantity="one">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, w tym %2$d raz w trakcie muzyki.</item>
+        <item quantity="few">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, w tym %2$d razy w trakcie muzyki.</item>
+        <item quantity="many">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, w tym %2$d razy w trakcie muzyki.</item>
+        <item quantity="other">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, w tym %2$d razy w trakcie muzyki.</item>
+    </plurals>
+    <plurals name="bg_summary_all">
+        <item quantity="one">W ostatnich 7 dniach telefon zamknął Piterfy %1$d raz, w trakcie muzyki.</item>
+        <item quantity="few">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, za każdym razem w trakcie muzyki.</item>
+        <item quantity="many">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, za każdym razem w trakcie muzyki.</item>
+        <item quantity="other">W ostatnich 7 dniach telefon zamknął Piterfy %1$d razy, za każdym razem w trakcie muzyki.</item>
+    </plurals>
+    <string name="bg_summary_advice">Warto wyłączyć optymalizację baterii dla Piterfy.</string>
     <string name="bg_kills_none">System nie zatrzymał Piterfy w ostatnich 7 dniach.</string>
     <string name="bg_unsupported">Ta wersja Androida nie podaje, dlaczego aplikacja została zatrzymana, więc zdarzenia nie są zapisywane.</string>
-    <string name="bg_recent_title">Ostatnie zdarzenia</string>
-    <string name="bg_event">%1$s · %2$s</string>
-    <string name="bg_event_playing">%1$s · %2$s · grało</string>
+    <string name="bg_recent_title">Ostatnie zatrzymania</string>
+    <string name="bg_normal_title">Zwykłe zamknięcia (nie liczą się do podsumowania)</string>
+    <string name="bg_event_playing">%1$s · w trakcie muzyki</string>
     <string name="bg_open_battery">Otwórz ustawienia baterii</string>
     <string name="bg_open_autostart">Otwórz Autostart (Xiaomi)</string>
     <string name="bg_open_failed">Nie udało się otworzyć ustawień. Znajdź Piterfy w ustawieniach aplikacji systemu.</string>

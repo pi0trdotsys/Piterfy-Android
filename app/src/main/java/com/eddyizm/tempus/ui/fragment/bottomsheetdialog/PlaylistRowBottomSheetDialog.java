@@ -78,7 +78,6 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
 
         TextView titlePlaylist = view.findViewById(R.id.playlist_title_text_view);
         titlePlaylist.setText(playlist.getName());
-        titlePlaylist.setSelected(true);
 
         TextView countPlaylist = view.findViewById(R.id.playlist_count_text_view);
         countPlaylist.setText(view.getContext().getString(R.string.playlist_counted_tracks, playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));

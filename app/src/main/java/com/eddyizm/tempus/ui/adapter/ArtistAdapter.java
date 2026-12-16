@@ -94,7 +94,6 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
 
             this.item = item;
 
-            item.artistNameLabel.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
             // czytnik ekranu: dodatkowa czynność „Więcej opcji” zamiast długiego przytrzymania

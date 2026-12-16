@@ -60,6 +60,38 @@ object PiterfyBackgroundHealth {
     fun killsWhilePlaying(events: List<KillEvent>, now: Long, windowMs: Long = WINDOW_MS): Int =
         events.count { it.wasPlaying && classify(it.reason) == Kind.SYSTEM_KILL && it.at <= now && now - it.at <= windowMs }
 
+    /** Który wariant zdania podsumowania pokazać (zdanie wybiera okno: liczba mnoga przez `plurals`). */
+    enum class SummaryKind { NONE, IDLE_ONLY, SOME_PLAYING, ALL_PLAYING }
+
+    /** Podsumowanie tygodnia: ile razy system zamknął aplikację i ile z tego w trakcie muzyki. */
+    data class Summary(val kind: SummaryKind, val kills: Int, val whilePlaying: Int) {
+        /** Rada o baterii ma sens tylko, gdy zamknięcia trafiały w muzykę. */
+        val warrantsAdvice: Boolean get() = kind == SummaryKind.SOME_PLAYING || kind == SummaryKind.ALL_PLAYING
+    }
+
+    /** Wariant zdania i liczby do niego: brak zamknięć, żadne w trakcie muzyki, część w trakcie muzyki, wszystkie w trakcie muzyki. */
+    @JvmStatic
+    @JvmOverloads
+    fun summary(events: List<KillEvent>, now: Long, windowMs: Long = WINDOW_MS): Summary {
+        val kills = systemKills(events, now, windowMs)
+        val playing = killsWhilePlaying(events, now, windowMs).coerceAtMost(kills)
+        val kind = when {
+            kills == 0 -> SummaryKind.NONE
+            playing == 0 -> SummaryKind.IDLE_ONLY
+            playing >= kills -> SummaryKind.ALL_PLAYING
+            else -> SummaryKind.SOME_PLAYING
+        }
+        return Summary(kind, kills, playing)
+    }
+
+    /** Zdarzenia do listy w oknie: najnowsze [max], zwykłe zakończenia (bez ubicia przez system) osobno, bo nie liczą się do podsumowania. */
+    @JvmStatic
+    @JvmOverloads
+    fun recent(events: List<KillEvent>, max: Int = 5): Pair<List<KillEvent>, List<KillEvent>> {
+        val (normal, other) = events.sortedByDescending { it.at }.partition { classify(it.reason) == Kind.NORMAL }
+        return other.take(max) to normal.take(max)
+    }
+
     /**
      * Czy pokazać jednorazową podpowiedź: co najmniej [HINT_MIN_KILLS] zabicia w tygodniu, nie częściej niż co [HINT_EVERY_MS]
      * i tylko gdy jest co poradzić: aplikacja nie jest jeszcze wyłączona z optymalizacji baterii albo to nakładka z własnym „Autostartem”.

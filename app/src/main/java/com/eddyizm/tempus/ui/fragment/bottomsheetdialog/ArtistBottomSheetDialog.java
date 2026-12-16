@@ -97,7 +97,6 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
 
         TextView nameArtist = view.findViewById(R.id.song_title_text_view);
         nameArtist.setText(artistBottomSheetViewModel.getArtist().getName());
-        nameArtist.setSelected(true);
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
         favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artistBottomSheetViewModel.getArtist().getId(), artistBottomSheetViewModel.getArtist().getStarred() != null));

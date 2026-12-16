@@ -73,6 +73,7 @@ object PiterfyStatePlan {
         HOME(true, R.drawable.ic_home, R.string.piterfy_state_home_title, R.string.piterfy_state_home_message, Action.BROWSE_LIBRARY),
         PODCAST_SHOWS(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_shows_title, R.string.piterfy_state_podcast_shows_message, Action.REFRESH),
         PODCAST_EPISODES(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_episodes_title, R.string.piterfy_state_podcast_episodes_message),
+        LIBRARY(true, R.drawable.ic_albums, R.string.piterfy_state_library_title, R.string.piterfy_state_library_message, Action.REFRESH),
         LIBRARY_ALBUMS(true, R.drawable.ic_albums, R.string.piterfy_state_library_albums_title, R.string.piterfy_state_library_albums_message, Action.REFRESH),
         LIBRARY_ARTISTS(true, R.drawable.ic_artists, R.string.piterfy_state_library_artists_title, R.string.piterfy_state_library_artists_message, Action.REFRESH),
         PODCAST_CHANNELS(true, R.drawable.ic_settings_group_podcasts, R.string.piterfy_state_podcast_channels_title, R.string.piterfy_state_podcast_channels_message, Action.HIDE_SECTION),

@@ -167,11 +167,12 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout insights = new LinearLayout(getContext());
         insights.setOrientation(HORIZONTAL);
         MaterialButton nerdStats = new MaterialButton(getContext());
-        nerdStats.setText(R.string.stats_title); nerdStats.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        nerdStats.setText(R.string.stats_tile_title);  // krótko, żeby kafelek nie zawijał się do dwóch linii (pełna nazwa „dla nerdów” jest w nagłówku okna) nerdStats.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
         nerdStats.setMinHeight(touch()); nerdStats.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); nerdStats.setTextColor(inkColor);
         glassTile(nerdStats, tileColor, false);
         nerdStats.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog.TAG));
+        nerdStats.setContentDescription(getResources().getString(R.string.stats_title));
         LayoutParams nerdParams = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1);  // dwie linie tekstu nie mogą rozjechać wysokości sąsiada
         nerdParams.rightMargin = space(PiterfyTokens.Space.S);
         insights.addView(nerdStats, nerdParams);
@@ -1190,13 +1191,13 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         List<View> items = new ArrayList<>();
         if (!discover.isEmpty()) {
             Playlist newest = discover.get(0);
-            items.add(tile(newest.getName(), newest.getCoverArtId(), null, v -> openPlaylist(newest)));
+            items.add(tile(discoverTileLabel(newest.getName()), newest.getCoverArtId(), null, v -> openPlaylist(newest)));
         }
         Playlist mix = null;
         for (Playlist p : discover) if ("Odkrywaj".equalsIgnoreCase(p.getName())) mix = p;
         if (mix != null && (discover.isEmpty() || mix != discover.get(0))) {
             Playlist all = mix;
-            items.add(tile(all.getName(), all.getCoverArtId(), null, v -> openPlaylist(all)));
+            items.add(tile(discoverTileLabel(all.getName()), all.getCoverArtId(), null, v -> openPlaylist(all)));
         }
         items.add(tile(getResources().getString(R.string.piterfy_favorites), null, 0xFF5B2EEA, v -> {
             Bundle b = new Bundle();
@@ -1224,6 +1225,15 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
             }
             tiles.addView(row, rowParams);
         }
+    }
+
+    /**
+     * Dwa kafelki „Odkrywaj” wyglądały prawie tak samo: playlista z datą („Odkrywaj 16.12”) i zbiorcza playlista „Odkrywaj”.
+     * Zbiorcza dostaje nazwę mówiącą, co zawiera; nazwa playlisty na serwerze się nie zmienia, tylko napis na kafelku.
+     */
+    private String discoverTileLabel(String playlistName) {
+        if (playlistName != null && "Odkrywaj".equalsIgnoreCase(playlistName.trim())) return getResources().getString(R.string.piterfy_home_discover_all);
+        return playlistName;
     }
 
     /** Kafelek jak w Spotify: kwadratowa okladka po lewej, pogrubiony tytul, zaokraglone rogi. */

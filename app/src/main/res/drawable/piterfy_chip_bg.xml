@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Piterfy: zakladki jako "chipsy" Spotify: zielony wybrany, ciemnoszary reszta.
+<!-- Piterfy: zakladki jako "chipsy" Spotify: wybrany w kolorze akcentu motywu (colorPrimary), ciemnoszary reszta.
      Bez <inset> - inset dawal tlu padding, ktory nadpisywal wewnetrzne odstepy zakladki. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="#FF1ED760" />
+            <solid android:color="?attr/colorPrimary" />
             <corners android:radius="18dp" />
         </shape>
     </item>

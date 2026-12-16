@@ -287,8 +287,6 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
             this.item = item;
 
-            item.queueSongTitleTextView.setSelected(true);
-            item.queueSongSubtitleTextView.setSelected(true);
 
             itemView.setOnClickListener(v -> onClick());
         }

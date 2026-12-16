@@ -100,8 +100,6 @@ public class AlbumCarouselAdapter extends RecyclerView.Adapter<AlbumCarouselAdap
                 return true;
             });
 
-            item.albumNameLabel.setSelected(true);
-            item.artistNameLabel.setSelected(true);
         }
     }
 }

@@ -94,6 +94,8 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         initSwipeToRefresh();
         initMusicFolderChangeListener();
         initSkeleton();
+        initShortcuts();
+        initEmptyState();
     }
 
     /** Piterfy: szkielet, dopóki żadna sekcja biblioteki nie ma treści; sam się pokazuje (po chwili) i chowa. */
@@ -104,6 +106,71 @@ public class LibraryFragment extends Fragment implements ClickCallback {
                 || bind.libraryArtistSector.getVisibility() == View.VISIBLE
                 || bind.libraryGenresSector.getVisibility() == View.VISIBLE
                 || bind.libraryPlaylistSector.getVisibility() == View.VISIBLE);
+    }
+
+    private com.eddyizm.tempus.ui.components.PiterfyStateView libraryState;
+    private long libraryStartedAt;
+
+    /** Piterfy: chipy „Albumy · Wykonawcy · Gatunki” przewijają stronę do półki; chip jest widoczny tylko, gdy jego półka ma treść. */
+    private void initShortcuts() {
+        bind.libraryShortcutAlbums.setOnClickListener(v -> scrollToSector(bind.libraryAlbumSector));
+        bind.libraryShortcutArtists.setOnClickListener(v -> scrollToSector(bind.libraryArtistSector));
+        bind.libraryShortcutGenres.setOnClickListener(v -> scrollToSector(bind.libraryGenresSector));
+        updateShortcutRow();
+    }
+
+    private void scrollToSector(View sector) {
+        if (bind == null || sector.getVisibility() != View.VISIBLE) return;
+        bind.fragmentLibraryNestedScrollView.smoothScrollTo(0, sector.getTop());
+    }
+
+    private void updateShortcutRow() {
+        if (bind == null) return;
+        bind.libraryShortcutAlbums.setVisibility(bind.libraryAlbumSector.getVisibility());
+        bind.libraryShortcutArtists.setVisibility(bind.libraryArtistSector.getVisibility());
+        bind.libraryShortcutGenres.setVisibility(bind.libraryGenresSector.getVisibility());
+        int shown = (bind.libraryAlbumSector.getVisibility() == View.VISIBLE ? 1 : 0)
+                + (bind.libraryArtistSector.getVisibility() == View.VISIBLE ? 1 : 0)
+                + (bind.libraryGenresSector.getVisibility() == View.VISIBLE ? 1 : 0);
+        // jeden chip nic nie skraca, więc rząd pokazujemy od dwóch półek
+        bind.libraryShortcutScroll.setVisibility(shown >= 2 ? View.VISIBLE : View.GONE);
+        updateEmptyState();
+    }
+
+    /**
+     * Piterfy: pusta biblioteka (żadna sekcja nie ma treści) jako wspólny stan zamiast białej strony. Nie dokłada żadnych zapytań: czyta tylko widoczność
+     * sekcji, którą i tak ustawiają obserwatory danych (także z pamięci podręcznej), więc nie miga, gdy dane są od razu. Dopóki trwa ładowanie
+     * (sieć jest, nie minął limit szkieletu), stan czeka, a pokazuje go szkielet.
+     */
+    private void initEmptyState() {
+        libraryState = new com.eddyizm.tempus.ui.components.PiterfyStateView(requireContext());
+        libraryState.setActionListener(action -> {
+            if (bind == null) return;
+            if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.REFRESH || action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.RETRY) {
+                libraryStartedAt = android.os.SystemClock.elapsedRealtime();
+                pullToRefresh();
+                updateEmptyState();
+            }
+        });
+        bind.libraryLinearLayoutContainer.addView(libraryState, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        libraryStartedAt = android.os.SystemClock.elapsedRealtime();
+        // po limicie czasu bez treści „ładowanie” przechodzi w „biblioteka jest pusta” (sekcje nie mają jednego sygnału „załadowano”)
+        bind.getRoot().postDelayed(this::updateEmptyState, com.eddyizm.tempus.util.PiterfyStatePlan.HOME_SETTLE_MS + 200L);
+    }
+
+    private void updateEmptyState() {
+        if (bind == null || libraryState == null) return;
+        boolean hasContent = bind.libraryMusicFolderSector.getVisibility() == View.VISIBLE
+                || bind.libraryAlbumSector.getVisibility() == View.VISIBLE
+                || bind.libraryArtistSector.getVisibility() == View.VISIBLE
+                || bind.libraryGenresSector.getVisibility() == View.VISIBLE
+                || bind.libraryPlaylistSector.getVisibility() == View.VISIBLE;
+        boolean online = !com.eddyizm.tempus.util.PiterfyConnectionMonitor.isUnavailable();
+        long elapsed = android.os.SystemClock.elapsedRealtime() - libraryStartedAt;
+        boolean settled = hasContent || com.eddyizm.tempus.util.PiterfyStatePlan.homeLoading(elapsed, online, false);
+        libraryState.render(com.eddyizm.tempus.util.PiterfyStatePlan.decide(settled, false, null, online,
+                com.eddyizm.tempus.util.PiterfyStatePlan.Screen.LIBRARY));
     }
 
     private void initMusicFolderChangeListener() {
@@ -126,6 +193,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        libraryState = null;
         bind = null;
     }
 
@@ -198,10 +266,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.musicFolderRecyclerView.setAdapter(musicFolderAdapter);
         libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolders -> {
             if (musicFolders == null) {
-                if (bind != null) bind.libraryMusicFolderSector.setVisibility(View.GONE);
+                if (bind != null) { bind.libraryMusicFolderSector.setVisibility(View.GONE); updateEmptyState(); }
             } else {
                 if (bind != null)
                     bind.libraryMusicFolderSector.setVisibility(!musicFolders.isEmpty() ? View.VISIBLE : View.GONE);
+                updateEmptyState();
 
                 musicFolderAdapter.setItems(musicFolders);
             }
@@ -216,10 +285,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.albumRecyclerView.setAdapter(albumAdapter);
         libraryViewModel.getAlbumSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
             if (albums == null) {
-                if (bind != null) bind.libraryAlbumSector.setVisibility(View.GONE);
+                if (bind != null) { bind.libraryAlbumSector.setVisibility(View.GONE); updateShortcutRow(); }
             } else {
                 if (bind != null)
                     bind.libraryAlbumSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
+                updateShortcutRow();
 
                 albumAdapter.setItems(albums);
             }
@@ -237,10 +307,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.artistRecyclerView.setAdapter(artistAdapter);
         libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
             if (artists == null) {
-                if (bind != null) bind.libraryArtistSector.setVisibility(View.GONE);
+                if (bind != null) { bind.libraryArtistSector.setVisibility(View.GONE); updateShortcutRow(); }
             } else {
                 if (bind != null)
                     bind.libraryArtistSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
+                updateShortcutRow();
 
                 artistAdapter.setItems(artists);
             }
@@ -259,10 +330,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
         libraryViewModel.getGenreSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), genres -> {
             if (genres == null) {
-                if (bind != null) bind.libraryGenresSector.setVisibility(View.GONE);
+                if (bind != null) { bind.libraryGenresSector.setVisibility(View.GONE); updateShortcutRow(); }
             } else {
                 if (bind != null)
                     bind.libraryGenresSector.setVisibility(!genres.isEmpty() ? View.VISIBLE : View.GONE);
+                updateShortcutRow();
 
                 genreAdapter.setItems(genres);
             }
@@ -280,10 +352,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.playlistRecyclerView.setAdapter(playlistHorizontalAdapter);
         libraryViewModel.getPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
             if (playlists == null) {
-                if (bind != null) bind.libraryPlaylistSector.setVisibility(View.GONE);
+                if (bind != null) { bind.libraryPlaylistSector.setVisibility(View.GONE); updateEmptyState(); }
             } else {
                 if (bind != null)
                     bind.libraryPlaylistSector.setVisibility(!playlists.isEmpty() ? View.VISIBLE : View.GONE);
+                updateEmptyState();
 
                 playlistHorizontalAdapter.setItems(playlists);
             }

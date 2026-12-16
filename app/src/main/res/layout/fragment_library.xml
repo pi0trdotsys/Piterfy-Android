@@ -30,6 +30,55 @@
             android:orientation="vertical"
             android:paddingBottom="@dimen/global_padding_bottom">
 
+            <!--  Piterfy: skróty do półek (Albumy · Wykonawcy · Gatunki); chip pojawia się, gdy jego półka ma treść  -->
+            <HorizontalScrollView
+                android:id="@+id/library_shortcut_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:fadingEdge="horizontal"
+                android:fadingEdgeLength="@dimen/piterfy_space_xl"
+                android:paddingStart="@dimen/piterfy_space_l"
+                android:paddingTop="@dimen/piterfy_space_s"
+                android:paddingEnd="@dimen/piterfy_space_l"
+                android:requiresFadingEdge="horizontal"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/library_shortcut_albums"
+                        style="@style/Widget.Piterfy.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/piterfy_space_s"
+                        android:text="@string/library_title_album"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/library_shortcut_artists"
+                        style="@style/Widget.Piterfy.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/piterfy_space_s"
+                        android:text="@string/library_title_artist"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/library_shortcut_genres"
+                        style="@style/Widget.Piterfy.Chip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/library_title_genre"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
             <!--  Music Folder  -->
             <LinearLayout
                 android:id="@+id/library_music_folder_sector"
