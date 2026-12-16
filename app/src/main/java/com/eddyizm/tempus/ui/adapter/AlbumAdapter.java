@@ -24,6 +24,12 @@ public class AlbumAdapter extends RecyclerView.Adapter<AlbumAdapter.ViewHolder> 
     private List<AlbumID3> albums;
 
     private int sizePx = 400;
+    private int maxCoverPx = 0;
+
+    /** Górny limit okładki w px (0 = bez limitu); mniejszy kafelek z ustawień nadal wygrywa. */
+    public void setMaxCoverSizePx(int maxCoverPx) {
+        this.maxCoverPx = maxCoverPx;
+    }
 
     public AlbumAdapter(ClickCallback click) {
         this.click = click;
@@ -37,6 +43,7 @@ public class AlbumAdapter extends RecyclerView.Adapter<AlbumAdapter.ViewHolder> 
 
         TileSizeManager.getInstance().calculateTileSize(parent.getContext());
         sizePx = TileSizeManager.getInstance().getTileSizePx(parent.getContext());
+        if (maxCoverPx > 0) sizePx = Math.min(sizePx, maxCoverPx);
 
         return new ViewHolder(view);
     }

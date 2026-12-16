@@ -24,7 +24,7 @@
   <item name="android:background">@drawable/piterfy_nav_bg</item>
   <item name="backgroundTint">@null</item>
   <item name="itemIconTint">@color/piterfy_nav_item</item>
-  <item name="itemTextColor">@color/piterfy_nav_item</item>
+  <item name="itemTextColor">@color/piterfy_nav_item_text</item>
   <item name="itemActiveIndicatorStyle">@style/PiterfyNavIndicator</item>
   <item name="itemTextAppearanceActive">@style/PiterfyNavLabelActive</item>
   <item name="itemTextAppearanceInactive">@style/PiterfyNavLabelInactive</item>

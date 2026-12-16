@@ -789,8 +789,9 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
      * [accent] — przycisk w kolorze akcentu (np. Piterfy DJ): szkło barwione tym kolorem zamiast kolorem powierzchni.
      */
     private void glassTile(MaterialButton button, int color, boolean accent) {
+        // Akcent zawsze pełnym kolorem: szkło przyciemniało go do brudnej czerwieni, a podpis (onAccent) jest dobrany pod pełny kolor.
         android.graphics.drawable.Drawable glass = accent
-                ? PiterfyGlass.rippled(getContext(), (float) radiusDp(PiterfyTokens.Radius.L), color)
+                ? null
                 : PiterfyGlass.rippled(getContext(), (float) radiusDp(PiterfyTokens.Radius.L));
         if (glass != null) {
             button.setBackgroundTintList(null);

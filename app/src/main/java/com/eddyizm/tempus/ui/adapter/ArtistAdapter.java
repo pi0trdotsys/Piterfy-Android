@@ -26,6 +26,7 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
     private final boolean bestOf;
 
     private int sizePx = 400;
+    private int maxCoverPx = 0;
     private List<ArtistID3> artists;
 
     public ArtistAdapter(ClickCallback click, Boolean mix, Boolean bestOf) {
@@ -35,6 +36,11 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         this.artists = Collections.emptyList();
     }
 
+    /** Górny limit okładki w px (0 = bez limitu); mniejszy kafelek z ustawień nadal wygrywa. */
+    public void setMaxCoverSizePx(int maxCoverPx) {
+        this.maxCoverPx = maxCoverPx;
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -42,6 +48,7 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
 
         TileSizeManager.getInstance().calculateTileSize(parent.getContext());
         sizePx = TileSizeManager.getInstance().getTileSizePx(parent.getContext());
+        if (maxCoverPx > 0) sizePx = Math.min(sizePx, maxCoverPx);
 
         return new ViewHolder(view);
     }

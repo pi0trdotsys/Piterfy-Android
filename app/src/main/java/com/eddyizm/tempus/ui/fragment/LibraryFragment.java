@@ -282,6 +282,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.albumRecyclerView.setHasFixedSize(true);
 
         albumAdapter = new AlbumAdapter(this);
+        albumAdapter.setMaxCoverSizePx(requireContext().getResources().getDimensionPixelSize(R.dimen.piterfy_library_cover));
         bind.albumRecyclerView.setAdapter(albumAdapter);
         libraryViewModel.getAlbumSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
             if (albums == null) {
@@ -304,6 +305,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.artistRecyclerView.setHasFixedSize(true);
 
         artistAdapter = new ArtistAdapter(this, false, false);
+        artistAdapter.setMaxCoverSizePx(requireContext().getResources().getDimensionPixelSize(R.dimen.piterfy_library_cover));
         bind.artistRecyclerView.setAdapter(artistAdapter);
         libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
             if (artists == null) {
