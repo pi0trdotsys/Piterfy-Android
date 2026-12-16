@@ -34,8 +34,8 @@ android {
         //noinspection OldTargetApi
         targetSdk = 37
 
-        versionCode 101
-        versionName '4.29.0-piterfy.53'  // Piterfy: wersja Tempus + numer wydania Piterfy
+        versionCode 102
+        versionName '4.29.0-piterfy.54'  // Piterfy: wersja Tempus + numer wydania Piterfy
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {
@@ -50,6 +50,11 @@ android {
 
     testOptions {
         unitTests.returnDefaultValues = true
+    }
+
+    sourceSets {
+        // wyeksportowane schematy Room jako assety testów na urządzeniu (MigrationTestHelper czyta je stamtąd)
+        androidTest.assets.srcDirs += files("$projectDir/schemas".toString())
     }
 
     splits {
@@ -190,6 +195,7 @@ dependencies {
 
     androidTestImplementation libs.androidx.test.ext.junit
     androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.room.testing   // MigrationTestHelper (AppDatabaseMigrationTest): wymaga urządzenia
 }
 
 java {
