@@ -77,12 +77,12 @@ def generate_voice(text):
         # A separate process bounds memory and generation time. Failure is music-only fallback.
         try:
             subprocess.run(['python', '/app/dj_voice.py', str(temp)], input=text.encode(),
-                           check=True, timeout=45, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                           check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             temp.replace(target)
             dj_status.voice_record(True)
         except (OSError, subprocess.SubprocessError) as e:
             temp.unlink(missing_ok=True)
-            dj_status.voice_record(False, e)
+            dj_status.voice_record(False, dj_status.voice_error(e))
             return None
     return key
 

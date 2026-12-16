@@ -20,6 +20,8 @@
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const read = (key) => { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } };
 
+  let gate = core.apiGateInitial();   // bramka /piterfy-api/ (status-core.js)
+
   function addStyles() {
     if (document.getElementById("pf-status-css")) return;
     const link = document.createElement("link");
@@ -177,6 +179,7 @@
   }
 
   function retry() {
+    gate = core.apiGateInitial();   // ręczna próba ma wyjść od razu
     if (conn.down) probe();
     emit("pf-status-retry");
   }
@@ -187,20 +190,33 @@
     const wrapped = window.fetch;
     window.fetch = function (input, init) {
       let tracked = false;
+      let api = false;
       try {
         const url = new URL(typeof input === "string" ? input : (input && input.url) || String(input), location.href);
         tracked = url.origin === location.origin && core.trackedPath(url.pathname);
-      } catch (e) { tracked = false; }
+        api = tracked && core.isApiPath(url.pathname);
+      } catch (e) { tracked = false; api = false; }
+      // usługa nie odpowiada: odrzucamy od razu zamiast czekać na przekroczenie czasu w każdym panelu
+      if (api && !core.apiGateAllows(gate, Date.now())) return Promise.reject(core.apiGateError());
       const pending = wrapped.apply(this, arguments);
       if (!tracked) return pending;
       return pending.then((response) => {
         try {
           const cached = response.headers && response.headers.get && response.headers.get("X-Pf-Cache");
-          if (!cached) feed({ type: core.countsAsDown(null, response.status) ? "fail" : "ok" });
+          if (!cached) {
+            const down = core.countsAsDown(null, response.status);
+            feed({ type: down ? "fail" : "ok" });
+            if (api) gate = core.apiGateStep(gate, { type: down ? "fail" : "ok" }, Date.now());
+          }
         } catch (e) { /* śledzenie nigdy nie psuje zapytania */ }
         return response;
       }, (error) => {
-        try { if (core.countsAsDown(error)) feed({ type: "fail" }); } catch (e) { /* jw. */ }
+        try {
+          if (core.countsAsDown(error)) {
+            feed({ type: "fail" });
+            if (api) gate = core.apiGateStep(gate, { type: "fail" }, Date.now());
+          }
+        } catch (e) { /* jw. */ }
         throw error;
       });
     };
@@ -347,7 +363,7 @@
 
   window.PiterfyStatus = {
     describe: core.describe, line: core.line, failLine: core.failLine, errorHtml, staleHtml, snapshot, retry, toast, stateHtml, stateNode, syncNeedsNet: () => syncNeedsNet(core.connectionAttr(conn)),
-    state: () => ({ down: conn.down, offline: conn.offline, attempt: conn.attempt }),
+    state: () => ({ down: conn.down, offline: conn.offline, attempt: conn.attempt, apiOpenUntil: gate.openUntil }),
     core,
   };
   emit("pf-status-ready");

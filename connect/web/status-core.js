@@ -180,6 +180,30 @@
     return /^\/(rest|api|piterfy-api)\//.test(String(pathname || ""));
   }
 
+  // ── bramka /piterfy-api/: po 3 porażkach z rzędu odrzuca zapytania od razu na 30 s (potem 1, 2, 5 min), po przerwie przepuszcza próbę ──
+  const GATE_STEPS = [30000, 60000, 120000, 300000];
+  const isApiPath = (pathname) => /^\/piterfy-api\//.test(String(pathname || ""));
+  const apiGateInitial = () => ({ fails: 0, trips: 0, openUntil: 0 });
+  const apiGateAllows = (state, now) => (Number(now) || 0) >= ((state && state.openUntil) || 0);
+
+  /** Zdarzenia: {type:"ok"} albo {type:"fail"} (błąd sieci, czas, 502/503/504). Po pierwszym otwarciu wystarczy jedna porażka. */
+  function apiGateStep(state, event, now) {
+    const s = Object.assign(apiGateInitial(), state);
+    if (event && event.type === "ok") return apiGateInitial();
+    if (event && event.type === "fail" && ++s.fails >= (s.trips > 0 ? 1 : 3)) {
+      s.openUntil = (Number(now) || 0) + GATE_STEPS[Math.min(s.trips++, 3)];
+      s.fails = 0;
+    }
+    return s;
+  }
+
+  /** TypeError, więc reszta strony traktuje odrzucenie jak zwykły błąd sieci (kindOf → "network"). */
+  function apiGateError() {
+    const error = new TypeError("Piterfy: usługa chwilowo nie odpowiada");
+    error.pfGate = true;
+    return error;
+  }
+
   // ── zapamiętane dane paneli ───────────────────────────────────────────────────────────────────────────────────
 
   const SNAP_PREFIX = "pf-snap-v1:";
@@ -269,6 +293,7 @@
     CONNECTION_KINDS, TOAST_TONES, STATE_KINDS, toastModel, stateModel, connectionAttr, needsNetText, FAIL_THRESHOLD, SNAP_PREFIX, SNAP_VERSION, SNAP_MAX_AGE_MS, SNAP_MAX_CHARS,
     kindOf, describe, line, failLine, countsAsDown, statusKind, subsonicKind,
     backoffMs, formatDelay, connectionInitial, connectionStep, barText, trackedPath,
+    GATE_STEPS, isApiPath, apiGateInitial, apiGateAllows, apiGateStep, apiGateError,
     snapKey, snapPack, snapUnpack, foreignSnapshotKeys, ageLabel, skeletonMode,
   };
 });

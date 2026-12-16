@@ -24,6 +24,7 @@ zabronionych poniżej. Nowe pojęcie dopisz tutaj, zanim wejdzie do napisów.
 | Cała muzyka na serwerze | **Biblioteka** | Library | kolekcja | |
 | Ekran opcji | **Ustawienia** | Settings | preferencje | |
 | Serwer muzyki | **Serwer** | Server | | |
+| Działanie aplikacji, gdy nie jest na ekranie | **Praca w tle** | Background activity | działanie w tle | Dotyczy zatrzymywania aplikacji przez system (oszczędzanie baterii); nie mylić z „pobraniami w tle”. |
 
 ## Akcje i komunikaty
 

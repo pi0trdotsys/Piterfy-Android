@@ -31,6 +31,7 @@ case "${1:-}" in
   stop) echo "stop $2" >> "$ST/docker.log"; touch "$ST/down-$2" ;;
   start) echo "start $2" >> "$ST/docker.log"; [ -e "$ST/no-start-$2" ] && exit 1; rm -f "$ST/down-$2" ;;
   inspect) name=${@: -1}; if [ -e "$ST/down-$name" ]; then echo false; else echo true; fi ;;
+  exec) echo "exec $*" >> "$ST/docker.log"; [ -e "$ST/exec-fail" ] && exit 1; cat > "$ST/exec-status.json" ;;
   run)
     shift; vf=""; outdir=""; indir=""
     while [ $# -gt 0 ]; do
@@ -386,6 +387,25 @@ cron --remove
 rc_is 0 "usunięcie"; eq "$(grep -c piterfy-backup "$ST/crontab")" "0" "wpis usunięty"; eq "$(grep -c check_disk "$ST/crontab")" "1" "inne wpisy zostały po usunięciu"
 cron --remove; has "wpisu nie było" "usuwanie nieistniejącego wpisu: bez zmian"
 rm -f "$ST/crontab"; cron; rc_is 0 "instalacja przy braku crontaba"; eq "$(grep -c piterfy-backup "$ST/crontab")" "1" "wpis w nowym crontabie"
+
+# ═════════════════════════════════════════════════════════════════════════════
+echo "S9b: katalog stanu należy do roota: status trafia do discovera przez docker exec"
+if [ "$(id -u)" = 0 ]; then
+  ok "pominięto: jako root katalog zawsze jest zapisywalny"
+else
+  new_env s9b
+  chmod 555 "$DATA_DIR"
+  bk; rc_is 0 "kopia przy katalogu stanu tylko do odczytu"
+  chmod 755 "$DATA_DIR"
+  absent "$DATA_DIR/backup-status.json" "status nie zapisany wprost"
+  exists "$ST/exec-status.json" "status zapisany przez docker exec"
+  eq "$(python3 -c "import json; print(json.load(open('$ST/exec-status.json'))['ok'])")" "True" "status przez exec: ok=true"
+  eq "$(python3 -c "import json; print(json.load(open('$ST/exec-status.json'))['bytes'] > 0)")" "True" "status przez exec: bytes > 0"
+  grep -q 'exec -i piterfy-discover' "$ST/docker.log" && ok "docker exec idzie do kontenera piterfy-discover" || bad "brak docker exec do piterfy-discover"
+  rm -f "$ST/exec-status.json"; : > "$ST/exec-fail"; chmod 555 "$DATA_DIR"
+  bk; chmod 755 "$DATA_DIR"
+  rc_is 0 "kopia się udaje, nawet gdy nie da się zapisać statusu"; has "nie mogę zapisać backup-status.json" "ostrzeżenie o niezapisanym statusie"
+fi
 
 # ═════════════════════════════════════════════════════════════════════════════
 echo "S10: skrypty trafiają na serwer przez deploy.sh (kategoria ops)"

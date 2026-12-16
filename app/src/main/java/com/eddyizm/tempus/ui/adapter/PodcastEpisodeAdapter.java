@@ -16,6 +16,7 @@ import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.PodcastEpisode;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PiterfyDiff;
 
 import java.text.SimpleDateFormat;
 import java.util.Collections;
@@ -88,7 +89,17 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
         return podcastEpisodes != null ? podcastEpisodes.size() : 0;
     }
 
+    /** Odświeża tylko zmienione wiersze (nowe odcinki, zmiana statusu pobierania, filtr) zamiast przebudowy całej listy. */
+    private void refresh(List<PodcastEpisode> previous) {
+        PiterfyDiff.update(this, previous != null ? previous : Collections.emptyList(),
+                podcastEpisodes != null ? podcastEpisodes : Collections.emptyList(),
+                episode -> episode.getId() != null ? episode.getId() : episode.getTitle(),
+                episode -> PiterfyDiff.key(episode.getTitle(), episode.getArtist(), episode.getPublishDate(), episode.getDuration(),
+                        episode.getDescription(), episode.getCoverArtId(), episode.getStatus()));
+    }
+
     public void setItems(List<PodcastEpisode> podcastEpisodes) {
+        List<PodcastEpisode> previous = this.podcastEpisodes;
         if (podcastEpisodes == null) {
             this.podcastEpisodesFull = Collections.emptyList();
             this.podcastEpisodes = Collections.emptyList();
@@ -100,7 +111,7 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
                     .filter(podcastEpisode -> Objects.equals(podcastEpisode.getStatus(), "completed"))
                     .collect(Collectors.toList());
         }
-        notifyDataSetChanged();
+        refresh(previous);
     }
 
     @Override
@@ -175,6 +186,8 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
             podcastEpisodesFull = Collections.emptyList();
         }
 
+        List<PodcastEpisode> previous = podcastEpisodes;
+
         switch (order) {
             case Constants.PODCAST_FILTER_BY_DOWNLOAD:
                 podcastEpisodes = podcastEpisodesFull.stream()
@@ -190,6 +203,6 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
             podcastEpisodes = Collections.emptyList();
         }
 
-        notifyDataSetChanged();
+        refresh(previous);
     }
 }

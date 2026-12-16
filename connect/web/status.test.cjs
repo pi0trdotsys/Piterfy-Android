@@ -319,3 +319,47 @@ test("status.js: ładuje własny arkusz od razu i ogłasza gotowość", () => {
   assert.ok(env.document.getElementById("pf-status-css"), "status.css dołączony przy starcie (znaczniki i bloki błędów go potrzebują)");
   assert.ok(env.events.includes("pf-status-ready"));
 });
+
+// ── bramka /piterfy-api/ ──
+test("status.js: po 3 nieudanych zapytaniach do /piterfy-api bramka odrzuca kolejne od razu, a /rest/ dalej wychodzi", async () => {
+  const env = makeEnv();
+  env.queue.push({ status: 502 }, { status: 502 }, { status: 502 });
+  for (let i = 0; i < 3; i++) await env.window.fetch("/piterfy-api/radar");
+  const before = env.fetchCalls.length;
+  await assert.rejects(env.window.fetch("/piterfy-api/stats"), (e) => e instanceof TypeError && e.pfGate === true);
+  assert.equal(env.fetchCalls.length, before, "odrzucone zapytanie nie wychodzi do sieci");
+  const response = await env.window.fetch("/rest/getAlbum");                  // muzyka z Navidrome nie jest blokowana
+  assert.equal(response.status, 200);
+  assert.ok(env.window.PiterfyStatus.state().apiOpenUntil > 0);
+});
+
+test("status.js: po przerwie bramka przepuszcza próbę; jedna porażka otwiera ją znowu, sukces zamyka", async () => {
+  const env = makeEnv();
+  env.queue.push({ status: 503 }, { status: 503 }, { status: 503 });
+  for (let i = 0; i < 3; i++) await env.window.fetch("/piterfy-api/a");
+  env.setClock(1000000 + 31000);
+  env.queue.push({ status: 503 });
+  await env.window.fetch("/piterfy-api/b");                                    // próba po przerwie: znów porażka
+  await assert.rejects(env.window.fetch("/piterfy-api/c"), (e) => e.pfGate === true);
+  env.setClock(1000000 + 31000 + 61000);
+  env.queue.push({ status: 200 });
+  assert.equal((await env.window.fetch("/piterfy-api/d")).status, 200);
+  assert.equal(env.window.PiterfyStatus.state().apiOpenUntil, 0);
+  assert.equal((await env.window.fetch("/piterfy-api/e")).status, 200);
+});
+
+test("status.js: 500, 401 i odpowiedź z podręcznego SWR nie otwierają bramki", async () => {
+  const env = makeEnv();
+  env.queue.push({ status: 500 }, { status: 401 }, { status: 502, headers: { "X-Pf-Cache": "hit" } }, { status: 500 }, { status: 404 });
+  for (let i = 0; i < 5; i++) await env.window.fetch("/piterfy-api/x");
+  assert.equal(env.window.PiterfyStatus.state().apiOpenUntil, 0);
+});
+
+test("status.js: „Spróbuj ponownie” otwiera bramkę od razu, bez czekania na koniec przerwy", async () => {
+  const env = makeEnv();
+  env.queue.push({ status: 502 }, { status: 502 }, { status: 502 });
+  for (let i = 0; i < 3; i++) await env.window.fetch("/piterfy-api/radar");
+  await assert.rejects(env.window.fetch("/piterfy-api/radar"), (e) => e.pfGate === true);
+  env.window.PiterfyStatus.retry();
+  assert.equal((await env.window.fetch("/piterfy-api/radar")).status, 200);
+});

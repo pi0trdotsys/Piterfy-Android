@@ -40,9 +40,29 @@ object PiterfyRadarClient {
         (Preferences.getServer() ?: "").toHttpUrl().newBuilder().encodedPath("/").query(null).fragment(null).build().toString().trimEnd('/')
     }.getOrNull()?.takeIf { it.startsWith("https://") }
 
-    /** Wywołanie z jednym ponowieniem po 401 (token mógł wygasnąć); zwraca (kod HTTP, treść). */
-    @Synchronized
+    /** Wyłącznik awaryjny wszystkich zapytań do /piterfy-api/ (patrz [PiterfyApiGate]). */
+    internal val gate = PiterfyApiGate()
+    private var gateFor = ""
+
+    /**
+     * Wywołanie z jednym ponowieniem po 401 (token mógł wygasnąć); zwraca (kod HTTP, treść). Gdy serwer od kilku zapytań nie odpowiada,
+     * kończy się od razu błędem sieci ([java.io.IOException]), zamiast czekać na przekroczenie czasu (wywołujący łapią każdy wyjątek).
+     */
     internal fun call(origin: String, identity: String, user: String, password: String, build: (Request.Builder) -> Request.Builder): Pair<Int, String> {
+        synchronized(gate) { if (gateFor != "$origin|$identity") { gateFor = "$origin|$identity"; gate.reset() } }   // inny serwer albo konto: stara awaria go nie dotyczy
+        if (!gate.allows(SystemClock.elapsedRealtime())) throw java.io.IOException("Piterfy: usługa chwilowo nie odpowiada")
+        return try {
+            execute(origin, identity, user, password, build).also {
+                if (PiterfyApiGate.isOutage(it.first)) gate.failure(SystemClock.elapsedRealtime()) else gate.success()
+            }
+        } catch (e: java.io.IOException) {
+            gate.failure(SystemClock.elapsedRealtime())
+            throw e
+        }
+    }
+
+    @Synchronized
+    private fun execute(origin: String, identity: String, user: String, password: String, build: (Request.Builder) -> Request.Builder): Pair<Int, String> {
         var attempt = 0
         while (true) {
             check(PiterfyLibrary.account() == identity)

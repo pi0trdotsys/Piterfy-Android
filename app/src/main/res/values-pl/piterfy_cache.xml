@@ -22,4 +22,15 @@
     <string name="cacheu_downloads_external">Pobrania: w wybranym przez Ciebie folderze (nie mierzymy)</string>
     <string name="cacheu_streaming">Pamięć strumieniowania: %1$s (limit w ustawieniach)</string>
     <string name="cacheu_automatic">Mniej więcej raz na dobę, podczas ładowania, aplikacja usuwa też wygasłe transkrypcje, nieużyte głosy DJ, osierocone pliki tymczasowe i stare paczki aktualizacji.</string>
+    <string name="cacheu_reconcile_title">Spójność pobrań</string>
+    <string name="cacheu_reconcile_hint">Porównuje listę pobrań z plikami, które aplikacja naprawdę trzyma, i usuwa wpisy wskazujące na nic. Nigdy nie kasuje pobranego utworu, który nadal jest na urządzeniu. Działa mniej więcej raz na dobę podczas ładowania.</string>
+    <string name="cacheu_reconcile_button">Sprawdź spójność pobrań teraz</string>
+    <string name="cacheu_reconcile_running">Sprawdzam pobrania…</string>
+    <string name="cacheu_reconcile_ok">Pobrania są spójne</string>
+    <string name="cacheu_reconcile_fixed">Uprzątnięto %1$d wpisów wskazujących na brakujące pliki</string>
+    <string name="cacheu_reconcile_review">%1$d pozycji zostawiono do przejrzenia</string>
+    <string name="cacheu_reconcile_busy">Pominięto: trwają pobierania. Spróbuj, gdy się skończą.</string>
+    <string name="cacheu_reconcile_external">Pominięto: pobrania idą do wybranego przez Ciebie folderu, więc nie ma czego porównywać.</string>
+    <string name="cacheu_reconcile_failed">Nie udało się sprawdzić pobrań</string>
+    <string name="cacheu_reconcile_suspicious">Zbyt wiele rozbieżności naraz, więc niczego nie zmieniono (lista mogła się źle załadować)</string>
 </resources>

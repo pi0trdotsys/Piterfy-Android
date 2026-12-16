@@ -129,8 +129,11 @@ public class LibraryViewModel extends AndroidViewModel {
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
         if (sampleAlbum.getValue() == null) {
             // Piterfy: ostatnio znana próbka od razu, serwer podmienia ją po chwili (świeże zapytanie nie czyści jej przy błędzie)
-            List<AlbumID3> known = com.eddyizm.tempus.util.PiterfyLastKnown.albums("libraryRandom");
-            if (known != null) sampleAlbum.setValue(known);
+            int generation = musicFolderGeneration;
+            // Odczyt pliku w tle; wynik tylko wtedy, gdy serwer nie zdążył odpowiedzieć i biblioteka się nie zmieniła.
+            com.eddyizm.tempus.util.PiterfyLastKnown.albumsAsync("libraryRandom", known -> {
+                if (known != null && generation == musicFolderGeneration && sampleAlbum.getValue() == null) sampleAlbum.setValue(known);
+            });
             albumRepository.getAlbumsFresh("random", 10, null, null).observe(owner, rememberAlbums(sampleAlbum, "libraryRandom"));
         }
 
@@ -147,8 +150,10 @@ public class LibraryViewModel extends AndroidViewModel {
 
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
         if (sampleGenres.getValue() == null) {
-            List<Genre> known = com.eddyizm.tempus.util.PiterfyLastKnown.genres("libraryGenres");
-            if (known != null) sampleGenres.setValue(known);
+            int generation = musicFolderGeneration;
+            com.eddyizm.tempus.util.PiterfyLastKnown.genresAsync("libraryGenres", known -> {
+                if (known != null && generation == musicFolderGeneration && sampleGenres.getValue() == null) sampleGenres.setValue(known);
+            });
             genreRepository.getGenres(true, 15).observe(owner, rememberGenres());
         }
 

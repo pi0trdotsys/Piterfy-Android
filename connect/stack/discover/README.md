@@ -330,6 +330,16 @@ gdy `HEALTH_NOTIFY=warn`, a nawet wtedy **raz**, bez przypomnień co `HEALTH_NOT
 zostaje, gdy zawodzą **oba** źródła albo Last.fm pada z innego powodu niż odmowa klucza (np. brak odpowiedzi). Alarm znika sam, gdy
 Last.fm znów odpowie poprawnie.
 
+## Martwe kanały RSS i skanowanie biblioteki (mniej szumu w logach)
+
+- **Martwy kanał podcastu** (np. 404 po zmianie adresu) nie jest już odpytywany przy każdym przebiegu. `feed_backoff.py` odkłada kolejną próbę:
+  3 h, 6 h, 12 h, 24 h (404 i 410 od razu na dobę), a ten sam błąd trafia do logu najwyżej raz na dobę, z dopiskiem „N. porażka z rzędu, kolejna
+  próba za ok. X h”. Gdy kanał wróci, licznik się zeruje. Stan trzyma `state["podcast_feed_errors"]`; ręczne odświeżenie (`force`) pyta zawsze.
+- **Skanowanie Navidrome** (`Navidrome.rescan`): gdy skan już trwa (własny harmonogram Navidrome `ND_SCANSCHEDULE` albo inny nasz przebieg),
+  discover czeka, aż się skończy, i dopiero wtedy startuje własny. Wcześniej kończyło się to błędem „already scanning” w logu.
+- **Głos DJ**: proces syntezy ponawia edge-tts jeden raz po 1,5 s (usługa Microsoftu zawodziła w ok. co czwartej próbie), a przy porażce
+  w stanie DJ (`voice.last_error`) jest teraz nazwa wyjątku, a nie sam „returned non-zero exit status”.
+
 ## Stan usług zewnętrznych
 
 Dotąd zablokowany klucz (np. Last.fm odpowiadający 403) było widać dopiero na karcie „Stan serwera”. Teraz karta ma sekcję **Usługi

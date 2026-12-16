@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: „Praca w tle” (wykrywanie, że system ubił aplikację, i skróty do ustawień baterii). -->
+<resources>
+    <string name="bg_pref_title">Background activity</string>
+    <string name="bg_pref_summary">Why playback can stop in the background and what to change on your phone</string>
+    <string name="bg_title">Background activity</string>
+    <string name="bg_explain">Some phones (Xiaomi, Redmi, POCO and others) stop apps in the background to save battery, which can cut off music. Nothing here leaves your phone.</string>
+    <string name="bg_battery_unrestricted">Battery optimization: off for Piterfy</string>
+    <string name="bg_battery_restricted">Battery optimization: on for Piterfy. Choose \"Don\'t optimize\" for Piterfy in the list.</string>
+    <string name="bg_kills_week">Stopped by the system in the last 7 days: %1$d (while playing: %2$d)</string>
+    <string name="bg_kills_none">The system has not stopped Piterfy in the last 7 days.</string>
+    <string name="bg_unsupported">This Android version does not report why an app was stopped, so no events are recorded.</string>
+    <string name="bg_recent_title">Recent events</string>
+    <string name="bg_event">%1$s · %2$s</string>
+    <string name="bg_event_playing">%1$s · %2$s · was playing</string>
+    <string name="bg_open_battery">Open battery settings</string>
+    <string name="bg_open_autostart">Open Autostart (Xiaomi)</string>
+    <string name="bg_open_failed">Could not open the settings. Find Piterfy in the system app settings.</string>
+    <string name="bg_close">Close</string>
+    <string name="bg_hint">The system stopped Piterfy in the background more than once. A battery setting may help.</string>
+    <string name="bg_hint_action">Details</string>
+    <string name="bg_reason_low_memory">Low memory</string>
+    <string name="bg_reason_signaled">Stopped by the system</string>
+    <string name="bg_reason_resources">Too much resource use</string>
+    <string name="bg_reason_freezer">Frozen by the system</string>
+    <string name="bg_reason_dependency">A dependency was stopped</string>
+    <string name="bg_reason_other">Other system reason</string>
+    <string name="bg_reason_fault">Crash or app not responding</string>
+    <string name="bg_reason_normal">Normal exit</string>
+</resources>

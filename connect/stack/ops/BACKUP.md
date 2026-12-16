@@ -37,6 +37,10 @@ Po każdym przebiegu `backup.sh` zapisuje `DATA_DIR/backup-status.json` (`at`, `
 `warnings`). Kartę „Stan serwera” i alerty robi discover (`health.py`): ostrzeżenie, gdy kopia ma ponad 36 h, alarm krytyczny po 72 h albo od razu przy
 `ok=false`, ostrzeżenie przy błędzie kopii zdalnej. Alert idzie istniejącą drogą (Telegram i mail), więc skrypt nie wysyła własnych powiadomień.
 
+Katalog stanu discovera należy do roota (kontener działa jako root), a cron uruchamia kopię jako zwykły użytkownik. Gdy zapis wprost się nie uda,
+`backup.sh` zapisuje status przez `docker exec` w kontenerze `piterfy-discover` (zmienna `PITERFY_DISCOVER_CONTAINER`), bez zmiany uprawnień na serwerze.
+Jeśli nie uda się ani jedno, ani drugie, skrypt ostrzega w logu, a alarm „brak kopii” nie zobaczy tej kopii.
+
 ## Instalacja (na serwerze)
 
 ```bash

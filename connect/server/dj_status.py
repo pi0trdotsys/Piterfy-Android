@@ -27,6 +27,15 @@ def voice_record(ok, error=None, now=None):
                          last_error=str(error or 'błąd')[:160])
 
 
+def voice_error(error):
+    """Powód porażki syntezy: ostatnia linia stderr procesu (nazwa wyjątku edge-tts), a nie samo „returned non-zero exit status”."""
+    raw = getattr(error, 'stderr', None)
+    if isinstance(raw, bytes):
+        raw = raw.decode('utf-8', 'replace')
+    lines = [line.strip() for line in (raw or '').splitlines() if line.strip()]
+    return lines[-1] if lines else error
+
+
 def voice_snapshot():
     with _voice_lock:
         return dict(VOICE) if VOICE['ok'] + VOICE['fail'] else None

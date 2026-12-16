@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: „Praca w tle” (wykrywanie, że system ubił aplikację, i skróty do ustawień baterii). -->
+<resources>
+    <string name="bg_pref_title">Praca w tle</string>
+    <string name="bg_pref_summary">Dlaczego odtwarzanie może zatrzymać się w tle i co zmienić w telefonie</string>
+    <string name="bg_title">Praca w tle</string>
+    <string name="bg_explain">Niektóre telefony (Xiaomi, Redmi, POCO i inne) zatrzymują aplikacje w tle, żeby oszczędzać baterię, co może przerwać muzykę. Nic z tego nie opuszcza telefonu.</string>
+    <string name="bg_battery_unrestricted">Optymalizacja baterii: wyłączona dla Piterfy</string>
+    <string name="bg_battery_restricted">Optymalizacja baterii: włączona dla Piterfy. Na liście wybierz dla Piterfy „Nie optymalizuj”.</string>
+    <string name="bg_kills_week">Zatrzymania przez system w ostatnich 7 dniach: %1$d (w trakcie odtwarzania: %2$d)</string>
+    <string name="bg_kills_none">System nie zatrzymał Piterfy w ostatnich 7 dniach.</string>
+    <string name="bg_unsupported">Ta wersja Androida nie podaje, dlaczego aplikacja została zatrzymana, więc zdarzenia nie są zapisywane.</string>
+    <string name="bg_recent_title">Ostatnie zdarzenia</string>
+    <string name="bg_event">%1$s · %2$s</string>
+    <string name="bg_event_playing">%1$s · %2$s · grało</string>
+    <string name="bg_open_battery">Otwórz ustawienia baterii</string>
+    <string name="bg_open_autostart">Otwórz Autostart (Xiaomi)</string>
+    <string name="bg_open_failed">Nie udało się otworzyć ustawień. Znajdź Piterfy w ustawieniach aplikacji systemu.</string>
+    <string name="bg_close">Zamknij</string>
+    <string name="bg_hint">System kilka razy zatrzymał Piterfy w tle. Może pomóc ustawienie baterii.</string>
+    <string name="bg_hint_action">Szczegóły</string>
+    <string name="bg_reason_low_memory">Brak pamięci</string>
+    <string name="bg_reason_signaled">Zatrzymane przez system</string>
+    <string name="bg_reason_resources">Zbyt duże zużycie zasobów</string>
+    <string name="bg_reason_freezer">Zamrożone przez system</string>
+    <string name="bg_reason_dependency">Zatrzymano usługę, od której zależała aplikacja</string>
+    <string name="bg_reason_other">Inny powód systemowy</string>
+    <string name="bg_reason_fault">Awaria albo brak odpowiedzi aplikacji</string>
+    <string name="bg_reason_normal">Zwykłe zakończenie</string>
+</resources>

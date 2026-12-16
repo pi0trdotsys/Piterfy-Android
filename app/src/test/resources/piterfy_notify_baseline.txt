@@ -1,0 +1,47 @@
+# Wywołania notifyDataSetChanged() w app/src/main/java (bez komentarzy i bez PiterfyDiff.kt), stan po przejściu głównych list na PiterfyDiff.
+# PiterfyNotifyRatchetTest: liczba w pliku nie może wzrosnąć, a pliku spoza listy nie wolno dopisać z takim wywołaniem.
+# Zamieniając kolejne wywołania na PiterfyDiff.update / notifyItem*, zmniejsz też liczbę tutaj.
+com/eddyizm/tempus/ui/adapter/AlbumAdapter.java	1
+com/eddyizm/tempus/ui/adapter/AlbumArtistPageOrSimilarAdapter.java	1
+com/eddyizm/tempus/ui/adapter/AlbumCarouselAdapter.java	1
+com/eddyizm/tempus/ui/adapter/AlbumCatalogueAdapter.java	1
+com/eddyizm/tempus/ui/adapter/AlbumHorizontalAdapter.java	3
+com/eddyizm/tempus/ui/adapter/AlbumSectionsAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ArtistAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ArtistCarouselAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ArtistCatalogueAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ArtistHorizontalAdapter.java	3
+com/eddyizm/tempus/ui/adapter/ArtistSimilarAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ContinueListeningAdapter.java	1
+com/eddyizm/tempus/ui/adapter/DiscoverSongAdapter.java	1
+com/eddyizm/tempus/ui/adapter/DownloadHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/GenreAdapter.java	1
+com/eddyizm/tempus/ui/adapter/GenreCatalogueAdapter.java	3
+com/eddyizm/tempus/ui/adapter/GridTrackAdapter.java	1
+com/eddyizm/tempus/ui/adapter/HomeSectorHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/InternetRadioStationAdapter.java	1
+com/eddyizm/tempus/ui/adapter/MusicDirectoryAdapter.java	1
+com/eddyizm/tempus/ui/adapter/MusicFolderAdapter.java	1
+com/eddyizm/tempus/ui/adapter/MusicIndexAdapter.java	1
+com/eddyizm/tempus/ui/adapter/PlayerSongQueueAdapter.java	1
+com/eddyizm/tempus/ui/adapter/PlaylistDialogHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/PlaylistDialogSongHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/PlaylistHorizontalAdapter.java	3
+com/eddyizm/tempus/ui/adapter/PodcastChannelCatalogueAdapter.java	2
+com/eddyizm/tempus/ui/adapter/PodcastChannelHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ServerAdapter.java	1
+com/eddyizm/tempus/ui/adapter/ShareHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/SimilarTrackAdapter.java	1
+com/eddyizm/tempus/ui/adapter/SongHorizontalAdapter.java	1
+com/eddyizm/tempus/ui/adapter/YearAdapter.java	1
+com/eddyizm/tempus/ui/components/PiterfyTranscriptPanel.kt	9
+com/eddyizm/tempus/ui/dialog/PiterfyChaptersSheet.kt	3
+com/eddyizm/tempus/ui/dialog/PiterfyHistorySheet.kt	1
+com/eddyizm/tempus/ui/dialog/PiterfyListenLaterSheet.kt	1
+com/eddyizm/tempus/ui/dialog/PiterfyTranscriptSearchSheet.kt	2
+com/eddyizm/tempus/ui/dialog/RadioEditorDialog.java	2
+com/eddyizm/tempus/ui/fragment/HomeTabMusicFragment.java	2
+com/eddyizm/tempus/ui/fragment/PlayerQueueFragment.java	8
+com/eddyizm/tempus/ui/fragment/PlaylistCatalogueFragment.java	1
+com/eddyizm/tempus/ui/fragment/SearchFragment.java	2
+com/eddyizm/tempus/ui/fragment/SettingsContainerFragment.java	1

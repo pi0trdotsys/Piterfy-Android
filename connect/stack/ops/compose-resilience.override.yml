@@ -2,6 +2,8 @@
 # Ten sam zestaw jest w szablonie connect/stack/compose.yaml; na serwerze compose składa się z kilku plików
 # (docker-compose.yml + docker-compose.override.yml + .dj-runtime.env), więc zmianę dokładamy czwartym plikiem, bez edycji tamtych.
 #
+# STAN: zastosowane na żywym serwerze 2026-12-16 (odtworzone: navidrome, beets, discover, dj, connect; ok. 50 s, wszystkie zdrowe). Plik na serwerze:
+# ~/piterfy-stack/docker-compose.resilience.yml; ops/deploy.sh czyta listę plików z etykiety kontenera, więc kolejne `up` go uwzględniają.
 # Zastosowanie (RĘCZNIE, na serwerze, w spokojnej chwili: zmiana konfiguracji odtwarza kontenery, każdy restartuje się na kilkanaście sekund):
 #   cd ~/piterfy-stack
 #   cp <skąd>/compose-resilience.override.yml docker-compose.resilience.yml
@@ -13,8 +15,16 @@
 # Cofnięcie: usuń docker-compose.resilience.yml i wykonaj `docker compose -f docker-compose.yml -f docker-compose.override.yml -f .dj-runtime.env up -d`.
 # Po restarcie systemu Docker i tak startuje kontenery równolegle (patrz komentarz w compose.yaml); kolejność działa przy `up`
 # i z jednostką systemd ops/systemd/piterfy-stack.service.example.
+# Rotacja logów Dockera: bez niej plik json-file rośnie bez końca (domyślnie brak limitu). 3 × 10 MB na kontener to z zapasem.
+x-pf-logging: &pf-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   piterfy-navidrome:
+    logging: *pf-logging
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:4533/ping"]
       interval: 30s
@@ -23,6 +33,7 @@ services:
       start_period: 90s
 
   piterfy-beets:
+    logging: *pf-logging
     depends_on:
       piterfy-navidrome:
         condition: service_started
@@ -34,6 +45,7 @@ services:
       start_period: 180s
 
   piterfy-discover:
+    logging: *pf-logging
     depends_on:
       piterfy-navidrome:
         condition: service_healthy
@@ -49,6 +61,7 @@ services:
       start_period: 120s
 
   piterfy-dj:
+    logging: *pf-logging
     depends_on:
       piterfy-navidrome:
         condition: service_healthy
@@ -62,6 +75,7 @@ services:
       start_period: 60s
 
   piterfy-connect:
+    logging: *pf-logging
     depends_on:
       piterfy-navidrome:
         condition: service_healthy

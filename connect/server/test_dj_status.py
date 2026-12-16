@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,6 +55,18 @@ class VoiceTest(unittest.TestCase):
         dj_status.voice_record(False, 'boom', now=60.0)
         data = json.loads((Path(folder) / 'status.json').read_text()) if reporter.write() else {}
         self.assertEqual(data['voice']['fail'], 1)
+
+
+class VoiceErrorTest(unittest.TestCase):
+    def test_uses_last_stderr_line(self):
+        error = subprocess.CalledProcessError(1, ['python'], stderr='edge-tts, próba 1: X\nedge-tts, próba 2: WSServerHandshakeError: 403\n'.encode())
+        self.assertEqual(dj_status.voice_error(error), 'edge-tts, próba 2: WSServerHandshakeError: 403')
+
+    def test_falls_back_to_the_exception_without_stderr(self):
+        timeout = subprocess.TimeoutExpired(['python'], 60)
+        self.assertIs(dj_status.voice_error(timeout), timeout)
+        empty = subprocess.CalledProcessError(1, ['p'], stderr=b'')
+        self.assertIs(dj_status.voice_error(empty), empty)
 
 
 class ReporterTest(unittest.TestCase):

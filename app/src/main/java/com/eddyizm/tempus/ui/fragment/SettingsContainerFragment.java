@@ -326,6 +326,12 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             return true;
         });
 
+        Preference background = findPreference("piterfy_background");
+        if (background != null) background.setOnPreferenceClickListener(p -> {
+            com.eddyizm.tempus.ui.dialog.PiterfyBackgroundDialog.show(requireContext());
+            return true;
+        });
+
         Preference newsNotify = findPreference("piterfy_notify");
         if (newsNotify != null) newsNotify.setOnPreferenceClickListener(p -> {
             com.eddyizm.tempus.ui.dialog.PiterfyNotifyDialog.show(requireContext());

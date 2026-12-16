@@ -51,6 +51,10 @@ object PiterfyFeedback {
     private var installed = false
     private var pendingAfterRestart = 0
 
+    /** Aktywność aplikacji, która jest teraz na ekranie, albo null (wtedy komunikat spadłby na zapasowy toast). */
+    @JvmStatic
+    fun foregroundActivity(): Activity? = foreground?.get()
+
     /** Zapamiętuje wierzchnią aktywność, żeby komunikat z kontekstu aplikacji (np. [com.eddyizm.tempus.App.getContext]) też trafił na pasek. */
     @JvmStatic
     fun install(app: Application) {

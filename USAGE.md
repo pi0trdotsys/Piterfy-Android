@@ -756,6 +756,11 @@ Na listach utworów (album, playlista, wyszukiwarka, wykonawca) przeciągnięcie
   a po odpowiedzi serwera belka zmienia się na „Połączenie wróciło”, znika po 2,5 s, a bieżąca strona odświeża dane. „×” ukrywa belkę do końca awarii.
   Po wybudzeniu tabletu albo powrocie sieci pierwsza próba jest natychmiastowa. Pojedyncze potknięcia (jedno nieudane zapytanie, 401, 500) belki
   nie włączają, a odpowiedzi z podręcznego SWR nie liczą się jako dowód łączności. Nie używa service workera.
+- **Bramka dla usług Piterfy.** Gdy działa tylko Navidrome, a usługa Piterfy (`/piterfy-api/`: Dlaczego polecone, Statystyki, Radar…) nie odpowiada,
+  trzy nieudane zapytania z rzędu zamykają dla niej „bramkę”: kolejne zapytania kończą się od razu zwykłym błędem sieci, zamiast czekać na
+  przekroczenie czasu w każdym panelu osobno. Przerwa trwa 30 s, potem 1, 2 i 5 min; po niej przepuszczana jest jedna próba (porażka otwiera bramkę
+  ponownie, sukces ją zamyka). Muzyka z `/rest/` gra dalej, a „Spróbuj ponownie” otwiera bramkę od razu. Aplikacja na Androida ma to samo dla
+  wszystkich zapytań do `/piterfy-api/` (`PiterfyApiGate`, bez przerwy dla innego serwera lub konta).
 - **Błędy po ludzku.** Jedno miejsce (`status-core.js` → `PiterfyStatus.describe`) zamienia błąd sieci, status HTTP, kod błędu Subsonic/Navidrome i błędy
   `/piterfy-api/` na tytuł, podpowiedź i akcję (ponów / zaloguj się / nic). Używają go: strona startowa, Ulubione, Podcasty, Statystyki, Wrapped, Audyt
   oraz komunikaty w oknach i toastach (dlaczego polecone, podcasty, transkrypcje, radio, radar nowości, wykonawca, „Kontynuuj”, teksty, „Po energii”,
@@ -883,6 +888,11 @@ W **Ustawieniach → Pobieranie i pamięć → Zużycie i pamięć podręczna** 
 
 Mniej więcej raz na dobę, tylko podczas ładowania telefonu, aplikacja sprząta sama: transkrypcje i rozdziały starsze niż 90 dni (i ponad 30 MB, od najstarszych), głosy DJ starsze niż doba (i ponad 30 MB), osierocone pliki tymczasowe `dj-*.wav` starsze niż godzina, karty do udostępnienia starsze niż 7 dni i pobrane paczki aktualizacji starsze niż 7 dni. Pliki świeże zostają, bo mogą być w użyciu. Rozmiar okładek nadal ogranicza ustawienie „Rozmiar cache dla okładek”.
 
+### Spójność pobrań (Android)
+
+Gdy plik pobrania zniknie poza aplikacją (czyszczenie danych, menedżer plików), lista pobrań może pokazywać utwór, którego już nie ma. Raz na dobę, podczas ładowania, aplikacja porównuje listę z indeksem pobrań i usuwa wpisy wskazujące na nic; to samo zrobi przycisk **Sprawdź spójność pobrań teraz** w oknie „Zużycie i pamięć podręczna”.
+Nigdy nie kasuje pobranego utworu, który nadal jest na urządzeniu: wpisy bez listy zostają i są tylko zgłaszane, a przy trwających pobraniach, zewnętrznym folderze albo podejrzanie wielu rozbieżnościach naraz nie zmienia niczego.
+
 ### Wyszukiwanie zunifikowane: biblioteka, podcasty, transkrypcje i słówka
 
 Jedno pole szuka teraz we wszystkim naraz. **Aplikacja:** ekran Szukaj pokazuje sekcje Wykonawcy, Albumy, Utwory, **Podcasty** (audycje poziomo i odcinki pod spodem), **W transkrypcjach** (fragment rozmowy ze zaznaczoną frazą, audycją i momentem; stuknięcie otwiera odcinek od tego miejsca) oraz **Słówka** (słowo, znaczenie i zdanie z trybu nauki; stuknięcie otwiera kartę słowa). Pasujące fragmenty są podświetlone (bez względu na wielkość liter i znaki diakrytyczne, a słowa zapytania mogą stać osobno), a odcinki podcastów nie mieszają się już z muzyką: „Odtwórz wszystkie wyniki” gra tylko muzykę. Audycja z wyników otwiera stronę audycji. Sekcje pojawiają się, gdy źródło odpowie, puste znikają; jeśli któreś źródło zawiedzie, a inne mają wyniki, widać je z cichą uwagą „Część źródeł nie odpowiedziała”, a nie błąd. **Bez sieci** szukasz tylko w pobranych utworach i odcinkach oraz w ostatnio znanych słówkach (uwaga „Offline: szukam tylko w pobranych i w zapisanych słówkach”); gdy nic tam nie ma, ekran mówi, że jesteś offline, a nie „nic nie znaleziono”. Słówka są przeszukiwane tylko wtedy, gdy używasz trybu nauki. Nie ma nowego endpointu serwera: korzysta z `search3` Navidrome, `GET /piterfy-api/transcript/search` i `GET /piterfy-api/vocab`, a zapytania nie trafiają do żadnych innych usług.
@@ -953,3 +963,23 @@ Szczegóły: `docs/ui-states.md`.
 - **Nie sprawdzono na urządzeniu:** kolejność wierszy w arkuszach i wygląd po przestawieniu, menu w historii i „Posłuchaj później”, czynność „Więcej opcji” w TalkBack, półki „Kontynuuj” z prawdziwymi danymi.
 
 Szczegóły i dodawanie akcji: `docs/ui-actions.md`.
+
+## Odtwarzanie przy zmianie i zrywaniu sieci (Piterfy)
+
+- **Błąd sieci nie kończy już grania.** Przejście Wi‑Fi ↔ LTE, tunel albo restart serwera przy wdrożeniu: odtwarzacz ponawia próbę po 1, 2, 4, 8, 15 i 30 s (najwyżej 6 razy), od tego samego miejsca utworu. Ponawiane są błędy przejściowe (sieć, przekroczenie czasu, 408/429/502/503/504).
+- **Bez sieci wcale** próby nie są zużywane: odtwarzanie czeka na jej powrót (do 30 min) i rusza od razu, gdy sieć się pojawi.
+- **Błędy trwałe** (logowanie, brak pliku, zły format) i wyczerpany limit prób działają jak dotąd: pasek z błędem i „Spróbuj ponownie”. Pauza albo wybór innego utworu przerywa ponawianie, nic nie rusza samo.
+- **Bufor:** po przerwie na doładowanie granie rusza po 8 s zapasu zamiast 5 s (nigdy więcej niż „bufor wstępny” z ustawień).
+- **Nie sprawdzono na urządzeniu:** prawdziwe przełączanie Wi‑Fi ↔ LTE, tryb samolotowy i tunel; testy sprawdzają tylko logikę decyzji.
+### Praca w tle: gdy system zatrzymuje muzykę (Android)
+
+Telefony Xiaomi, Redmi i POCO (HyperOS/MIUI) oraz kilku innych producentów zatrzymują aplikacje w tle, żeby oszczędzać baterię, i potrafią przerwać odtwarzanie.
+**Ustawienia → Odtwarzanie → Praca w tle** pokazuje, czy optymalizacja baterii jest włączona dla Piterfy, ile razy system zatrzymał aplikację w ostatnich 7 dniach
+(i ile w trakcie odtwarzania) oraz kilka ostatnich zdarzeń z powodem. Wszystko zostaje na telefonie; dane są dostępne od Androida 11.
+Przycisk **Otwórz ustawienia baterii** prowadzi do listy aplikacji (wybierz dla Piterfy „Nie optymalizuj”), a na Xiaomi pojawia się też skrót do **Autostartu**.
+Po dwóch zatrzymaniach w tygodniu aplikacja raz na dwa tygodnie podpowie to sama. Nie sprawdzono na prawdziwym HyperOS.
+## Diagnostyka głównego wątku: StrictMode (Piterfy, tylko debug)
+
+- **Co to jest.** W buildach debug aplikacja włącza StrictMode i tylko loguje: odczyty i zapisy dysku, sieć na głównym wątku oraz niezamknięte strumienie, bazy i wycieki aktywności. W wydaniu nie robi nic.
+- **Jak zobaczyć naruszenia.** Podłącz telefon i uruchom `adb logcat -s StrictMode`; każdy wpis ma ślad stosu wskazujący miejsce w kodzie.
+- **Pamięć „ostatnio znane” list** (półki ekranu głównego i Biblioteki) czyta i zapisuje plik w tle (`PiterfyBackground`), a świeża odpowiedź serwera nigdy nie jest przykrywana starszą listą z dysku.

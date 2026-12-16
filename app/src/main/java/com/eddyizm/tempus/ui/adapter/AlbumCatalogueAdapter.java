@@ -18,6 +18,7 @@ import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PiterfyDiff;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,8 +59,9 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
 
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
+            List<AlbumID3> previous = albums;
             albums = (List<AlbumID3>) results.values;
-            notifyDataSetChanged();
+            refresh(previous);
             notifyListChanged();
         }
     };
@@ -87,6 +89,13 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
 
     private void notifyListChanged() {
         if (onListChanged != null) onListChanged.run();
+    }
+
+    /** Odświeża tylko zmienione wiersze (szukanie, sortowanie, nowe dane) zamiast przebudowy całej listy. */
+    private void refresh(List<AlbumID3> previous) {
+        PiterfyDiff.update(this, previous, albums,
+                album -> album.getId() != null ? album.getId() : album.getName(),
+                album -> PiterfyDiff.key(album.getName(), album.getArtist(), album.getCoverArtId()));
     }
 
     /** Aktualnie wyświetlana lista (po szukaniu), w kolejności ekranu. */
@@ -193,15 +202,18 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
     }
 
     public void setItemsWithoutFilter(List<AlbumID3> albums) {
+        List<AlbumID3> previous = this.albums;
         this.albumsFull = new ArrayList<>(albums);
         this.albums = new ArrayList<>(albums);
-        notifyDataSetChanged();
+        refresh(previous);
         notifyListChanged();
     }
 
     public void sort(String order) {
         if (albums == null) return;
-        
+
+        List<AlbumID3> previous = new ArrayList<>(albums);   // sortowanie zmienia listę w miejscu: różnicę liczymy względem kopii
+
         switch (order) {
             case Constants.ALBUM_ORDER_BY_NAME:
                 albums.sort(Comparator.comparing(
@@ -247,7 +259,7 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
                 break;
         }
 
-        notifyDataSetChanged();
+        refresh(previous);
         notifyListChanged();
     }
 }

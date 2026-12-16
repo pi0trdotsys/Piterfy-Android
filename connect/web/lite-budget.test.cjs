@@ -95,12 +95,13 @@ test("start Lite: budżet plików i bajtów (przed odchudzeniem: 39 plików / 70
   const total = bytes(files);
   const css = bytes(files.filter((f) => f.endsWith(".css")));
   assert.ok(files.length <= 25, "plików: " + files.length + " (próg 25)");
-  assert.ok(total <= 425000, "bajtów: " + total + " (próg 425 000)");
+  // 425 000 → 427 000: bramka /piterfy-api/ w status-core.js/status.js (+1,7 KB) oszczędza zapytania i czas, gdy usługa nie odpowiada
+  assert.ok(total <= 427000, "bajtów: " + total + " (próg 427 000)");
   assert.ok(css <= 28000, "CSS ładowany przez loadery: " + css + " (próg 28 000)");
   assert.ok(size("lite.css") <= 20000, "lite.css: " + size("lite.css") + " (próg 20 000)");
   assert.ok(size("lite.js") <= 36000, "lite.js: " + size("lite.js") + " (próg 36 000)");
   assert.ok(size("lite-governor.js") <= 6000, "lite-governor.js: " + size("lite-governor.js") + " (próg 6 000)");
-  assert.ok(total + size("lite-governor.js") <= 430000, "start Lite razem z regulatorem timerów (próg 430 000)");
+  assert.ok(total + size("lite-governor.js") <= 433000, "start Lite razem z regulatorem timerów (próg 433 000)");   // jak wyżej: +3 000 B za bramkę /piterfy-api/
 });
 
 test("Lite: interfejs podcastów (why.js, podcast.js, podcast-ux.js) dochodzi po chwili spokoju albo przy pierwszym dotyku, a nie na starcie", async () => {

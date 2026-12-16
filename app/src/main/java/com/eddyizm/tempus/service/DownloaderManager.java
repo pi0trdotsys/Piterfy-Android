@@ -78,6 +78,11 @@ public class DownloaderManager {
         return requested.contains(mediaId);
     }
 
+    /** Piterfy: id przekazane usłudze pobierania i jeszcze niezakończone (kopia; dla uzgadniania pobrań). */
+    public static Set<String> requestedSnapshot() {
+        return new java.util.HashSet<>(requested);
+    }
+
     public boolean download(MediaItem mediaItem, com.eddyizm.tempus.model.Download download) {
         return download(mediaItem, download, false);
     }

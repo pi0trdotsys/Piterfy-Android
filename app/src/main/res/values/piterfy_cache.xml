@@ -22,4 +22,15 @@
     <string name="cacheu_downloads_external">Downloads: in a folder you chose (not measured)</string>
     <string name="cacheu_streaming">Streaming cache: %1$s (limit in settings)</string>
     <string name="cacheu_automatic">About once a day, while charging, the app also removes expired transcripts, unused DJ clips, leftover temporary files and old update packages.</string>
+    <string name="cacheu_reconcile_title">Consistency of downloads</string>
+    <string name="cacheu_reconcile_hint">Compares the list of downloads with the files the app really holds and removes entries that point to nothing. It never deletes a downloaded song that is still on the device. Runs about once a day while charging.</string>
+    <string name="cacheu_reconcile_button">Check downloads now</string>
+    <string name="cacheu_reconcile_running">Checking downloads…</string>
+    <string name="cacheu_reconcile_ok">Downloads are consistent</string>
+    <string name="cacheu_reconcile_fixed">Cleaned up %1$d entries that pointed to missing files</string>
+    <string name="cacheu_reconcile_review">%1$d items left for review</string>
+    <string name="cacheu_reconcile_busy">Skipped: downloads are in progress. Try again when they finish.</string>
+    <string name="cacheu_reconcile_external">Skipped: downloads go to a folder you chose, so there is nothing to compare.</string>
+    <string name="cacheu_reconcile_failed">Could not check downloads</string>
+    <string name="cacheu_reconcile_suspicious">Too many mismatches at once, so nothing was changed (the list may not have loaded correctly)</string>
 </resources>

@@ -31,6 +31,7 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        com.eddyizm.tempus.util.PiterfyStrictMode.install();  // Piterfy: tylko debug; naruszenia głównego wątku w logu (adb logcat -s StrictMode)
 
         // Capture crash logs
         CaocConfig.Builder.create()
@@ -79,8 +80,13 @@ public class App extends Application {
             runStartupStep("favorites", () -> com.eddyizm.tempus.service.PiterfyFavoriteDownloads.schedule(context));
             runStartupStep("offline", () -> com.eddyizm.tempus.service.PiterfyOfflinePrep.schedule(context));  // Przygotuj offline: planuje albo usuwa zadanie wg ustawień
             runStartupStep("cache", () -> com.eddyizm.tempus.service.PiterfyCacheJob.schedule(context));         // sprzątanie pamięci podręcznej: raz na dobę, tylko podczas ładowania
+            runStartupStep("reconcile", () -> com.eddyizm.tempus.service.PiterfyDownloadReconcileJob.schedule(context));   // uzgadnianie pobrań (Room, Media3): raz na dobę, tylko podczas ładowania
             runStartupStep("channels", () -> com.eddyizm.tempus.service.PiterfyNotifier.ensureChannels(context));   // kanały powiadomień o nowościach (osobne wyciszanie w systemie)
             runStartupStep("notify", () -> com.eddyizm.tempus.service.PiterfyNotifyJob.schedule(context));        // powiadomienia o nowościach: planuje albo usuwa zadanie wg ustawień
+            runStartupStep("killlog", () -> {                                                                     // dziennik „system ubił aplikację w tle” (historia zakończeń procesu)
+                com.eddyizm.tempus.util.PiterfyKillLog.scan(context);
+                com.eddyizm.tempus.util.PiterfyKillLog.scheduleHint(context);
+            });
         }, "PiterfyStartup");
         worker.setPriority(Thread.MIN_PRIORITY);
         worker.start();

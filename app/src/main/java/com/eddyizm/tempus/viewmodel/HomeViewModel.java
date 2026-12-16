@@ -374,8 +374,12 @@ public class HomeViewModel extends AndroidViewModel {
      */
     private void seedLastKnown(MutableLiveData<List<AlbumID3>> target, String key) {
         if (target.getValue() != null) return;
-        List<AlbumID3> known = com.eddyizm.tempus.util.PiterfyLastKnown.albums(key);
-        if (known != null) target.setValue(known);
+        int generation = musicFolderGeneration;
+        // Plik czyta i parsuje wątek tła (główny wątek nie dotyka dysku). Wynik trafia na półkę tylko wtedy, gdy serwer nie zdążył
+        // jeszcze odpowiedzieć i biblioteka się nie zmieniła: stara lista nigdy nie przykryje świeższej.
+        com.eddyizm.tempus.util.PiterfyLastKnown.albumsAsync(key, known -> {
+            if (known != null && generation == musicFolderGeneration && target.getValue() == null) target.setValue(known);
+        });
     }
 
     /** Jak setIfCurrentGeneration, a dodatkowo zapisuje świeżą listę jako „ostatnio znaną” (tylko z bieżącej biblioteki). */

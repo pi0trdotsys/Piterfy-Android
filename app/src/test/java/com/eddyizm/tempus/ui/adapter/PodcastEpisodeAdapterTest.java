@@ -1,6 +1,8 @@
 package com.eddyizm.tempus.ui.adapter;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -26,6 +28,11 @@ public class PodcastEpisodeAdapterTest {
         PodcastEpisodeAdapter realAdapter = new PodcastEpisodeAdapter(clickCallback);
         adapter = spy(realAdapter);
         doNothing().when(adapter).notifyDataSetChanged();
+        // PiterfyDiff odświeża różnicowo; w testach JVM Observable z Androida to atrapa (mObservers == null), więc wyciszamy te wywołania
+        doNothing().when(adapter).notifyItemRangeInserted(anyInt(), anyInt());
+        doNothing().when(adapter).notifyItemRangeRemoved(anyInt(), anyInt());
+        doNothing().when(adapter).notifyItemRangeChanged(anyInt(), anyInt(), any());
+        doNothing().when(adapter).notifyItemMoved(anyInt(), anyInt());
     }
 
     @Test

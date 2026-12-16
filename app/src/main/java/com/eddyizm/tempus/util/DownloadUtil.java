@@ -308,6 +308,20 @@ public final class DownloadUtil {
     public static synchronized long getOfflineBytes(Context context) { return getDownloadCache(context).getCacheSpace(); }
 
     /**
+     * Piterfy: ile bajtów pobrania opisanego przez [request] leży w pamięci pobrań (0, gdy nic), albo -1, gdy nie da się ustalić.
+     * Klucz pamięci to customCacheKey albo adres (tak liczy go ProgressiveDownloader); przy pobraniach adaptacyjnych klucz bywa inny,
+     * dlatego wynik służy tylko do raportu, nigdy do kasowania.
+     */
+    public static synchronized long getCachedBytesFor(Context context, androidx.media3.exoplayer.offline.DownloadRequest request) {
+        try {
+            String key = request.customCacheKey != null ? request.customCacheKey : request.uri.toString();
+            return getDownloadCache(context).getCachedBytes(key, 0, androidx.media3.common.C.LENGTH_UNSET);
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /**
      * Queues the tracks neither on the device nor already asked for. Reports on the main thread how
      * many reached the download service, or a negative number when every start was refused. Call on the main thread.
      */

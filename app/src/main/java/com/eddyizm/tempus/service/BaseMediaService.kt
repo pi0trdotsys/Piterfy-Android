@@ -417,9 +417,13 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     private var lastRadioArtist: String? = null
     private var lastRadioTitle: String? = null
 
-    // Throttle for onPlayerError re-prepare recovery (see #682).
-    private var lastPlayerErrorRecoveryMs = 0L
-    private val playerErrorRecoveryThrottleMs = 5_000L
+    // Piterfy: ponawianie po przejściowym błędzie sieci z narastającym odstępem (zastępuje jedno prepare() z odstępem 5 s, zob. #682).
+    // Tworzone leniwie (potrzebuje ExoPlayera); Cast i UPnP nie korzystają, ich błędy nie są błędami sieci tego urządzenia.
+    private var piterfyRetry: PiterfyPlaybackRetry? = null
+    private fun playbackRetry(): PiterfyPlaybackRetry = piterfyRetry ?: PiterfyPlaybackRetry(
+        exoplayer, widgetUpdateHandler, { com.eddyizm.tempus.subsonic.utils.CacheUtil.isConnected() },
+        { error -> if (!serviceDestroyed) livePlayer()?.let { handlePiterfyPlaybackError(it, error) } },
+    ).also { piterfyRetry = it }
 
     // Piterfy: ile utworów z rzędu pominęliśmy po błędzie, bez ani jednego udanego odtworzenia (zob. PiterfyErrorExplainer.shouldSkipTrack).
     private var piterfyConsecutiveSkips = 0
@@ -456,32 +460,21 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 com.eddyizm.tempus.connect.ConnectSession.guardPlayback(player)
+                if (!playWhenReady && player === exoplayer) piterfyRetry?.cancel()   // pauza użytkownika: nic nie wznawia się samo
+                com.eddyizm.tempus.util.PiterfyKillLog.markPlaying(isPiterfyActive(player))   // diagnostyka: czy system ubił aplikację w trakcie odtwarzania
             }
+            private fun isPiterfyActive(p: Player) = p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE
             override fun onPlayerError(error: PlaybackException) {
-                // A network switch (WiFi <-> mobile) surfaces here as a source/network
-                // error. Without recovery the player goes idle and stays silent until the
-                // app is restarted (issue #682). Re-prepare to resume from the current
-                // position, but only for recoverable IO errors and throttled so a permanent
-                // failure (bad URL, auth) can't spin in an endless prepare loop.
+                // A network switch (WiFi <-> mobile) surfaces here as a source/network error. Without
+                // recovery the player goes idle and stays silent until the app is restarted (issue #682).
+                // Piterfy: PiterfyPlaybackRetry ponawia błędy przejściowe z narastającym odstępem, od tego samego miejsca,
+                // a przy braku sieci czeka na jej powrót; błąd trwały (auth, format) i wyczerpany limit idą dalej do paska z błędem.
                 Log.w(TAG, "onPlayerError: ${error.errorCodeName}", error)
 
                 // Piterfy: bez serwera zamiast ciszy przeskakujemy do najbliższego utworu kolejki, który da się zagrać
                 if (skipToPlayableOffline(player, error)) return
 
-                val recoverable = when (error.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-                    PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> true
-                    else -> false
-                }
-                if (recoverable) {
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (now - lastPlayerErrorRecoveryMs >= playerErrorRecoveryThrottleMs) {
-                        lastPlayerErrorRecoveryMs = now
-                        player.prepare()
-                        return   // czekamy na wynik ponownej próby; jeśli padnie znowu, pasek z błędem pojawi się niżej
-                    }
-                }
+                if (player === exoplayer && !com.eddyizm.tempus.lan.LanRemoteSession.isActive() && playbackRetry().onError(error)) return
                 handlePiterfyPlaybackError(player, error)
             }
 
@@ -492,6 +485,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 Log.d(TAG, "onMediaItemTransition" + player.currentMediaItemIndex)
                 val previousItemId = repeatLastItemId
                 repeatLastItemId = mediaItem?.mediaId
+                if (player === exoplayer) piterfyRetry?.cancel()   // inny utwór (wybór użytkownika albo przeskok): stare ponowienie jest nieaktualne
                 if (mediaItem == null) return
                 // Piterfy: powtarzanie jednego utworu trwa do ręcznej zmiany utworu (następny, poprzedni, wybór z kolejki)
                 if (PiterfyRepeatPlan.shouldTurnOff(player.repeatMode, reason, previousItemId, mediaItem.mediaId)) {
@@ -708,6 +702,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 Log.d(TAG, "onIsPlayingChanged " + player.currentMediaItemIndex)
                 if (isPlaying) piterfyConsecutiveSkips = 0
+                if (isPlaying && player === exoplayer) piterfyRetry?.onPlaying()
                 if (!isPlaying) {
                     MediaManager.setResumePoint(
                         player.currentMediaItem,
@@ -734,6 +729,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 Log.d(TAG, "onPlaybackStateChanged")
                 super.onPlaybackStateChanged(playbackState)
+                com.eddyizm.tempus.util.PiterfyKillLog.markPlaying(isPiterfyActive(player))   // diagnostyka: koniec kolejki nie jest „graniem”
                 if (!player.hasNextMediaItem() &&
                     playbackState == Player.STATE_ENDED &&
                     player.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC
@@ -981,6 +977,7 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
         piterfyDJSession?.close()
         com.eddyizm.tempus.connect.ConnectSession.detach()
         QueuePreloader.cancel()
+        piterfyRetry?.cancel()
         serviceDestroyed = true
         // Process scoped, so it outlives the service unless it is cleared here.
         MediaServiceExtensionRegistry.handler = null
@@ -1108,7 +1105,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 preloadMs,
                 preloadMs,
                 DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
+                // Piterfy: po przerwie na doładowanie czekamy na 8 s zamiast 5 s (nigdy więcej niż bufor z ustawień), żeby przy
+                // niestabilnej sieci granie nie wpadało w przerwy co chwilę; jedno miejsce wartości: PiterfyPlaybackRetryPlan
+                PiterfyPlaybackRetryPlan.rebufferResumeMs(preloadMs, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS)
             )
             .build()
     }
@@ -1350,6 +1349,11 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
     private fun getMediaSourceFactory(): MediaSource.Factory = DynamicMediaSourceFactory(this)
 
     private inner class CustomNetworkCallback : ConnectivityManager.NetworkCallback() {
+        // Piterfy: sieć (nowa albo wróciła) — jeśli odtwarzanie czeka na ponowienie, robimy je od razu zamiast po odstępie
+        override fun onAvailable(network: Network) {
+            widgetUpdateHandler.post { if (!serviceDestroyed) piterfyRetry?.onNetworkAvailable() }
+        }
+
         // The transport the queue's stream URLs were last resolved for. Tracked as the transport
         // rather than as a wifi flag, which cannot separate a handover gap from cellular. Issue 198.
         private var lastTransport = MusicUtil.getActiveTransport()

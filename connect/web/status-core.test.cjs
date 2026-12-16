@@ -243,3 +243,30 @@ test("skeletonMode: statyczny w Lite, przy ograniczonym ruchu, oszczędzaniu dan
   assert.equal(core.skeletonMode({ deviceMemory: 8 }), "pulse");
   assert.equal(core.skeletonMode({ deviceMemory: 0 }), "pulse");
 });
+
+test("bramka /piterfy-api: otwiera się po 3 porażkach, przerwy rosną 30 s → 5 min, jedna porażka po przerwie otwiera ją znowu", () => {
+  let g = core.apiGateInitial();
+  assert.equal(core.apiGateAllows(g, 0), true);
+  g = core.apiGateStep(g, { type: "fail" }, 0);
+  g = core.apiGateStep(g, { type: "fail" }, 0);
+  assert.equal(core.apiGateAllows(g, 0), true, "dwie porażki to jeszcze nie awaria");
+  g = core.apiGateStep(g, { type: "fail" }, 1000);
+  assert.equal(g.openUntil, 31000);
+  assert.equal(core.apiGateAllows(g, 30999), false);
+  assert.equal(core.apiGateAllows(g, 31000), true);
+  const waits = [];
+  for (let i = 0; i < 4; i++) { g = core.apiGateStep(g, { type: "fail" }, 0); waits.push(g.openUntil); }
+  assert.deepEqual(waits, [60000, 120000, 300000, 300000]);
+});
+
+test("bramka /piterfy-api: sukces zeruje wszystko, a odrzucenie to TypeError rozpoznawany jako błąd sieci", () => {
+  let g = core.apiGateInitial();
+  for (let i = 0; i < 3; i++) g = core.apiGateStep(g, { type: "fail" }, 0);
+  g = core.apiGateStep(g, { type: "ok" }, 40000);
+  assert.deepEqual(g, core.apiGateInitial());
+  const error = core.apiGateError();
+  assert.equal(core.kindOf(error), "network");
+  assert.equal(core.countsAsDown(error), true);
+  assert.equal(core.isApiPath("/piterfy-api/radar"), true);
+  assert.equal(core.isApiPath("/rest/ping"), false);
+});

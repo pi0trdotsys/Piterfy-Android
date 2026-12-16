@@ -38,7 +38,7 @@ object PiterfySettingsGroups {
         // Odtwarzanie: przejścia, dźwięk, kolejka
         keys(Group.PLAYBACK,
             "selected_equalizer", "system_equalizer", "builtin_equalizer", "replay_gain_mode", "replay_gain_prevent_clipping",
-            "loudness_preamp", "continuous_play", "fallback_to_random_tracks", "min_star_rating", "allow_playlist_duplicates") +
+            "loudness_preamp", "continuous_play", "fallback_to_random_tracks", "min_star_rating", "allow_playlist_duplicates", "piterfy_background") +
         // Podcasty
         keys(Group.PODCASTS, "podcast_section_visibility") +
         // Pobieranie i pamięć: offline, pamięć podręczna, miejsce

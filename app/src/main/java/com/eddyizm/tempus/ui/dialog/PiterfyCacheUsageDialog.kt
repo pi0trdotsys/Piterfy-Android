@@ -16,6 +16,8 @@ import com.eddyizm.tempus.util.DownloadUtil
 import com.eddyizm.tempus.util.PiterfyCacheModel
 import com.eddyizm.tempus.util.PiterfyCacheTargets
 import com.eddyizm.tempus.util.PiterfyCacheTargets.Category
+import com.eddyizm.tempus.util.PiterfyDownloadReconcile
+import com.eddyizm.tempus.util.PiterfyDownloadReconcileRunner
 import com.eddyizm.tempus.util.Preferences
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -126,6 +128,61 @@ object PiterfyCacheUsageDialog {
                         }
                     }
                 }.show()
+        }
+        // Spójność pobrań: osobna sekcja, bo to nie jest czyszczenie pamięci podręcznej (nie kasuje pobranych utworów, tylko wpisy bez plików).
+        val reconcileLabel = TextView(context).apply {
+            text = context.getString(R.string.cacheu_reconcile_title)
+            setPadding(0, dp(16), 0, 0)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val reconcileHint = TextView(context).apply { text = context.getString(R.string.cacheu_reconcile_hint) }
+        val reconcileButton = MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = context.getString(R.string.cacheu_reconcile_button)
+            isAllCaps = false
+            minimumHeight = dp(48)
+        }
+        listOf(reconcileLabel, reconcileHint, reconcileButton).forEach { body.addView(it) }
+        reconcileButton.setOnClickListener {
+            reconcileButton.isEnabled = false
+            reconcileButton.text = context.getString(R.string.cacheu_reconcile_running)
+            io.execute {
+                val outcome = PiterfyDownloadReconcileRunner.run(context)
+                main.post {
+                    reconcileButton.isEnabled = true
+                    reconcileButton.text = context.getString(R.string.cacheu_reconcile_button)
+                    when (outcome) {
+                        is PiterfyDownloadReconcileRunner.Outcome.Skipped -> {
+                            val message = when (outcome.reason) {
+                                PiterfyDownloadReconcileRunner.SkipReason.BUSY -> R.string.cacheu_reconcile_busy
+                                PiterfyDownloadReconcileRunner.SkipReason.EXTERNAL_FOLDER -> R.string.cacheu_reconcile_external
+                                PiterfyDownloadReconcileRunner.SkipReason.FAILED -> R.string.cacheu_reconcile_failed
+                            }
+                            if (outcome.reason == PiterfyDownloadReconcileRunner.SkipReason.FAILED) PiterfyFeedback.error(context, message)
+                            else PiterfyFeedback.info(context, message)
+                        }
+                        is PiterfyDownloadReconcileRunner.Outcome.Done -> {
+                            val report = outcome.report
+                            val fixed = outcome.rowsDeleted + outcome.entriesRemoved
+                            val left = report.notes.count {
+                                it.kind != PiterfyDownloadReconcile.NoteKind.SKIPPED_IN_FLIGHT &&
+                                    it.kind != PiterfyDownloadReconcile.NoteKind.MASS_MISMATCH_SKIPPED
+                            }
+                            when {
+                                report.count(PiterfyDownloadReconcile.NoteKind.MASS_MISMATCH_SKIPPED) > 0 ->
+                                    PiterfyFeedback.infoLong(context, R.string.cacheu_reconcile_suspicious)
+                                fixed == 0 && left == 0 -> PiterfyFeedback.success(context, R.string.cacheu_reconcile_ok)
+                                else -> PiterfyFeedback.successLong(
+                                    context,
+                                    listOfNotNull(
+                                        if (fixed > 0) context.getString(R.string.cacheu_reconcile_fixed, fixed) else null,
+                                        if (left > 0) context.getString(R.string.cacheu_reconcile_review, left) else null,
+                                    ).joinToString(". "),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         rows[0].button.setOnClickListener { clear(Category.IMAGES, R.string.cacheu_images) }
         rows[1].button.setOnClickListener { clear(Category.TRANSCRIPTS, R.string.cacheu_transcripts) }

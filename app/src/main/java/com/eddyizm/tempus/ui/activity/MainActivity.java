@@ -297,7 +297,9 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        com.eddyizm.tempus.service.PiterfyFavoriteDownloads.refreshSoon(this);
+        // Piterfy: rozmowa z JobScheduler (IPC) i zapis statusu poza głównym wątkiem: onStart wołany jest przy każdym wejściu na pierwszy plan.
+        final android.content.Context appContext = getApplicationContext();
+        com.eddyizm.tempus.util.PiterfyBackground.run(() -> com.eddyizm.tempus.service.PiterfyFavoriteDownloads.refreshSoon(appContext));
         pingServer();
         initService();
         consumePendingPlaybackIntent();

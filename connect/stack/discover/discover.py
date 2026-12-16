@@ -38,6 +38,7 @@ import urllib.request
 import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+import feed_backoff
 import mail_send
 import mail_templates
 import lastfm_fallback
@@ -315,16 +316,30 @@ class Navidrome:
         song = self.native(f"song/{song_id}")
         return Path(song.get("libraryPath") or "/", song["path"])
 
+    def scanning(self):
+        """Czy Navidrome właśnie skanuje bibliotekę (błąd zapytania liczy się jako „nie”)."""
+        try:
+            return bool(self.call("getScanStatus").get("scanStatus", {}).get("scanning"))
+        except (RuntimeError, urllib.error.URLError):
+            return False
+
     def rescan(self):
+        # Skan już trwa (własny harmonogram Navidrome albo inny nasz przebieg): nie startujemy drugiego, bo kończy się to błędem
+        # „already scanning”; po prostu czekamy, aż skończy, a potem zaczynamy własny, żeby zobaczył nasze świeże pliki.
+        deadline = time.time() + 15 * 60
+        while self.scanning() and time.time() < deadline:
+            time.sleep(10)
         try:
             self.call("startScan")
         except (RuntimeError, urllib.error.URLError) as e:
-            log(f"Nie mogę uruchomić skanowania ({e}) — Navidrome zeskanuje sam według swojego harmonogramu.")
-            return
-        deadline = time.time() + 15 * 60
+            if "already" in str(e).lower():
+                log("Skan już trwa (start w tym samym momencie) — czekam, aż się skończy.")
+            else:
+                log(f"Nie mogę uruchomić skanowania ({e}) — Navidrome zeskanuje sam według swojego harmonogramu.")
+                return
         while time.time() < deadline:
             time.sleep(10)
-            if not self.call("getScanStatus").get("scanStatus", {}).get("scanning"):
+            if not self.scanning():
                 return
 
 
@@ -2218,12 +2233,21 @@ def refresh_podcasts(state, force=False):
         def on_new_episode(show, episode, relative):
             if show["name"] in favorites:
                 notify_store().add_pending_episode(show["name"], episode["title"] or "Nowy odcinek", relative)
+        feed_errors = state.setdefault("podcast_feed_errors", {})   # kanały, które stale zawodzą (feed_backoff.py)
         for show in shows:
+            entry = feed_errors.get(show["name"])
+            if not feed_backoff.should_try(entry, time.time(), force):
+                continue   # martwy kanał: odczekujemy coraz dłużej zamiast pytać przy każdym przebiegu
             try:
                 changed += podcasts.sync_show(show, MUSIC_DIR, state, log, podcast_space_ok, on_new=on_new_episode)
                 services_status.record("podcast_feeds", True)
+                feed_errors.pop(show["name"], None)
             except (OSError, ValueError, urllib.error.URLError, podcasts.ET.ParseError) as e:
-                log(f"Podcast „{show['name']}”: {e}")
+                now = time.time()
+                entry = feed_errors[show["name"]] = feed_backoff.on_failure(entry, now, e)
+                if feed_backoff.should_log(entry, now):
+                    log(f"Podcast „{show['name']}”: {e} ({feed_backoff.describe(entry, now)})")
+                    feed_backoff.mark_logged(entry, now)
                 services_status.record("podcast_feeds", False, f"{show['name']}: {e}")
             save_state(state)  # po każdej audycji — przerwany przebieg nie zgubi pobranych odcinków
         nd = Navidrome()

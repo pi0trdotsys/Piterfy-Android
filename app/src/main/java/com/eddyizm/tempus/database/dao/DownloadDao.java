@@ -24,6 +24,13 @@ public interface DownloadDao {
     @Query("SELECT COUNT(*) FROM download WHERE download_state = 1")
     int countDownloaded();
 
+    // Piterfy: uzgadnianie pobrań (PiterfyDownloadReconcile). Same identyfikatory, żeby przebieg nie ładował całych wierszy.
+    @Query("SELECT id FROM download WHERE download_state = 1")
+    List<String> getDownloadedIds();
+
+    @Query("SELECT id FROM download WHERE download_state <> 1")
+    List<String> getPendingIds();
+
     @Query("SELECT DISTINCT album_id FROM download WHERE NULLIF(album_artist, '') IS NULL AND NULLIF(album_id, '') IS NOT NULL AND download_state = 1")
     List<String> getAlbumIdsWithoutAlbumArtist();
 

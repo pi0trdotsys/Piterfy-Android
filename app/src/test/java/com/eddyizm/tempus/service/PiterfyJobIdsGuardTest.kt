@@ -39,7 +39,7 @@ class PiterfyJobIdsGuardTest {
         val files = ids().keys
         assertTrue("strażnik nie znalazł znanych zadań: $files", files.containsAll(listOf(
             "PiterfyUpdateJob.kt", "PiterfyAppearanceJob.kt", "PiterfyFavoriteDownloads.java", "PiterfyOfflinePrep.kt",
-            "PiterfyCacheJob.kt", "PiterfyNotifyJob.kt", "PiterfyPodcastDownloads.java",
+            "PiterfyCacheJob.kt", "PiterfyNotifyJob.kt", "PiterfyPodcastDownloads.java", "PiterfyDownloadReconcileJob.kt",
         )))
     }
 }

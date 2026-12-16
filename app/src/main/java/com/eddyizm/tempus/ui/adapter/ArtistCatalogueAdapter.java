@@ -18,6 +18,7 @@ import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PiterfyDiff;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,9 +53,10 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
 
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
+            List<ArtistID3> previous = new ArrayList<>(artists);   // lista jest zmieniana w miejscu: różnicę liczymy względem kopii
             artists.clear();
             if (results.count > 0) artists.addAll((List) results.values);
-            notifyDataSetChanged();
+            refresh(previous);
             notifyListChanged();
         }
     };
@@ -78,6 +80,13 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
 
     private void notifyListChanged() {
         if (onListChanged != null) onListChanged.run();
+    }
+
+    /** Odświeża tylko zmienione wiersze (szukanie, sortowanie, nowe dane) zamiast przebudowy całej listy. */
+    private void refresh(List<ArtistID3> previous) {
+        PiterfyDiff.update(this, previous, artists,
+                artist -> artist.getId() != null ? artist.getId() : artist.getName(),
+                artist -> PiterfyDiff.key(artist.getName(), artist.getCoverArtId()));
     }
 
     /** Aktualnie wyświetlana lista w kolejności ekranu. */
@@ -129,9 +138,10 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
 
     public void setItems(List<ArtistID3> artists) {
         // kopia: sortowanie i szukanie nie mogą zmieniać listy należącej do ViewModelu
+        List<ArtistID3> previous = this.artists;
         this.artists = new ArrayList<>(artists);
         this.artistFull = new ArrayList<>(artists);
-        notifyDataSetChanged();
+        refresh(previous);
         notifyListChanged();
     }
 
@@ -181,6 +191,7 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
     }
 
     public void sort(String order) {
+        List<ArtistID3> previous = new ArrayList<>(artists);   // sortowanie zmienia listę w miejscu: różnicę liczymy względem kopii
         switch (order) {
             case Constants.ARTIST_ORDER_BY_NAME:
                 artists.sort(Comparator.comparing(ArtistID3::getName,String.CASE_INSENSITIVE_ORDER));
@@ -193,6 +204,6 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
                 break;
         }
 
-        notifyDataSetChanged();
+        refresh(previous);
     }
 }

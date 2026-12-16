@@ -11,6 +11,7 @@ import com.eddyizm.tempus.glide.CustomGlideRequest
 import com.eddyizm.tempus.interfaces.ClickCallback
 import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.util.Constants
+import com.eddyizm.tempus.util.PiterfyDiff
 import com.eddyizm.tempus.util.PiterfyPodcastData
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary
 import com.eddyizm.tempus.util.PiterfyTokens
@@ -24,8 +25,15 @@ class PiterfyShowGridAdapter(private val click: ClickCallback) : RecyclerView.Ad
     private var shows: List<AlbumID3> = emptyList()
 
     fun setItems(items: List<AlbumID3>) {
+        val previous = shows
         shows = items
-        notifyDataSetChanged()
+        PiterfyDiff.update(
+            this, previous, items,
+            { it.id ?: it.name },
+            { PiterfyDiff.key(it.name, it.artist, it.coverArtId, it.songCount) },
+        )
+        // znaczki zależą od indeksu odcinków (PiterfyPodcastData), nie od samej audycji: odśwież je także w niezmienionych kafelkach
+        refreshBadges()
     }
 
     /** Odświeża same znaczki (np. po dociągnięciu indeksu albo po powrocie z odtwarzania), bez przebudowy układu. */

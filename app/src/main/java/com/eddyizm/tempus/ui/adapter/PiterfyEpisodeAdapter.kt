@@ -10,6 +10,7 @@ import com.eddyizm.tempus.databinding.ItemPiterfyEpisodeBinding
 import com.eddyizm.tempus.glide.CustomGlideRequest
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.MusicUtil
+import com.eddyizm.tempus.util.PiterfyDiff
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary
 import com.eddyizm.tempus.util.PiterfyPodcastLibrary.Age
 import java.util.Calendar
@@ -33,8 +34,15 @@ class PiterfyEpisodeAdapter(private val listener: Listener) : RecyclerView.Adapt
     private var selectedId: String? = null
 
     fun setItems(list: List<Item>) {
+        val previous = items
         items = list
-        notifyDataSetChanged()
+        // podpis „Dziś / Wczoraj” zależy od dnia, więc dzień wchodzi do klucza: po północy wiersze przerysują się z nowym podpisem
+        val day = Calendar.getInstance().let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
+        PiterfyDiff.update(
+            this, previous, list,
+            { it.row.id },
+            { PiterfyDiff.key(it.row, it.child.title, it.child.coverArtId, it.child.album, day) },
+        )
     }
 
     fun items(): List<Item> = items

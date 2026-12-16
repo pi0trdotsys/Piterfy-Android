@@ -63,7 +63,10 @@ trap cleanup EXIT
 
 write_status() {   # write_status ok(true|false) bytes remote(off|ok|failed) [wolne_bajty]
   [ -d "$DATA_DIR" ] || { warn "brak katalogu $DATA_DIR: nie zapiszę backup-status.json"; return 0; }
-  OK=$1 BYTES=$2 REMOTE_STATE=$3 FREE=${4:-0} TARGET=$FINAL STAMP=$STAMP DURATION=$(( $(now_epoch) - T0 )) \
+  local fallback
+  # Katalog stanu discovera należy do roota (kontener działa jako root), a cron uruchamia kopię jako zwykły użytkownik: gdy zapis wprost
+  # się nie uda, skrypt drukuje JSON, a my zapisujemy go przez `docker exec` w kontenerze discovera (bez zmiany uprawnień na serwerze).
+  fallback=$(OK=$1 BYTES=$2 REMOTE_STATE=$3 FREE=${4:-0} TARGET=$FINAL STAMP=$STAMP DURATION=$(( $(now_epoch) - T0 )) \
     FILES=${DONE_COMPONENTS# } ERRS=$ERRORS WARNS=$WARNINGS AT=$(now_iso) OUT=$STATUS_FILE python3 - <<'PY'
 import json, os
 e = os.environ
@@ -74,11 +77,19 @@ data = {
     "errors": [x for x in e["ERRS"].split("; ") if x], "warnings": [x for x in e["WARNS"].split("; ") if x],
 }
 tmp = e["OUT"] + ".tmp"
-with open(tmp, "w", encoding="utf-8") as f:
-    json.dump(data, f, ensure_ascii=False)
-os.chmod(tmp, 0o644)       # discover (w kontenerze) czyta ten plik; nie ma w nim sekretów
-os.replace(tmp, e["OUT"])
+try:
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.chmod(tmp, 0o644)       # discover (w kontenerze) czyta ten plik; nie ma w nim sekretów
+    os.replace(tmp, e["OUT"])
+except OSError:
+    print(json.dumps(data, ensure_ascii=False))
 PY
+)
+  [ -n "$fallback" ] || return 0
+  printf '%s\n' "$fallback" | docker exec -i "${PITERFY_DISCOVER_CONTAINER:-piterfy-discover}" \
+    sh -c 'd=${DATA_DIR:-/app/state}; cat > "$d/backup-status.json.tmp" && mv "$d/backup-status.json.tmp" "$d/backup-status.json"' 2>/dev/null \
+    || warn "nie mogę zapisać backup-status.json (ani wprost, ani przez docker exec): alarm „brak kopii” nie zobaczy tej kopii"
 }
 fail() { add_error "$1"; write_status false 0 off "$(free_bytes)"; log "KOPIA NIEUDANA: $ERRORS"; exit 1; }
 
