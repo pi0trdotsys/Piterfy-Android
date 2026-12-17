@@ -113,6 +113,7 @@ object PiterfyGlass {
         backdrop?.visibility = View.VISIBLE
         backdrop?.apply(plan)
         val glass = drawable(nav.context, 22f, topCornersOnly = true) ?: return
+        glass.opaqueBase = true   // pod paskiem leży zawartość strony: bez podstawy prześwitywała ostra
         glass.pillProvider = { navPill(nav) }
         nav.background = glass
         if (plan.blur) bindBlur(nav, content, glass)

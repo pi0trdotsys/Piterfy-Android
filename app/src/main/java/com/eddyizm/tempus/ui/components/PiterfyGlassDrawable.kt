@@ -44,6 +44,12 @@ class PiterfyGlassDrawable(
     /** Dla szkła, którego źródło zmienia się w czasie (Canvas albo rozmyta okładka za kartą odtwarzacza). */
     var blurSourceProvider: (() -> View?)? = null
     var blurHost: View? = null
+    /**
+     * Nieprzezroczysta podstawa pod rozmyciem i szkłem. Bez niej ostra zawartość strony, która leży pod paskiem, prześwituje przez
+     * półprzezroczyste wypełnienie (rozmycie jest rysowane na wierzchu i niczego nie zasłania). Dla dolnej nawigacji.
+     */
+    var opaqueBase = false
+
     /** Prostokąt zaznaczonej pozycji (we współrzędnych hosta) albo null — rysowany jako „pigułka”, płynnie przesuwana. */
     var pillProvider: (() -> RectF?)? = null
 
@@ -57,6 +63,7 @@ class PiterfyGlassDrawable(
     private var renderNode: RenderNode? = null
     private var blurBroken = false
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val base = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = density }
     private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -95,6 +102,10 @@ class PiterfyGlassDrawable(
         if (bounds.isEmpty) return
         val save = canvas.save()
         canvas.clipPath(path)
+        if (opaqueBase) {
+            base.color = withAlpha(surfaceColor, 1f)
+            canvas.drawPath(path, base)
+        }
         if (Build.VERSION.SDK_INT >= 31 && plan.blur && !blurBroken) drawBackdropBlur(canvas)
         fill.color = withAlpha(surfaceColor, plan.fillAlpha)
         canvas.drawPath(path, fill)
