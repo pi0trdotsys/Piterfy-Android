@@ -463,7 +463,7 @@
     <string name="settings_audio_transcode_priority_toast">Priorytet przy transkodowaniu utworu danego serwerowi</string>
     <string name="settings_choose_download_folder">Wybierz folder dla pobranych plików muzycznych</string>
     <string name="settings_clear_download_folder">Wyczyść folder pobierania</string>
-    <string name="settings_continuous_play_summary">Gra dalej podobnymi utworami z biblioteki i dokłada nowe, których nie masz jeszcze na serwerze</string>
+    <string name="settings_continuous_play_summary">Gra dalej podobne utwory i dokłada nowe spoza biblioteki</string>
     <string name="settings_continuous_play_title">Inteligentne odtwarzanie</string>
     <string name="settings_number_tracks_keep_in_queue">Liczba utworów do utrzymania w kolejce</string>
     <string name="settings_number_tracks_keep_in_queue_summary">Ile utworów zostaje w kolejce, zanim doda kolejne inteligentne odtwarzanie</string>
@@ -616,7 +616,7 @@
     <string name="settings_version_title">Wersja</string>
     <string name="settings_wifi_only_summary">Pytaj przed strumieniowaniem przez sieć komórkową</string>
     <string name="settings_wifi_only_title">Alert o strumieniowaniu tylko przez Wi-Fi</string>
-    <string name="settings_download_wifi_only_summary">Pobieranie wstrzymuje się na danych komórkowych i wznawia po połączeniu z Wi-Fi</string>
+    <string name="settings_download_wifi_only_summary">Na danych komórkowych pobieranie czeka na Wi-Fi</string>
     <string name="settings_download_wifi_only_title">Pobieraj tylko przez Wi-Fi</string>
     <string name="share_bottom_sheet_copy_link">Kopiuj link</string>
     <string name="share_bottom_sheet_delete">Usuń udostępnianie</string>

@@ -12,58 +12,36 @@
         android:paddingStart="@dimen/piterfy_space_l"
         android:paddingTop="@dimen/piterfy_space_l"
         android:paddingEnd="@dimen/piterfy_space_l"
+        android:paddingBottom="@dimen/piterfy_space_m"
         android:text="@string/piterfy_podcast_heading"
         android:textAppearance="@style/TextAppearance.Piterfy.Display"
         android:textColor="?attr/colorOnSurface" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="@dimen/piterfy_space_l"
-        android:paddingTop="@dimen/piterfy_space_s"
-        android:paddingEnd="@dimen/piterfy_space_l"
-        android:paddingBottom="@dimen/piterfy_space_m"
-        android:text="@string/piterfy_podcast_subtitle"
-        android:textAppearance="@style/TextAppearance.Piterfy.Body"
-        android:textColor="?attr/piterfyColorMuted" />
-
-    <!-- Wiersz ma cztery elementy (Pobrane, Subskrypcje, Transkrypcje, Do posłuchania), z czego dwa dokłada kod;
-         na wąskim ekranie się nie mieszczą, więc przewija się poziomo zamiast zawijać napisy litera po literze. -->
-    <HorizontalScrollView
+    <!-- Cztery elementy (Pobrane, Subskrypcje, Transkrypcje, Do posłuchania; dwa ostatnie dokłada kod) w jednym stylu chipów.
+         ChipGroup zawija je do drugiego wiersza zamiast ukrywać ostatni za krawędzią ekranu. -->
+    <com.google.android.material.chip.ChipGroup
         android:id="@+id/piterfy_podcast_filter_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:fadingEdge="horizontal"
-        android:fadingEdgeLength="@dimen/piterfy_space_xl"
-        android:paddingEnd="@dimen/piterfy_space_l"
-        android:requiresFadingEdge="horizontal"
-        android:scrollbars="none">
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:paddingHorizontal="@dimen/piterfy_space_l"
+        app:chipSpacingHorizontal="@dimen/piterfy_space_s"
+        app:chipSpacingVertical="@dimen/piterfy_space_xs">
 
         <com.google.android.material.chip.Chip
             android:id="@+id/piterfy_podcast_filter"
             style="@style/Widget.Piterfy.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/piterfy_space_l"
             android:checkable="true"
             android:text="@string/piterfy_downloaded" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.chip.Chip
             android:id="@+id/piterfy_podcast_subscriptions"
-            style="@style/Widget.Material3.Button.TextButton"
+            style="@style/Widget.Piterfy.Chip"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/piterfy_touch_min"
-            android:maxLines="1"
+            android:layout_height="wrap_content"
             android:text="Subskrypcje" />
-    </LinearLayout>
-    </HorizontalScrollView>
+    </com.google.android.material.chip.ChipGroup>
 
     <LinearLayout
         android:id="@+id/piterfy_podcast_error"
@@ -121,7 +99,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:padding="@dimen/piterfy_space_m" />
+                android:paddingHorizontal="@dimen/piterfy_space_m"
+                android:paddingTop="@dimen/piterfy_space_m"
+                android:paddingBottom="@dimen/global_padding_bottom" />
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </LinearLayout>

@@ -337,10 +337,10 @@
         <item name="colorSurfaceContainerHighest">#E8F4DD</item>
         <item name="colorOutline">#82957A</item>
         <item name="colorOutlineVariant">#CEDCC3</item>
-        <item name="colorPrimary">#4BA046</item>
-        <item name="colorOnPrimary">#000000</item>
-        <item name="colorPrimaryContainer">#D7EAD6</item>
-        <item name="colorOnPrimaryContainer">#265023</item>
+        <item name="colorPrimary">#357F33</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#D3E3D2</item>
+        <item name="colorOnPrimaryContainer">#1A401A</item>
         <item name="colorSecondary">#E8789F</item>
         <item name="colorOnSecondary">#000000</item>
         <item name="colorSecondaryContainer">#FAE4EC</item>

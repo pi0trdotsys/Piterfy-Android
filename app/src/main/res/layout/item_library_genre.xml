@@ -1,41 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: kafelek gatunku w tym samym języku co reszta (zaokrąglony, bez cienia i bez paska akcentu); długa nazwa zawija się do 2 linii. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingEnd="@dimen/piterfy_space_s"
     android:paddingBottom="@dimen/piterfy_space_xs">
 
-    <androidx.cardview.widget.CardView xmlns:card_view="http://schemas.android.com/apk/res-auto"
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_view"
         android:layout_width="172dp"
         android:layout_height="54dp"
         android:layout_gravity="center"
-        card_view:cardCornerRadius="4dp"
-        card_view:cardElevation="2dp"
-        card_view:cardPreventCornerOverlap="false"
-        card_view:cardUseCompatPadding="true">
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardCornerRadius="@dimen/piterfy_radius_m"
+        app:cardElevation="0dp"
+        app:cardUseCompatPadding="false"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="@dimen/piterfy_stroke">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/genre_label"
+            style="@style/LabelMedium"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="horizontal">
-
-            <View
-                android:layout_width="6dp"
-                android:layout_height="match_parent"
-                android:background="?attr/colorPrimary" />
-
-            <TextView
-                android:id="@+id/genre_label"
-                style="@style/LabelMedium"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:paddingStart="@dimen/piterfy_space_s"
-                android:text="@string/label_placeholder"
-                android:textAlignment="gravity" />
-
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="2"
+            android:paddingHorizontal="@dimen/piterfy_space_m"
+            android:text="@string/label_placeholder"
+            android:textAlignment="gravity" />
+    </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

@@ -521,11 +521,9 @@ class PiterfyPodcastControls(
         @JvmStatic
         fun addListenLaterButton(anchor: View, fragment: Fragment) {
             val parent = anchor.parent as? ViewGroup ?: return
-            val button = MaterialButton(anchor.context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                maxLines = 1
-                minimumHeight = (48 * resources.displayMetrics.density).toInt()
-                setOnClickListener { PiterfyListenLaterSheet.show(fragment.parentFragmentManager) }
-            }
+            val button = android.view.LayoutInflater.from(anchor.context)
+                .inflate(R.layout.piterfy_podcast_action_chip, parent, false) as com.google.android.material.chip.Chip
+            button.setOnClickListener { PiterfyListenLaterSheet.show(fragment.parentFragmentManager) }
             fun label() {
                 val count = PiterfyPodcastStore.listenLater().size
                 button.text = if (count > 0) button.context.getString(R.string.podcast_listen_later_count, count) else button.context.getString(R.string.podcast_listen_later)

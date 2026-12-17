@@ -2,6 +2,7 @@ package com.eddyizm.tempus.util
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,24 +19,25 @@ class PiterfyLayoutRegressionGuardTest {
 
     private fun text(path: String) = file(path).readText(Charsets.UTF_8)
 
-    @Test fun podcastFilterRowScrollsHorizontallyInsteadOfWrapping() {
+    @Test fun podcastFilterRowWrapsChipsInsteadOfHidingThemOffScreen() {
         val xml = text("main/res/layout/fragment_home_tab_piterfy_podcast.xml")
-        val scrollStart = xml.indexOf("<HorizontalScrollView")
+        val groupStart = xml.indexOf("<com.google.android.material.chip.ChipGroup")
         val subscriptions = xml.indexOf("@+id/piterfy_podcast_subscriptions")
-        val scrollEnd = xml.indexOf("</HorizontalScrollView>")
-        assertTrue("wiersz filtrów ma być w HorizontalScrollView", scrollStart in 0 until subscriptions && subscriptions < scrollEnd)
+        val groupEnd = xml.indexOf("</com.google.android.material.chip.ChipGroup>")
+        assertTrue("wiersz filtrów ma być w ChipGroup (zawija chipy do drugiego wiersza)", groupStart in 0 until subscriptions && subscriptions < groupEnd)
+        assertFalse("wiersz filtrów nie może się przewijać poziomo (ostatni chip był poza ekranem)", xml.contains("<HorizontalScrollView"))
         val subscriptionsTag = xml.substring(xml.lastIndexOf('<', subscriptions), xml.indexOf("/>", subscriptions))
-        assertTrue("Subskrypcje ma mieć jedną linię", subscriptionsTag.contains("android:maxLines=\"1\""))
+        assertTrue("Subskrypcje ma być chipem", subscriptionsTag.contains("Widget.Piterfy.Chip"))
     }
 
-    @Test fun buttonsAddedToThePodcastRowAreSingleLine() {
+    @Test fun buttonsAddedToThePodcastRowAreChipsFromTheSharedLayout() {
         for (path in listOf(
             "main/java/com/eddyizm/tempus/ui/components/PiterfyPodcastControls.kt",
             "main/java/com/eddyizm/tempus/ui/dialog/PiterfyTranscriptSearchSheet.kt",
         )) {
             val source = text(path)
-            val builder = source.substringAfter("borderlessButtonStyle).apply {").substringBefore("setOnClickListener")
-            assertTrue("przycisk dokładany do wiersza w $path ma mieć maxLines = 1", builder.contains("maxLines = 1"))
+            assertTrue("$path: chip ma pochodzić ze wspólnego layoutu", source.contains("R.layout.piterfy_podcast_action_chip"))
+            assertFalse("$path: dokładany element nie może wrócić do przycisku tekstowego", source.contains("borderlessButtonStyle"))
         }
     }
 

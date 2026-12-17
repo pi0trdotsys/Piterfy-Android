@@ -167,9 +167,11 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout insights = new LinearLayout(getContext());
         insights.setOrientation(HORIZONTAL);
         MaterialButton nerdStats = new MaterialButton(getContext());
-        nerdStats.setText(R.string.stats_tile_title);  // krótko, żeby kafelek nie zawijał się do dwóch linii (pełna nazwa „dla nerdów” jest w nagłówku okna) nerdStats.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
-        nerdStats.setMinHeight(touch()); nerdStats.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); nerdStats.setTextColor(inkColor);
-        glassTile(nerdStats, tileColor, false);
+        // krótko, żeby kafelek nie zawijał się do dwóch linii (pełna nazwa „dla nerdów” jest w nagłówku okna)
+        nerdStats.setText(R.string.stats_tile_title);
+        nerdStats.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        nerdStats.setMinHeight(touch()); nerdStats.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); nerdStats.setTextColor(mutedColor);
+        quietTile(nerdStats);
         nerdStats.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyStatsDialog.TAG));
         nerdStats.setContentDescription(getResources().getString(R.string.stats_title));
@@ -178,8 +180,8 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         insights.addView(nerdStats, nerdParams);
         MaterialButton wrapped = new MaterialButton(getContext());
         wrapped.setText(R.string.stats_tab_wrapped); wrapped.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
-        wrapped.setMinHeight(touch()); wrapped.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); wrapped.setTextColor(inkColor);
-        glassTile(wrapped, tileColor, false);
+        wrapped.setMinHeight(touch()); wrapped.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); wrapped.setTextColor(mutedColor);
+        quietTile(wrapped);
         wrapped.setOnClickListener(v -> new com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog()
                 .show(host.getParentFragmentManager(), com.eddyizm.tempus.ui.dialog.PiterfyWrappedDialog.TAG));
         insights.addView(wrapped, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
@@ -788,6 +790,13 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
      * Liquid Glass: przycisk skrótu dostaje szkło (z rozmyciem/połyskiem i falą dotyku); bez szkła zostaje zwykły kolor.
      * [accent] — przycisk w kolorze akcentu (np. Piterfy DJ): szkło barwione tym kolorem zamiast kolorem powierzchni.
      */
+    /** Drugorzędny skrót (Statystyki, Wrapped): sam kontur bez wypełnienia, żeby nie konkurował z głównymi pigułkami powyżej. */
+    private void quietTile(MaterialButton button) {
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+        button.setStrokeWidth(Math.max(1, dp(1)));
+        button.setStrokeColor(android.content.res.ColorStateList.valueOf(PiterfyTokens.color(getContext(), com.google.android.material.R.attr.colorOutlineVariant, 0x33FFFFFF)));
+    }
+
     private void glassTile(MaterialButton button, int color, boolean accent) {
         // Akcent zawsze pełnym kolorem: szkło przyciemniało go do brudnej czerwieni, a podpis (onAccent) jest dobrany pod pełny kolor.
         android.graphics.drawable.Drawable glass = accent

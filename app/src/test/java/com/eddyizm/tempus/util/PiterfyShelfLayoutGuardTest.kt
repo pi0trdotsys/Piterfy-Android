@@ -33,10 +33,16 @@ class PiterfyShelfLayoutGuardTest {
     }
 
     @Test fun horizontalRowsThatCanOverflowFadeTheirEdge() {
-        for (path in listOf("res/layout/fragment_library.xml", "res/layout/fragment_home_tab_piterfy_podcast.xml")) {
-            val layout = text(path)
-            assertTrue("$path: poziomy wiersz chipów ma mieć zanikającą krawędź", layout.contains("""android:requiresFadingEdge="horizontal""""))
-        }
+        val layout = text("res/layout/fragment_library.xml")
+        assertTrue("fragment_library.xml: poziomy wiersz chipów ma mieć zanikającą krawędź", layout.contains("""android:requiresFadingEdge="horizontal""""))
+    }
+
+    @Test fun podcastFilterRowWrapsInsteadOfHidingChips() {
+        val layout = text("res/layout/fragment_home_tab_piterfy_podcast.xml")
+        assertTrue("wiersz filtrów podcastów ma zawijać chipy (ChipGroup)", layout.contains("com.google.android.material.chip.ChipGroup"))
+        assertFalse("wiersz filtrów podcastów nie może się przewijać poziomo", layout.contains("HorizontalScrollView"))
+        val action = text("res/layout/piterfy_podcast_action_chip.xml")
+        assertTrue(action.contains("@style/Widget.Piterfy.Chip"))
     }
 
     @Test fun libraryEmptyStateReadsVisibilityOnlyAndAsksNothingNew() {
@@ -46,5 +52,15 @@ class PiterfyShelfLayoutGuardTest {
         val body = source.substring(start, source.indexOf("\n    }\n", start))
         assertTrue(body.contains("Screen.LIBRARY"))
         assertFalse("stan pustej biblioteki nie może wołać serwera", Regex("""libraryViewModel|refresh\w*Sample""").containsMatchIn(body))
+    }
+
+    @Test fun genreTilesUseTheSharedCardStyleAndPodcastHeaderHasNoSubtitle() {
+        for (name in listOf("item_library_genre", "item_library_catalogue_genre")) {
+            val layout = text("res/layout/$name.xml")
+            assertTrue("$name: kafelek gatunku ma być MaterialCardView", layout.contains("com.google.android.material.card.MaterialCardView"))
+            assertFalse("$name: bez pasków akcentu i cienia", layout.contains("cardElevation=\"2dp\""))
+            assertTrue("$name: nazwa gatunku może zająć 2 linie", layout.contains("android:maxLines=\"2\""))
+        }
+        assertFalse("nagłówek podcastów nie ma już podtytułu", text("res/layout/fragment_home_tab_piterfy_podcast.xml").contains("piterfy_podcast_subtitle"))
     }
 }

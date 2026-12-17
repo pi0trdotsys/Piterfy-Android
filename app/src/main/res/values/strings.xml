@@ -460,7 +460,7 @@
     <string name="settings_audio_transcode_priority_toast">Priority on transcoding of track given to server</string>
     <string name="settings_choose_download_folder">Choose a folder for downloaded music files</string>
     <string name="settings_clear_download_folder">Clear download folder</string>
-    <string name="settings_continuous_play_summary">Keeps playing similar songs from your library and adds new ones you do not have on the server yet</string>
+    <string name="settings_continuous_play_summary">Keeps playing similar tracks and adds new ones from outside your library</string>
     <string name="settings_continuous_play_title">Smart playback</string>
     <string name="settings_number_tracks_keep_in_queue">Number of tracks to keep in queue</string>
     <string name="settings_number_tracks_keep_in_queue_summary">How many tracks stay queued before smart playback adds more</string>
@@ -615,7 +615,7 @@
     <string name="settings_version_title">Version</string>
     <string name="settings_wifi_only_summary">Ask before streaming over mobile data</string>
     <string name="settings_wifi_only_title">Stream via Wi-Fi only alert</string>
-    <string name="settings_download_wifi_only_summary">Downloads pause on mobile data and resume on Wi-Fi</string>
+    <string name="settings_download_wifi_only_summary">On mobile data, downloads wait for Wi-Fi</string>
     <string name="settings_download_wifi_only_title">Download only on Wi-Fi</string>
     <string name="share_bottom_sheet_copy_link">Copy link</string>
     <string name="share_bottom_sheet_delete">Delete share</string>
