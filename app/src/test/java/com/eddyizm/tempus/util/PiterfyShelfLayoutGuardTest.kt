@@ -63,4 +63,15 @@ class PiterfyShelfLayoutGuardTest {
         }
         assertFalse("nagłówek podcastów nie ma już podtytułu", text("res/layout/fragment_home_tab_piterfy_podcast.xml").contains("piterfy_podcast_subtitle"))
     }
+
+    @Test fun podcastHeaderScrollsAwayWithTheGridInsteadOfStayingPinned() {
+        val layout = text("res/layout/fragment_home_tab_piterfy_podcast.xml")
+        assertTrue("układ podcastów ma być CoordinatorLayout", layout.contains("<androidx.coordinatorlayout.widget.CoordinatorLayout"))
+        assertTrue("nagłówek siedzi w AppBarLayout", layout.contains("<com.google.android.material.appbar.AppBarLayout"))
+        val header = layout.substring(layout.indexOf("@+id/piterfy_podcast_header\""), layout.indexOf("</com.google.android.material.appbar.AppBarLayout>"))
+        assertTrue("jeden kontener nagłówka ma flagę scroll (wtedy „Poranny przegląd” dokładany w kodzie też się chowa)", header.contains("app:layout_scrollFlags=\"scroll\""))
+        for (id in listOf("piterfy_podcast_filter_scroll", "piterfy_podcast_continue_title", "piterfy_podcast_continue", "piterfy_podcast_error"))
+            assertTrue("$id jest w przewijanym nagłówku", header.contains("@+id/$id"))
+        assertTrue("siatka (SwipeRefreshLayout) ma zachowanie przewijanej treści", layout.contains("app:layout_behavior=\"@string/appbar_scrolling_view_behavior\""))
+    }
 }

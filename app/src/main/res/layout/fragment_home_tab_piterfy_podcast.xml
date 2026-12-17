@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Piterfy: zakładka Podcasty: siatka audycji. Pusto, ładowanie i błąd bez treści rysuje wspólny PiterfyStateView (wstawiany w kodzie w miejsce
      siatki); belka błędu poniżej zostaje dla odświeżenia, które się nie udało, gdy zapamiętane audycje są na ekranie. Wartości z tokenów. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
+
+    <!-- Nagłówek, chipy, „Dokończ odcinek” i belka błędu przewijają się razem z siatką (AppBarLayout, jeden element z flagą scroll),
+         żeby okładki dostały cały ekran, a nie ok. 1/3 pod stałą górą. Kod dokłada „Poranny przegląd” do tego samego kontenera. -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/piterfy_podcast_header_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@android:color/transparent"
+        android:stateListAnimator="@null"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
+
+    <LinearLayout
+        android:id="@+id/piterfy_podcast_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_scrollFlags="scroll">
 
     <TextView
         android:layout_width="match_parent"
@@ -84,11 +101,14 @@
         android:paddingHorizontal="@dimen/piterfy_space_l"
         android:visibility="gone" />
 
+    </LinearLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/piterfy_podcast_refresh"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -104,4 +124,4 @@
                 android:paddingBottom="@dimen/global_padding_bottom" />
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-</LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
