@@ -48,7 +48,7 @@ jobs:
           echo "${RUNNER_TEMP}/maestro-cli/maestro/bin" >> "${GITHUB_PATH}"
 
       - name: Run flows on an emulator
-        uses: reactivecircus/android-emulator-runner@b530d96654c385303d652368551fb075bc2f0b6b # v2.35.0
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           SERVER_URL: ${{ secrets.PITERFY_SERVER_URL }}
           SERVER_USER: ${{ secrets.PITERFY_SERVER_USER }}
