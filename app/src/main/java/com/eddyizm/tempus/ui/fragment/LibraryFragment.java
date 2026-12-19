@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.os.Bundle;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Handler;
@@ -198,13 +199,13 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
-        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_albumCatalogueFragment));
-        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_artistCatalogueFragment));
-        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_genreCatalogueFragment));
+        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> PiterfyNav.go(activity.navController, R.id.action_libraryFragment_to_albumCatalogueFragment));
+        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> PiterfyNav.go(activity.navController, R.id.action_libraryFragment_to_artistCatalogueFragment));
+        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> PiterfyNav.go(activity.navController, R.id.action_libraryFragment_to_genreCatalogueFragment));
         bind.playlistCatalogueTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
-            activity.navController.navigate(R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
         });
 
         // Album
@@ -383,7 +384,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
@@ -393,12 +394,12 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.artistBottomSheetDialog, bundle);
     }
 
     @Override
     public void onGenreClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songListPageFragment, bundle);
     }
 
     @Override
@@ -408,12 +409,12 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.playlistRowBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.playlistRowBottomSheetDialog, bundle);
     }
 
     @Override
     public void onMusicFolderClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.indexFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.indexFragment, bundle);
     }
 
     public void initSwipeToRefresh() {

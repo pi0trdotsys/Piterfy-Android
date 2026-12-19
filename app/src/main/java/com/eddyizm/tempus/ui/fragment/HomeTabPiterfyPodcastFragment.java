@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -181,6 +182,6 @@ public class HomeTabPiterfyPodcastFragment extends Fragment implements ClickCall
 
     @Override
     public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumBottomSheetDialog, bundle);
     }
 }

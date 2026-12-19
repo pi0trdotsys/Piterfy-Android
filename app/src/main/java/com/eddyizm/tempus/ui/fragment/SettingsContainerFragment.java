@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.app.Activity;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ComponentName;
@@ -1190,7 +1191,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                         .build();
                 activity.setBottomNavigationBarVisibility(true);
                 activity.setBottomSheetVisibility(true);
-                navController.navigate(R.id.equalizerFragment, null, navOptions);
+                PiterfyNav.go(navController, R.id.equalizerFragment, null, navOptions);
                 return true;
             });
         }

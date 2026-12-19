@@ -69,6 +69,7 @@ public class PlaylistDialogHorizontalAdapter extends RecyclerView.Adapter<Playli
         }
 
         public void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(getBindingAdapterPosition()));
 

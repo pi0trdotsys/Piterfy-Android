@@ -66,6 +66,7 @@ public class GenreAdapter extends RecyclerView.Adapter<GenreAdapter.ViewHolder> 
         }
 
         private void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_BY_GENRE, Constants.MEDIA_BY_GENRE);
             bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(getBindingAdapterPosition()));

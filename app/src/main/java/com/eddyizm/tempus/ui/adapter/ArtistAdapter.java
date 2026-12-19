@@ -109,6 +109,7 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         }
 
         public void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()).strippedForNav());
             bundle.putBoolean(Constants.MEDIA_MIX, mix);
@@ -118,6 +119,7 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         }
 
         public boolean onLongClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()).strippedForNav());
 

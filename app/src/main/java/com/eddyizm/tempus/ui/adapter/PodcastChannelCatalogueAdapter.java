@@ -122,6 +122,7 @@ public class PodcastChannelCatalogueAdapter extends RecyclerView.Adapter<Podcast
         }
 
         private void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(getBindingAdapterPosition()));
 
@@ -129,6 +130,7 @@ public class PodcastChannelCatalogueAdapter extends RecyclerView.Adapter<Podcast
         }
 
         private boolean onLongClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(getBindingAdapterPosition()));
 

@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.components;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -210,7 +211,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         episodesSection = new LinearLayout(getContext());
         episodesSection.setOrientation(VERTICAL);
         episodesSection.addView(header(R.string.home_hub_section_episodes, R.string.home_hub_see_all, v ->
-                Navigation.findNavController(host.requireView()).navigate(R.id.action_homeFragment_to_podcastChannelCatalogueFragment)));
+                PiterfyNav.go(Navigation.findNavController(host.requireView()), R.id.action_homeFragment_to_podcastChannelCatalogueFragment)));
         // „Poranny przegląd”: jeden przycisk składa kolejkę z nowych odcinków ulubionych audycji (ukryty, dopóki plan jest pusty)
         briefButton = PiterfyMorningBrief.inflateButton(episodesSection);
         LinearLayout.LayoutParams briefParams = (LinearLayout.LayoutParams) briefButton.getLayoutParams();
@@ -237,7 +238,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         LinearLayout mixSectionBox = new LinearLayout(getContext());
         mixSectionBox.setOrientation(VERTICAL);
         mixSectionBox.addView(header(R.string.home_hub_section_mix, R.string.home_hub_see_all, v ->
-                Navigation.findNavController(host.requireView()).navigate(R.id.action_homeFragment_to_playlistCatalogueFragment)));
+                PiterfyNav.go(Navigation.findNavController(host.requireView()), R.id.action_homeFragment_to_playlistCatalogueFragment)));
         mixFeatured = new LinearLayout(getContext());
         mixFeatured.setOrientation(VERTICAL);
         mixSectionBox.addView(mixFeatured);
@@ -1212,14 +1213,14 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         items.add(tile(getResources().getString(R.string.piterfy_favorites), null, 0xFF5B2EEA, v -> {
             Bundle b = new Bundle();
             b.putString(Constants.MEDIA_STARRED, Constants.MEDIA_STARRED);
-            Navigation.findNavController(host.requireView()).navigate(R.id.action_homeFragment_to_songListPageFragment, b);
+            PiterfyNav.go(Navigation.findNavController(host.requireView()), R.id.action_homeFragment_to_songListPageFragment, b);
         }));
         for (AlbumID3 a : recent) {
             if (items.size() >= 8) break;
             items.add(tile(a.getName(), a.getCoverArtId(), null, v -> {
                 Bundle b = new Bundle();
                 b.putParcelable(Constants.ALBUM_OBJECT, a.strippedForNav());
-                Navigation.findNavController(host.requireView()).navigate(R.id.albumPageFragment, b);
+                PiterfyNav.go(Navigation.findNavController(host.requireView()), R.id.albumPageFragment, b);
             }));
         }
         for (int i = 0; i < items.size(); i += 2) {
@@ -1279,7 +1280,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
     private void openPlaylist(Playlist p) {
         Bundle b = new Bundle();
         b.putParcelable(Constants.PLAYLIST_OBJECT, p);
-        Navigation.findNavController(host.requireView()).navigate(R.id.playlistPageFragment, b);
+        PiterfyNav.go(Navigation.findNavController(host.requireView()), R.id.playlistPageFragment, b);
     }
 
     private View card(Playlist p) {

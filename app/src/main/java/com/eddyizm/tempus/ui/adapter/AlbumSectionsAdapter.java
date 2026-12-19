@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.adapter;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -110,7 +111,7 @@ public class AlbumSectionsAdapter extends RecyclerView.Adapter<AlbumSectionsAdap
                 String typeName = (String) this.item.mainAlbumsSeeAllTextView.getTag();
                 List<AlbumID3> sectionAlbums = albumMap.getOrDefault(typeName, Collections.emptyList());
                 bundle.putParcelableArrayList(Constants.ALBUMS_OBJECT, new ArrayList<>(sectionAlbums));
-                Navigation.findNavController(v).navigate(R.id.albumListPageFragment, bundle);
+                PiterfyNav.go(Navigation.findNavController(v), R.id.albumListPageFragment, bundle);
             });
         }
     }

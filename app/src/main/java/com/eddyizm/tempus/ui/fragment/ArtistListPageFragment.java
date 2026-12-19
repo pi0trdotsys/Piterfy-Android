@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -209,6 +210,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.artistBottomSheetDialog, bundle);
     }
 }

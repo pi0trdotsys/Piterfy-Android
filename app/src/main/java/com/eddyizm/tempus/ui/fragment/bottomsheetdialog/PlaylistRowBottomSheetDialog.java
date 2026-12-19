@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.Context;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
@@ -122,7 +123,7 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
         }));
 
         view.findViewById(R.id.edit_playlist_row).setOnClickListener(v -> {
-            NavHostFragment.findNavController(this).navigate(R.id.playlistEditorFragment, playlistBundle());
+            PiterfyNav.go(NavHostFragment.findNavController(this), R.id.playlistEditorFragment, playlistBundle());
             dismiss();
         });
 

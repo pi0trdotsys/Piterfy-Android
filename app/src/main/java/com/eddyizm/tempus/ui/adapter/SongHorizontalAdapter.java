@@ -409,6 +409,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 }
             } else if (tappedSong.getId().equals(currentPlayingId)) {
                 Log.i("SongHorizontalAdapter", "Tapping on currently playing song, toggling playback");
+                // połączenie z usługą jeszcze się nie skończyło (albo zostało zerwane): get() zablokowałoby wątek główny, więc idzie zwykłe stuknięcie
+                if (mediaBrowserListenableFuture == null || !mediaBrowserListenableFuture.isDone()) {
+                    click.onMediaClick(bundle);
+                    return;
+                }
                 try{
                     MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
                     Log.i("SongHorizontalAdapter", "MediaBrowser retrieved, isPlaying: " + isPlaying);
@@ -426,6 +431,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
 
         private boolean onLongClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.TRACK_OBJECT, differ.getCurrentList().get(getBindingAdapterPosition()));
             bundle.putInt(Constants.ITEM_POSITION, getBindingAdapterPosition());

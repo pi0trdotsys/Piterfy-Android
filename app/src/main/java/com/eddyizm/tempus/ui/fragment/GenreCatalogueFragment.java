@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -81,7 +82,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
-        bind.filterGenresTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_genreCatalogueFragment_to_filterFragment));
+        bind.filterGenresTextViewClickable.setOnClickListener(v -> PiterfyNav.go(activity.navController, R.id.action_genreCatalogueFragment_to_filterFragment));
     }
 
     private void initAppBar() {
@@ -180,7 +181,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onGenreClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songListPageFragment, bundle);
         hideKeyboard(requireView());
     }
 }

@@ -144,6 +144,7 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
         }
 
         public void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             PodcastEpisode podcastEpisode = podcastEpisodes.get(getBindingAdapterPosition());
 
             if (podcastEpisode.getStatus().equals("completed")) {
@@ -155,6 +156,7 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
         }
 
         private boolean openMore() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;  // wiersz już zniknął z listy
             PodcastEpisode podcastEpisode = podcastEpisodes.get(getBindingAdapterPosition());
 
             if (podcastEpisode.getStatus().equals("completed")) {
@@ -170,6 +172,7 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
         }
 
         public void requestDownload() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             PodcastEpisode podcastEpisode = podcastEpisodes.get(getBindingAdapterPosition());
 
             if (!podcastEpisode.getStatus().equals("completed")) {

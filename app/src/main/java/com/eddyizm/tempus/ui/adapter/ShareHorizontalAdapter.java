@@ -79,6 +79,7 @@ public class ShareHorizontalAdapter extends RecyclerView.Adapter<ShareHorizontal
         }
 
         private void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(getBindingAdapterPosition()));
 
@@ -86,6 +87,7 @@ public class ShareHorizontalAdapter extends RecyclerView.Adapter<ShareHorizontal
         }
 
         private boolean onLongClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return false;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(getBindingAdapterPosition()));
 

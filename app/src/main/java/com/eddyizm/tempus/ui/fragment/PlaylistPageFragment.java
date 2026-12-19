@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Context;
@@ -229,7 +230,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         } else if (item.getItemId() == R.id.action_edit_playlist) {
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlistPageViewModel.getPlaylist());
-            Navigation.findNavController(requireView()).navigate(R.id.playlistEditorFragment, bundle);
+            PiterfyNav.go(Navigation.findNavController(requireView()), R.id.playlistEditorFragment, bundle);
             return true;
         } else if (item.getItemId() == R.id.action_edit_playlist_details) {
             Bundle bundle = new Bundle();
@@ -598,7 +599,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         }
         bundle.putString(Constants.PLAYLIST_ID, playlistPageViewModel.getPlaylist().getId());
         bundle.putString(Constants.PLAYLIST_NAME, playlistPageViewModel.getPlaylist().getName());
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songBottomSheetDialog, bundle);
     }
 
     private void observePlayback() {

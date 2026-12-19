@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.activity;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import static com.eddyizm.tempus.navigation.ManualEdgeToEdgeKt.setUpEdgeToEdge;
 
 import android.content.Context;
@@ -158,7 +159,7 @@ public class MainActivity extends BaseActivity {
                 if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
                     collapseBottomSheetDelayed();
                 }
-                navController.navigate(R.id.searchFragment);
+                PiterfyNav.go(navController, R.id.searchFragment);
             }
             return !signedOut;
         }
@@ -799,11 +800,11 @@ public class MainActivity extends BaseActivity {
         int id = nc.getCurrentDestination().getId();
 
         if (id == R.id.landingFragment) {
-           nc.navigate(R.id.action_landingFragment_to_loginFragment);
+           PiterfyNav.go(nc, R.id.action_landingFragment_to_loginFragment);
         } else if (id == R.id.settingsFragment) {
-            nc.navigate(R.id.action_settingsFragment_to_loginFragment);
+            PiterfyNav.go(nc, R.id.action_settingsFragment_to_loginFragment);
         } else if (id == R.id.homeFragment) {
-            nc.navigate(R.id.action_homeFragment_to_loginFragment);
+            PiterfyNav.go(nc, R.id.action_homeFragment_to_loginFragment);
         }
     }
 
@@ -814,9 +815,9 @@ public class MainActivity extends BaseActivity {
         int id = nc.getCurrentDestination().getId();
 
         if (id == R.id.landingFragment) {
-            nc.navigate(R.id.action_landingFragment_to_homeFragment);
+            PiterfyNav.go(nc, R.id.action_landingFragment_to_homeFragment);
         } else if (id == R.id.loginFragment) {
-            nc.navigate(R.id.action_loginFragment_to_homeFragment);
+            PiterfyNav.go(nc, R.id.action_loginFragment_to_homeFragment);
         }
     }
 
@@ -927,7 +928,7 @@ public class MainActivity extends BaseActivity {
         banner.setOnDownloads(() -> {
             if (navController != null && navController.getCurrentDestination() != null
                     && navController.getCurrentDestination().getId() != R.id.downloadFragment) {
-                navController.navigate(R.id.downloadFragment);
+                PiterfyNav.go(navController, R.id.downloadFragment);
             }
             return kotlin.Unit.INSTANCE;
         });

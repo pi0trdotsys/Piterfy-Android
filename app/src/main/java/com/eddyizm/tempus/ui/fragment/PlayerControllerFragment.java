@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ClipData;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ClipboardManager;
@@ -514,7 +515,7 @@ public class PlayerControllerFragment extends Fragment {
 
         bind.getRoot().findViewById(R.id.tv_player_playlists).setOnClickListener(v -> {
             activity.collapseBottomSheetDelayed();
-            activity.getNavigationController().getNavController().navigate(R.id.playlistCatalogueFragment);
+            PiterfyNav.go(activity.getNavigationController().getNavController(), R.id.playlistCatalogueFragment);
         });
         installTvScrub();
     }
@@ -1386,7 +1387,7 @@ public class PlayerControllerFragment extends Fragment {
                 playerMediaTitleLabel.setOnClickListener(view -> {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ALBUM_OBJECT, album);
-                    NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, bundle);
+                    PiterfyNav.go(NavHostFragment.findNavController(this), R.id.albumPageFragment, bundle);
                     activity.collapseBottomSheetDelayed();
                 });
                 setupCopyTextOnLongTap(playerMediaTitleLabel);
@@ -1400,7 +1401,7 @@ public class PlayerControllerFragment extends Fragment {
                 playerArtistNameLabel.setOnClickListener(view -> {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                    NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
+                    PiterfyNav.go(NavHostFragment.findNavController(this), R.id.artistPageFragment, bundle);
                     activity.collapseBottomSheetDelayed();
                 });
                 setupCopyTextOnLongTap(playerArtistNameLabel);
@@ -1457,7 +1458,7 @@ public class PlayerControllerFragment extends Fragment {
                 .setLaunchSingleTop(true)
                 .setPopUpTo(R.id.equalizerFragment, true)
                 .build();
-        navController.navigate(R.id.equalizerFragment, null, navOptions);
+        PiterfyNav.go(navController, R.id.equalizerFragment, null, navOptions);
         if (activity != null)
             activity.collapseBottomSheetDelayed();
     }

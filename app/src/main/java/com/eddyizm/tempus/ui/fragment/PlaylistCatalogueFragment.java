@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -346,6 +347,6 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.playlistRowBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.playlistRowBottomSheetDialog, bundle);
     }
 }

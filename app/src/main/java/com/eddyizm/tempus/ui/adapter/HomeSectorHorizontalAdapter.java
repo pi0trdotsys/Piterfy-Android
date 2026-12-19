@@ -70,6 +70,7 @@ public class HomeSectorHorizontalAdapter extends RecyclerView.Adapter<HomeSector
         }
 
         private void onCheck(boolean isChecked) {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             sectors.get(getBindingAdapterPosition()).setVisible(isChecked);
         }
     }

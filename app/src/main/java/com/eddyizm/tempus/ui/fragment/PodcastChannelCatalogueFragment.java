@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -146,12 +147,12 @@ public class PodcastChannelCatalogueFragment extends Fragment implements ClickCa
 
     @Override
     public void onPodcastChannelClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastChannelPageFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.podcastChannelPageFragment, bundle);
         hideKeyboard(requireView());
     }
 
     @Override
     public void onPodcastChannelLongClick(Bundle bundle) {
-        // Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        // PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumBottomSheetDialog, bundle);
     }
 }

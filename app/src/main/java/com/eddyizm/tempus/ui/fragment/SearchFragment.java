@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.text.Editable;
@@ -494,7 +495,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songBottomSheetDialog, bundle);
     }
 
     @Override
@@ -507,7 +508,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.playlistBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.playlistBottomSheetDialog, bundle);
     }
 
     @Override
@@ -524,7 +525,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
@@ -534,7 +535,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.artistBottomSheetDialog, bundle);
     }
 
     private void observePlayback() {

@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
@@ -160,7 +161,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                 piterfyPanel.reload();
                 updateHomeState();
             } else if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.BROWSE_LIBRARY) {
-                Navigation.findNavController(requireView()).navigate(R.id.libraryFragment);
+                PiterfyNav.go(Navigation.findNavController(requireView()), R.id.libraryFragment);
             }
         });
         piterfyPanel.setHubChangedListener(this::updateHomeState);
@@ -272,43 +273,43 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.starredTracksTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_STARRED, Constants.MEDIA_STARRED);
-            activity.navController.navigate(R.id.action_homeFragment_to_songListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_songListPageFragment, bundle);
         });
 
         bind.starredAlbumsTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.ALBUM_STARRED, Constants.ALBUM_STARRED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_albumListPageFragment, bundle);
         });
 
         bind.starredArtistsTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.ARTIST_STARRED, Constants.ARTIST_STARRED);
-            activity.navController.navigate(R.id.action_homeFragment_to_artistListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_artistListPageFragment, bundle);
         });
 
         bind.recentlyAddedAlbumsTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.ALBUM_RECENTLY_ADDED, Constants.ALBUM_RECENTLY_ADDED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_albumListPageFragment, bundle);
         });
 
         bind.playlistCatalogueTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
-            activity.navController.navigate(R.id.action_homeFragment_to_playlistCatalogueFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_playlistCatalogueFragment, bundle);
         });
 
         bind.recentlyPlayedAlbumsTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.ALBUM_RECENTLY_PLAYED, Constants.ALBUM_RECENTLY_PLAYED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_albumListPageFragment, bundle);
         });
 
         bind.mostPlayedAlbumsTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.ALBUM_MOST_PLAYED, Constants.ALBUM_MOST_PLAYED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_albumListPageFragment, bundle);
         });
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
@@ -1539,7 +1540,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songBottomSheetDialog, bundle);
     }
 
     @Override
@@ -1549,7 +1550,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
@@ -1588,12 +1589,12 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.artistBottomSheetDialog, bundle);
     }
 
     @Override
     public void onYearClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songListPageFragment, bundle);
     }
 
     @Override
@@ -1610,13 +1611,13 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.playlistRowBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.playlistRowBottomSheetDialog, bundle);
     }
 
 
     @Override
     public void onShareLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.shareBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.shareBottomSheetDialog, bundle);
     }
 
     private void observeStarredSongsPlayback() {

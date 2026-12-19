@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
@@ -131,7 +132,7 @@ public class IndexFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMusicIndexClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.directoryFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.directoryFragment, bundle);
     }
 
     @Override

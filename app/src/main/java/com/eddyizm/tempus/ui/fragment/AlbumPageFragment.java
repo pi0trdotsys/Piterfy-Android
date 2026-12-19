@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
@@ -332,7 +333,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist.strippedForNav());
-                activity.navController.navigate(R.id.action_albumPageFragment_to_artistPageFragment, bundle);
+                PiterfyNav.go(activity.navController, R.id.action_albumPageFragment_to_artistPageFragment, bundle);
             };
             pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
         });
@@ -468,7 +469,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songBottomSheetDialog, bundle);
     }
 
     private void observePlayback() {

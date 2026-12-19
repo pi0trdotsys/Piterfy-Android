@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -92,7 +93,7 @@ public class ToolbarFragment extends Fragment {
         String user = Preferences.getUser();
         String base = Preferences.getInUseServerAddress();
         bind.toolbarAvatarInitial.setText(user != null && !user.isEmpty() ? user.substring(0, 1).toUpperCase() : "P");
-        bind.toolbarAvatar.setOnClickListener(v -> activity.navController.navigate(R.id.settingsFragment));
+        bind.toolbarAvatar.setOnClickListener(v -> PiterfyNav.go(activity.navController, R.id.settingsFragment));
         if (user == null || base == null) return;
         String url = base.replaceAll("/+$", "") + "/piterfy-api/avatar/" + android.net.Uri.encode(user);
         com.bumptech.glide.Glide.with(this)
@@ -130,10 +131,10 @@ public class ToolbarFragment extends Fragment {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_search) {
-            activity.navController.navigate(R.id.searchFragment);
+            PiterfyNav.go(activity.navController, R.id.searchFragment);
             return true;
         } else if (item.getItemId() == R.id.action_settings) {
-            activity.navController.navigate(R.id.settingsFragment);
+            PiterfyNav.go(activity.navController, R.id.settingsFragment);
             return true;
         }
 

@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.Intent;
@@ -144,7 +145,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             bundle.putString(Constants.MEDIA_BY_ARTIST, Constants.MEDIA_BY_ARTIST);
             ArtistID3 artistForNav = artistPageViewModel.getArtist();
             bundle.putParcelable(Constants.ARTIST_OBJECT, artistForNav != null ? artistForNav.strippedForNav() : null); // #688: drop heavy album lists from the nav arg
-            activity.navController.navigate(R.id.action_artistPageFragment_to_songListPageFragment, bundle);
+            PiterfyNav.go(activity.navController, R.id.action_artistPageFragment_to_songListPageFragment, bundle);
         });
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
@@ -160,7 +161,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             Bundle bundle = new Bundle();
             ArtistID3 artistForNav = artistPageViewModel.getArtist();
             bundle.putParcelable(Constants.ARTIST_OBJECT, artistForNav != null ? artistForNav.strippedForNav() : null);
-            Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+            PiterfyNav.go(Navigation.findNavController(requireView()), R.id.artistBottomSheetDialog, bundle);
         });
 
         // Prevent top-left buttons from growing in height: remove text if it doesn't fit
@@ -499,7 +500,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             albumsForNav.add(albumForNav.strippedForNav());
         }
         bundle.putParcelableArrayList(Constants.ALBUMS_OBJECT, albumsForNav);
-        Navigation.findNavController(requireView()).navigate(R.id.albumListPageFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumListPageFragment, bundle);
     }
 
     private void initSimilarArtistsView() {
@@ -547,7 +548,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songBottomSheetDialog, bundle);
     }
 
     @Override
@@ -557,7 +558,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
@@ -567,7 +568,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.artistBottomSheetDialog, bundle);
     }
 
     private void observePlayback() {

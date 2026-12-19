@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -184,7 +185,7 @@ public class PodcastChannelPageFragment extends Fragment implements ClickCallbac
 
     @Override
     public void onPodcastEpisodeLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastEpisodeBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.podcastEpisodeBottomSheetDialog, bundle);
     }
 
     @Override

@@ -203,6 +203,8 @@ object PiterfyTransitions {
      */
     @JvmStatic fun navigate(from: View, destinationId: Int, args: Bundle?) {
         val nav = Navigation.findNavController(from)
+        // podwójne stuknięcie w kartę: drugie przejście nie ma ani rzucać wyjątku, ani dokładać wpisu do stosu morfu
+        if (!com.eddyizm.tempus.navigation.PiterfyNav.allow(nav, destinationId)) return
         val target = if (PiterfyMorphPlan.touchFresh(System.currentTimeMillis(), touchAt) && PiterfyMotion.enabled() && !television)
             itemUnderTouch(from) else null
         if (!PiterfyMorphPlan.shouldMorphList(PiterfyMotion.enabled(), television, PiterfyMorphPlan.touchFresh(System.currentTimeMillis(), touchAt), target != null)) {

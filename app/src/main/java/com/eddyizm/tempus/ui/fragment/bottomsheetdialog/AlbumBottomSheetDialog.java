@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment.bottomsheetdialog;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ClipData;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.content.ClipboardManager;
@@ -242,7 +243,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
             if (artist != null) {
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
+                PiterfyNav.go(NavHostFragment.findNavController(this), R.id.artistPageFragment, bundle);
             } else {
                 PiterfyFeedback.error(requireContext(), getString(R.string.album_error_retrieving_artist));
             }

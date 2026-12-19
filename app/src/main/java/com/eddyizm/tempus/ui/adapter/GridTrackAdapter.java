@@ -70,6 +70,7 @@ public class GridTrackAdapter extends RecyclerView.Adapter<GridTrackAdapter.View
         }
 
         public void onClick() {
+            if (getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;  // wiersz już zniknął z listy
             Bundle bundle = new Bundle();
             bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(items));
             bundle.putBoolean(Constants.MEDIA_CHRONOLOGY, true);

@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Handler;
@@ -98,7 +99,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
             dialog.show(activity.getSupportFragmentManager(), null);
         });
 
-        bind.podcastChannelsTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_homeFragment_to_podcastChannelCatalogueFragment));
+        bind.podcastChannelsTextViewClickable.setOnClickListener(v -> PiterfyNav.go(activity.navController, R.id.action_homeFragment_to_podcastChannelCatalogueFragment));
         // Piterfy: pusta sekcja w jednym wspólnym wyglądzie stanów (PiterfyStateView), z akcją „Ukryj tę sekcję”
         emptyState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.emptyPodcastLayout);
         emptyState.setActionListener(action -> {
@@ -176,17 +177,17 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
 
     @Override
     public void onPodcastEpisodeLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastEpisodeBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.podcastEpisodeBottomSheetDialog, bundle);
     }
 
     @Override
     public void onPodcastChannelClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastChannelPageFragment, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.podcastChannelPageFragment, bundle);
     }
 
     @Override
     public void onPodcastChannelLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastChannelBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.podcastChannelBottomSheetDialog, bundle);
     }
 
     @Override

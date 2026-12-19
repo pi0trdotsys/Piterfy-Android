@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.os.Bundle;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.view.LayoutInflater;
@@ -59,7 +60,7 @@ public class FilterFragment extends Fragment {
         bundle.putStringArrayList("filter_name_list", filterViewModel.getFilterNames());
         bind.finishFilteringTextViewClickable.setOnClickListener(v -> {
             if (filterViewModel.getFilters().size() > 1)
-                activity.navController.navigate(R.id.action_filterFragment_to_songListPageFragment, bundle);
+                PiterfyNav.go(activity.navController, R.id.action_filterFragment_to_songListPageFragment, bundle);
             else
                 PiterfyFeedback.info(requireContext(), getString(R.string.filter_info_selection));
         });

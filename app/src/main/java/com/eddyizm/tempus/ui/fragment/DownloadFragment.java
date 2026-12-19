@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
@@ -121,7 +122,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         downloadState = com.eddyizm.tempus.ui.components.PiterfyStateView.replaceIn(bind.emptyDownloadLayout);
         downloadState.setActionListener(action -> {
             if (action == com.eddyizm.tempus.util.PiterfyStatePlan.Action.BROWSE_LIBRARY && isAdded())
-                Navigation.findNavController(requireView()).navigate(R.id.libraryFragment);
+                PiterfyNav.go(Navigation.findNavController(requireView()), R.id.libraryFragment);
         });
 
         downloadHorizontalAdapter = new DownloadHorizontalAdapter(this);
@@ -318,12 +319,12 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.songBottomSheetDialog, bundle);
     }
 
     @Override
     public void onDownloadGroupLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.downloadBottomSheetDialog, bundle);
+        PiterfyNav.go(Navigation.findNavController(requireView()), R.id.downloadBottomSheetDialog, bundle);
     }
 
     @Override
