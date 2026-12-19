@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Piterfy: lewa część strony audycji w poziomie. Telefon ma tam ~400dp wysokości; nagłówek (okładka, „Odtwórz”), filtry i sortowanie zabierały
+  Piterfy: lewa część strony audycji w poziomie. Korzeń MUSI być tym samym typem co w układzie bazowym (LinearLayout): include dostaje id
+  piterfy_show_list, a przy obrocie Android odtwarza stan widoku po id, więc korzeń CoordinatorLayout (własny SavedState) wywalał aplikację
+  przy obrocie z pionu do poziomu i z powrotem („Wrong state class”, wydanie .66). CoordinatorLayout siedzi więc w środku. Telefon ma tam ~400dp wysokości; nagłówek (okładka, „Odtwórz”), filtry i sortowanie zabierały
   ok. 70% i lista odcinków miała półtora wiersza. Tu cały nagłówek przewija się razem z listą (AppBarLayout, jeden element z flagą scroll),
   jak w zakładce Podcasty. Te same identyfikatory co w układzie pionowym (jedna klasa powiązań); pusto, szkielet i błąd rysuje PiterfyStateView
   wstawiany w kodzie w miejsce listy (rodzeństwo RecyclerView w FrameLayout).
 -->
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/piterfy_show_header_bar"
@@ -167,4 +175,6 @@
             android:paddingBottom="@dimen/global_padding_bottom" />
     </FrameLayout>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+</LinearLayout>

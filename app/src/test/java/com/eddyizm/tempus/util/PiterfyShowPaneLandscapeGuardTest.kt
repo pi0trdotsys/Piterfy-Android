@@ -39,7 +39,9 @@ class PiterfyShowPaneLandscapeGuardTest {
 
     @Test fun landscapeHeaderScrollsAwayWithTheList() {
         val doc = parse(landscape)
-        assertEquals("androidx.coordinatorlayout.widget.CoordinatorLayout", doc.documentElement.tagName)
+        // korzeń musi być tym samym typem co w układzie bazowym (patrz PiterfyLayoutVariantStateGuardTest); koordynator siedzi w środku
+        assertEquals(parse(base).documentElement.tagName, doc.documentElement.tagName)
+        assertTrue(elements(doc).any { it.tagName == "androidx.coordinatorlayout.widget.CoordinatorLayout" })
         val bar = elements(doc).single { it.tagName == "com.google.android.material.appbar.AppBarLayout" }
         val children = (0 until bar.childNodes.length).map { bar.childNodes.item(it) }.filterIsInstance<Element>()
         assertEquals("AppBarLayout ma jeden element nagłówka (całość przewija się razem)", 1, children.size)
