@@ -19,4 +19,7 @@
     <!-- Okładka na półkach Biblioteki (albumy, wykonawcy): ~34% szerokości telefonu (dawniej 172dp = ~42%), żeby na pierwszym ekranie było widać
          początek kolejnej półki; na tabletach (values-sw600dp/piterfy_shelf.xml) zostaje dawny rozmiar -->
     <dimen name="piterfy_library_cover">140dp</dimen>
+    <!-- Piterfy: wysokość karty sterowania w pełnym odtwarzaczu w poziomie (layout-land/inner_fragment_player_controller.xml): telefon ma
+         w poziomie ~400dp, a karta potrzebuje ~370dp; dodatki Piterfy są pod nią i się przewijają. Tablet ma więcej miejsca (values-sw600dp). -->
+    <dimen name="piterfy_player_land_card_height">376dp</dimen>
 </resources>

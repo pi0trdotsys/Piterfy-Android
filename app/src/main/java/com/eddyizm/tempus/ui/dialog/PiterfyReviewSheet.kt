@@ -20,8 +20,6 @@ import com.eddyizm.tempus.util.PiterfyLangModel
 import com.eddyizm.tempus.util.PiterfyLoopPlan
 import com.eddyizm.tempus.util.PiterfyReviewPlan
 import com.eddyizm.tempus.util.PiterfyTranscriptClient
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 
@@ -170,7 +168,7 @@ class PiterfyReviewSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        (dialog as? BottomSheetDialog)?.behavior?.let { it.state = BottomSheetBehavior.STATE_EXPANDED; it.skipCollapsed = true }
+        PiterfySheets.expand(dialog)
         if (session == null && state == State.LOADING) load()
     }
 

@@ -5,7 +5,6 @@ layout-land-television/activity_main.xml	2
 layout-land/fragment_album_page.xml	4
 layout-land/fragment_crash_info.xml	4
 layout-land/fragment_playlist_page.xml	2
-layout-land/inner_fragment_player_controller_layout.xml	1
 layout-sw600dp-land/inner_fragment_player_controller_layout.xml	1
 layout/dialog_playlist_chooser.xml	4
 layout/fragment_album_page.xml	2

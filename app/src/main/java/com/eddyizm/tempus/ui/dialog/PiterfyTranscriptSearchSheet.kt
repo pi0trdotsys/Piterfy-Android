@@ -99,6 +99,7 @@ class PiterfyTranscriptSearchSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        PiterfySheets.expand(dialog)   // w poziomie arkusz bez tego startuje zwinięty i widać tylko tytuł
         input?.requestFocus()
     }
 

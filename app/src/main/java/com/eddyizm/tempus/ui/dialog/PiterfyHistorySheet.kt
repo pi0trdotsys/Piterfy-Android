@@ -121,6 +121,7 @@ class PiterfyHistorySheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        PiterfySheets.expand(dialog)   // w poziomie arkusz bez tego startuje zwinięty i widać tylko tytuł
         PiterfyPlayHistoryStore.addListener(onStore)
         reload()   // coś mogło się zmienić, gdy arkusz był schowany (np. dograł utwór)
     }

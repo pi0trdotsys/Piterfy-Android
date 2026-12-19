@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Piterfy: tablet w poziomie ma 600dp+ wysokości, więc karta sterowania jest wyższa niż na telefonie (values/dimens.xml). -->
+    <dimen name="piterfy_player_land_card_height">520dp</dimen>
+</resources>
