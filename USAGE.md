@@ -19,6 +19,37 @@ or lyrics to the player before closing it. On remotes that send a Menu key, it
 opens the app drawer.
 Playback takes place on the TV using the same native app and server account.
 
+## Piterfy for Wear OS
+
+A standalone watch app (Wear OS 3 or newer, round or square screen). Install
+`piterfy-wear-tempus-release.apk` (or `piterfy-wear-degoogled-release.apk`) with
+`adb -s WATCH_ADDRESS install -r piterfy-wear-tempus-release.apk`. It works without the phone.
+
+- **Sign in:** enter the server, user and password on the first screen (tap a row,
+  then type on the watch keyboard or dictate). The password is
+  stored on the watch encrypted with a key from the Android Keystore and is never
+  shown on screen or written to logs. Use an `https://` address: Piterfy Connect and
+  podcast progress refuse plain HTTP.
+- **Library:** Recently played, Albums, Artists, Playlists, Favourites and Search.
+  Tap an album or playlist for Play all, Shuffle and Download all.
+- **Podcasts:** shows, episodes, **Continue** (episodes you started, with the saved
+  position) and **Listen later** (a list kept on the watch; long-press an episode to
+  add it). Playback resumes where you stopped, the same position the phone and the web
+  use. Position is saved at most every 15 seconds and on pause.
+- **Radio:** your server's internet radio stations.
+- **Downloads:** tracks and episodes are stored on the watch and play without a
+  connection. Settings has *Download on Wi-Fi only* (on by default; with it on, items
+  show "Waiting" until the watch is on an unmetered network) and a storage limit.
+- **Now playing:** previous / play / next, shuffle, repeat, queue and favourites.
+  The watch shows the Wear OS media controls and an ongoing-activity icon on the watch face.
+- **Tile and complication:** add the **Piterfy** tile for play/pause/next from the tile,
+  and the **Now playing** complication (short text, long text or a progress ring).
+- **Remote:** controls the queue that plays on your phone or in the browser through
+  Piterfy Connect. The watch only observes and sends commands; it never takes over the queue.
+
+Settings also has *Streaming quality* (Original, 96, 128, 192, 320 kbit/s) and **Sign out**,
+which removes the stored password.
+
 ## Piterfy discovery and podcasts
 
 Home â†’ Music shows the latest server **Odkrywaj** playlists. Each card opens the playlist and offers play/download actions. **MĂłj gust** opens the configured serverâ€™s `/gust/` page in your browser.

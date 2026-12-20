@@ -30,6 +30,24 @@ Zmiany Piterfy są opisane poniżej; wiele miejsc oznaczono komentarzem `Piterfy
 | **Wygląd: motywy, ikony i dni okolicznościowe (Android i web):** 17 motywów (Noir Neon, Synthwave, Papier, Las, Ocean, Sakura, Retro Terminal, Złoto, Lato, Zima oraz okolicznościowe) i 11 ikon aplikacji (Klasyk, Neon, Winyl, Walentynki, Wielkanoc, Lato, Halloween, Boże Narodzenie, Sylwester, Urodziny, Biało-czerwona). W dni okolicznościowe (Sylwester, Walentynki, Wielkanoc, Dzień Muzyki, Dzień Niepodległości, Halloween, Mikołajki, Boże Narodzenie, Urodziny Piterfy), od 2 dni przed do 2 dni po święcie, motyw i ikona zmieniają się same; automat można wyłączyć. Android: ikona to alias launchera (zmiana przy zejściu aplikacji z ekranu i zadaniem w tle), motyw to nakładka na schemat Material. Web: motywy ciemne jako zmienne CSS, ikona karty jako favicon; jasne motywy są tylko w aplikacji. Źródło wszystkiego: `tools/appearance/catalog.py`, pliki powstają przez `python3 tools/appearance/generate.py` | `tools/appearance/*`, `appearance/PiterfyOccasions.kt`, `PiterfyAppearance.kt`, `PiterfyAppIcon.kt`, `ui/dialog/PiterfyAppearanceDialog.kt`, `service/PiterfyAppearanceJob.kt`, `helper/ThemeHelper.kt`, `connect/web/library.js` (`appearanceCore`), `piterfy.css` |
 | Tryb nocny przy starcie aplikacji domyślnie ciemny (spójnie z resztą motywu) | `App.java` |
 
+## Aplikacja na zegarek (Wear OS)
+
+Moduł `wear/` to osobna, samodzielna aplikacja na Wear OS 3 lub nowszy (minSdk 30). Ma te same identyfikatory i wersję co telefon (`eu.prosinski.piterfy`, `eu.prosinski.piterfy.degoogled`), jest podpisana tym samym kluczem i wydawana razem z telefonem jako `piterfy-wear-tempus-release.apk` oraz `piterfy-wear-degoogled-release.apk`. Wersja (`versionCode`, `versionName`) w `wear/build.gradle` musi być równa tej w `app/build.gradle`; pilnuje tego `WearBuildGuardTest`.
+
+| Obszar | Jak działa | Gdzie w kodzie |
+| --- | --- | --- |
+| Logowanie | Serwer, użytkownik i hasło wpisywane na zegarku. Hasło jest szyfrowane kluczem z Android Keystore (AES-GCM) i nie trafia do logów. Token Subsonic to `md5(hasło + sól)` z solą zapisaną przy koncie, więc adresy strumieni i klucze pamięci podręcznej są stabilne | `data/Account.kt`, `AccountStore.kt`, `SubsonicApi.kt` |
+| Biblioteka | Ostatnio grane, albumy, wykonawcy, playlisty, ulubione, szukaj; parser JSON jest tolerancyjny (pojedynczy obiekt zamiast tablicy, czas jako „mm:ss”) | `data/SubsonicParser.kt`, `ui/LibraryScreens.kt` |
+| Odtwarzanie | Media3 `MediaSessionService`, powiadomienie z przyciskami, `OngoingActivity` z ikoną na tarczy (wymaga skrótu z `LocusId`, publikowanego przez `WearNotificationProvider`), zapis migawki dla kafelka i komplikacji | `playback/*` |
+| Podcasty | Postęp przez `POST /piterfy-api/connect/library` (`get`, `progress`, HTTPS i token Navidrome). Zapis co 15 s, od 3 s i znanej długości; wznowienie tylko gdy odcinek się nie skończył, bieżąca pozycja < 5 s a zapisana > 5 s (jak `PiterfyPodcastSync`). „Do posłuchania” to lista lokalna na zegarku (limit 100) | `data/PodcastProgress.kt`, `ListenLater.kt`, `ui/PodcastScreens.kt` |
+| Pobieranie | Media3 `DownloadManager` do osobnego `SimpleCache`; domyślnie tylko Wi-Fi (sieć bez limitu), limit miejsca z Ustawień. Odtwarzanie najpierw czyta z pobranych, potem z pamięci strumieni (64 MB), potem z sieci | `download/*`, `WearApp.kt` (`playbackDataSource`) |
+| Kafelek i komplikacja | Kafelek (ProtoLayout) z play/pauza/dalej i komplikacja (krótki tekst, długi tekst, pasek postępu) czytają migawkę „teraz gra” | `tile/*`, `complication/*` |
+| Pilot | Zegarek odpytuje `/piterfy-api/connect/poll` jako urządzenie `kind: "remote"` **bez raportu o kolejce**, więc nigdy nie przejmuje kolejki. Polecenia: `play`, `pause`, `next`, `previous`, `seek`, `volume`, `shuffle`, `repeat`, `edit select` | `remote/ConnectClient.kt`, `ui/RemoteScreen.kt` |
+
+Testowanie na emulatorze: `wear/tools/mock_subsonic.py` to lokalny, minimalny serwer Subsonic (użytkownik `tester`, hasło `test`; emulator widzi go pod `http://10.0.2.2:4533`). Kompilacje debug przyjmują dane logowania z intentu (`--es debug_server`, `--es debug_user`, `--es debug_password`), bo emulator nie przekazuje tekstu z klawiatury ekranu RemoteInput; w wydaniu ta ścieżka nie istnieje (`BuildConfig.DEBUG`). Postępu podcastów i Pilota nie da się sprawdzić na tym mocku (wymagają HTTPS i serwera Piterfy).
+
+Budowanie i testy: `./gradlew :wear:assembleTempusDebug`, `./gradlew :wear:testTempusDebugUnitTest :wear:testDegoogledDebugUnitTest`, `./gradlew :wear:lintTempusRelease :wear:lintDegoogledRelease`. Zadania bez prefiksu (`testTempusDebugUnitTest`, `lintTempusRelease`, `assembleTempusRelease`) uruchamiają się w obu modułach.
+
 ## Budowanie
 
 Wymaga Android SDK (`ANDROID_HOME`) i JDK 21. Wariant `tempus` = Piterfy z Android Auto i Chromecastem.

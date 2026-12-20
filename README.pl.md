@@ -52,6 +52,10 @@ opisane akcje tekstu/kolejki/playlist oraz przełącznik Ambiente / Max OLED.
 | **Podcasty i radio** | Podcasty mają osobną kategorię i kolejkę, z zapisem miejsca odsłuchu. Android może automatycznie pobierać nowe odcinki subskrybowanych audycji. |
 | **Odtwarzacz** | Zsynchronizowane teksty, konfigurowalne płynne przejścia i edycja kolejki. Android pokazuje bieżące wyjście dźwięku, a web oferuje pływający mini-odtwarzacz w obsługiwanych przeglądarkach. |
 
+## Piterfy na zegarku
+
+Samodzielna aplikacja na **Wear OS** (moduł `wear/`): logujesz się na ten sam serwer Subsonic lub Navidrome, przeglądasz bibliotekę, słuchasz muzyki, podcastów i radia, pobierasz utwory do słuchania offline i korzystasz z kafelka oraz komplikacji „Teraz gra”. Ekran Pilot steruje odtwarzaniem na telefonie lub w przeglądarce przez Piterfy Connect. Opis w [USAGE.md](USAGE.md#piterfy-for-wear-os).
+
 ## Technologie
 
 - Aplikacja Android w Kotlinie, budowana Gradle (compileSdk 37, minSdk 24 - Android 7.0 lub nowszy)

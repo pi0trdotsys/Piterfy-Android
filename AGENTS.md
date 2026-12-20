@@ -81,6 +81,8 @@
 - `bin/build.sh` - FFmpeg AAR build script (for custom decoder)
 - `app/src/test/.../service/DownloaderManagerNotificationTest.kt` - notification title tests (setMetadataCache seam)
 - `app/src/test/.../repository/DownloadRepositoryTest.kt` - repository CRUD/seam tests
+- `wear/` - standalone Wear OS app (Compose for Wear OS Material 3, Media3, Tile, complication); same flavors/app IDs/version as `app` (`WearBuildGuardTest` keeps versions equal); tests in `wear/src/test/` incl. manifest/string/source guards
+- `wear/tools/mock_subsonic.py` - local mock Subsonic server for emulator tests (`10.0.2.2:4533`, user `tester` / pass `test`)
 
 ## Contributing Notes (from CONTRIBUTING.md)
 - PRs against `development` branch

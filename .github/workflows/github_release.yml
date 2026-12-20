@@ -171,7 +171,7 @@ jobs:
               "storeFile=" + str(key.resolve()) + "\nstorePassword=" + os.environ["STORE_PASSWORD"]
               + "\nkeyAlias=" + os.environ["KEY_ALIAS"] + "\nkeyPassword=" + os.environ["KEY_PASSWORD"] + "\n")
           PY
-      - name: Test, lint and build both variants
+      - name: Test, lint and build both variants (phone app and Wear OS app)
         run: |
           chmod +x gradlew
           ./gradlew --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3072m -Pkotlin.compiler.execution.strategy=in-process testTempusDebugUnitTest testDegoogledDebugUnitTest lintTempusRelease lintDegoogledRelease assembleTempusRelease assembleDegoogledRelease
@@ -180,6 +180,8 @@ jobs:
           mkdir -p release-maps
           gzip -c app/build/outputs/mapping/tempusRelease/mapping.txt > release-maps/tempus-mapping.txt.gz
           gzip -c app/build/outputs/mapping/degoogledRelease/mapping.txt > release-maps/degoogled-mapping.txt.gz
+          gzip -c wear/build/outputs/mapping/tempusRelease/mapping.txt > release-maps/wear-tempus-mapping.txt.gz
+          gzip -c wear/build/outputs/mapping/degoogledRelease/mapping.txt > release-maps/wear-degoogled-mapping.txt.gz
       - name: Prepare the SBOM for the release
         run: |
           mkdir -p release-sbom
@@ -191,6 +193,8 @@ jobs:
           subject-path: |
             app/build/outputs/apk/tempus/release/*.apk
             app/build/outputs/apk/degoogled/release/*.apk
+            wear/build/outputs/apk/tempus/release/*.apk
+            wear/build/outputs/apk/degoogled/release/*.apk
       - name: Publish verified release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
@@ -200,6 +204,8 @@ jobs:
           files: |
             app/build/outputs/apk/tempus/release/*.apk
             app/build/outputs/apk/degoogled/release/*.apk
+            wear/build/outputs/apk/tempus/release/*.apk
+            wear/build/outputs/apk/degoogled/release/*.apk
             release-maps/*.gz
             release-sbom/*.json
 
@@ -208,6 +214,7 @@ jobs:
           name: piterfy-signed
           path: |
             app/build/outputs/apk/*/release/*.apk
+            wear/build/outputs/apk/*/release/*.apk
             release-maps/*.gz
       - name: Remove private signing material
         if: always()

@@ -65,7 +65,7 @@ jobs:
           own='^\.github/workflows/ci\.yml$'
           match() { if printf '%s\n' "$files" | grep -Eq "$1|$own"; then echo true; else echo false; fi; }
           {
-            echo "android=$(match '^(app/|gradle/|libs/|build\.gradle|settings\.gradle|gradle\.properties|gradlew|local\.properties)')"
+            echo "android=$(match '^(app/|wear/|gradle/|libs/|build\.gradle|settings\.gradle|gradle\.properties|gradlew|local\.properties)')"
             echo "python=$(match '^connect/(stack/discover|server|discovery)/')"
             echo "web=$(match '^connect/web/')"
             echo "ops=$(match '^connect/stack/')"
@@ -94,7 +94,8 @@ jobs:
         with:
           # cache zapisuje tylko main; PR-y (także z forków) tylko go czytają
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-      - name: Testy jednostkowe obu wariantów, lint release i build debug
+      - name: Testy jednostkowe obu wariantów, lint release i build debug (aplikacja telefonu i moduł wear)
+        # zadania o tych samych nazwach flavorów (tempus, degoogled) wykonują się w :app i :wear
         run: |
           chmod +x gradlew
           # parametry pamięci jak w wydaniu: runner ma ok. 7 GB, kompilator Kotlina w procesie Gradle
@@ -106,7 +107,9 @@ jobs:
         if: always()
         uses: test-summary/action@37b508cfee6d4d080eedd00b5bb240a6a784a6a5 # v2
         with:
-          paths: 'app/build/test-results/**/*.xml'
+          paths: |
+            app/build/test-results/**/*.xml
+            wear/build/test-results/**/*.xml
       - name: Raporty testów i lintu
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -116,6 +119,9 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-*.html
             app/build/reports/lint-results-*.txt
+            wear/build/reports/tests/
+            wear/build/reports/lint-results-*.html
+            wear/build/reports/lint-results-*.txt
           if-no-files-found: ignore
 
   python:

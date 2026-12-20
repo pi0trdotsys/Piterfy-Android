@@ -8,7 +8,7 @@ publikacją wydania i raz na dobę. Wszystkie bramki da się uruchomić lokalnie
 | Job | Co robi | Kiedy |
 | --- | --- | --- |
 | `changes` | Ustala, które obszary repozytorium zmienił PR (poza PR zawsze „wszystkie") | zawsze |
-| `android` | Testy jednostkowe obu wariantów (`tempus`, `degoogled`), lint release obu wariantów, build debug obu wariantów | zmiany w `app/`, `gradle/`, plikach Gradle |
+| `android` | Testy jednostkowe obu wariantów (`tempus`, `degoogled`), lint release obu wariantów, build debug obu wariantów; zadania o tych samych nazwach wykonują się w aplikacji telefonu (`:app`) i aplikacji Wear OS (`:wear`) | zmiany w `app/`, `wear/`, `gradle/`, plikach Gradle |
 | `python` (full) | Testy serwera: `connect/stack/discover`, `connect/server`, `connect/discovery`, z numpy i ffmpeg, więc testy DJ z prawdziwym dekoderem faktycznie biegną | zmiany w `connect/stack/discover`, `connect/server`, `connect/discovery` |
 | `python` (minimal) | To samo bez numpy i ffmpeg: testy DJ muszą się **pominąć**, nie paść (wcześniej taki błąd wywrócił wydanie) | jak wyżej |
 | `web` | `node --check` wszystkich plików `connect/web/*.js` i `node --test connect/web/*.test.cjs` (razem z zgodnością z Safari 15 i trybem Lite) | zmiany w `connect/web/` |

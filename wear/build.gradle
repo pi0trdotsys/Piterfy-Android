@@ -1,0 +1,148 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+// Piterfy Wear: ten sam prywatny klucz wydania co aplikacja telefonu (plik poza Gitem, w CI odtwarzany z sekretów).
+def piterfySigning = new Properties()
+def piterfySigningFile = rootProject.file('.signing/keystore.properties')
+if (piterfySigningFile.exists()) piterfySigningFile.withInputStream { piterfySigning.load(it) }
+
+base {
+    // pliki wydania: piterfy-wear-tempus-release.apk i piterfy-wear-degoogled-release.apk
+    archivesName = 'piterfy-wear'
+}
+
+android {
+    signingConfigs {
+        if (piterfySigningFile.exists()) {
+            piterfyRelease {
+                storeFile file(piterfySigning['storeFile'])
+                storePassword piterfySigning['storePassword']
+                keyAlias piterfySigning['keyAlias']
+                keyPassword piterfySigning['keyPassword']
+            }
+        }
+    }
+    namespace = 'eu.prosinski.piterfy.wear'
+    //noinspection GradleDependency
+    compileSdk = 37
+    buildToolsVersion = '36.1.0'
+
+    defaultConfig {
+        // Wear OS 3 (API 30) i nowszy; targetSdk 36 = Wear OS 6
+        minSdk = 30
+        //noinspection OldTargetApi
+        targetSdk = 36
+
+        // Zawsze równe wersji aplikacji telefonu: pilnuje tego WearVersionParityTest
+        versionCode 116
+        versionName '4.29.0-piterfy.68'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    flavorDimensions += "default"
+
+    // Te same flavory i identyfikatory co :app (Data Layer wymaga tego samego id i podpisu po obu stronach)
+    productFlavors {
+        tempus {
+            dimension = "default"
+            applicationId = 'eu.prosinski.piterfy'
+        }
+        degoogled {
+            dimension = "default"
+            applicationId = 'eu.prosinski.piterfy.degoogled'
+        }
+    }
+
+    buildTypes {
+        release {
+            if (piterfySigningFile.exists()) signingConfig signingConfigs.piterfyRelease
+            shrinkResources = true
+            minifyEnabled = true
+            debuggable = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            debuggable = true
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    lint {
+        baseline = file("lint-baseline.xml")
+        disable += "MissingTranslation"
+    }
+}
+
+dependencies {
+    // Compose for Wear OS (Material 3)
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.compose.runtime
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.graphics
+    implementation libs.androidx.compose.ui.tooling.preview
+    implementation libs.androidx.compose.foundation
+    implementation libs.wear.compose.material3
+    implementation libs.wear.compose.foundation
+    implementation libs.wear.compose.navigation
+    debugImplementation libs.androidx.compose.ui.tooling
+    debugImplementation libs.wear.compose.ui.tooling
+
+    implementation libs.androidx.activity
+    implementation libs.androidx.activity.ktx
+    implementation libs.androidx.lifecycle.viewmodel.ktx
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.wear
+    implementation libs.wear.ongoing
+    implementation libs.wear.input
+
+    // Tile i komplikacja
+    implementation libs.wear.tiles
+    implementation libs.wear.protolayout
+    implementation libs.wear.protolayout.expression
+    implementation libs.wear.protolayout.material3
+    implementation libs.wear.complications.data.source.ktx
+
+    // Odtwarzanie i pobieranie offline
+    implementation libs.media3.exoplayer
+    implementation libs.media3.session
+    implementation libs.media3.common
+    implementation libs.media3.datasource.okhttp
+
+    // Sieć, JSON, obrazy
+    implementation libs.okhttp
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.kotlinx.coroutines.guava
+    implementation libs.kotlinx.serialization.json
+    implementation libs.coil.compose
+    implementation libs.coil.network.okhttp
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation libs.mockk
+    testImplementation libs.kotlinx.coroutines.test
+    testImplementation libs.okhttp.mockwebserver
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.runner
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}

@@ -53,6 +53,10 @@ large labelled actions for lyrics/queue/playlists and an Ambient / Max OLED swit
 | **Podcasts and radio** | Podcasts have their own category and queue, with the listening position saved. Android can automatically download new episodes of subscribed shows. |
 | **Player** | Synchronised lyrics, configurable crossfades and queue editing. Android shows the current audio output, and the web offers a floating mini-player in supported browsers. |
 
+## Piterfy on your watch
+
+A standalone **Wear OS** app (`wear/` module): log in to the same Subsonic or Navidrome server, browse the library, play music, podcasts and radio, download for offline listening, and use a tile and a now-playing complication. A Remote screen controls playback on the phone or in the browser through Piterfy Connect. See [USAGE.md](USAGE.md#piterfy-for-wear-os).
+
 ## Tech stack
 
 - Android app in Kotlin, built with Gradle (compileSdk 37, minSdk 24 - Android 7.0 or newer)

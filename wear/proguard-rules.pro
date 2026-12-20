@@ -1,0 +1,2 @@
+-keepattributes SourceFile, LineNumberTable, Signature, *Annotation*
+-keep public class * extends java.lang.Exception
