@@ -68,6 +68,11 @@
             android:summary="@string/bg_pref_summary" />
 
         <Preference
+            android:key="piterfy_watch_setup"
+            android:title="@string/watch_setup_title"
+            android:summary="@string/watch_setup_summary" />
+
+        <Preference
             android:key="piterfy_crash_log"
             android:title="@string/crash_pref_title"
             android:summary="@string/crash_pref_summary" />

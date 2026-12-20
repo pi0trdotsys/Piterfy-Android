@@ -899,4 +899,15 @@
 
     <string name="piterfy_profile">Profile</string>
     <string name="piterfy_favorites">Liked Songs</string>
+    <string name="watch_setup_title">Send account to watch</string>
+    <string name="watch_setup_summary">Sign in on your Wear OS watch with this server and user</string>
+    <string name="watch_setup_dialog_title">Send account to watch?</string>
+    <string name="watch_setup_dialog_message">The server address, user name and password will be sent once to your paired watch with Piterfy installed. The watch asks you to confirm before it signs in.</string>
+    <string name="watch_setup_send">Send</string>
+    <string name="watch_setup_cancel">Cancel</string>
+    <string name="watch_setup_sent">Sent. Open Piterfy on the watch and confirm.</string>
+    <string name="watch_setup_no_watch">No watch with Piterfy found. Install Piterfy on the watch and keep it connected to this phone.</string>
+    <string name="watch_setup_not_configured">Sign in on this phone first.</string>
+    <string name="watch_setup_unavailable">This version has no connection to Wear OS watches.</string>
+    <string name="watch_setup_failed">Could not send to the watch. Try again.</string>
 </resources>

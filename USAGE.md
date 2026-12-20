@@ -25,8 +25,18 @@ A standalone watch app (Wear OS 3 or newer, round or square screen). Install
 `piterfy-wear-tempus-release.apk` (or `piterfy-wear-degoogled-release.apk`) with
 `adb -s WATCH_ADDRESS install -r piterfy-wear-tempus-release.apk`. It works without the phone.
 
-- **Sign in:** enter the server, user and password on the first screen (tap a row,
-  then type on the watch keyboard or dictate). The password is
+- **Sign in:** either hand the account over from the phone (below) or enter the
+  server, user and password on the first screen (tap a row, then type on the watch
+  keyboard or dictate).
+- **Hand over the account from the phone** (standard `tempus` build on both devices; not in
+  the `degoogled` build): on the phone open Settings → Account → **Send account to
+  watch** and confirm. The server address, user and password are sent once, as a single message
+  to a paired watch with Piterfy installed (the message is not stored in the Wear OS data
+  layer). The watch shows **Use account from phone** with the user and server; tap it to
+  sign in, or **Ignore**. Nothing signs in without that tap, and an unused offer is deleted
+  after 15 minutes. If the phone has no password to send, the watch fills in the server and
+  user and asks you for the password. If a watch is already signed in, the offer
+  appears in the watch's Settings. The password is
   stored on the watch encrypted with a key from the Android Keystore and is never
   shown on screen or written to logs. Use an `https://` address: Piterfy Connect and
   podcast progress refuse plain HTTP.

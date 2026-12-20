@@ -34,8 +34,8 @@ android {
         //noinspection OldTargetApi
         targetSdk = 37
 
-        versionCode 116
-        versionName '4.29.0-piterfy.68'  // Piterfy: wersja Tempus + numer wydania Piterfy
+        versionCode 117
+        versionName '4.29.0-piterfy.69'  // Piterfy: wersja Tempus + numer wydania Piterfy
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {
@@ -163,6 +163,7 @@ dependencies {
     implementation libs.media3.ui
     implementation libs.media3.exoplayer.hls
     tempusImplementation libs.media3.cast
+    tempusImplementation libs.play.services.wearable
 
     // Route picker. Pulled in transitively by the Cast SDK for the tempus flavor
     // already; declared here at the same version so the degoogled flavor has it too.

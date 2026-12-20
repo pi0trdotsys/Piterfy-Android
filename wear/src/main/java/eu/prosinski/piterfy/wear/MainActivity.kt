@@ -68,6 +68,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun debugSignIn(intent: Intent) {
         if (!BuildConfig.DEBUG) return
+        // debug_offer: to samo co wiadomość z telefonu (JSON), przez ten sam kod odbioru
+        intent.getStringExtra("debug_offer")?.let { graph.receiveOffer(it.toByteArray(Charsets.UTF_8)); return }
         val server = intent.getStringExtra("debug_server") ?: return
         val user = intent.getStringExtra("debug_user").orEmpty()
         val password = intent.getStringExtra("debug_password").orEmpty()

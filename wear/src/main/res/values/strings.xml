@@ -90,4 +90,8 @@
     <string name="complication_label">Piterfy now playing</string>
     <string name="complication_description">Now playing: %1$s</string>
     <string name="complication_preview_artist">Artist</string>
+    <string name="offer_title">Use account from phone</string>
+    <string name="offer_needs_password">password needed</string>
+    <string name="offer_dismiss">Ignore</string>
+    <string name="offer_done">Signed in with the phone account</string>
 </resources>

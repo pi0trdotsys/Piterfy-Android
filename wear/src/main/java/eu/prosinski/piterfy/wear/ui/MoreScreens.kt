@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -15,7 +16,9 @@ import eu.prosinski.piterfy.wear.data.WearSettings
 import eu.prosinski.piterfy.wear.download.DownloadPlanner
 import eu.prosinski.piterfy.wear.download.DownloadedSong
 import eu.prosinski.piterfy.wear.graph
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun RadioScreen(nav: NavController) {
@@ -87,6 +90,13 @@ fun SettingsScreen(nav: NavController) {
     val signOut = stringResource(R.string.settings_sign_out)
     val signedAs = stringResource(R.string.settings_signed_in_as)
     val about = stringResource(R.string.settings_about, eu.prosinski.piterfy.wear.BuildConfig.VERSION_NAME)
+    val offer by g.offer.collectAsState()
+    LaunchedEffect(Unit) { g.refreshOffer() }
+    val scope = rememberCoroutineScope()
+    val feedback = rememberFeedback()
+    val errors = rememberErrorTexts()
+    val offerTitle = stringResource(R.string.offer_title)
+    val offerDone = stringResource(R.string.offer_done)
     val bitrate = remember(version) { settings.maxBitRate }
     val wifiOnly = remember(version) { settings.downloadWifiOnly }
     val limitMb = remember(version) { settings.downloadLimitMb }
@@ -99,6 +109,21 @@ fun SettingsScreen(nav: NavController) {
         }
         listRow(spec, limit, if (limitMb == 0) unlimited else "$limitMb MB", icon = R.drawable.ic_download) {
             settings.downloadLimitMb = WearSettings.next(WearSettings.LIMITS_MB, limitMb); version++
+        }
+        offer?.takeIf { !it.needsPassword }?.let { o ->
+            listRow(spec, offerTitle, "${o.user} · ${o.server.substringAfter("://")}", icon = R.drawable.ic_cast) {
+                scope.launch {
+                    try {
+                        g.player.stop()
+                        g.acceptOffer(o)
+                        feedback(offerDone)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        feedback(errors(ErrorKind.of(e)))
+                    }
+                }
+            }
         }
         account?.let { listRow(spec, signedAs, "${it.user} · ${it.serverUrl.substringAfter("://")}", icon = R.drawable.ic_person) { } }
         listRow(spec, signOut, icon = R.drawable.ic_delete) {

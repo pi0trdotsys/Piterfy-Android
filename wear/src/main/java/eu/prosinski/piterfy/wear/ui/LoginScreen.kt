@@ -1,6 +1,8 @@
 package eu.prosinski.piterfy.wear.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +40,38 @@ fun LoginScreen(onDone: () -> Unit) {
     val signIn = stringResource(R.string.login_sign_in)
     val signingIn = stringResource(R.string.login_signing_in)
 
+    val offer by context.graph.offer.collectAsState()
+    LaunchedEffect(Unit) { context.graph.refreshOffer() }
+    val offerTitle = stringResource(R.string.offer_title)
+    val offerNeedsPassword = stringResource(R.string.offer_needs_password)
+    val offerDismiss = stringResource(R.string.offer_dismiss)
+
     ScreenList(stringResource(R.string.login_title)) { spec ->
+        offer?.let { o ->
+            val label = "${o.user} · ${o.server.substringAfter("://")}"
+            listRow(spec, offerTitle, secondary = if (o.needsPassword) "$label · $offerNeedsPassword" else label, icon = R.drawable.ic_cast) {
+                if (busy) return@listRow
+                if (o.needsPassword) {
+                    // telefon nie przekazał hasła: wypełniamy adres i użytkownika, hasło wpisuje się na zegarku
+                    server = o.server; user = o.user; invalid = false
+                    context.graph.dismissOffer()
+                    return@listRow
+                }
+                busy = true; error = null
+                scope.launch {
+                    try {
+                        context.graph.acceptOffer(o)
+                        onDone()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = ErrorKind.of(e)
+                    }
+                    busy = false
+                }
+            }
+            listRow(spec, offerDismiss, icon = R.drawable.ic_delete) { context.graph.dismissOffer() }
+        }
         listRow(spec, serverLabel, secondary = server.ifEmpty { notSet }, icon = R.drawable.ic_home, onClick = askServer)
         listRow(spec, userLabel, secondary = user.ifEmpty { notSet }, icon = R.drawable.ic_person, onClick = askUser)
         listRow(spec, passwordLabel, secondary = if (password.isEmpty()) notSet else "••••••••", icon = R.drawable.ic_settings, onClick = askPassword)

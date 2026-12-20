@@ -90,4 +90,8 @@
     <string name="complication_label">Piterfy: teraz gra</string>
     <string name="complication_description">Teraz gra: %1$s</string>
     <string name="complication_preview_artist">Wykonawca</string>
+    <string name="offer_title">Użyj konta z telefonu</string>
+    <string name="offer_needs_password">wymaga hasła</string>
+    <string name="offer_dismiss">Pomiń</string>
+    <string name="offer_done">Zalogowano kontem z telefonu</string>
 </resources>

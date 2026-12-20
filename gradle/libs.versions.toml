@@ -1,4 +1,5 @@
 [versions]
+playServicesWearable = "19.0.0"
 agp = "9.2.1"
 colorpickerview = "2.4.0"
 kotlin = "2.2.20"
@@ -93,6 +94,7 @@ media3-common = { group = "androidx.media3", name = "media3-common", version.ref
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "media3" }
+play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
 media3-cast = { group = "androidx.media3", name = "media3-cast", version.ref = "media3" }
 
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }

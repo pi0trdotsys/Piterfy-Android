@@ -899,4 +899,15 @@
     <string name="hello_blank_fragment">Witaj pusty fragmencie</string>
     <string name="piterfy_profile">Profil</string>
     <string name="piterfy_favorites">Ulubione</string>
+    <string name="watch_setup_title">Wyślij konto na zegarek</string>
+    <string name="watch_setup_summary">Zaloguj zegarek z Wear OS na ten serwer i tego użytkownika</string>
+    <string name="watch_setup_dialog_title">Wysłać konto na zegarek?</string>
+    <string name="watch_setup_dialog_message">Adres serwera, nazwa użytkownika i hasło zostaną jednorazowo wysłane na sparowany zegarek z zainstalowanym Piterfy. Zegarek poprosi o potwierdzenie, zanim się zaloguje.</string>
+    <string name="watch_setup_send">Wyślij</string>
+    <string name="watch_setup_cancel">Anuluj</string>
+    <string name="watch_setup_sent">Wysłano. Otwórz Piterfy na zegarku i potwierdź.</string>
+    <string name="watch_setup_no_watch">Nie znaleziono zegarka z Piterfy. Zainstaluj Piterfy na zegarku i połącz go z tym telefonem.</string>
+    <string name="watch_setup_not_configured">Najpierw zaloguj się na tym telefonie.</string>
+    <string name="watch_setup_unavailable">Ta wersja nie łączy się z zegarkami Wear OS.</string>
+    <string name="watch_setup_failed">Nie udało się wysłać na zegarek. Spróbuj ponownie.</string>
 </resources>

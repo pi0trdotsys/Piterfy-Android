@@ -36,8 +36,8 @@ android {
         targetSdk = 36
 
         // Zawsze równe wersji aplikacji telefonu: pilnuje tego WearVersionParityTest
-        versionCode 116
-        versionName '4.29.0-piterfy.68'
+        versionCode 117
+        versionName '4.29.0-piterfy.69'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -90,6 +90,9 @@ android {
 }
 
 dependencies {
+    // Konto z telefonu przez Data Layer: tylko wariant tempus (degoogled nie ma usług Google)
+    tempusImplementation libs.play.services.wearable
+
     // Compose for Wear OS (Material 3)
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.runtime

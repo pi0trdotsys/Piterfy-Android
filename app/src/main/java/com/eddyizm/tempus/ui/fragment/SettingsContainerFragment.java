@@ -333,6 +333,18 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             return true;
         });
 
+        Preference watchSetup = findPreference("piterfy_watch_setup");
+        if (watchSetup != null) {
+            if (!com.eddyizm.tempus.util.PiterfyWatchSetup.isAvailable()) {
+                watchSetup.setVisible(false);
+            } else {
+                watchSetup.setOnPreferenceClickListener(p -> {
+                    com.eddyizm.tempus.ui.dialog.PiterfyWatchSetupDialog.show(requireContext());
+                    return true;
+                });
+            }
+        }
+
         Preference crashLog = findPreference("piterfy_crash_log");
         if (crashLog != null) crashLog.setOnPreferenceClickListener(p -> {
             com.eddyizm.tempus.ui.dialog.PiterfyCrashLogDialog.show(requireContext());

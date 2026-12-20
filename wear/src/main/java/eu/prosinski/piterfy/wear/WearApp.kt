@@ -13,6 +13,9 @@ import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import eu.prosinski.piterfy.wear.data.Account
+import eu.prosinski.piterfy.wear.data.KeystoreSecretBox
+import eu.prosinski.piterfy.wear.data.PendingOfferStore
+import eu.prosinski.piterfy.wear.data.PhoneSetup
 import eu.prosinski.piterfy.wear.data.AccountStore
 import eu.prosinski.piterfy.wear.data.EncryptedAccountStore
 import eu.prosinski.piterfy.wear.data.ListenLaterStore
@@ -52,6 +55,13 @@ class Graph(private val app: Application) {
 
     private val accountState = MutableStateFlow<Account?>(null)
     val account: StateFlow<Account?> get() = accountState
+
+    /** Konto przekazane z telefonu, czekające na dotknięcie „Użyj” (wygasa po 15 minutach). */
+    private val offerStore: PendingOfferStore by lazy {
+        PendingOfferStore(app.getSharedPreferences("piterfy_wear_offer", Context.MODE_PRIVATE), KeystoreSecretBox("piterfy_wear_offer"))
+    }
+    private val offerState = MutableStateFlow<PhoneSetup.Offer?>(null)
+    val offer: StateFlow<PhoneSetup.Offer?> get() = offerState
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(40, TimeUnit.SECONDS)
@@ -96,6 +106,25 @@ class Graph(private val app: Application) {
         candidate.ping()
         accountStore.save(account)
         accountState.value = account
+    }
+
+    /** Wiadomość z telefonu (usługa Data Layer albo kompilacja debug). Zapisuje propozycję; niczego nie loguje. */
+    fun receiveOffer(bytes: ByteArray?): Boolean {
+        val parsed = PhoneSetup.parse(bytes, System.currentTimeMillis()) ?: return false
+        offerStore.save(parsed)
+        offerState.value = parsed
+        return true
+    }
+
+    /** Odczyt zapisanej propozycji (kasuje wygasłą); wołane przy otwarciu ekranów, które ją pokazują. */
+    fun refreshOffer(): PhoneSetup.Offer? = offerStore.load().also { offerState.value = it }
+
+    fun dismissOffer() { offerStore.clear(); offerState.value = null }
+
+    /** „Użyj” z propozycji: sprawdza dane (ping), zapisuje konto i kasuje propozycję. Wymaga hasła z propozycji albo podanego. */
+    suspend fun acceptOffer(offer: PhoneSetup.Offer, password: String? = null) {
+        signIn(offer.server, offer.user, password ?: offer.password.orEmpty())
+        dismissOffer()
     }
 
     fun signOut() {
