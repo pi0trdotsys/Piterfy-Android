@@ -65,4 +65,7 @@
     <string name="lan_search_again">Search again to refresh the available receivers.</string>
     <string name="lan_unknown_device">Unknown device</string>
     <string name="lan_name_required">Enter a device name of 1–40 characters.</string>
+    <string name="piterfy_connect_playing_on">Playing on %1$s</string>
+    <string name="piterfy_connect_paused_on">Paused on %1$s</string>
+    <string name="piterfy_connect_computer">computer</string>
 </resources>

@@ -13,7 +13,18 @@ import java.util.UUID
 
 data class ConnectDevice(val id: String, val name: String, val kind: String, val output: String, val online: Boolean)
 
-data class ConnectItem(val id: String, val title: String, val artist: String, val album: String, val durationSec: Int)
+data class ConnectItem(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationSec: Int,
+    val albumId: String = "",
+    val coverArt: String = "",
+    val isPodcast: Boolean = false,
+    /** Pozycja tak, jak przyszła z serwera; raport oddaje ją bez zmian. */
+    val raw: String = "",
+)
 
 /** Migawka wspólnej sesji Connect (kolejka na urządzeniu, które aktualnie gra). Pozycja i czas w ms. */
 data class ConnectState(
@@ -28,6 +39,10 @@ data class ConnectState(
     val repeat: Int,
     val shuffle: Boolean,
     val volume: Double,
+    val speed: Double = 1.0,
+    val pendingId: String = "",
+    val pendingFrom: String = "",
+    val pendingTo: String = "",
 ) {
     val current: ConnectItem? get() = items.getOrNull(index)
     val ownerDevice: ConnectDevice? get() = devices.firstOrNull { it.id == owner }
@@ -52,18 +67,25 @@ object ConnectParser {
         }
         val items = (o["items"] as? JsonArray).orEmpty().mapNotNull { e ->
             val i = e as? JsonObject ?: return@mapNotNull null
-            ConnectItem(s(i, "id"), s(i, "title"), s(i, "artist"), s(i, "album"), (i["duration"] as? JsonPrimitive)?.let { it.intOrNull ?: it.doubleOrNull?.toInt() } ?: 0)
+            ConnectItem(
+                s(i, "id"), s(i, "title"), s(i, "artist"), s(i, "album"), (i["duration"] as? JsonPrimitive)?.let { it.intOrNull ?: it.doubleOrNull?.toInt() } ?: 0,
+                albumId = s(i, "albumId"), coverArt = s(i, "cover"), isPodcast = s(i, "type") == "podcast", raw = i.toString(),
+            )
         }
-        val pending = o["pending"]
+        val pending = o["pending"] as? JsonObject
         return ConnectState(
             version = s(o, "version"), owner = (o["owner"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
-            pending = pending is JsonObject, devices = devices, items = items,
+            pending = pending != null, devices = devices, items = items,
             index = (o["index"] as? JsonPrimitive)?.intOrNull ?: 0,
             positionMs = (o["position"] as? JsonPrimitive)?.longOrNull ?: 0L,
             playing = (o["playing"] as? JsonPrimitive)?.booleanOrNull == true,
             repeat = (o["repeat"] as? JsonPrimitive)?.intOrNull ?: 0,
             shuffle = (o["shuffle"] as? JsonPrimitive)?.booleanOrNull == true,
             volume = (o["volume"] as? JsonPrimitive)?.doubleOrNull ?: 1.0,
+            speed = (o["speed"] as? JsonPrimitive)?.doubleOrNull ?: 1.0,
+            pendingId = pending?.let { s(it, "id") }.orEmpty(),
+            pendingFrom = pending?.let { s(it, "from") }.orEmpty(),
+            pendingTo = pending?.let { s(it, "to") }.orEmpty(),
         )
     }
 
@@ -74,6 +96,7 @@ object ConnectParser {
         )
         extra.forEach { (k, v) ->
             fields[k] = when (v) {
+                is kotlinx.serialization.json.JsonElement -> v
                 is Boolean -> JsonPrimitive(v)
                 is Int -> JsonPrimitive(v)
                 is Long -> JsonPrimitive(v)
@@ -94,17 +117,21 @@ object ConnectParser {
     }
 }
 
-/**
- * Zegarek jako pilot Connect: odpytuje `poll` BEZ raportu (nie przejmuje kolejki ani nie gra) i wysyła polecenia
- * do urządzenia, które jest właścicielem sesji. Zgłasza się jako urządzenie typu `remote`.
- */
+/** Zapytania zegarka do sesji Connect (urządzenie typu `wear`, które potrafi grać). */
 class ConnectClient(private val server: PiterfyServer, private val deviceId: String = UUID.randomUUID().toString(), private val deviceName: String = "Zegarek") {
-    suspend fun poll(): ConnectState {
+    /**
+     * Sygnał obecności i odczyt stanu. [report] to własna kolejka (serwer przyjmie ją tylko od aktywnego urządzenia
+     * i dla bieżącej [version]); [stopAck] potwierdza zatrzymanie przed przeniesieniem gdzie indziej.
+     */
+    suspend fun poll(report: JsonObject? = null, version: String = "", stopAck: String = ""): ConnectState {
         val device = JsonObject(mapOf(
-            "id" to JsonPrimitive(deviceId), "name" to JsonPrimitive(deviceName), "kind" to JsonPrimitive("remote"), "output" to JsonPrimitive(""),
+            "id" to JsonPrimitive(deviceId), "name" to JsonPrimitive(deviceName.take(80)), "kind" to JsonPrimitive("wear"), "output" to JsonPrimitive(""),
         ))
-        val body = JsonObject(mapOf("device" to device, "version" to JsonPrimitive(""), "stopAck" to JsonPrimitive("")))
-        return ConnectParser.state(server.post("poll", body))
+        val fields = mutableMapOf<String, kotlinx.serialization.json.JsonElement>(
+            "device" to device, "version" to JsonPrimitive(version), "stopAck" to JsonPrimitive(stopAck),
+        )
+        report?.let { fields["report"] = it }
+        return ConnectParser.state(server.post("poll", JsonObject(fields)))
     }
 
     suspend fun command(state: ConnectState, action: String, extra: Map<String, Any> = emptyMap()): ConnectState =
@@ -117,5 +144,9 @@ class ConnectClient(private val server: PiterfyServer, private val deviceId: Str
     suspend fun volume(s: ConnectState, value: Double) = command(s, "volume", mapOf("value" to value.coerceIn(0.0, 1.0)))
     suspend fun shuffle(s: ConnectState, enabled: Boolean) = command(s, "shuffle", mapOf("enabled" to enabled))
     suspend fun repeat(s: ConnectState, mode: Int) = command(s, "repeat", mapOf("value" to mode.coerceIn(0, 2)))
+    suspend fun transfer(s: ConnectState, target: String) = command(s, "transfer", mapOf("target" to target))
+    /** Nowa kolejka na aktywnym urządzeniu, grana od [index]. */
+    suspend fun replace(s: ConnectState, items: JsonArray, index: Int) =
+        command(s, "edit", mapOf("edit" to "replace", "items" to items, "index" to index, "position" to 0))
     suspend fun selectIndex(s: ConnectState, index: Int) = command(s, "edit", mapOf("edit" to "select", "index" to index))
 }

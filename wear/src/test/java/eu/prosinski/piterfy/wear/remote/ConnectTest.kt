@@ -94,14 +94,14 @@ class ConnectClientTest {
 
     @After fun tearDown() { ms.shutdown() }
 
-    @Test fun `poll zglasza zegarek jako pilota bez raportu o kolejce`() = runTest {
+    @Test fun `poll zglasza zegarek jako urzadzenie, ktore gra, bez raportu gdy nie ma kolejki`() = runTest {
         ms.enqueue(MockResponse().setBody(STATE))
         val state = client.poll()
         ms.takeRequest()
         val request = ms.takeRequest()
         assertEquals("/piterfy-api/connect/poll", request.path)
         val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-        assertEquals("remote", body["device"]!!.jsonObject["kind"].toString().trim('"'))
+        assertEquals("wear", body["device"]!!.jsonObject["kind"].toString().trim('"'))
         assertEquals("watch-1", body["device"]!!.jsonObject["id"].toString().trim('"'))
         assertFalse(body.containsKey("report"))
         assertEquals("phone", state.owner)

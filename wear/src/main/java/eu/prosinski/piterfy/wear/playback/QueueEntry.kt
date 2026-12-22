@@ -22,6 +22,10 @@ data class QueueEntry(
     val isLive: Boolean = false,
     /** Klucz w pamięci podręcznej i na liście pobrań; puste dla radia. */
     val cacheKey: String = "",
+    val coverArt: String = "",
+    val albumId: String = "",
+    /** Pozycja sesji Connect, z której powstał element (puste: kolejka włączona na zegarku). */
+    val itemJson: String = "",
 ) {
     @androidx.annotation.OptIn(UnstableApi::class)
     fun toMediaItem(): MediaItem {
@@ -30,6 +34,11 @@ data class QueueEntry(
             putBoolean(EXTRA_LIVE, isLive)
             putLong(EXTRA_DURATION_MS, durationMs)
             putString(EXTRA_COVER, artworkUrl)
+            // adres strumienia nie wraca przez MediaController, więc identyfikatory dla Connect idą w extras
+            putString(EXTRA_ITEM_ID, cacheKey.ifEmpty { mediaId })
+            putString(EXTRA_COVER_ID, coverArt)
+            putString(EXTRA_ALBUM_ID, albumId)
+            putString(EXTRA_ITEM, itemJson)
         }
         val metadata = MediaMetadata.Builder()
             .setTitle(title).setArtist(artist).setAlbumTitle(album.ifEmpty { null })
@@ -45,11 +54,16 @@ data class QueueEntry(
         const val EXTRA_LIVE = "piterfy.live"
         const val EXTRA_DURATION_MS = "piterfy.durationMs"
         const val EXTRA_COVER = "piterfy.cover"
+        const val EXTRA_ITEM_ID = "piterfy.itemId"
+        const val EXTRA_COVER_ID = "piterfy.coverId"
+        const val EXTRA_ALBUM_ID = "piterfy.albumId"
+        const val EXTRA_ITEM = "piterfy.item"
 
         fun forSong(song: Song, library: Library, maxBitRate: Int = 0) = QueueEntry(
             mediaId = song.id, uri = library.streamUrl(song.mediaId, maxBitRate), title = song.title,
             artist = song.artist, album = song.album, artworkUrl = library.coverUrl(song.coverArt),
             durationMs = song.durationSec * 1000L, isPodcast = song.isPodcast, cacheKey = song.mediaId,
+            coverArt = song.coverArt, albumId = song.albumId,
         )
 
         fun forStation(station: RadioStation) = QueueEntry(

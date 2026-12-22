@@ -11,8 +11,10 @@ import eu.prosinski.piterfy.wear.playback.QueueEntry
 fun playSongs(context: Context, nav: NavController, songs: List<Song>, index: Int = 0, shuffle: Boolean = false) {
     if (songs.isEmpty()) return
     val g = context.graph
+    val entries = QueueEntry.forSongs(songs, g.library, g.settings.maxBitRate)
+    if (g.hub.playElsewhere(entries, index, shuffle)) { nav.navigate(Routes.REMOTE); return }
     g.player.connect()
-    g.player.playAll(QueueEntry.forSongs(songs, g.library, g.settings.maxBitRate), index, shuffle)
+    g.player.playAll(entries, index, shuffle)
     nav.navigate(Routes.NOW_PLAYING)
 }
 

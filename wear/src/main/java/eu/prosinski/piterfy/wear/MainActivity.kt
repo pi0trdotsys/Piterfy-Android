@@ -27,8 +27,8 @@ class MainActivity : ComponentActivity() {
     private val openNowPlaying = mutableIntStateOf(0)
 
     private val ambientCallback = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
-        override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) { ambient.value = true }
-        override fun onExitAmbient() { ambient.value = false }
+        override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) { ambient.value = true; graph.hub.visible = false }
+        override fun onExitAmbient() { ambient.value = false; graph.hub.visible = true }
         override fun onUpdateAmbient() { ambientTick.intValue++ }
     }
 
@@ -53,6 +53,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        graph.hub.visible = true
+    }
+
+    override fun onPause() {
+        graph.hub.visible = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {

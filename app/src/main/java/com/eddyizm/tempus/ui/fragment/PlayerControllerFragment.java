@@ -255,7 +255,7 @@ public class PlayerControllerFragment extends Fragment {
             com.eddyizm.tempus.lan.LanRemoteState state = com.eddyizm.tempus.lan.LanRemoteSession.current();
             bind.playerRemoteToggle.setBackgroundTintList(localOutputTint);
             bind.playerRemoteToggle.setTextColor(localOutputText);
-            bind.playerRemoteToggle.setText(com.eddyizm.tempus.lan.LanRemoteSession.isConnect() ? "Gra na: " + state.getName() : getString(R.string.lan_operating_on, state.getName()));
+            bind.playerRemoteToggle.setText(com.eddyizm.tempus.lan.LanRemoteSession.isConnect() ? getString(state.getPlaying() ? R.string.piterfy_connect_playing_on : R.string.piterfy_connect_paused_on, state.getName()) : getString(R.string.lan_operating_on, state.getName()));
             bind.playerRemoteToggle.setContentDescription(getString(R.string.lan_controlling, state.getName()));
             bind.playerRemoteToggle.setSelected(true);
             bind.nowPlayingMediaControllerView.setShowShuffleButton(true);

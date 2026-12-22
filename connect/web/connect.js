@@ -8,7 +8,8 @@
   const id = 'web-' + crypto.randomUUID();
   const name = /Android|iPhone|iPad/.test(navigator.userAgent) ? 'Przeglądarka mobilna' : 'Komputer · przeglądarka';
   let store, state, enabled = false, busy = false, applying = false, lastOk = 0, applied = '', stopped = '', message = '';
-  let identity = '', timer, modal, button, generation = 0;
+  let identity = '', timer, modal, button, generation = 0, takingOver = false, resume = false, passive = '';
+  const OFF = 'pf-connect-off';
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const pauseLocal = () => { window.PiterfyDJ?.cancelNarration(); window.PiterfyCrossfade?.cancel(); audio()?.pause(); };
   const local = () => state?.owner === id;
@@ -52,6 +53,8 @@
       shuffle: player.mode === 'shufflePlay', speed: element.playbackRate || 1, volume: element.volume };
   }
 
+  const place = () => { const s = snapshot(); return s ? s.items.map(x => x.id).join() + '#' + s.index : ''; };
+
   async function api(path, body) {
     const token = localStorage.getItem('token');
     if (!token) throw Error('Zaloguj się w Piterfy.');
@@ -76,10 +79,23 @@
       return;
     }
     stopped = '';
+    if (takingOver && (audio()?.paused !== false || (!local() && !next.pending && next.playing))) takingOver = false;
     if (!local()) {
-      if (previousOwner === id || next.owner) pauseLocal();
+      if (next.owner && !takingOver) pauseLocal();
       applied = next.version;
+      if (!takingOver && audio()?.paused !== false) passive = place();
+      // Jak w Spotify: kto gra, gdy nikt nie jest aktywny, zostaje aktywnym urządzeniem.
+      if (!next.owner && !next.pending) {
+        const own = snapshot();
+        if (own?.playing && own.items.length) setTimeout(() => { if (enabled && !state?.owner) command('adopt', { target: id, state: own }); }, 0);
+      } else if (takingOver && !next.pending) setTimeout(() => { if (takingOver) command('transfer', { target: id }); }, 0);
       return;
+    }
+    if (takingOver) {
+      takingOver = false;
+      // Samo ▶ wznawia wspólne miejsce; wybrany nowy utwór zostaje i raport zastąpi nim sesję.
+      if (!resume || !next.items.length) { applied = next.version; return; }
+      next = { ...next, playing: true }; applied = '';
     }
     if (applied === next.version) return;
     window.PiterfyCrossfade?.cancel();
@@ -178,9 +194,23 @@
   function disable() {
     generation++;
     if (local()) pauseLocal();
-    enabled = false; state = null; applied = ''; stopped = ''; store = null;
+    enabled = false; state = null; applied = ''; stopped = ''; store = null; takingOver = false;
     clearTimeout(timer);
     render();
+  }
+
+  function enable() {
+    enabled = true; identity = localStorage.getItem('username') || ''; message = ''; poll(); render();
+  }
+
+  // Włączony od razu po zalogowaniu, żeby na każdym urządzeniu konta było widać, co i gdzie gra.
+  function autoEnable() {
+    if (!enabled && localStorage.getItem(OFF) !== '1' && localStorage.getItem('token') && localStorage.getItem('username')) enable();
+  }
+
+  function nowPlaying() {
+    const song = state?.items[state.index];
+    return song?.title && !local() && !message && !state.pending ? label() + ' · ' + song.title : label();
   }
 
   function label() {
@@ -208,8 +238,8 @@
 
   function render() {
     if (!button) return;
-    button.textContent = enabled && state?.owner ? '◉ ' + label() : '◉ Piterfy Connect';
-    button.title = label();
+    button.textContent = enabled && state?.owner ? '◉ ' + nowPlaying() : '◉ Piterfy Connect';
+    button.title = nowPlaying();
     if (!modal?.open) return;
     // Keep focus and range dragging intact across heartbeat updates.
     const content = JSON.stringify([state?.version, state?.devices, enabled, message, busy]);
@@ -228,9 +258,7 @@
     node('p', label(), modal, 'pf-connect-status').setAttribute('role', 'status');
     if (!enabled) {
       node('p', 'Steruj muzyką na swoich urządzeniach lub przenieś tutaj kolejkę i pozycję utworu.', modal);
-      action(modal, 'Włącz na tym komputerze', () => {
-        enabled = true; identity = localStorage.getItem('username') || ''; message = ''; poll(); render();
-      });
+      action(modal, 'Włącz na tym komputerze', () => { localStorage.removeItem(OFF); enable(); });
       return;
     }
     const devices = node('div', '', modal, 'pf-connect-devices');
@@ -268,7 +296,7 @@
     } else if (snapshot()?.items.length) {
       action(modal, 'Udostępnij obecną kolejkę', () => command('adopt', { target: id, state: snapshot() }), busy);
     }
-    action(modal, 'Wyłącz Connect w tej karcie', disable, busy);
+    action(modal, 'Wyłącz Connect w tej przeglądarce', () => { localStorage.setItem(OFF, '1'); disable(); }, busy);
     if (focus) [...modal.querySelectorAll('[data-focus]')].find(x => x.dataset.focus === focus)?.focus();
   }
 
@@ -280,16 +308,22 @@
     modal = node('dialog', '', document.body); modal.id = 'pf-connect-dialog'; modal.setAttribute('aria-label', 'Piterfy Connect');
     document.addEventListener('play', event => {
       if (event.target !== audio() || !enabled) return;
-      if (applying || (state?.owner && !local()) || state?.pending?.from === id || (local() && performance.now() - lastOk >= 9000)) {
+      // ▶ kliknięte, gdy aktywne urządzenie stoi na pauzie: gramy tutaj.
+      if (!applying && state?.owner && !local() && !state.playing && !state.pending && navigator.userActivation?.isActive) {
+        takingOver = true; resume = place() === passive; command('transfer', { target: id }); return;
+      }
+      if (takingOver) return;
+      if (applying || (state?.owner && !local()) || state?.pending?.from === id) {
         pauseLocal();
         if (!applying && !local()) { message = 'Wybierz „Przenieś tutaj”, aby słuchać na tym komputerze.'; render(); }
       }
     }, true);
     setInterval(() => {
-      // Stop before the server is allowed to reassign an unreachable receiver.
-      if (enabled && local() && performance.now() - lastOk > 9000) { pauseLocal(); message = 'Utracono połączenie. Odtwarzanie wstrzymane.'; render(); }
+      // Brak sieci nie zatrzymuje muzyki; gdy sesję weźmie w tym czasie inne urządzenie, wyciszymy się po powrocie.
+      autoEnable();
       if (enabled && (!localStorage.getItem('token') || identity !== (localStorage.getItem('username') || ''))) disable();
     }, 500);
+    autoEnable();
     window.addEventListener('pagehide', () => { if (enabled && local()) pauseLocal(); });
   }
   // A narrow same-page bridge for the lyrics view; never exposes credentials or stream URLs.

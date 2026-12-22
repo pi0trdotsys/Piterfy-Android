@@ -74,6 +74,8 @@ public class BottomSheetHelper {
     }
 
     public void setStateInPeek(boolean isVisible) {
+        // Piterfy Connect: schowanie resetuje odtwarzacz, a kolejka przejęta z innego urządzenia właśnie się wczytuje
+        if (!isVisible && com.eddyizm.tempus.connect.ConnectSession.holdsSession()) return;
         if (isVisible || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
             bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
         } else {

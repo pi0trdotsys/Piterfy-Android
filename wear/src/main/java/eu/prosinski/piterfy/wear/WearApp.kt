@@ -28,6 +28,7 @@ import eu.prosinski.piterfy.wear.update.WatchUpdater
 import eu.prosinski.piterfy.wear.download.DownloadCenter
 import eu.prosinski.piterfy.wear.playback.NowPlayingStore
 import eu.prosinski.piterfy.wear.playback.PlayerConnection
+import eu.prosinski.piterfy.wear.remote.ConnectHub
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import okhttp3.OkHttpClient
@@ -41,6 +42,7 @@ class WearApp : Application() {
     override fun onCreate() {
         super.onCreate()
         graph = Graph(this)
+        graph.hub.start()
     }
 }
 
@@ -71,7 +73,6 @@ class Graph(private val app: Application) {
     val library = SubsonicApi({ accountState.value }, http)
     val piterfy = PiterfyServer({ accountState.value }, http)
     val progress = PodcastProgressClient(piterfy)
-    val connect = eu.prosinski.piterfy.wear.remote.ConnectClient(piterfy, settings.deviceId)
 
     val databaseProvider: DatabaseProvider by lazy { StandaloneDatabaseProvider(app) }
 
@@ -97,6 +98,9 @@ class Graph(private val app: Application) {
 
     val downloads: DownloadCenter by lazy { DownloadCenter(app, this) }
     val player = PlayerConnection(app)
+
+    /** Zegarek w Piterfy Connect: wspólna sesja z telefonem i przeglądarką. */
+    val hub = ConnectHub(app, piterfy, player, library, settings) { accountState.value }
 
     /** Aktualizacja aplikacji przesłana z telefonu. */
     val updater: WatchUpdater by lazy { WatchUpdater(app) }

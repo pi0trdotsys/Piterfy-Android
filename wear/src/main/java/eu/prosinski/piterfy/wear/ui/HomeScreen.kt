@@ -17,6 +17,9 @@ fun HomeScreen(nav: NavController) {
     val player = context.graph.player
     val now by player.ui.collectAsState()
     LaunchedEffect(Unit) { player.connect() }
+    val shared by context.graph.hub.ui.collectAsState()
+    val elsewhere = shared.takeIf { it.error == null }?.state?.takeIf { it.hasOwner && it.owner != context.graph.hub.deviceId && it.current != null }
+    val elsewhereTitle = elsewhere?.let { "${stringResource(R.string.remote_playing_on)} ${it.ownerDevice?.name.orEmpty()}" }.orEmpty()
 
     val title = stringResource(R.string.app_name)
     val nowPlaying = stringResource(R.string.home_now_playing)
@@ -35,6 +38,7 @@ fun HomeScreen(nav: NavController) {
 
     ScreenList(title) { spec ->
         updateRow(spec)
+        if (elsewhere != null) listRow(spec, elsewhereTitle, secondary = elsewhere.current?.title, icon = R.drawable.ic_cast) { nav.navigate(Routes.REMOTE) }
         if (now.hasTrack) listRow(spec, nowPlaying, secondary = now.title, icon = if (now.isPlaying) R.drawable.ic_pause else R.drawable.ic_play) { nav.navigate(Routes.NOW_PLAYING) }
         listRow(spec, cont, icon = R.drawable.ic_history) { nav.navigate(Routes.CONTINUE) }
         listRow(spec, later, icon = R.drawable.ic_bookmark) { nav.navigate(Routes.LISTEN_LATER) }

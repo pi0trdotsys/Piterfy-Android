@@ -10,6 +10,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.abs
 
 /** Stan odtwarzacza dla ekranów (bez pozycji: tę ekran odpytuje sam, tylko gdy jest widoczny). */
 data class NowPlayingUi(
@@ -126,6 +127,54 @@ class PlayerConnection(private val context: Context) {
     }
 
     fun playQueueIndex(index: Int) = withController { it.seekTo(index, 0L); it.play() }
+
+    /** Stan dla Connect: czyste dane i raport w formacie sesji. */
+    fun snapshot(): PlayerSnapshot {
+        val c = controller ?: return PlayerSnapshot()
+        val items = List(c.mediaItemCount) { c.getMediaItemAt(it) }
+        val playing = c.playWhenReady && c.playbackState != Player.STATE_ENDED && c.playbackState != Player.STATE_IDLE
+        return PlayerSnapshot.of(
+            items.map { item ->
+                val extras = item.mediaMetadata.extras
+                SharedItem(
+                    id = extras?.getString(QueueEntry.EXTRA_ITEM_ID) ?: item.mediaId,
+                    title = item.mediaMetadata.title?.toString().orEmpty(),
+                    artist = item.mediaMetadata.artist?.toString().orEmpty(),
+                    album = item.mediaMetadata.albumTitle?.toString().orEmpty(),
+                    albumId = extras?.getString(QueueEntry.EXTRA_ALBUM_ID).orEmpty(),
+                    coverArt = extras?.getString(QueueEntry.EXTRA_COVER_ID).orEmpty(),
+                    durationSec = (extras?.getLong(QueueEntry.EXTRA_DURATION_MS) ?: 0L) / 1000,
+                    isPodcast = extras?.getBoolean(QueueEntry.EXTRA_PODCAST) == true,
+                    isLive = extras?.getBoolean(QueueEntry.EXTRA_LIVE) == true,
+                    raw = extras?.getString(QueueEntry.EXTRA_ITEM).orEmpty(),
+                )
+            },
+            index = c.currentMediaItemIndex, positionMs = c.currentPosition, playing = playing,
+            repeat = c.repeatMode, shuffle = c.shuffleModeEnabled, speed = c.playbackParameters.speed, volume = c.volume,
+        )
+    }
+
+    fun pause() = withController { it.pause() }
+
+    /** Ustawia odtwarzacz według sesji Connect. Tę samą kolejkę tylko przewija, gdy różnica jest wyraźna. */
+    fun applyRemote(
+        entries: List<QueueEntry>, index: Int, positionMs: Long, playing: Boolean, repeat: Int, shuffle: Boolean,
+        speed: Float, volume: Float, moved: Boolean,
+    ) = withController { c ->
+        val current = List(c.mediaItemCount) { c.getMediaItemAt(it).mediaMetadata.extras?.getString(QueueEntry.EXTRA_ITEM_ID).orEmpty() }
+        val at = index.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
+        when {
+            entries.isEmpty() -> c.clearMediaItems()
+            current != entries.map { it.cacheKey } -> c.setMediaItems(entries.map(QueueEntry::toMediaItem), at, positionMs)
+            moved || c.currentMediaItemIndex != at || abs(c.currentPosition - positionMs) > 2500 -> c.seekTo(at, positionMs)
+        }
+        c.repeatMode = repeat
+        c.shuffleModeEnabled = shuffle
+        c.setPlaybackSpeed(speed)
+        c.volume = volume
+        if (entries.isNotEmpty() && c.playbackState == Player.STATE_IDLE) c.prepare()
+        c.playWhenReady = playing && entries.isNotEmpty()
+    }
 
     fun release() {
         controller?.removeListener(listener)

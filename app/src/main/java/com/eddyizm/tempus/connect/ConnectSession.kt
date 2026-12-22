@@ -6,11 +6,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.lifecycle.MutableLiveData
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.App
+import com.eddyizm.tempus.R
 import com.eddyizm.tempus.lan.LanRemoteSession
 import com.eddyizm.tempus.lan.LanRemoteState
 import com.eddyizm.tempus.repository.QueueRepository
@@ -49,6 +51,15 @@ object ConnectSession {
     private var applied = ""
     private var stopped = ""
     private var lastOk = 0L
+    /** Użytkownik włączył tu odtwarzanie, gdy aktywne urządzenie stoi na pauzie: przejmujemy sesję. */
+    private var takingOver = false
+    /** Przejęcie samym ▶ (ta sama kolejka i utwór co przy biernym odtwarzaczu): wznawiamy wspólne miejsce. */
+    private var resumeShared = false
+    private var passiveQueue: Pair<List<String>, Int>? = null
+    /** Ostatni meldunek zastąpił pusty odtwarzacz wstrzymaną wspólną kolejką (nie wczytujemy jej z powrotem). */
+    private var keptQueue = false
+    private var failures = 0
+    private var retryAt = 0L
     @Volatile private var generation = 0
     private var snapshot: JSONObject? = null
     private var token = ""
@@ -65,14 +76,24 @@ object ConnectSession {
     private fun identity() = "${Preferences.getServer()}|${Preferences.getUser()}"
     private fun key() = "enabled-" + identity()
     private fun local() = snapshot?.optString("owner") == device
+    private fun ownerOf(state: JSONObject?): String? = state?.takeIf { !it.isNull("owner") }?.optString("owner")
     private fun changed() { changes.value = (changes.value ?: 0) + 1 }
 
     fun guardPlayback(candidate: Player) {
         if (!enabled || !candidate.playWhenReady) return
         val state = snapshot ?: return
-        if ((!state.isNull("owner") && !local()) || state.optJSONObject("pending")?.optString("from") == device ||
-            (local() && SystemClock.elapsedRealtime() - lastOk > 9000)) candidate.pause()
+        val pending = state.optJSONObject("pending")
+        if (pending?.optString("from") == device) { candidate.pause(); return }
+        // play w słuchawkach, aucie albo powiadomieniu, gdy tamto urządzenie stoi: gramy tu (jak w Spotify)
+        if (ConnectPolicy.takeOver(ownerOf(state), device, state.optBoolean("playing"), pending != null)) {
+            if (!takingOver) { takingOver = true; resumeShared = queueOf(candidate) == passiveQueue; main.post { if (!busy && enabled) poll() } }
+            return
+        }
+        if (!takingOver && ConnectPolicy.pauseLocal(ownerOf(state), device)) candidate.pause()
     }
+
+    private fun queueOf(p: Player?): Pair<List<String>, Int>? =
+        p?.let { (0 until it.mediaItemCount).map { i -> it.getMediaItemAt(i).mediaId } to it.currentMediaItemIndex }
 
     fun attach(ctx: Context, provider: () -> Player?) {
         detach()
@@ -82,7 +103,8 @@ object ConnectSession {
         device = "android-" + UUID.randomUUID()
         account = identity()
         output = PiterfyOutputMonitor(ctx) { changed() }
-        enabled = prefs().getBoolean(key(), false)
+        // domyślnie włączony, jak w Spotify; wyłączenie w oknie urządzeń jest zapamiętane
+        enabled = prefs().getBoolean(key(), true)
         if (enabled) output?.start()
         main.post(tick)
     }
@@ -104,24 +126,43 @@ object ConnectSession {
         changed()
     }
 
-    @JvmStatic fun disable() {
+    /** [persist] = false: wyłączenie tylko do ponownego uruchomienia (np. na czas sterowania urządzeniem w sieci LAN). */
+    @JvmStatic @JvmOverloads fun disable(persist: Boolean = true) {
         if (local()) player?.invoke()?.pause()
-        prefs().edit().putBoolean(key(), false).apply()
-        enabled = false; generation++; busy = false; applying = null
-        snapshot = null; applied = ""; stopped = ""
+        if (persist) prefs().edit().putBoolean(key(), false).apply()
+        enabled = false
+        reset()
         output?.stop()
-        LanRemoteSession.clearConnect()
         changed()
+    }
+
+    /** Wraca do zapamiętanego ustawienia po chwilowym wyłączeniu. */
+    fun resume() {
+        if (enabled || context == null || !prefs().getBoolean(key(), true)) return
+        enabled = true; error = ""
+        output?.start()
+        changed()
+    }
+
+    private fun reset() {
+        generation++; busy = false; applying = null; takingOver = false; keptQueue = false; failures = 0; retryAt = 0L
+        snapshot = null; applied = ""; stopped = ""
+        LanRemoteSession.clearConnect()
     }
 
     private val tick = object : Runnable {
         override fun run() {
             if (player == null) return
-            if (account != identity()) { disable(); account = identity() }
-            if (enabled) {
-                if (local() && SystemClock.elapsedRealtime() - lastOk > 9000) player?.invoke()?.pause()
-                if (!busy && !LanRemoteSession.hasLocalNetworkTarget()) poll()
+            if (account != identity()) {
+                // inne konto: czysty stan i jego własne ustawienie
+                reset(); token = ""; account = identity()
+                enabled = prefs().getBoolean(key(), true)
+                if (enabled) output?.start() else output?.stop()
+                changed()
             }
+            // brak sieci nie zatrzymuje muzyki: gdy w tym czasie sesję weźmie inne urządzenie, wyciszymy się po powrocie
+            if (enabled && !busy && SystemClock.elapsedRealtime() >= retryAt && !LanRemoteSession.hasLocalNetworkTarget() &&
+                !Preferences.getServer().isNullOrBlank()) poll()
             main.postDelayed(this, 2000)
         }
     }
@@ -141,13 +182,29 @@ object ConnectSession {
             .put("speed", p.playbackParameters.speed.toDouble()).put("volume", com.eddyizm.tempus.service.PiterfyCrossfade.reportedVolume(p).toDouble())
     }
 
+    /** Nazwa z ustawień telefonu (np. „Telefon Ani”), a gdy jej brak, model. */
+    private fun deviceName(): String = context?.let { Settings.Global.getString(it.contentResolver, "device_name") }
+        ?.takeIf { it.isNotBlank() } ?: Build.MODEL
+
     private fun poll() {
-        val body = JSONObject().put("device", JSONObject().put("id", device).put("name", Build.MODEL.take(80))
+        val body = JSONObject().put("device", JSONObject().put("id", device).put("name", deviceName().take(80))
             .put("kind", "android").put("output", outputLabel().take(120)))
             .put("version", applied).put("stopAck", stopped)
-        if (applying == null) report()?.let { body.put("report", it) }
+        keptQueue = false
+        if (applying == null) report()?.let { body.put("report", keepQueue(it)) }
         request("poll", body, false)
     }
+
+    /** Pusty odtwarzacz (np. zamknięty mini odtwarzacz) nie kasuje wspólnej kolejki innym urządzeniom: to pauza. */
+    private fun keepQueue(report: JSONObject): JSONObject {
+        val shared = snapshot ?: return report
+        if (!ConnectPolicy.keepSharedQueue(report.optJSONArray("items")?.length() ?: 0, local(), shared.optJSONArray("items")?.length() ?: 0)) return report
+        keptQueue = true
+        return JSONObject(shared.toString()).put("playing", false)
+    }
+
+    /** Ten telefon trzyma sesję z kolejką (może się właśnie wczytywać): mini odtwarzacz ma zostać na ekranie. */
+    @JvmStatic fun holdsSession(): Boolean = context != null && enabled && local() && (snapshot?.optJSONArray("items")?.length() ?: 0) > 0
 
     fun outputLabel(): String {
         val route = output?.destination().orEmpty()
@@ -203,7 +260,7 @@ object ConnectSession {
                     .header("X-ND-Authorization", "Bearer $bearer").post(body.toString().toRequestBody(jsonType)).build())
                 main.post {
                     if (guard == generation && account == auth.account && identity() == auth.account && enabled) {
-                        busy = false; error = ""; lastOk = SystemClock.elapsedRealtime()
+                        busy = false; error = ""; lastOk = SystemClock.elapsedRealtime(); failures = 0; retryAt = 0L
                         accept(result, auth, bearer)
                         success?.invoke(result)
                     }
@@ -211,6 +268,11 @@ object ConnectSession {
             } catch (e: Exception) {
                 main.post { if (guard == generation && identity() == auth.account) {
                     busy = false
+                    // serwer odmawia (np. to nie Piterfy): nie ponawiamy logowania co 2 s; zanik sieci bez przerwy
+                    if (path == "poll" && e is IllegalStateException) {
+                        failures = (failures + 1).coerceAtMost(5)
+                        retryAt = SystemClock.elapsedRealtime() + (2000L shl failures).coerceAtMost(60_000L)
+                    }
                     error = if (e is IllegalStateException || e is IllegalArgumentException) e.message.orEmpty() else "Brak połączenia z Connect."
                     if (notify) toast(error)
                     if (LanRemoteSession.isConnect()) LanRemoteSession.connectUnavailable()
@@ -221,7 +283,7 @@ object ConnectSession {
     }
 
     private fun accept(next: JSONObject, auth: Login, bearer: String) {
-        val previousOwner = snapshot?.optString("owner")
+        val previousOwner = ownerOf(snapshot)
         snapshot = next
         val pending = next.optJSONObject("pending")
         val version = next.getString("version")
@@ -233,17 +295,44 @@ object ConnectSession {
             main.post { if (!busy && enabled) poll() }
         } else {
             stopped = ""
+            // tamto urządzenie znów gra albo tu już nic nie gra: rezygnujemy z przejęcia
+            if (takingOver && (player?.invoke()?.playWhenReady != true || (!local() && pending == null && next.optBoolean("playing")))) takingOver = false
             if (!local()) {
-                if (previousOwner == device || !next.isNull("owner")) player?.invoke()?.pause()
+                if (!takingOver && ConnectPolicy.pauseLocal(ownerOf(next), device)) player?.invoke()?.pause()
                 applying = null
                 applied = version
+                if (!takingOver) passiveQueue = queueOf(player?.invoke())
                 renderRemote(next)
+                if (ownerOf(next) == null) adoptIfPlaying(pending != null)
+                else if (takingOver && pending == null) main.post { if (!busy && enabled && takingOver) send("transfer", JSONObject().put("target", device)) }
             } else {
                 LanRemoteSession.clearConnect()
-                if (applied != version && applying != version) applyLocal(next, auth, bearer, previousOwner != device)
+                if (takingOver) {
+                    takingOver = false
+                    if (resumeShared && (next.optJSONArray("items")?.length() ?: 0) > 0) {
+                        applyLocal(JSONObject(next.toString()).put("playing", true), auth, bearer, true)
+                        changed(); return
+                    }
+                    // wybrano coś nowego: zostaje to, co włączył użytkownik; następny raport zastąpi tym sesję
+                    applied = version; applying = null
+                }
+                if (keptQueue && !next.optBoolean("playing")) applied = version
+                else if (applied != version && applying != version) applyLocal(next, auth, bearer, ConnectPolicy.movedHere(previousOwner, device))
             }
         }
         changed()
+    }
+
+    /** Gramy, a nikt nie jest aktywny (np. kolejka z wczoraj na serwerze): ten telefon zostaje aktywnym urządzeniem. */
+    private fun adoptIfPlaying(pending: Boolean) {
+        val state = report() ?: return
+        if (!ConnectPolicy.adopt(null, pending, state.optBoolean("playing") && state.optJSONArray("items")?.length() != 0)) return
+        main.post {
+            val current = snapshot
+            if (busy || !enabled || current == null || !current.isNull("owner")) return@post
+            request("command", JSONObject().put("action", "adopt").put("target", device).put("state", state)
+                .put("version", current.getString("version")).put("requestId", UUID.randomUUID().toString()), false)
+        }
     }
 
     private fun renderRemote(s: JSONObject) {
@@ -253,7 +342,7 @@ object ConnectSession {
         val items = decode(s.getJSONArray("items"))
         val index = s.optInt("index")
         val song = items.getOrNull(index)
-        val name = if (owner?.optString("kind") == "web") "komputerze" else owner?.optString("name").orEmpty()
+        val name = if (owner?.optString("kind") == "web") context?.getString(R.string.piterfy_connect_computer).orEmpty() else owner?.optString("name").orEmpty()
         LanRemoteSession.acceptConnect(LanRemoteState(active = true, connected = owner?.optBoolean("online") == true,
             name = name, title = song?.title.orEmpty(), artist = song?.artist.orEmpty(), album = song?.album.orEmpty(),
             coverId = song?.coverArtId.orEmpty(), position = s.optLong("position"), duration = (song?.duration ?: 0) * 1000L,

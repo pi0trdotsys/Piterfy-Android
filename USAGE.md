@@ -64,8 +64,10 @@ A standalone watch app (Wear OS 3 or newer, round or square screen). Install
   The watch shows the Wear OS media controls and an ongoing-activity icon on the watch face.
 - **Tile and complication:** add the **Piterfy** tile for play/pause/next from the tile,
   and the **Now playing** complication (short text, long text or a progress ring).
-- **Remote:** controls the queue that plays on your phone or in the browser through
-  Piterfy Connect. The watch only observes and sends commands; it never takes over the queue.
+- **Devices (Piterfy Connect):** the watch is a player like the phone and the browser.
+  When something plays elsewhere, the home screen shows *Playing on …*: open it to control it,
+  move it to another device or pick **Play on this watch**. Choosing music on the watch while
+  another device is playing plays it there; if that device is paused, it plays on the watch.
 
 Settings also has *Streaming quality* (Original, 96, 128, 192, 320 kbit/s) and **Sign out**,
 which removes the stored password.
@@ -677,7 +679,16 @@ Open the full Android player and select the lyrics icon. In the browser, use **�
 
 ### Piterfy Connect preview
 
-Enable **Piterfy Connect** in the device picker/settings on Android and in the browser's Connect panel. Use the same server account on both. Select a destination or **PrzenieĹ› tutaj** to transfer the queue and position. The receiving browser must remain open. The preview supports library music queues up to 500 tracks; radio transfer and shared shuffle order are not yet supported. See `connect/README.md` for deployment and testing details.
+Phone, watch and browser signed in to the same server account share one queue, one of them playing at a time.
+Connect is on by default on Android, on the watch and in the browser (after sign-in); turn it off in the device picker or the browser Connect panel.
+
+- Press play on a device when nothing else is active and it becomes the active device.
+- While another device plays, the phone mini player says where (**Gra na: …**) and controls it, the watch home screen shows it, and the browser button shows the device and track; use the device picker (**Przenieś tutaj**) to move playback to the phone.
+- If the other device is paused, pressing play on headphones, in the car or in the notification plays on the phone.
+- A device is listed only while Piterfy is open or playing on it, so open Piterfy on the watch to move playback there.
+- A device that loses the network keeps playing what it has.
+
+The preview supports library music and podcast queues up to 500 tracks; radio transfer and shared shuffle order are not yet supported. See `connect/README.md` for deployment and testing details.
 
 ### Airsonic Distorted Playback
 

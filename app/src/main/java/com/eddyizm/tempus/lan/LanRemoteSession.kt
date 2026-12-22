@@ -79,7 +79,7 @@ object LanRemoteSession {
     @JvmStatic fun disconnect() {
         check(Looper.myLooper() == Looper.getMainLooper())
         if (connectTarget) {
-            com.eddyizm.tempus.connect.ConnectSession.disable()
+            com.eddyizm.tempus.connect.ConnectSession.disable(false)
             return
         }
         LanRemoteVolume.release()
@@ -92,11 +92,12 @@ object LanRemoteSession {
         queueUpdates.value = emptyList()
         loadedRevision = null; loadingQueue = false
         LanDiagnostics.record("Controller released remote playback; no stop command sent")
+        com.eddyizm.tempus.connect.ConnectSession.resume()
     }
 
     @JvmStatic @JvmOverloads fun connect(context: Context, info: NsdServiceInfo, expectedPin: String? = null) {
-        com.eddyizm.tempus.connect.ConnectSession.disable()
         disconnect()
+        com.eddyizm.tempus.connect.ConnectSession.disable(false)
         val token = generation
         val app = context.applicationContext
         appContext = app

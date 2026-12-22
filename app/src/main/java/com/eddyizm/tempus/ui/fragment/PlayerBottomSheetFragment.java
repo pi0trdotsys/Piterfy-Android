@@ -730,8 +730,14 @@ public class PlayerBottomSheetFragment extends Fragment {
             }
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setText(state.getTitle().isEmpty() ? getString(R.string.lan_no_track) : state.getTitle());
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setVisibility(View.VISIBLE);
-            bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(getString(R.string.lan_device_status, state.getName(),
-                    getString(state.getError() != 0 ? state.getError() : state.getConnected() ? R.string.lan_remote_active : R.string.lan_connecting)));
+            if (com.eddyizm.tempus.lan.LanRemoteSession.isConnect() && state.getError() == 0 && state.getConnected()) {
+                // Piterfy Connect: jak w Spotify, pasek mówi wprost, gdzie gra
+                String where = getString(state.getPlaying() ? R.string.piterfy_connect_playing_on : R.string.piterfy_connect_paused_on, state.getName());
+                bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(state.getArtist().isEmpty() ? where : where + " · " + state.getArtist());
+            } else {
+                bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(getString(R.string.lan_device_status, state.getName(),
+                        getString(state.getError() != 0 ? state.getError() : state.getConnected() ? R.string.lan_remote_active : R.string.lan_connecting)));
+            }
             bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setVisibility(View.VISIBLE);
             bind.playerHeaderLayout.playerHeaderButton.setChecked(state.getPlayWhenReady());
             bind.playerHeaderLayout.playerHeaderButton.setEnabled(state.getConnected() && state.getCount() > 0);

@@ -19,7 +19,7 @@
     <string name="home_radio">Radio</string>
     <string name="home_downloads">Pobrane</string>
     <string name="home_search">Szukaj</string>
-    <string name="home_remote">Pilot</string>
+    <string name="home_remote">Urządzenia</string>
     <string name="home_settings">Ustawienia</string>
     <string name="library_newest">Najnowsze albumy</string>
     <string name="library_frequent">Najczęściej grane</string>
@@ -64,13 +64,14 @@
     <string name="now_starred">Dodano do ulubionych</string>
     <string name="queue_empty">Kolejka jest pusta</string>
     <string name="remote_searching">Szukam odtwarzania…</string>
-    <string name="remote_nothing">Nic nie gra. Uruchom odtwarzanie na telefonie lub w przeglądarce.</string>
+    <string name="remote_nothing">Nic nie gra. Włącz muzykę na zegarku, telefonie lub w przeglądarce.</string>
     <string name="remote_playing_on">Gra na</string>
-    <string name="remote_devices">Urządzenia</string>
+    <string name="remote_devices">Odtwarzaj na</string>
     <string name="remote_move_to">Przenieś na</string>
+    <string name="remote_play_here">Odtwórz tutaj</string>
     <string name="remote_volume_up">Głośniej</string>
     <string name="remote_volume_down">Ciszej</string>
-    <string name="remote_error_https">Pilot wymaga adresu HTTPS serwera</string>
+    <string name="remote_error_https">Connect wymaga adresu HTTPS serwera</string>
     <string name="remote_error_changed">Kolejka się zmieniła. Spróbuj ponownie.</string>
     <string name="remote_error_pending">Trwa przenoszenie odtwarzania…</string>
     <string name="remote_error_offline">To urządzenie jest niedostępne</string>

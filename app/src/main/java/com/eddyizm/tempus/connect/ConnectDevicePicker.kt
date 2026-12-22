@@ -27,7 +27,7 @@ object ConnectDevicePicker {
                 for (i in 0 until devices.length()) {
                     val device = devices.getJSONObject(i)
                     val id = device.getString("id")
-                    if (!device.optBoolean("online")) continue
+                    if (!device.optBoolean("online") || !ConnectPolicy.canPlay(device.optString("kind"))) continue
                     val here = id == ConnectSession.deviceId()
                     val active = id == state.optString("owner")
                     val name = if (here) "Ten telefon" else device.optString("name")
@@ -39,7 +39,7 @@ object ConnectDevicePicker {
             }
             if (adapter.isEmpty) {
                 targets.add("")
-                adapter.add(if (!ConnectSession.enabled) "Włącz Connect, aby zobaczyć urządzenia zalogowane na Twoje konto." else "Szukam urządzeń… Otwórz Piterfy w przeglądarce i włącz Connect.")
+                adapter.add(if (!ConnectSession.enabled) "Włącz Connect, aby zobaczyć urządzenia zalogowane na Twoje konto." else "Szukam urządzeń… Otwórz Piterfy na zegarku albo w przeglądarce.")
             }
             dialog.setTitle(when { ConnectSession.error.isNotEmpty() -> ConnectSession.error; pending -> "Przenoszenie odtwarzania…"; else -> "Piterfy Connect" })
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.text = if (ConnectSession.enabled) "Wyłącz Connect" else "Włącz Connect"
