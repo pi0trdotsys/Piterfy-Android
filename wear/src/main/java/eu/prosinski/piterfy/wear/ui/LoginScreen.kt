@@ -46,7 +46,10 @@ fun LoginScreen(onDone: () -> Unit) {
     val offerNeedsPassword = stringResource(R.string.offer_needs_password)
     val offerDismiss = stringResource(R.string.offer_dismiss)
 
+    val updateRow = rememberUpdateRow()
+
     ScreenList(stringResource(R.string.login_title)) { spec ->
+        updateRow(spec)
         offer?.let { o ->
             val label = "${o.user} · ${o.server.substringAfter("://")}"
             listRow(spec, offerTitle, secondary = if (o.needsPassword) "$label · $offerNeedsPassword" else label, icon = R.drawable.ic_cast) {

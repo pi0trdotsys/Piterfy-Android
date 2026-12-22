@@ -26,6 +26,14 @@ class PiterfyUpdateLogicTest {
         assertEquals("app-degoogled-release.apk", PiterfyUpdateLogic.pick(release(), "degoogled")!!.apkName)
     }
 
+    @Test fun picksTheWatchApkSeparatelyFromThePhoneApk() {
+        val both = release(assets = listOf(asset("app-tempus-release.apk"), asset("piterfy-wear-tempus-release.apk"), asset("piterfy-wear-degoogled-release.apk")))
+        assertEquals("piterfy-wear-tempus-release.apk", PiterfyUpdateLogic.pickWatch(both, "tempus")!!.apkName)
+        assertEquals("app-tempus-release.apk", PiterfyUpdateLogic.pick(both, "tempus")!!.apkName)
+        assertNull("wydanie bez pliku zegarka", PiterfyUpdateLogic.pickWatch(release(), "tempus"))
+        assertEquals("piterfy-wear-degoogled-release.apk", PiterfyUpdateLogic.pickWatch(both, "degoogled")!!.apkName)
+    }
+
     @Test fun parsesVersionSizeAndDigest() {
         val u = PiterfyUpdateLogic.pick(release(), "tempus")!!
         assertEquals("4.29.0-piterfy.14", u.version)

@@ -94,4 +94,12 @@
     <string name="offer_needs_password">wymaga hasła</string>
     <string name="offer_dismiss">Pomiń</string>
     <string name="offer_done">Zalogowano kontem z telefonu</string>
+    <string name="update_install">Zainstaluj aktualizację</string>
+    <string name="update_allow">Pozwól Piterfy instalować aplikacje, potem dotknij jeszcze raz Zainstaluj aktualizację</string>
+    <string name="update_allow_manually">W ustawieniach zegarka pozwól Piterfy instalować nieznane aplikacje</string>
+    <string name="update_failed">Nie udało się zainstalować aktualizacji</string>
+    <string name="update_cancelled">Aktualizacja anulowana</string>
+    <string name="update_channel">Aktualizacje aplikacji</string>
+    <string name="update_ready_title">Aktualizacja Piterfy</string>
+    <string name="update_ready_text">Telefon przesłał wersję %1$s</string>
 </resources>

@@ -73,4 +73,26 @@ class PiterfyWatchSetupGuardTest {
             keys.forEach { assertTrue("$path: $it", xml.contains("name=\"$it\"")) }
         }
     }
+
+    @Test fun watchUpdateHasTheSameApiInBothFlavorsAndItsOwnSettingsEntry() {
+        val tempus = src("tempus/java/com/eddyizm/tempus/util/PiterfyWatchUpdate.kt")
+        val degoogled = src("degoogled/java/com/eddyizm/tempus/util/PiterfyWatchUpdate.kt")
+        listOf("fun isAvailable(): Boolean", "fun start(context: Context)", "fun addListener", "fun removeListener", "state").forEach {
+            assertTrue("tempus: $it", tempus.contains(it)); assertTrue("degoogled: $it", degoogled.contains(it))
+        }
+        assertFalse(Regex("""Log\.|Timber|println""").containsMatchIn(tempus))
+        assertEquals(PiterfySettingsGroups.Group.ACCOUNT, PiterfySettingsGroups.groupOfKey("piterfy_watch_app"))
+        assertTrue(PiterfySettingsReset.PROTECTED_KEYS.contains("piterfy_watch_app"))
+        assertTrue(src("main/res/xml/global_preferences.xml").contains("""android:key="piterfy_watch_app""""))
+        assertTrue(src("main/java/com/eddyizm/tempus/ui/fragment/SettingsContainerFragment.java").contains("findPreference(\"piterfy_watch_app\")"))
+    }
+
+    @Test fun watchApkIsVerifiedBeforeItLeavesThePhone() {
+        val tempus = src("tempus/java/com/eddyizm/tempus/util/PiterfyWatchUpdate.kt")
+        assertTrue(tempus.indexOf("downloadWatchApk") in 1 until tempus.indexOf("send(app, node.id, apk)"))
+        val manager = src("main/java/com/eddyizm/tempus/github/utils/PiterfyUpdateManager.kt")
+        val body = manager.substringAfter("fun downloadWatchApk(").substringBefore("\n    }")
+        assertTrue("SHA-256, pakiet, podpis i numer jak przy aktualizacji telefonu", body.contains("verify(c, out, update.sha256, watchCode)"))
+        assertTrue(src("main/java/com/eddyizm/tempus/ui/dialog/PiterfyWatchAppDialog.kt").let { !it.contains("Toast") && it.contains("PiterfyFeedback") })
+    }
 }

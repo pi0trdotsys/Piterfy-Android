@@ -910,4 +910,25 @@
     <string name="watch_setup_not_configured">Sign in on this phone first.</string>
     <string name="watch_setup_unavailable">This version has no connection to Wear OS watches.</string>
     <string name="watch_setup_failed">Could not send to the watch. Try again.</string>
+    <string name="watch_app_title">Piterfy on your watch</string>
+    <string name="watch_app_summary">Install and update the Wear OS app</string>
+    <string name="watch_app_intro">Update the Piterfy app already installed on your paired watch. To install it for the first time, choose First install.</string>
+    <string name="watch_app_intro_no_update">This version cannot update the watch from the phone. Choose First install for the steps; the same command also updates the watch.</string>
+    <string name="watch_app_update">Check and update</string>
+    <string name="watch_app_first_install">First install</string>
+    <string name="watch_app_close">Close</string>
+    <string name="watch_app_searching">Looking for your watch…</string>
+    <string name="watch_app_no_watch">No watch with Piterfy found. Keep the watch connected to this phone. If Piterfy is not on the watch yet, choose First install.</string>
+    <string name="watch_app_too_old">The Piterfy app on the watch is too old to be updated from the phone. Update it once with the First install steps; later updates work from here.</string>
+    <string name="watch_app_up_to_date">The watch is up to date (%1$s).</string>
+    <string name="watch_app_downloading">Downloading version %1$s for the watch: %2$d%%</string>
+    <string name="watch_app_sending">Sending version %1$s to the watch. Keep both devices close; this can take a few minutes.</string>
+    <string name="watch_app_sent">Version %1$s sent to the watch. Open Piterfy on the watch and tap Install update.</string>
+    <string name="watch_app_error">Update failed: %1$s</string>
+    <string name="watch_app_no_file">The latest release has no watch app file.</string>
+    <string name="watch_app_send_failed">The watch did not receive the file. Try again with the watch nearby.</string>
+    <string name="watch_app_first_install_message">The phone cannot install an app on a watch the first time. Use a computer with adb:\n\n1. On the watch enable developer options and Wireless debugging.\n2. Download %1$s from the releases page.\n3. Run:\n\n%2$s</string>
+    <string name="watch_app_copy">Copy</string>
+    <string name="watch_app_copied">Commands copied</string>
+    <string name="watch_app_open_releases">Releases</string>
 </resources>

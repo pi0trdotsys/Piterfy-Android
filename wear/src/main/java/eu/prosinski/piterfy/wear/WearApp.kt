@@ -24,6 +24,7 @@ import eu.prosinski.piterfy.wear.data.PodcastProgressClient
 import eu.prosinski.piterfy.wear.data.Salt
 import eu.prosinski.piterfy.wear.data.SubsonicApi
 import eu.prosinski.piterfy.wear.data.WearSettings
+import eu.prosinski.piterfy.wear.update.WatchUpdater
 import eu.prosinski.piterfy.wear.download.DownloadCenter
 import eu.prosinski.piterfy.wear.playback.NowPlayingStore
 import eu.prosinski.piterfy.wear.playback.PlayerConnection
@@ -96,6 +97,9 @@ class Graph(private val app: Application) {
 
     val downloads: DownloadCenter by lazy { DownloadCenter(app, this) }
     val player = PlayerConnection(app)
+
+    /** Aktualizacja aplikacji przesłana z telefonu. */
+    val updater: WatchUpdater by lazy { WatchUpdater(app) }
 
     init { accountState.value = accountStore.load() }
 

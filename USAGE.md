@@ -25,6 +25,16 @@ A standalone watch app (Wear OS 3 or newer, round or square screen). Install
 `piterfy-wear-tempus-release.apk` (or `piterfy-wear-degoogled-release.apk`) with
 `adb -s WATCH_ADDRESS install -r piterfy-wear-tempus-release.apk`. It works without the phone.
 
+- **First install:** a phone app cannot install an app on a watch, so this one step needs a
+  computer with `adb` (developer options and wireless debugging on the watch). The steps and
+  commands are also on the phone: Settings → Account → **Piterfy on your watch** → **First install**.
+- **Update from the phone** (`tempus` on both devices): the same screen → **Check and update**.
+  The phone asks the watch for its version, downloads the watch APK of the latest release, checks
+  its checksum, package, signature and version, and sends it to the watch. On the watch open Piterfy
+  and tap **Install update**; the first time, allow Piterfy to install unknown apps, then tap it
+  again. The system asks you to confirm, and the app closes while it updates. A watch app older
+  than the one that added this feature has to be updated once with `adb`.
+
 - **Sign in:** either hand the account over from the phone (below) or enter the
   server, user and password on the first screen (tap a row, then type on the watch
   keyboard or dictate).

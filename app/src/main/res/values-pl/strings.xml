@@ -910,4 +910,25 @@
     <string name="watch_setup_not_configured">Najpierw zaloguj się na tym telefonie.</string>
     <string name="watch_setup_unavailable">Ta wersja nie łączy się z zegarkami Wear OS.</string>
     <string name="watch_setup_failed">Nie udało się wysłać na zegarek. Spróbuj ponownie.</string>
+    <string name="watch_app_title">Piterfy na zegarku</string>
+    <string name="watch_app_summary">Instalacja i aktualizacja aplikacji na Wear OS</string>
+    <string name="watch_app_intro">Zaktualizuj Piterfy zainstalowane na sparowanym zegarku. Aby zainstalować je pierwszy raz, wybierz Pierwsza instalacja.</string>
+    <string name="watch_app_intro_no_update">Ta wersja nie aktualizuje zegarka z telefonu. Kroki są w Pierwszej instalacji; to samo polecenie aktualizuje też zegarek.</string>
+    <string name="watch_app_update">Sprawdź i zaktualizuj</string>
+    <string name="watch_app_first_install">Pierwsza instalacja</string>
+    <string name="watch_app_close">Zamknij</string>
+    <string name="watch_app_searching">Szukam zegarka…</string>
+    <string name="watch_app_no_watch">Nie znaleziono zegarka z Piterfy. Upewnij się, że zegarek jest połączony z tym telefonem. Jeśli nie ma na nim jeszcze Piterfy, wybierz Pierwsza instalacja.</string>
+    <string name="watch_app_too_old">Piterfy na zegarku jest zbyt stare, żeby aktualizować je z telefonu. Zaktualizuj je raz według Pierwszej instalacji; kolejne aktualizacje zrobisz stąd.</string>
+    <string name="watch_app_up_to_date">Zegarek jest aktualny (%1$s).</string>
+    <string name="watch_app_downloading">Pobieram wersję %1$s dla zegarka: %2$d%%</string>
+    <string name="watch_app_sending">Wysyłam wersję %1$s na zegarek. Trzymaj oba urządzenia blisko siebie; to może potrwać kilka minut.</string>
+    <string name="watch_app_sent">Wysłano wersję %1$s na zegarek. Otwórz Piterfy na zegarku i dotknij Zainstaluj aktualizację.</string>
+    <string name="watch_app_error">Aktualizacja nie powiodła się: %1$s</string>
+    <string name="watch_app_no_file">W ostatnim wydaniu nie ma pliku aplikacji na zegarek.</string>
+    <string name="watch_app_send_failed">Zegarek nie odebrał pliku. Spróbuj ponownie z zegarkiem w pobliżu.</string>
+    <string name="watch_app_first_install_message">Telefon nie może zainstalować aplikacji na zegarku po raz pierwszy. Użyj komputera z adb:\n\n1. Na zegarku włącz opcje programisty i Debugowanie bezprzewodowe.\n2. Pobierz %1$s ze strony wydań.\n3. Uruchom:\n\n%2$s</string>
+    <string name="watch_app_copy">Kopiuj</string>
+    <string name="watch_app_copied">Skopiowano polecenia</string>
+    <string name="watch_app_open_releases">Wydania</string>
 </resources>

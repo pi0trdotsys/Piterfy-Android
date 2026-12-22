@@ -53,7 +53,7 @@ object PiterfySettingsGroups {
             "scan_library", "active_music_folder_id", "wifi_only", "data_saving_mode", "audio_transcode_format_wifi", "max_bitrate_wifi",
             "audio_transcode_format_mobile", "max_bitrate_mobile", "queue_syncing") +
         // Konto i prywatność: wylogowanie, uprawnienia, scrobbling, udostępnianie, własne statystyki
-        keys(Group.ACCOUNT, "logout", "permissions", "scrobbling", "share", "piterfy_stats", "piterfy_wrapped", "piterfy_watch_setup") +
+        keys(Group.ACCOUNT, "logout", "permissions", "scrobbling", "share", "piterfy_stats", "piterfy_wrapped", "piterfy_watch_setup", "piterfy_watch_app") +
         // Zaawansowane: rzadko potrzebne
         keys(Group.ADVANCED,
             "network_ping_timeout_base", "image_size", "song_preload_buffer", "number_tracks_keep_in_queue",

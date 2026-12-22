@@ -48,6 +48,22 @@ class PiterfyWatchContractTest {
         assertNotNull(PiterfyWatchContract.decode("""{"v":1,"server":"https://a.pl","user":"u","nowe":1}""".toByteArray()))
     }
 
+    @Test fun statusRoundTripAndRejectsGarbage() {
+        val status = PiterfyWatchContract.decodeStatus(PiterfyWatchContract.encodeStatus(117, "4.29.0-piterfy.69"))
+        assertEquals(PiterfyWatchContract.WatchStatus(117, "4.29.0-piterfy.69"), status)
+        assertNull(PiterfyWatchContract.decodeStatus(null))
+        assertNull(PiterfyWatchContract.decodeStatus(ByteArray(0)))
+        assertNull(PiterfyWatchContract.decodeStatus("""{"v":2,"versionCode":1,"versionName":"a"}""".toByteArray()))
+        assertNull(PiterfyWatchContract.decodeStatus("""{"v":1,"versionName":"a"}""".toByteArray()))
+        assertNull(PiterfyWatchContract.decodeStatus("""{"v":1,"versionCode":0,"versionName":"a"}""".toByteArray()))
+        assertNull(PiterfyWatchContract.decodeStatus("""{"v":1,"versionCode":5,"versionName":""}""".toByteArray()))
+    }
+
+    @Test fun updatePathsAreVersionedAndStable() {
+        assertEquals("/piterfy/watch/status/v1", PiterfyWatchContract.PATH_STATUS)
+        assertEquals("/piterfy/watch/apk/v1", PiterfyWatchContract.PATH_APK)
+    }
+
     @Test fun pathAndCapabilityAreVersionedAndStable() {
         assertEquals("/piterfy/account/v1", PiterfyWatchContract.PATH)
         assertEquals("piterfy_watch", PiterfyWatchContract.CAPABILITY)

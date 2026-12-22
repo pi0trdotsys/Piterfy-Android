@@ -15,7 +15,7 @@ object PiterfySettingsReset {
     val PROTECTED_KEYS: Set<String> = setOf(
         "logout", "permissions", "scan_library", "active_music_folder_id", "set_download_directory", "delete_download_storage",
         "download_storage", "streaming_cache_storage", "share", "piterfy_cache_usage", "piterfy_offline_prep", "piterfy_stats",
-        "piterfy_wrapped", "queue_syncing", "piterfy_background", "piterfy_crash_log", "piterfy_watch_setup",
+        "piterfy_wrapped", "queue_syncing", "piterfy_background", "piterfy_crash_log", "piterfy_watch_setup", "piterfy_watch_app",
     )
 
     /** Dodatkowa siatka: nazwy kluczy wskazujące na dane, których nie wolno zgubić przy resecie. */

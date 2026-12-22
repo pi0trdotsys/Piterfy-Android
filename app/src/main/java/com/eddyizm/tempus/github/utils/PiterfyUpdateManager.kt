@@ -84,10 +84,17 @@ object PiterfyUpdateManager {
 
     /** Pyta GitHuba o ostatnie wydanie dla tego wariantu. null = brak użytecznego wydania; błąd sieci rzuca wyjątek. */
     @Throws(IOException::class)
-    fun fetchLatest(): Update? {
+    fun fetchLatest(): Update? = PiterfyUpdateLogic.pick(latestRelease(), BuildConfig.FLAVOR)
+
+    /** APK zegarka z ostatniego wydania dla tego wariantu. */
+    @Throws(IOException::class)
+    fun fetchLatestWatch(): Update? = PiterfyUpdateLogic.pickWatch(latestRelease(), BuildConfig.FLAVOR)
+
+    @Throws(IOException::class)
+    private fun latestRelease(): com.eddyizm.tempus.github.models.LatestRelease? {
         val response = App.getGithubClientInstance().releaseClient.latestRelease.execute()
         if (!response.isSuccessful) throw IOException("HTTP ${response.code()}")
-        return PiterfyUpdateLogic.pick(response.body(), BuildConfig.FLAVOR)
+        return response.body()
     }
 
     /** Ręczne sprawdzenie: nowsze wydanie albo null (jesteś na bieżąco). Błąd sieci rzuca wyjątek. */
@@ -153,7 +160,7 @@ object PiterfyUpdateManager {
         set(State(Kind.DOWNLOADING, update))
         io.execute {
             try {
-                val apk = download(app, update) { received, total ->
+                val apk = download(update, File(updatesDir(app), "piterfy-update.apk"), { cancelled }) { received, total ->
                     if (!cancelled) set(State(Kind.DOWNLOADING, update, received, total))
                 }
                 if (cancelled) { apk.delete(); set(State()); return@execute }
@@ -186,10 +193,21 @@ object PiterfyUpdateManager {
     fun cancel() { cancelled = true }
     fun reset() { if (state.kind != Kind.DOWNLOADING) set(State()) }
 
-    private fun download(c: Context, update: Update, onProgress: (Long, Long) -> Unit): File {
+    /**
+     * Pobiera APK zegarka do osobnego katalogu i sprawdza: SHA-256 z GitHuba, ta sama nazwa pakietu i ten sam podpis co
+     * telefon, versionCode nowszy niż na zegarku ([watchCode]). Błąd kontroli rzuca wyjątek z komunikatem dla użytkownika.
+     */
+    @Throws(IOException::class)
+    fun downloadWatchApk(c: Context, update: Update, watchCode: Long, onProgress: (Long, Long) -> Unit): File {
+        val out = File(File(c.cacheDir, "watch-update").also { it.mkdirs() }, "piterfy-wear.apk")
+        download(update, out, { false }, onProgress)
+        verify(c, out, update.sha256, watchCode)?.let { out.delete(); throw IOException(it) }
+        return out
+    }
+
+    private fun download(update: Update, out: File, isCancelled: () -> Boolean, onProgress: (Long, Long) -> Unit): File {
         require(PiterfyUpdateLogic.allowedUrl(update.apkUrl)) { "Not a Piterfy release APK" }
-        updatesDir(c).listFiles()?.forEach { it.delete() }
-        val out = File(updatesDir(c), "piterfy-update.apk")
+        out.parentFile?.listFiles()?.forEach { it.delete() }
         val conn = URL(update.apkUrl).openConnection() as HttpURLConnection
         try {
             conn.instanceFollowRedirects = true  // GitHub przekierowuje do swojego magazynu (https → https)
@@ -203,7 +221,7 @@ object PiterfyUpdateManager {
                     val buf = ByteArray(64 * 1024)
                     var received = 0L
                     var lastReport = 0L
-                    while (!cancelled) {
+                    while (!isCancelled()) {
                         val n = input.read(buf)
                         if (n <= 0) break
                         os.write(buf, 0, n)
@@ -233,7 +251,8 @@ object PiterfyUpdateManager {
     }
 
     /** null, gdy APK można zainstalować; inaczej krótki powód. */
-    fun verify(c: Context, apk: File, expectedSha: String): String? = try {
+    @JvmOverloads
+    fun verify(c: Context, apk: File, expectedSha: String, olderThan: Long? = null): String? = try {
         val want = PiterfyUpdateLogic.normalizeSha(expectedSha)
         val pm = c.packageManager
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
@@ -242,7 +261,7 @@ object PiterfyUpdateManager {
             want.isNotEmpty() && want != sha256(apk) -> c.getString(R.string.update_err_checksum)
             archive == null -> c.getString(R.string.update_err_not_app)
             archive.packageName != c.packageName -> c.getString(R.string.update_err_other_app)
-            codeOf(archive) <= installedVersionCode(c) -> c.getString(R.string.update_err_same_version)
+            codeOf(archive) <= (olderThan ?: installedVersionCode(c)) -> c.getString(R.string.update_err_same_version)
             else -> {
                 val installed = pm.getPackageInfo(c.packageName, flags)
                 val a = signers(archive)

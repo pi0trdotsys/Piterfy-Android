@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Instalacja aktualizacji przesłanej z telefonu; system i tak pyta użytkownika o zgodę i potwierdzenie. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application>
+        <receiver
+            android:name="eu.prosinski.piterfy.wear.update.UpdateInstallReceiver"
+            android:exported="false" />
+
         <!-- Konto przekazane z telefonu (Data Layer). Tylko wariant tempus: degoogled nie ma usług Google. -->
         <service
             android:name="eu.prosinski.piterfy.wear.phone.PhoneSetupService"
@@ -8,6 +15,16 @@
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/piterfy/account/" />
+            </intent-filter>
+            <!-- pytanie telefonu o wersję zegarka -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/piterfy/watch/" />
+            </intent-filter>
+            <!-- APK aktualizacji przesyłany kanałem -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/piterfy/watch/" />
             </intent-filter>
         </service>
     </application>

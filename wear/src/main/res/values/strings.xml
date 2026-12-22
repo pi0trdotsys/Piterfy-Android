@@ -94,4 +94,12 @@
     <string name="offer_needs_password">password needed</string>
     <string name="offer_dismiss">Ignore</string>
     <string name="offer_done">Signed in with the phone account</string>
+    <string name="update_install">Install update</string>
+    <string name="update_allow">Allow Piterfy to install apps, then tap Install update again</string>
+    <string name="update_allow_manually">In watch settings, allow Piterfy to install unknown apps</string>
+    <string name="update_failed">The update could not be installed</string>
+    <string name="update_cancelled">Update cancelled</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_ready_title">Piterfy update</string>
+    <string name="update_ready_text">Version %1$s received from the phone</string>
 </resources>

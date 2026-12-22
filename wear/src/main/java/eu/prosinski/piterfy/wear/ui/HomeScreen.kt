@@ -31,7 +31,10 @@ fun HomeScreen(nav: NavController) {
     val remote = stringResource(R.string.home_remote)
     val settings = stringResource(R.string.home_settings)
 
+    val updateRow = rememberUpdateRow()
+
     ScreenList(title) { spec ->
+        updateRow(spec)
         if (now.hasTrack) listRow(spec, nowPlaying, secondary = now.title, icon = if (now.isPlaying) R.drawable.ic_pause else R.drawable.ic_play) { nav.navigate(Routes.NOW_PLAYING) }
         listRow(spec, cont, icon = R.drawable.ic_history) { nav.navigate(Routes.CONTINUE) }
         listRow(spec, later, icon = R.drawable.ic_bookmark) { nav.navigate(Routes.LISTEN_LATER) }

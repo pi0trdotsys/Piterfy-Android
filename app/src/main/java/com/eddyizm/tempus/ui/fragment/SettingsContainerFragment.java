@@ -345,6 +345,12 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             }
         }
 
+        Preference watchApp = findPreference("piterfy_watch_app");
+        if (watchApp != null) watchApp.setOnPreferenceClickListener(p -> {
+            com.eddyizm.tempus.ui.dialog.PiterfyWatchAppDialog.show(requireContext());
+            return true;
+        });
+
         Preference crashLog = findPreference("piterfy_crash_log");
         if (crashLog != null) crashLog.setOnPreferenceClickListener(p -> {
             com.eddyizm.tempus.ui.dialog.PiterfyCrashLogDialog.show(requireContext());

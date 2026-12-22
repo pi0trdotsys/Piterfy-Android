@@ -68,6 +68,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun debugSignIn(intent: Intent) {
         if (!BuildConfig.DEBUG) return
+        // debug_update: plik w files/update/ wgrany przez `adb shell run-as`; sprawdzany tym samym kodem co z telefonu
+        if (intent.getBooleanExtra("debug_update", false)) { graph.updater.accept(); return }
         // debug_offer: to samo co wiadomość z telefonu (JSON), przez ten sam kod odbioru
         intent.getStringExtra("debug_offer")?.let { graph.receiveOffer(it.toByteArray(Charsets.UTF_8)); return }
         val server = intent.getStringExtra("debug_server") ?: return

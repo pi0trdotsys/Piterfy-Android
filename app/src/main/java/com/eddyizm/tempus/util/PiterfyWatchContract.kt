@@ -21,6 +21,33 @@ object PiterfyWatchContract {
 
     const val VERSION = 1
 
+    /** Pytanie (`MessageClient.sendRequest`) o wersję aplikacji na zegarku; zegarek odpowiada [encodeStatus]. */
+    const val PATH_STATUS = "/piterfy/watch/status/v1"
+
+    /** Kanał (`ChannelClient`), którym telefon przesyła APK zegarka. */
+    const val PATH_APK = "/piterfy/watch/apk/v1"
+
+    data class WatchStatus(val versionCode: Long, val versionName: String)
+
+    @JvmStatic
+    fun encodeStatus(versionCode: Long, versionName: String): ByteArray {
+        val json = JsonObject()
+        json.addProperty("v", VERSION)
+        json.addProperty("versionCode", versionCode)
+        json.addProperty("versionName", versionName)
+        return json.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    @JvmStatic
+    fun decodeStatus(bytes: ByteArray?): WatchStatus? = runCatching {
+        val json = JsonParser.parseString(String(bytes ?: return null, Charsets.UTF_8)).asJsonObject
+        if (json.get("v")?.asInt != VERSION) return null
+        val code = json.get("versionCode")?.asLong ?: return null
+        val name = json.get("versionName")?.asString.orEmpty()
+        if (code <= 0 || name.isEmpty()) return null
+        WatchStatus(code, name)
+    }.getOrNull()
+
     enum class Outcome { SENT, NO_WATCH, NOT_CONFIGURED, FAILED, UNAVAILABLE }
 
     data class Setup(val server: String, val user: String, val password: String?)

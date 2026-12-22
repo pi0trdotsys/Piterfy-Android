@@ -27,6 +27,9 @@ object PiterfyUpdateLogic {
 
     fun assetName(flavor: String) = "app-$flavor-release.apk"
 
+    /** APK aplikacji na zegarek (Wear OS) z tego samego wydania. */
+    fun watchAssetName(flavor: String) = "piterfy-wear-$flavor-release.apk"
+
     /** Tylko pliki z wydań tego repozytorium (bez wielkości liter, bez „..”). */
     fun allowedUrl(url: String?): Boolean {
         if (url == null) return false
@@ -45,12 +48,16 @@ object PiterfyUpdateLogic {
     fun isNewer(current: String?, remote: String?): Boolean = UpdateUtil.isNewer(current, remote)
 
     /** Wydanie jako aktualizacja dla danego wariantu albo null (szkic, pre-release, obcy tag, brak dozwolonego APK). */
-    fun pick(release: LatestRelease?, flavor: String): Update? {
+    fun pick(release: LatestRelease?, flavor: String): Update? = pickAsset(release, assetName(flavor))
+
+    /** Jak [pick], tylko dla APK zegarka. */
+    fun pickWatch(release: LatestRelease?, flavor: String): Update? = pickAsset(release, watchAssetName(flavor))
+
+    private fun pickAsset(release: LatestRelease?, wanted: String): Update? {
         if (release == null || release.draft == true || release.prerelease == true) return null
         val tag = release.tagName ?: return null
         val version = tag.removePrefix("v").removePrefix("V")
         if (!Regex("\\d+\\.\\d+\\.\\d+-piterfy\\.\\d+").matches(version)) return null
-        val wanted = assetName(flavor)
         val asset = release.assets.firstOrNull { it.name.equals(wanted, ignoreCase = true) && allowedUrl(it.browserDownloadUrl) }
             ?: return null
         return Update(

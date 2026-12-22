@@ -1,6 +1,7 @@
 package eu.prosinski.piterfy.wear.guard
 
 import eu.prosinski.piterfy.wear.data.PhoneSetup
+import eu.prosinski.piterfy.wear.update.PhoneUpdate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,6 +18,32 @@ class WearPhoneSetupGuardTest {
         assertEquals(const("PATH"), PhoneSetup.PATH)
         assertEquals(const("CAPABILITY"), PhoneSetup.CAPABILITY)
         assertEquals(Regex("""const val VERSION = (\d+)""").find(contract)!!.groupValues[1].toInt(), PhoneSetup.VERSION)
+    }
+
+    @Test fun `sciezki aktualizacji zgadzaja sie z telefonem`() {
+        assertEquals(const("PATH_STATUS"), PhoneUpdate.PATH_STATUS)
+        assertEquals(const("PATH_APK"), PhoneUpdate.PATH_APK)
+        val manifest = Project.wearFile("src/tempus/AndroidManifest.xml").readText()
+        listOf("REQUEST_RECEIVED", "CHANNEL_EVENT").forEach { assertTrue(it, manifest.contains("com.google.android.gms.wearable.$it")) }
+        val prefixes = Regex("""android:pathPrefix="([^"]+)"""").findAll(manifest).map { it.groupValues[1] }.toList()
+        listOf(PhoneUpdate.PATH_STATUS, PhoneUpdate.PATH_APK).forEach { path -> assertTrue(path, prefixes.any { path.startsWith(it) }) }
+    }
+
+    @Test fun `instalacja wymaga uprawnienia tylko w tempus i dotkniecia na ekranie`() {
+        val tempus = Project.wearFile("src/tempus/AndroidManifest.xml").readText()
+        assertTrue(tempus.contains("android.permission.REQUEST_INSTALL_PACKAGES"))
+        assertFalse(Project.wearFile("src/main/AndroidManifest.xml").readText().contains("REQUEST_INSTALL_PACKAGES"))
+        assertTrue(Regex("""UpdateInstallReceiver"\s+android:exported="false"""").containsMatchIn(tempus))
+        val callers = Project.kotlinSources().filter { it.readText().contains("updater.install()") }.map { it.name }
+        assertEquals(listOf("UpdateRows.kt"), callers)
+        assertFalse(Project.wearFile("src/tempus/java/eu/prosinski/piterfy/wear/phone/PhoneSetupService.kt").readText().contains("install()"))
+    }
+
+    @Test fun `przesylany plik przechodzi kontrole przed propozycja`() {
+        val updater = Project.wearFile("src/main/java/eu/prosinski/piterfy/wear/update/WatchUpdater.kt").readText()
+        val accept = updater.substringAfter("fun accept(").substringBefore("\n    }")
+        assertTrue(accept.indexOf("UpdateCheck.problem") in 0 until accept.indexOf("notifyReady"))
+        assertTrue(updater.substringAfter("fun refresh()").substringBefore("\n    }").contains("UpdateCheck.problem"))
     }
 
     @Test fun `mozliwosc jest zadeklarowana w tempus i filtr wiadomosci obejmuje sciezke`() {
