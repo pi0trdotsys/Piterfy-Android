@@ -32,7 +32,7 @@
     <string name="login_server">Adres serwera</string>
     <string name="login_user">Użytkownik</string>
     <string name="login_password">Hasło</string>
-    <string name="login_not_set">Dotknij, aby wpisać</string>
+    <string name="login_not_set">Wpisz</string>
     <string name="login_sign_in">Zaloguj</string>
     <string name="login_signing_in">Logowanie…</string>
     <string name="login_invalid_server">Wpisz adres serwera, użytkownika i hasło</string>
