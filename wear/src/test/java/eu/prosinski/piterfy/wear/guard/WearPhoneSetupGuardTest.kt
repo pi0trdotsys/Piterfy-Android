@@ -46,6 +46,12 @@ class WearPhoneSetupGuardTest {
         assertTrue(updater.substringAfter("fun refresh()").substringBefore("\n    }").contains("UpdateCheck.problem"))
     }
 
+    @Test fun `zmniejszanie zasobow nie moze usunac mozliwosci`() {
+        // bez tej reguly APK wydaniowe nie ma tablicy i telefon nie widzi zegarka (tak bylo w .68-.71)
+        val keep = Project.wearFile("src/tempus/res/raw/keep.xml").readText()
+        assertTrue(Regex("""tools:keep="[^"]*@array/android_wear_capabilities""").containsMatchIn(keep))
+    }
+
     @Test fun `mozliwosc jest zadeklarowana w tempus i filtr wiadomosci obejmuje sciezke`() {
         val capabilities = Project.wearFile("src/tempus/res/values/wear.xml").readText()
         assertTrue(capabilities.contains("<item>${PhoneSetup.CAPABILITY}</item>"))
