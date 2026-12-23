@@ -50,6 +50,18 @@ public class AutomotiveRepositoryTest {
     }
 
     @Test
+    public void randomSongsForTheCarNeverContainEpisodes() {
+        Child song = new Child("song"), tagged = new Child("tagged"), untagged = new Child("untagged");
+        song.setGenre("Rock");
+        tagged.setGenre("Podcast");
+        untagged.setPath("Podcasty/Raport/episode.mp3");
+        List<Child> source = Arrays.asList(tagged, song, untagged);
+        assertEquals(java.util.Collections.singletonList(song), AutomotiveRepository.musicOnly(source));
+        assertEquals(3, source.size());
+        assertTrue(AutomotiveRepository.musicOnly(java.util.Collections.singletonList(tagged)).isEmpty());
+    }
+
+    @Test
     public void localRadiosShownWhenServerHasNone() {
         // #810: a server with zero radio stations must not hide the user's locally-added radios.
         List<InternetRadioStation> result = AutomotiveRepository.mergeAndSortRadioStations(

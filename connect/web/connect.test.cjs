@@ -8,13 +8,18 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "connect.js"), "utf8");
 const flush = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 
-function start({ stored = {}, server, playing = false, gesture = true }) {
+function start({ stored = {}, server, playing = false, gesture = true, library = [] }) {
   const storage = new Map(Object.entries({ token: "T", username: "u", ...stored }));
   const timers = [], intervals = [], listeners = {}, calls = [], elements = [];
   const audio = { paused: !playing, ended: false, currentTime: 5, playbackRate: 1, volume: 1, readyState: 4,
     pause() { this.paused = true; }, async play() { this.paused = false; } };
   const track = { uuid: "q1", trackId: "s1", song: { title: "Utwór", artist: "A", duration: 100 } };
-  const store = { getState: () => ({ player: { queue: [track], current: track, mode: "order" } }), dispatch() {} };
+  const player = { queue: [track], current: track, mode: "order" };
+  const store = { getState: () => ({ player }), dispatch({ type, data, id }) {
+    if (type !== "PLAYER_PLAY_TRACKS") return;
+    player.queue = Object.entries(data).map(([key, song]) => ({ uuid: key, trackId: song.id, song }));
+    player.current = player.queue.find((x) => x.uuid === id);
+  } };
   const element = () => {
     const el = { dataset: {}, open: false, textContent: "", children: [], appendChild(c) { this.children.push(c); },
       handlers: {}, addEventListener(name, fn) { this.handlers[name] = fn; }, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [], replaceChildren() { this.children = []; }, showModal() { this.open = true; }, close() { this.open = false; },
@@ -23,7 +28,7 @@ function start({ stored = {}, server, playing = false, gesture = true }) {
     return el;
   };
   const context = {
-    window: { addEventListener() {} },
+    window: { addEventListener() {}, PiterfyMediaKinds: require("./media-kind-core.js") },
     navigator: { userAgent: "test", userActivation: { isActive: gesture } },
     crypto: { randomUUID: () => "me" },
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
@@ -37,6 +42,7 @@ function start({ stored = {}, server, playing = false, gesture = true }) {
     AbortSignal: { timeout: () => undefined },
     setTimeout: (fn) => timers.push(fn), clearTimeout() {}, setInterval: (fn) => intervals.push(fn),
     fetch: async (url, options) => {
+      if (url.startsWith("/api/song?")) return { ok: true, status: 200, json: async () => library.filter((x) => url.includes("id=" + x.id)) };
       const body = JSON.parse(options.body);
       calls.push({ kind: url.split("/").pop(), body });
       const reply = server(url.split("/").pop(), body);
@@ -147,6 +153,19 @@ test("przeniesienie: od razu „Przenoszę na”, po potwierdzeniu nazwa celu i 
   await tab.tick();
   assert.equal(tab.button().textContent, "Odtwarzane na: Telefon · Na telefonie");
   assert.equal(tab.undo().hidden, true, "cofnięcia nie cofamy w kółko");
+});
+
+test("mieszana kolejka z telefonu gra na stronie, a meldunek zachowuje rodzaj każdej pozycji", async () => {
+  const library = [{ id: "m1", title: "Piosenka", genre: "Rock", duration: 200 }, { id: "p1", title: "Odcinek", path: "Podcasty/Raport/1.mp3", duration: 1400 }, { id: "m2", title: "Druga", duration: 200 }];
+  const items = library.map((x) => ({ id: x.id, title: x.title, type: x.id === "p1" ? "podcast" : "music", duration: x.duration }));
+  const tab = start({ library, server: () => state({ owner: "web-me", version: "v2", items, index: 1, position: 137000, playing: true }) });
+  await tab.tick();
+  assert.equal(tab.audio.paused, false);
+  assert.equal(tab.audio.currentTime, 137);
+  await tab.tick();
+  const report = tab.calls.at(-1).body.report;
+  assert.deepEqual(Array.from(report.items, (x) => [x.id, x.type]), [["m1", "music"], ["p1", "podcast"], ["m2", "music"]]);
+  assert.equal(report.index, 1);
 });
 
 test("na stronie nie ma pływających pigułek: narzędzia siedzą w jednym pasku", () => {

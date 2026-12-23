@@ -41,12 +41,35 @@ class ConnectTest(unittest.TestCase):
         with self.assertRaises(Rejected):
             self.command(state, "pause")
 
-    def test_connect_keeps_podcast_type_and_rejects_mixed_queues(self):
+    def test_connect_keeps_podcast_type_and_adding_another_kind_is_refused(self):
         from connect_core import snapshot
         self.assertEqual('podcast',snapshot(dict(items=[dict(id='ep',type='podcast')]))['items'][0]['type'])
-        with self.assertRaises(Rejected):snapshot(dict(items=[dict(id='music'),dict(id='ep',type='podcast')]))
         state=self.start()
         with self.assertRaises(Rejected):self.b.command('alice',dict(action='edit',edit='append',items=[dict(id='ep',type='podcast')],version=state['version'],requestId='wrong-kind'))
+
+    def test_mixed_queue_stays_connected_and_can_be_handed_over(self):
+        mixed = [dict(id='song', duration=200), dict(id='ep', type='podcast', duration=1400), dict(id='song2', duration=200)]
+        self.poll("phone")
+        state = self.poll("car", report=dict(items=mixed, index=1, position=137000, playing=True))
+        self.assertEqual("car", state["owner"])
+        self.assertEqual(['music', 'podcast', 'music'], [x['type'] for x in state['items']])
+        pending = self.command(state, "transfer", target="phone")
+        final = self.poll("car", stopAck=pending["pending"]["id"], report={**state, "position": 140000, "playing": False})
+        self.assertEqual(("phone", 1, 140000, True), (final["owner"], final["index"], final["position"], final["playing"]))
+        # both kinds may be added now, and the only episode can be removed and restored
+        for n, kind in enumerate(('music', 'podcast')):
+            final = self.command(final, "edit", edit="append", items=[dict(id='new%d' % n, type=kind)])
+        self.assertEqual(5, len(final["items"]))
+
+    def test_undo_restores_the_only_episode_of_a_mixed_queue(self):
+        state = self.poll("phone", report=dict(items=[dict(id='a'), dict(id='ep', type='podcast'), dict(id='b')], index=0, playing=True))
+        removed = self.command(state, "edit", edit="remove", **{"from": 1, "to": 2})
+        restored = self.b.command("alice", dict(action="edit", edit="insert", items=[state["items"][1]], index=1, version=removed["version"], requestId="undo-ep"))
+        self.assertEqual(['a', 'ep', 'b'], [x['id'] for x in restored['items']])
+
+    def test_mixed_queue_survives_a_server_restart(self):
+        self.poll("phone", report=dict(items=[dict(id='a'), dict(id='ep', type='podcast')], index=1, playing=True))
+        self.assertEqual(['a', 'ep'], [x['id'] for x in Broker(self.tmp.name, lambda: self.now).poll("alice", {"device": {"id": "web"}})["items"]])
 
     def test_undo_insert_preserves_duplicate_current_occurrence_and_position(self):
         state=self.start()

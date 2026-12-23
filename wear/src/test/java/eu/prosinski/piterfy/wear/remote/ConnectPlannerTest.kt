@@ -130,6 +130,16 @@ class ConnectPlannerTest {
 class PlayerSnapshotTest {
     private fun of(vararg items: SharedItem) = PlayerSnapshot.of(items.toList(), 0, 1500, true, 2, false, 1f, 0.5f)
 
+    @Test fun `kolejka z muzyka i podcastem zostaje w sesji`() {
+        val now = of(SharedItem("a"), SharedItem("b", isPodcast = true))
+        assertEquals(listOf("\"music\"", "\"podcast\""), now.report!!["items"]!!.jsonArray.map { it.jsonObject["type"].toString() })
+        // przyjęta z telefonu i grana tutaj: zegarek jej nie porzuca ani nie zatrzymuje
+        val planner = ConnectPlanner(ME)
+        planner.plan(state(ME, version = "v2"), now.local, null)
+        planner.confirm("v2")
+        assertEquals(Plan(), planner.plan(state(ME, version = "v2"), now.local, now.local))
+    }
+
     @Test fun `raport ma pola sesji`() {
         val report = of(SharedItem("a", "T", "A", "Al", "al1", "c1", 200)).report!!
         val item = report["items"]!!.jsonArray.single().jsonObject
@@ -149,7 +159,6 @@ class PlayerSnapshotTest {
     @Test fun `radio, mieszane rodzaje i zbyt dluga kolejka nie sa wspoldzielone`() {
         assertNull(of(SharedItem("radio:1", isLive = true)).report)
         assertNull(of(SharedItem("ir_1")).report)
-        assertNull(of(SharedItem("a"), SharedItem("b", isPodcast = true)).report)
         assertNull(PlayerSnapshot.of(List(501) { SharedItem("s$it") }, 0, 0, true, 0, false, 1f, 1f).report)
         assertNull(of().report)
     }

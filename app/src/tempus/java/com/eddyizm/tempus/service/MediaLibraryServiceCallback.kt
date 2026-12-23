@@ -34,6 +34,7 @@ import com.eddyizm.tempus.util.PiterfyAutoSearch
 import com.eddyizm.tempus.util.PiterfyPodcastData
 import com.eddyizm.tempus.util.PiterfyRepeatPlan
 import com.eddyizm.tempus.util.Preferences
+import com.eddyizm.tempus.util.sameKindQueue
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
@@ -230,7 +231,7 @@ class MediaLibrarySessionCallback(
             MoreExecutors.directExecutor()
         )
         return Futures.transformAsync(starred, { result ->
-            val songs = result.value?.filter { it.mediaMetadata.isPlayable == true }.orEmpty()
+            val songs = result.value?.filter { it.mediaMetadata.isPlayable == true && !PiterfyAutoItems.isEpisode(it) }.orEmpty()
             if (songs.isNotEmpty()) {
                 Futures.immediateFuture<Resolved?>(
                     Resolved(songs.shuffled().take(ConstantsAA.MAX_SHUFFLE_ITEMS).map { forQueue(it) }, 0)
@@ -447,7 +448,7 @@ class MediaLibrarySessionCallback(
                 }, MoreExecutors.directExecutor())
             }
             return Futures.transform(resolveSearch(voice), { resolved ->
-                val items = resolved.items.map { forQueue(detagForQueue(it)) }
+                val items = sameKindQueue(resolved.items, 0, PiterfyAutoItems::isEpisode).first.map { forQueue(detagForQueue(it)) }
                 persistQueue(items)
                 MediaSession.MediaItemsWithStartPosition(items, 0, C.TIME_UNSET)
             }, MoreExecutors.directExecutor())
@@ -460,7 +461,7 @@ class MediaLibrarySessionCallback(
         if (clicked != null && resumeMs > 0L) {
             val alone = clicked.parentId == ConstantsAA.CONTINUE_ID || clicked.parentId == ConstantsAA.HOME_ID
             val to = if (alone) clicked.index + 1 else clicked.items.size
-            val queue = clicked.items.subList(clicked.index, to).map { detagForQueue(it) }
+            val queue = sameKindQueue(clicked.items.subList(clicked.index, to), 0, PiterfyAutoItems::isEpisode).first.map { detagForQueue(it) }
             persistQueue(queue)
             return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(queue, 0, resumeMs))
         }
@@ -647,10 +648,13 @@ class MediaLibrarySessionCallback(
 
         return Futures.transform(
             futureQueue,
-            { resolvedItems ->
-                if (resolvedItems.isEmpty()) return@transform resolvedItems
+            { found ->
+                if (found.isEmpty()) return@transform found
 
-                val startIndex = resolvedItems.indexOfFirst { it.mediaId == firstItem.mediaId }
+                // jak w telefonie: muzyka i podcasty mają osobne kolejki; gotowej kolejki z telefonu nie ruszamy
+                val at = found.indexOfFirst { it.mediaId == firstItem.mediaId }
+                val (resolvedItems, startIndex) = if (firstItem.localConfiguration != null) found to at
+                else sameKindQueue(found, at.coerceAtLeast(0), PiterfyAutoItems::isEpisode).let { (queue, index) -> queue to if (at < 0) -1 else index }
                 Log.d(TAG, "Start index for clicked item ${firstItem.mediaId} = $startIndex")
                 if (startIndex <= 0) return@transform resolvedItems
 

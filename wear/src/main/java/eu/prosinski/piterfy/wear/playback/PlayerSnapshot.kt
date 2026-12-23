@@ -40,8 +40,8 @@ data class PlayerSnapshot(val local: LocalPlayback = LocalPlayback(), val report
             items: List<SharedItem>, index: Int, positionMs: Long, playing: Boolean, repeat: Int, shuffle: Boolean,
             speed: Float, volume: Float,
         ): PlayerSnapshot {
-            // serwer przyjmuje tylko utwory z biblioteki, jeden rodzaj naraz
-            val shareable = items.isNotEmpty() && items.size <= LIMIT && items.map { it.isPodcast }.distinct().size == 1 &&
+            // serwer przyjmuje tylko utwory i odcinki z biblioteki
+            val shareable = items.isNotEmpty() && items.size <= LIMIT &&
                 items.none { it.isLive || it.id.isEmpty() || it.id.startsWith("radio:") || it.id.startsWith("ir_") || it.id.startsWith("local_") }
             val local = LocalPlayback(
                 ids = items.map { it.id }, index = index.coerceAtLeast(0), positionMs = positionMs.coerceAtLeast(0), playing = playing,

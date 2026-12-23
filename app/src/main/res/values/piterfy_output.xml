@@ -13,6 +13,7 @@
     <string name="piterfy_devices_off">Turn on Connect to see devices signed in to your account.</string>
     <string name="piterfy_devices_searching">Looking for devices…</string>
     <string name="piterfy_devices_play_here">Play here</string>
+    <string name="piterfy_devices_resume_here">Resume the last shared queue</string>
     <string name="piterfy_devices_play_there">Move playback here</string>
     <string name="piterfy_devices_moving">Moving…</string>
     <string name="piterfy_devices_offline">Offline</string>

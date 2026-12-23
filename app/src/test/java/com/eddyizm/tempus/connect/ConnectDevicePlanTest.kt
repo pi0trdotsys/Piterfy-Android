@@ -27,6 +27,20 @@ class ConnectDevicePlanTest {
         assertEquals(listOf("ja", "drugi"), ConnectDevicePlan.rows(listOf(dead, twin, me), "ja", "komputer", null).map { it.device.id })
     }
 
+    @Test fun thisPhoneBeforeTheRestartIsNeverAnotherDevice() {
+        val me = Device("ja", "Telefon Ani", "android", "", true)
+        val former = Device("ja-przed", "Telefon Ani", "android", "", true)
+        assertEquals("jeszcze „dostępny”, bo restart był przed chwilą", listOf("ja"),
+            ConnectDevicePlan.rows(listOf(former, me), "ja", "komputer", null, former = "ja-przed").map { it.device.id })
+    }
+
+    @Test fun whenNobodyPlaysThisPhoneIsListedOnlyIfItCanResumeSomething() {
+        assertEquals(listOf("komputer", "zegarek", "stary"), ConnectDevicePlan.rows(all, "ja", null, null, resume = false).map { it.device.id })
+        assertEquals("ja", ConnectDevicePlan.rows(all, "ja", null, null, resume = true).first().device.id)
+        assertEquals("gra komputer: zawsze można przenieść tutaj", "ja", ConnectDevicePlan.rows(all, "ja", "komputer", null, resume = false).first().device.id)
+        assertEquals(Status.MOVING, ConnectDevicePlan.rows(all, "ja", null, "ja", resume = false).first().status)
+    }
+
     @Test fun whileMovingOnlyTheTargetSpinsAndNothingCanBeTapped() {
         val rows = ConnectDevicePlan.rows(all, "ja", "komputer", "zegarek")
         assertEquals(Status.MOVING, rows.first { it.device.id == "zegarek" }.status)

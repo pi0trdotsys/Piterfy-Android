@@ -52,7 +52,6 @@ def snapshot(raw):
         row["duration"] = number(item.get("duration", 0), 0, 864000)
         row["bitrate"] = number(item.get("bitrate", 0), 0, 100000)
         clean.append(row)
-    if len({row['type'] for row in clean})>1:raise Rejected('separate_queues',400)
     index = int(number(raw.get("index", 0), 0, max(0, len(clean) - 1)))
     duration = clean[index]["duration"] * 1000 if clean else 0
     return dict(items=clean, index=index, position=int(number(raw.get("position", 0), 0, duration or 864000000)),
@@ -237,7 +236,9 @@ class Broker:
         count = len(items)
         if action in ("replace", "append", "next", "insert"):
             added = snapshot({"items": body.get("items")})["items"]
-            if action!='replace' and count and added and added[0]['type']!=items[0]['type']:
+            # A player may already hold a mixed queue (e.g. a car mix) and must stay connected. Only adding another kind
+            # to a uniform queue is refused; 'insert' restores a removed item, so it always returns to where it was.
+            if action in ('append','next') and count and not {x['type'] for x in added}<={x['type'] for x in items}:
                 raise Rejected('separate_queues',400)
             if not added or (action != "replace" and count + len(added) > LIMIT):
                 raise Rejected("queue_limit", 400)

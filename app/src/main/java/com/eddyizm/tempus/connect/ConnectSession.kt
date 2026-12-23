@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import androidx.lifecycle.MutableLiveData
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackParameters
@@ -46,6 +47,8 @@ object ConnectSession {
     private var player: (() -> Player?)? = null
     private var output: PiterfyOutputMonitor? = null
     private var device = ""
+    /** Identyfikator tego telefonu sprzed ponownego uruchomienia aplikacji. */
+    private var former = ""
     private var account = ""
     private var busy = false
     private var applying: String? = null
@@ -82,9 +85,18 @@ object ConnectSession {
 
     fun state(): JSONObject? = snapshot
     fun deviceId() = device
+    fun formerId() = former
+
+    /** Nikt nie gra, a na serwerze czeka inna kolejka niż tutaj (np. z komputera): można ją wznowić na tym telefonie. */
+    fun canResumeShared(): Boolean {
+        val state = snapshot?.takeIf { it.isNull("owner") } ?: return false
+        val items = state.optJSONArray("items") ?: return false
+        return ConnectPolicy.resumeShared((0 until items.length()).map { items.getJSONObject(it).optString("id") }, queueOf(player?.invoke())?.first.orEmpty())
+    }
     private fun prefs() = App.getContext().getSharedPreferences("piterfy-connect", Context.MODE_PRIVATE)
     private fun identity() = "${Preferences.getServer()}|${Preferences.getUser()}"
     private fun key() = "enabled-" + identity()
+    private const val FORMER = "former-device"
     private fun local() = snapshot?.optString("owner") == device
     private fun ownerOf(state: JSONObject?): String? = state?.takeIf { !it.isNull("owner") }?.optString("owner")
     private fun changed() { changes.value = (changes.value ?: 0) + 1 }
@@ -135,7 +147,10 @@ object ConnectSession {
         context = ctx.applicationContext
         player = provider
         // A service instance is a new receiver. Old in-flight commands cannot target it.
+        // serwer pamięta poprzednie jeszcze chwilę: zapisujemy je, żeby nie pokazywać tego telefonu jako innego urządzenia
+        former = prefs().getString(FORMER, "").orEmpty()
         device = "android-" + UUID.randomUUID()
+        prefs().edit().putString(FORMER, device).apply()
         account = identity()
         output = PiterfyOutputMonitor(ctx) { changed() }
         // domyślnie włączony, jak w Spotify; wyłączenie w oknie urządzeń jest zapamiętane
@@ -262,14 +277,8 @@ object ConnectSession {
             if (!response.isSuccessful) {
                 if (response.code == 401) token = ""
                 val reason = runCatching { JSONObject(response.body?.string().orEmpty()).optString("error") }.getOrDefault("")
-                throw IllegalStateException(when (reason) {
-                    "session_changed" -> "Kolejka się zmieniła. Spróbuj ponownie."
-                    "transfer_pending" -> "Trwa przenoszenie odtwarzania."
-                    "device_offline" -> "Urządzenie jest teraz niedostępne."
-                    "choose_device" -> "Najpierw wybierz urządzenie."
-                    "queue_limit" -> "Connect obsługuje kolejki do 500 utworów."
-                    else -> if (response.code == 401) "Zaloguj się ponownie w Piterfy." else "Connect jest chwilowo niedostępny."
-                })
+                Log.w("PiterfyConnect", "Odmowa serwera: ${response.code} $reason")
+                throw IllegalStateException(ConnectPolicy.refusal(response.code, reason))
             }
             return JSONObject(response.body?.string() ?: "{}")
         }

@@ -29,3 +29,13 @@ class PiterfyAutoLists<T>(private val max: Int = 12, private val idOf: (T) -> St
     @Synchronized
     fun clear() = lists.clear()
 }
+
+/**
+ * Kolejka z listy stukniętej w samochodzie: tylko elementy tego samego rodzaju co [index] (muzyka albo podcasty, jak w telefonie),
+ * razem z nowym miejscem stukniętego. Kolejność i powtórzenia zostają, a lista źródłowa się nie zmienia.
+ */
+fun <T> sameKindQueue(items: List<T>, index: Int, isEpisode: (T) -> Boolean): Pair<List<T>, Int> {
+    val selected = items.getOrNull(index) ?: return items to index
+    val kind = isEpisode(selected)
+    return items.filter { isEpisode(it) == kind } to items.subList(0, index).count { isEpisode(it) == kind }
+}

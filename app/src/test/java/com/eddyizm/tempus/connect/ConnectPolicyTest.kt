@@ -46,6 +46,22 @@ class ConnectPolicyTest {
         listOf("android", "web", "wear").forEach { assertTrue(it, ConnectPolicy.canPlay(it)) }
     }
 
+    @Test fun refusalSaysWhatIsWrongAndOnlyOutagesAreTemporary() {
+        assertTrue(ConnectPolicy.refusal(503, "storage_unavailable").contains("chwilowo niedostępny"))
+        assertTrue(ConnectPolicy.refusal(502, "").contains("chwilowo niedostępny"))
+        for (reason in listOf("invalid_text", "invalid_media_type", "")) assertFalse(reason, ConnectPolicy.refusal(400, reason).contains("chwilowo"))
+        assertTrue(ConnectPolicy.refusal(400, "queue_limit").contains("500"))
+        assertTrue(ConnectPolicy.refusal(400, "separate_queues").contains("osobne kolejki"))
+        assertTrue(ConnectPolicy.refusal(401, "").contains("Zaloguj"))
+    }
+
+    @Test fun sharedQueueIsOfferedOnlyWhenItDiffersFromThePhone() {
+        assertTrue(ConnectPolicy.resumeShared(listOf("a", "b"), listOf("c")))
+        assertTrue("pusty odtwarzacz", ConnectPolicy.resumeShared(listOf("a"), emptyList()))
+        assertFalse(ConnectPolicy.resumeShared(listOf("a", "b"), listOf("a", "b")))
+        assertFalse(ConnectPolicy.resumeShared(emptyList(), listOf("a")))
+    }
+
     private fun src(path: String) = sequenceOf(File("src/main/java/com/eddyizm/tempus/$path"), File("app/src/main/java/com/eddyizm/tempus/$path"))
         .first { it.exists() }.readText()
 

@@ -10,6 +10,7 @@
     <string name="piterfy_devices_off">Włącz Connect, aby zobaczyć urządzenia zalogowane na Twoje konto.</string>
     <string name="piterfy_devices_searching">Szukam urządzeń…</string>
     <string name="piterfy_devices_play_here">Odtwarzaj tutaj</string>
+    <string name="piterfy_devices_resume_here">Wznów ostatnią wspólną kolejkę</string>
     <string name="piterfy_devices_play_there">Przenieś odtwarzanie</string>
     <string name="piterfy_devices_moving">Przenoszę…</string>
     <string name="piterfy_devices_offline">Niedostępne</string>

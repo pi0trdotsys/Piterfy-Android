@@ -188,8 +188,9 @@ class ConnectDeviceSheet : BottomSheetDialogFragment() {
         lan?.setText(if (local) R.string.piterfy_devices_lan_release else R.string.piterfy_devices_lan)
         toggle?.isChecked = ConnectSession.enabled
         val state = ConnectSession.state()
+        val resume = ConnectSession.canResumeShared()
         val rows = if (ConnectSession.enabled) ConnectDevicePlan.rows(ConnectSession.devices(), ConnectSession.deviceId(),
-            state?.takeIf { !it.isNull("owner") }?.optString("owner"), moving) else emptyList()
+            state?.takeIf { !it.isNull("owner") }?.optString("owner"), moving, ConnectSession.formerId(), resume) else emptyList()
         val share = ConnectSession.enabled && state != null && state.optJSONArray("items")?.length() == 0
         val message = when {
             !ConnectSession.enabled -> getString(R.string.piterfy_devices_off)
@@ -201,16 +202,16 @@ class ConnectDeviceSheet : BottomSheetDialogFragment() {
         note?.text = message
         note?.visibility = if (message.isEmpty()) View.GONE else View.VISIBLE
         // wiersze budujemy od nowa tylko przy zmianie: co 2 s przychodzi ten sam stan, a przebudowa gubiłaby fokus pilota i czytnika
-        val content = rows to share
+        val content = Triple(rows, share, resume)
         if (rendered == content) return
         rendered = content
         val target = list ?: return
         target.removeAllViews()
-        rows.forEach { target.addView(deviceRow(context, it), wide()) }
+        rows.forEach { target.addView(deviceRow(context, it, resume), wide()) }
         if (share) target.addView(action(context, R.drawable.ic_playlist_add, getString(R.string.piterfy_devices_share_queue)) { ConnectSession.adopt() }, wide())
     }
 
-    private fun deviceRow(context: Context, row: ConnectDevicePlan.Row): View {
+    private fun deviceRow(context: Context, row: ConnectDevicePlan.Row, resume: Boolean): View {
         val name = when {
             row.here -> getString(R.string.piterfy_device)
             row.device.kind == "web" -> getString(R.string.piterfy_connect_computer)
@@ -219,7 +220,8 @@ class ConnectDeviceSheet : BottomSheetDialogFragment() {
         val status = getString(when (row.status) {
             Status.MOVING -> R.string.piterfy_devices_moving
             Status.OFFLINE -> R.string.piterfy_devices_offline
-            else -> if (row.here) R.string.piterfy_devices_play_here else R.string.piterfy_devices_play_there
+            else -> if (!row.here) R.string.piterfy_devices_play_there
+                else if (resume) R.string.piterfy_devices_resume_here else R.string.piterfy_devices_play_here
         })
         val onSurface = color(com.google.android.material.R.attr.colorOnSurface)
         val muted = color(com.google.android.material.R.attr.colorOnSurfaceVariant)

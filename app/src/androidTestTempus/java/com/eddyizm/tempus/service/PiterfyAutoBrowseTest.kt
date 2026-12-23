@@ -73,6 +73,8 @@ class PiterfyAutoBrowseTest {
         method == "getAlbumList2" && query.contains("byGenre") -> """"albumList2":{"album":[{"id":"pod","name":"Podcast Testowy","artist":"Ktoś","coverArt":"pod"}]}"""
         method == "getAlbumList2" -> """"albumList2":{"album":[{"id":"alb","name":"Album","artist":"Ktoś","coverArt":"alb"}]}"""
         method == "getAlbum" && query.contains("id=pod") -> """"album":{"id":"pod","name":"Podcast Testowy","song":[${song("e1", "pod", "2026-01-01", "Podcast")},${song("e3", "pod", "2026-03-01", "Podcast")},${song("e2", "pod", "2026-02-01", "Podcast")}]}"""
+        method == "getAlbum" && query.contains("id=mix") -> """"album":{"id":"mix","name":"Mieszany","song":[${song("e1", "pod", "2026-01-01", "Podcast")},${song("s1", "alb", "2026-01-01", "Rock")},${song("e2", "pod", "2026-02-01", "Podcast")},${song("s2", "alb", "2026-01-01", "Rock")}]}"""
+        method == "getRandomSongs" -> """"randomSongs":{"song":[${song("e1", "pod", "2026-01-01", "Podcast")},${song("s1", "alb", "2026-01-01", "Rock")},${song("s2", "alb", "2026-01-01", "Rock")}]}"""
         method == "getAlbum" -> """"album":{"id":"alb","name":"Album","song":[${song("s1", "alb", "2026-01-01", "Rock")},${song("s2", "alb", "2026-01-01", "Rock")},${song("s3", "alb", "2026-01-01", "Rock")}]}"""
         method == "getStarred2" -> """"starred2":{}"""
         method == "getInternetRadioStations" -> """"internetRadioStations":{}"""
@@ -259,6 +261,17 @@ class PiterfyAutoBrowseTest {
                 phone.release()
             }
         }
+    }
+
+    /** Kolejka z muzyką i podcastami naraz odcinała telefon od Connect: z samochodu trafia do niej tylko rodzaj stukniętego utworu. */
+    @Test fun carQueueNeverMixesMusicWithEpisodes() {
+        assertEquals(listOf("s1", "s2"), ids(open(ConstantsAA.RANDOM_ID)).filter { it?.length == 2 })
+        open(ConstantsAA.ALBUM_ID + "mix")
+        val controller = MediaController(context, browser.sessionToken)
+        instrumentation.runOnMainSync { controller.transportControls.playFromMediaId("s2", null) }
+        waitFor("stuknięty utwór") { controller.metadata?.description?.title?.toString() == "Tytuł s2" }
+        assertEquals(listOf("Tytuł s1", "Tytuł s2"), controller.queue.orEmpty().map { it.description.title.toString() })
+        instrumentation.runOnMainSync { controller.transportControls.stop() }
     }
 
     @Test fun lastPlayedEpisodeIsOnStartOnlyOnce() {

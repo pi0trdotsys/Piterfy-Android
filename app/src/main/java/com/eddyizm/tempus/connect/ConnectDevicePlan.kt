@@ -11,11 +11,15 @@ object ConnectDevicePlan {
     /**
      * Urządzenia, na które można przenieść odtwarzanie: bez aktywnego (ma własny nagłówek), najpierw ten telefon, potem dostępne,
      * na końcu niedostępne. Po restarcie aplikacji serwer pamięta ją jeszcze chwilę jako osobne urządzenie o tej samej nazwie:
-     * takiego duplikatu tego telefonu nie pokazujemy. W trakcie przenoszenia cel ma „Przenoszę…”, a reszta czeka.
+     * takiego duplikatu tego telefonu ([former] albo niedostępny o tej samej nazwie) nie pokazujemy. Gdy nikt nie gra, nagłówek mówi już
+     * „Ten telefon”, więc jego wiersz jest tylko wtedy, gdy ma co wznowić ([resume]). W trakcie przenoszenia cel ma „Przenoszę…”, a reszta czeka.
      */
     @JvmStatic
-    fun rows(devices: List<Device>, me: String, owner: String?, movingTo: String?): List<Row> = devices
+    @JvmOverloads
+    fun rows(devices: List<Device>, me: String, owner: String?, movingTo: String?, former: String = "", resume: Boolean = true): List<Row> = devices
         .filter { ConnectPolicy.canPlay(it.kind) && (it.id != owner || it.id == movingTo) }
+        .filterNot { it.id != me && it.id == former }
+        .filterNot { it.id == me && owner == null && !resume && movingTo != me }
         .filterNot { d -> !d.online && devices.any { it.id == me && d.id != me && it.name == d.name && it.kind == d.kind } }
         .map { d ->
             Row(d, d.id == me, when {

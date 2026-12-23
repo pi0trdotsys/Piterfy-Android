@@ -44,6 +44,7 @@ import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
 import com.eddyizm.tempus.subsonic.models.Genre;
 import com.eddyizm.tempus.util.ConstantsAA;
 import com.eddyizm.tempus.util.MappingUtil;
+import com.eddyizm.tempus.util.PiterfyMedia;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.common.collect.ImmutableList;
@@ -333,6 +334,13 @@ public class AutomotiveRepository {
         return listenableFuture;
     }
 
+    /** Losowanie z całej biblioteki obejmuje też odcinki podcastów (to zwykłe albumy): do kolejki z muzyką nie trafiają. */
+    static List<Child> musicOnly(List<Child> songs) {
+        List<Child> music = new ArrayList<>();
+        for (Child song : songs) if (!PiterfyMedia.isPodcast(song)) music.add(song);
+        return music;
+    }
+
     public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getRandomSongs(int count) {
         final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> listenableFuture = SettableFuture.create();
 
@@ -343,7 +351,7 @@ public class AutomotiveRepository {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getRandomSongs() != null && response.body().getSubsonicResponse().getRandomSongs().getSongs() != null) {
-                            List<Child> songs = response.body().getSubsonicResponse().getRandomSongs().getSongs();
+                            List<Child> songs = musicOnly(response.body().getSubsonicResponse().getRandomSongs().getSongs());
 
                             setChildrenMetadata(songs);
 
@@ -1197,6 +1205,8 @@ public class AutomotiveRepository {
                                 && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
                             List<AlbumID3> recentAlbums = new ArrayList<>(
                                     response.body().getSubsonicResponse().getAlbumList2().getAlbums());
+                            // odcinek słuchany przed chwilą nie zaczyna miksu z muzyką
+                            recentAlbums.removeIf(album -> PiterfyMedia.isPodcast(album.getGenre()));
                             Log.d(TAG, "MadeForYou: recent albums loaded: " + recentAlbums.size());
 
                             if (recentAlbums.isEmpty()) {
@@ -1267,7 +1277,7 @@ public class AutomotiveRepository {
 
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
-                .getRandomSongs(1, null, null)
+                .getRandomSongs(20, null, null)
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
@@ -1276,7 +1286,11 @@ public class AutomotiveRepository {
                                 && response.body().getSubsonicResponse().getRandomSongs() != null
                                 && response.body().getSubsonicResponse().getRandomSongs().getSongs() != null) {
 
-                            List<Child> songs = response.body().getSubsonicResponse().getRandomSongs().getSongs();
+                            List<Child> songs = musicOnly(response.body().getSubsonicResponse().getRandomSongs().getSongs());
+                            if (songs.isEmpty()) {
+                                listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
+                                return;
+                            }
                             Child firstTrack = songs.get(0);
 
                             Log.d(TAG, "MadeForYou: Fallback first track: " + firstTrack.getTitle());
