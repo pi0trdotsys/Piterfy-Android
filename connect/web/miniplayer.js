@@ -88,7 +88,7 @@
     if (!view.volumeEditing) view.volume.value = Math.round((state.volume ?? 1) * 100);
     view.volume.style.setProperty('--progress', view.volume.value + '%');
     view.volume.disabled = !available;
-    view.output.textContent = state.remote ? 'Gra na: ' + state.output : 'Ten komputer';
+    view.output.textContent = 'Odtwarzane na: ' + (state.remote ? state.output : 'Ten komputer');
     if (pip && !pip.closed) pip.document.title = title + ' · Piterfy';
   }
   function close() {

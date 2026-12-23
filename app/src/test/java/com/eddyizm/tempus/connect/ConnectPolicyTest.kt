@@ -54,7 +54,7 @@ class ConnectPolicyTest {
         assertFalse(session.contains("getBoolean(key(), false)"))
         assertTrue(session.contains("getBoolean(key(), true)"))
         assertFalse(src("lan/LanRemoteSession.kt").contains("ConnectSession.disable()"))
-        assertTrue(src("connect/ConnectDevicePicker.kt").contains("ConnectPolicy.canPlay"))
-        assertTrue("mini odtwarzacz mówi, gdzie gra", src("ui/fragment/PlayerBottomSheetFragment.java").contains("R.string.piterfy_connect_playing_on"))
+        assertTrue(src("connect/ConnectDevicePlan.kt").contains("ConnectPolicy.canPlay"))
+        assertTrue("odtwarzacz mówi, gdzie gra", src("ui/components/PiterfyOutputUi.kt").contains("R.string.piterfy_connect_playing_on"))
     }
 }

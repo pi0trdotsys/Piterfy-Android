@@ -36,10 +36,10 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(artistFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = com.eddyizm.tempus.util.PiterfyText.lower(constraint).trim();
 
                 for (ArtistID3 item : artistFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    if (com.eddyizm.tempus.util.PiterfyText.lower(item.getName()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

@@ -180,7 +180,6 @@
         android:layout_height="2dp"
         android:layout_marginStart="@dimen/piterfy_space_20"
         android:layout_marginEnd="@dimen/piterfy_space_20"
-        android:layout_marginBottom="@dimen/piterfy_space_s"
         android:background="@android:color/transparent"
         android:clickable="false"
         android:paddingStart="0dp"
@@ -188,8 +187,27 @@
         android:progressTint="@color/piterfy_on_media"
         android:progressBackgroundTint="@color/piterfy_media_track_faint"
         android:thumb="@android:color/transparent"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/player_header_output_label"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Piterfy: stały napis „Odtwarzane na: …” (jak dolny pasek Spotify). Zawsze widoczny; stuknięcie otwiera wybór urządzenia,
+         a pełny cel dotykowy 48dp ma przycisk urządzeń obok. -->
+    <TextView
+        android:id="@+id/player_header_output_label"
+        style="@style/LabelSmall"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/piterfy_output_strip"
+        android:layout_marginStart="@dimen/piterfy_space_20"
+        android:layout_marginEnd="@dimen/piterfy_space_20"
+        android:layout_marginBottom="@dimen/piterfy_space_xs"
+        android:drawablePadding="@dimen/piterfy_space_6"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:textColor="@color/piterfy_media_accent"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

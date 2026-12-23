@@ -61,10 +61,6 @@
     const css = document.createElement("style");
     css.id = "pf-radio-css";
     css.textContent =
-      "#pf-radio-chip{position:fixed;left:20px;bottom:215px;z-index:1250;max-width:min(280px,calc(100vw - 40px));display:inline-flex;gap:8px;align-items:center;" +
-      "background:#181818;color:#fff;border:1px solid #1db954;border-radius:24px;padding:10px 14px;min-height:40px;font:600 13px system-ui;cursor:pointer;" +
-      "overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pf-radio-chip:hover{background:#242424}#pf-radio-chip[hidden]{display:none}" +
-      "@media(max-width:600px){#pf-radio-chip{left:12px;bottom:312px}}" +
       ".pf-radio-row{margin:12px 16px 0;display:flex}.pf-radio-pill{display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:8px 18px;border:0;border-radius:999px;" +
       "background:var(--pf-accent,#1db954);color:#04140a;font:700 14px system-ui;cursor:pointer;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}" +
       ".pf-radio-pill:hover{transform:scale(1.04)}.pf-radio-pill:active{transform:scale(.96)}.pf-radio-pill svg,.pf-radio-btn svg{width:20px;height:20px;flex:none}" +
@@ -79,9 +75,9 @@
         chip = document.createElement("button");
         chip.id = "pf-radio-chip"; chip.type = "button";
         chip.addEventListener("click", () => stop("Radio wyłączone"));
-        document.body.appendChild(chip);
+        (document.getElementById("pf-dock-tools") || document.body).appendChild(chip);
       }
-      chip.textContent = "◉ " + state.label + " ✕";
+      chip.textContent = state.label + " ✕";
       chip.title = "Wyłącz radio";
       chip.setAttribute("aria-label", state.label + ". Wyłącz radio");
     }

@@ -85,6 +85,7 @@
     <string name="download_refresh_no_changes">Nessun download mancante trovato.</string>
     <plurals name="download_refresh_removed">
         <item quantity="one">Rimosso %d download mancante.</item>
+        <item quantity="many">Rimossi %d download mancanti.</item>
         <item quantity="other">Rimossi %d download mancanti.</item>
     </plurals>
     <string name="download_refresh_button_content_description">Aggiorna gli elementi scaricati</string>
@@ -515,14 +516,17 @@
     <string name="widget_content_desc_repeat">Cambia modalità di ripetizione</string>
     <plurals name="home_sync_starred_albums_count">
         <item quantity="one">%d album da sincronizzare</item>
+        <item quantity="many">%d album da sincronizzare</item>
         <item quantity="other">%d album da sincronizzare</item>
     </plurals>
     <plurals name="home_sync_starred_artists_count">
         <item quantity="one">%d artista da sincronizzare</item>
+        <item quantity="many">%d artisti da sincronizzare</item>
         <item quantity="other">%d artisti da sincronizzare</item>
     </plurals>
     <plurals name="songs_download_started">
         <item quantity="one">Scaricando %d canzone</item>
+        <item quantity="many">Scaricando %d canzoni</item>
         <item quantity="other">Scaricando %d canzoni</item>
     </plurals>
     <string name="equalizer_fragment_title">Equalizzatore</string>
@@ -541,6 +545,7 @@
     <string name="menu_keep_synced_button">Mantieni sincronizzata</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Download di %d brano in corso</item>
+        <item quantity="many">Download di %d brani in corso</item>
         <item quantity="other">Download di %d brani in corso</item>
     </plurals>
     <string name="playlist_editor_hint">Trascina la maniglia per riordinare e tocca il cestino per rimuovere. Le modifiche non verranno inviate finché non salvi.</string>

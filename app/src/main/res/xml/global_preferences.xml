@@ -82,6 +82,12 @@
             android:title="@string/crash_pref_title"
             android:summary="@string/crash_pref_summary" />
 
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="piterfy_crash_reports_auto"
+            android:title="@string/crash_auto_title"
+            android:summary="@string/crash_auto_summary" />
+
         <Preference
             android:key="piterfy_cache_usage"
             android:title="@string/cacheu_pref_title"

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Waga pisma działa od Androida 9 (API 28); starsze wersje pomijają ten atrybut i biorą zwykły krój. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="InterFontFamily">
         <item name="android:fontFamily">@font/figtree_family</item>
     </style>
@@ -7,21 +8,21 @@
 
     <style name="HeadlineLarge" parent="InterFontFamily">
         <item name="android:textSize">30sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="HeadlineMedium" parent="InterFontFamily">
         <item name="android:textSize">24sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="HeadlineSmall" parent="InterFontFamily">
         <item name="android:textSize">22sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
@@ -29,73 +30,73 @@
 
     <style name="TitleLarge" parent="InterFontFamily">
         <item name="android:textSize">22sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="TitleMedium" parent="InterFontFamily">
         <item name="android:textSize">14sp</item>
-        <item name="android:textFontWeight">400</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
         <item name="android:textColor">@color/subtitleTextColor</item>
     </style>
 
     <style name="TitleSmall" parent="InterFontFamily">
         <item name="android:textSize">12sp</item>
-        <item name="android:textFontWeight">400</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
         <item name="android:textColor">@color/subtitleTextColor</item>
     </style>
 
 
     <style name="LabelExtraLarge" parent="InterFontFamily">
         <item name="android:textSize">22sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="LabelLarge" parent="InterFontFamily">
         <item name="android:textSize">18sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="LabelMedium" parent="InterFontFamily">
         <item name="android:textSize">14sp</item>
-        <item name="android:textFontWeight">500</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="LabelSmall" parent="InterFontFamily">
         <item name="android:textSize">12sp</item>
-        <item name="android:textFontWeight">400</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
         <item name="android:textColor">@color/subtitleTextColor</item>
     </style>
 
     <style name="LabelExtraSmall" parent="InterFontFamily">
         <item name="android:textSize">12sp</item>
-        <item name="android:textFontWeight">300</item>
+        <item name="android:textFontWeight" tools:targetApi="28">300</item>
         <item name="android:textColor">@color/subtitleTextColor</item>
     </style>
 
 
     <style name="BodyLarge" parent="InterFontFamily">
         <item name="android:textSize">24sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
         <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="BodyMedium" parent="InterFontFamily">
         <item name="android:textSize">14sp</item>
-        <item name="android:textFontWeight">500</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 
     <style name="BodySmall" parent="InterFontFamily">
         <item name="android:textSize">12sp</item>
-        <item name="android:textFontWeight">400</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
         <item name="android:textColor">@color/titleTextColor</item>
     </style>
 </resources>

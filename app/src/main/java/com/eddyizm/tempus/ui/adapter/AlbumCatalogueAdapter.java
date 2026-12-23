@@ -41,11 +41,11 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
                 currentFilter = "";   // Piterfy: po wyczyszczeniu szukania stary tekst nie wraca przy kolejnym odświeżeniu listy
                 filteredList.addAll(albumsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = com.eddyizm.tempus.util.PiterfyText.lower(constraint).trim();
                 currentFilter = filterPattern;
 
                 for (AlbumID3 item : albumsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    if (com.eddyizm.tempus.util.PiterfyText.lower(item.getName()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

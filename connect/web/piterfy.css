@@ -40,7 +40,6 @@ html:not([data-pf-light]) {
   --pf-card-hover: #282828;
   --pf-text: #ffffff;
   --pf-muted: #b3b3b3;
-  --pf-accent: var(--pf-accent);
   --pf-radius: 10px;
   background: var(--pf-bg) !important;
   color-scheme: dark;
@@ -359,7 +358,6 @@ html:not([data-pf-light])[data-pf-route="start"] #main-content {
 }
 #root .pf-login-card button[type="submit"] .MuiButton-label { color: inherit !important; }
 #root .pf-login-card button:focus-visible { outline: 2px solid #b5ffcb; outline-offset: 4px; }
-html[data-pf-route="login"] :is(#pf-lyrics-button, #pf-connect-button) { display: none !important; }
 
 .pf-login-lean, .pf-login-creature { transform-box: fill-box; transform-origin: center bottom; }
 .pf-login-lean { transform: rotate(var(--lean, 0deg)); transition: transform .25s ease-out; }

@@ -31,7 +31,7 @@
 
   // ── połysk podążający za kursorem (zmienne --pf-mx / --pf-my na elemencie pod kursorem) ──
   const SHEEN = ".pf-card, .pf-tile, .pf-chips a, .pf-banner, .MuiMenuItem-root, .music-player-panel, .MuiDrawer-paper, header.MuiAppBar-root, " +
-    ".MuiPopover-paper, .MuiDialog-paper, dialog, .pf-toast, .pf-library-button, #pf-lyrics-button, #pf-canvas-button";
+    ".MuiPopover-paper, .MuiDialog-paper, dialog, .pf-toast, .pf-library-button";
   let sheenFrame = 0, sheenEvent = null;
   document.addEventListener("pointermove", (event) => {
     if (!state.on || calm() || event.pointerType === "touch") return;

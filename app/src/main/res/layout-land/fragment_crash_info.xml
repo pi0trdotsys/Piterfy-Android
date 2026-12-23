@@ -74,6 +74,25 @@
                     android:text="@string/ca_info_button_restart"
                     tools:ignore="ButtonStyle" />
             </LinearLayout>
+
+        <!-- Piterfy: raport na własny serwer użytkownika, tylko po stuknięciu -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/crashInfoButtonSend"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/piterfy_space_s"
+            android:minHeight="@dimen/piterfy_touch_min"
+            android:text="@string/crash_send" />
+
+        <CheckBox
+            android:id="@+id/crashInfoAutoSend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:minHeight="@dimen/piterfy_touch_min"
+            android:text="@string/crash_auto_checkbox" />
         <TextView
             style="@style/LabelMedium"
             android:layout_width="wrap_content"

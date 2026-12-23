@@ -305,7 +305,7 @@ public class MusicUtil {
 
         value *= Long.signum(bytes);
 
-        return String.format("%.1f %ciB", value / 1024.0, ci.current());
+        return String.format(java.util.Locale.getDefault(), "%.1f %ciB", value / 1024.0, ci.current());
     }
 
     public static String passwordHexEncoding(String plainPassword) {
@@ -440,7 +440,7 @@ public class MusicUtil {
     // Inverse of audioFormatLabel. Null for an unrecognized format, so callers keep what they have.
     public static String audioMimeTypeForFormat(String format) {
         if (format == null) return null;
-        switch (format.toLowerCase()) {
+        switch (format.toLowerCase(java.util.Locale.ROOT)) {
             case "opus": return "audio/opus";
             case "aac": return "audio/aac";
             case "mp3": return "audio/mpeg";
@@ -466,7 +466,7 @@ public class MusicUtil {
     // player is actually decoding rather than the requested transcode preference. See #579.
     public static String audioFormatLabel(String sampleMimeType) {
         if (sampleMimeType == null) return null;
-        String mime = sampleMimeType.toLowerCase();
+        String mime = sampleMimeType.toLowerCase(java.util.Locale.ROOT);
         if (mime.contains("flac")) return "flac";
         if (mime.contains("opus")) return "opus";
         if (mime.contains("vorbis")) return "vorbis";
@@ -489,7 +489,7 @@ public class MusicUtil {
         if (decodedLabel == null || decodedLabel.isEmpty()) return false;
         if (sourceSuffix == null || sourceSuffix.isEmpty()) return false;
         if (decodedLabel.equalsIgnoreCase(sourceSuffix)) return false;
-        switch (sourceSuffix.toLowerCase()) {
+        switch (sourceSuffix.toLowerCase(java.util.Locale.ROOT)) {
             case "m4a":
             case "m4b":
             case "mp4":
@@ -582,7 +582,7 @@ public class MusicUtil {
     public static boolean isImageUrl(String url) {
         if (url == null || url.isEmpty())
             return false;
-        String path = url.toLowerCase().trim().split("\\?")[0];
+        String path = url.toLowerCase(java.util.Locale.ROOT).trim().split("\\?")[0];
 
         return path.endsWith(".jpg") || path.endsWith(".jpeg") ||
                 path.endsWith(".png") || path.endsWith(".webp") ||

@@ -133,3 +133,10 @@ test("kontrast: kolory stanu (ok, ostrzeżenie, błąd) czytelne na tle karty", 
   const get = (k) => new RegExp("--pf-" + k + ":\\s*(#[0-9a-fA-F]{6})").exec(css)[1];
   ["ok", "warn", "danger"].forEach((k) => assert.ok(ratio(get(k), "#181818") >= 4.5, k + " na karcie"));
 });
+
+test("żaden token nie wskazuje sam na siebie (cykl w CSS unieważnia zmienną: tak zniknął zielony kolor marki w domyślnym motywie)", () => {
+  files.forEach((f) => {
+    const cycle = stripped(f).match(/(--[\w-]+)\s*:\s*var\(\1\b[^)]*\)/);
+    assert.equal(cycle, null, f + ": " + (cycle && cycle[0]));
+  });
+});

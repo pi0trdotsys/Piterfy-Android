@@ -156,7 +156,7 @@ public class SleepTimerManager {
         long ms = getRemainingMs();
         long minutes = ms / 60_000;
         long seconds = (ms % 60_000) / 1000;
-        return String.format("%d:%02d", minutes, seconds);
+        return String.format(java.util.Locale.getDefault(), "%d:%02d", minutes, seconds);
     }
 
     /**

@@ -297,6 +297,8 @@
 	<string name="menu_keep_synced_button">Utrzymaj zsynchronizowanie</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Pobieranie %d utworu</item>
+        <item quantity="few">Pobieranie %d utworów</item>
+        <item quantity="many">Pobieranie %d utworów</item>
         <item quantity="other">Pobieranie %d utworów</item>
     </plurals>
     <string name="playlist_sort_pinned">Ulubione</string>
@@ -734,6 +736,8 @@
     </plurals>
     <plurals name="home_sync_starred_artists_count">
         <item quantity="one">%d wykonawca do zsynchronizowania</item>
+        <item quantity="few">%d wykonawców do zsynchronizowania</item>
+        <item quantity="many">%d wykonawców do zsynchronizowania</item>
         <item quantity="other">%d wykonawców do zsynchronizowania</item>
     </plurals>
     <plurals name="songs_download_started">
@@ -793,12 +797,11 @@
     <string name="ca_info_label">Informacja</string>
     <string name="ca_info_title">Piterfy przestał działać</string>
 	
-    <string name="ca_info_description">
-        Otwórz problem na GitHubie i załącz kopię raportu, aby pomóć rozwiązać ten problem.
-    </string>
-    <string name="ca_info_button_close">Zamknij aplikację</string>
-    <string name="ca_info_button_restart">Uruchom aplikację ponownie</string>
+    <string name="ca_info_description">Wyślij raport na swój serwer Piterfy albo skopiuj go w zakładce Eksportuj.</string>
+    <string name="ca_info_button_close">Zamknij</string>
+    <string name="ca_info_button_restart">Uruchom ponownie</string>
 
+    <string name="ca_info_device_info">O urządzeniu</string>
     <string name="ca_logs_label">Logi</string>
     <string name="ca_logs_title">Java Stack Trace</string>
     <string name="ca_logs_description">
@@ -809,7 +812,7 @@
     <string name="ca_export_toast_log_copied_to_clipboard">Skopiowano raport do schowka</string>
 
     <string name="ca_export_label">Eksportuj</string>
-    <string name="ca_export_title">Przechwycenie raportu</string>
+    <string name="ca_export_title">Eksport raportu</string>
     <string name="ca_export_description">
 		Informacje o  urządzeniu są dodawane przed wyeksportowanym raportem.\n\n
 		

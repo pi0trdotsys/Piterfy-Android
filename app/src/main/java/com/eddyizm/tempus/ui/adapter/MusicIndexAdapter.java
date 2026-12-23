@@ -17,7 +17,6 @@ import com.eddyizm.tempus.util.Constants;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 
 @UnstableApi
 public class MusicIndexAdapter extends RecyclerView.Adapter<MusicIndexAdapter.ViewHolder> implements FastScrollbar.BubbleTextGetter {
@@ -61,7 +60,7 @@ public class MusicIndexAdapter extends RecyclerView.Adapter<MusicIndexAdapter.Vi
 
     @Override
     public String getTextToShowInBubble(int pos) {
-        return artists != null && !artists.isEmpty() ? Character.toString(Objects.requireNonNull(artists.get(pos).getName().toUpperCase()).charAt(0)) : null;
+        return artists != null && !artists.isEmpty() ? com.eddyizm.tempus.util.PiterfyText.initial(artists.get(pos).getName()) : null;
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {

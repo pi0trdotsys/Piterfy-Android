@@ -14,6 +14,7 @@
         android:background="@drawable/piterfy_mode_badge" android:textColor="@color/piterfy_tv_on_accent" android:textSize="14sp"
         android:textStyle="bold" android:visibility="gone" />
     <LinearLayout
+        android:id="@+id/player_output_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -25,8 +26,9 @@
         android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:maxLines="2" android:ellipsize="end"
 
-            app:icon="@drawable/ic_lan_remote"
-            app:iconTint="@null"
+            app:icon="@drawable/piterfy_ic_out_phone"
+            app:iconTint="@color/piterfy_media_accent"
+            android:textColor="@color/piterfy_media_accent"
             app:iconGravity="textStart"
             android:minHeight="48dp"
             android:text="@string/lan_play_on" />

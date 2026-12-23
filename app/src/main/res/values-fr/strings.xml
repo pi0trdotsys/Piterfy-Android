@@ -122,6 +122,7 @@
     <string name="download_refresh_no_changes">Aucun téléchargement manquant détecté.</string>
     <plurals name="download_refresh_removed">
         <item quantity="one">%d téléchargement manquant retiré.</item>
+        <item quantity="many">%d téléchargements manquants retirés.</item>
         <item quantity="other">%d téléchargements manquants retirés.</item>
     </plurals>
     <string name="download_refresh_button_content_description">Rafraîchir les téléchargements</string>
@@ -172,6 +173,7 @@
     <string name="home_sync_starred_artists_subtitle">Pour certains de vos artistes favoris, il reste des titres à télécharger</string>
     <plurals name="home_sync_starred_songs_count">
         <item quantity="one">%d titre doit être synchronisé</item>
+        <item quantity="many">%d titres doivent être synchronisés</item>
         <item quantity="other">%d titres doivent être synchronisés</item>
     </plurals>
     <string name="home_title_best_of">Best of</string>
@@ -649,14 +651,17 @@
     <string name="widget_content_desc_repeat">Changer le mode de répétition</string>
     <plurals name="home_sync_starred_albums_count">
         <item quantity="one">%d album à synchroniser</item>
+        <item quantity="many">%d albums à synchroniser</item>
         <item quantity="other">%d albums à synchroniser</item>
     </plurals>
     <plurals name="home_sync_starred_artists_count">
         <item quantity="one">%d artiste à synchroniser</item>
+        <item quantity="many">%d artistes à synchroniser</item>
         <item quantity="other">%d artistes à synchroniser</item>
     </plurals>
     <plurals name="songs_download_started">
         <item quantity="one">Téléchargement de %d titre</item>
+        <item quantity="many">Téléchargement de %d titres</item>
         <item quantity="other">Téléchargement de %d titres</item>
     </plurals>
     <string name="equalizer_fragment_title">Égaliseur</string>
@@ -745,6 +750,7 @@
     <string name="menu_keep_synced_button">Garder synchronisée</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Téléchargement de %d titre en cours</item>
+        <item quantity="many">Téléchargement de %d titres en cours</item>
         <item quantity="other">Téléchargement de %d titres en cours</item>
     </plurals>
     <string name="playlist_editor_hint">Faites glisser la poignée pour réorganiser et touchez la corbeille pour supprimer. Rien n\'est envoyé avant l\'enregistrement.</string>

@@ -43,7 +43,9 @@ public class App extends Application {
                 .trackActivities(false) //default: false
                 .minTimeBetweenCrashesMs(3000) //default: 3000
                 .errorDrawable(R.drawable.ui_crash) //default: bug image
-                .restartActivity(null) //default: null (your app's launch activity)
+                // Piterfy: wprost, bo ikona startowa to alias (IconClassic…), a biblioteka szuka klasy o jego nazwie, nie znajduje jej
+                // i „Uruchom ponownie” na ekranie awarii samo kończyło się awarią
+                .restartActivity(com.eddyizm.tempus.ui.activity.MainActivity.class)
                 .errorActivity(CrashActivity.class) //default: null (default error activity)
                 .eventListener(null) //default: null
                 .customCrashDataCollector(null) //default: null
@@ -85,6 +87,7 @@ public class App extends Application {
             runStartupStep("reconcile", () -> com.eddyizm.tempus.service.PiterfyDownloadReconcileJob.schedule(context));   // uzgadnianie pobrań (Room, Media3): raz na dobę, tylko podczas ładowania
             runStartupStep("channels", () -> com.eddyizm.tempus.service.PiterfyNotifier.ensureChannels(context));   // kanały powiadomień o nowościach (osobne wyciszanie w systemie)
             runStartupStep("notify", () -> com.eddyizm.tempus.service.PiterfyNotifyJob.schedule(context));        // powiadomienia o nowościach: planuje albo usuwa zadanie wg ustawień
+            runStartupStep("crashreports", () -> com.eddyizm.tempus.util.PiterfyCrashReporter.sendPending(context));   // raporty awarii na własny serwer: tylko przy włączonym ustawieniu
             runStartupStep("killlog", () -> {                                                                     // dziennik „system ubił aplikację w tle” (historia zakończeń procesu)
                 com.eddyizm.tempus.util.PiterfyKillLog.scan(context);
                 com.eddyizm.tempus.util.PiterfyKillLog.scheduleHint(context);

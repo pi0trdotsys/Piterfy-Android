@@ -79,11 +79,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(songsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = com.eddyizm.tempus.util.PiterfyText.lower(constraint).trim();
                 currentFilter = filterPattern;
 
                 for (Child item : songsFull) {
-                    if (item.getTitle().toLowerCase().contains(filterPattern)) {
+                    if (com.eddyizm.tempus.util.PiterfyText.lower(item.getTitle()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

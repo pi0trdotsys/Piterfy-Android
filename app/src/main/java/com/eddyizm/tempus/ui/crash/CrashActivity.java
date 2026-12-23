@@ -122,7 +122,7 @@ public class CrashActivity extends AppCompatActivity {
     }
 
     private void setupBottomNav(BottomNavigationView nav) {
-        String toolbarTitle = "Crash Landing";
+        String toolbarTitle = getString(R.string.ca_info_title);
         nav.setOnNavigationItemSelectedListener(item -> {
             int itemId = item.getItemId();
             if (itemId == R.id.crash_nav_info) {

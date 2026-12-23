@@ -58,7 +58,7 @@ object PiterfySettingsGroups {
         keys(Group.ADVANCED,
             "network_ping_timeout_base", "image_size", "song_preload_buffer", "number_tracks_keep_in_queue",
             "custom_command_first_button", "custom_command_second_button", "audio_transcode_priority",
-            "audio_transcode_download_priority", "queue_syncing_countdown", "piterfy_crash_log")
+            "audio_transcode_download_priority", "queue_syncing_countdown", "piterfy_crash_log", "piterfy_crash_reports_auto")
         ).toMap()
 
     /** Prefiksy kluczy opcji dodawanych w nowszych wydaniach: trafiają do swojej grupy bez zmian w tej tabeli. */

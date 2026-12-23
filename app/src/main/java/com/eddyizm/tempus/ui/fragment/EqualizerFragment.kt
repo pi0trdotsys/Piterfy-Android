@@ -202,7 +202,7 @@ class EqualizerFragment : Fragment() {
                     if (freq % 1000 == 0) {
                         "${freq / 1000} kHz"
                     } else {
-                        String.format("%.1f kHz", freq / 1000f)
+                        String.format(java.util.Locale.getDefault(), "%.1f kHz", freq / 1000f)
                     }
                 } else {
                     "$freq Hz"

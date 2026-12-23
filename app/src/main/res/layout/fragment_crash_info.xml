@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Piterfy: przewijane, bo z przyciskiem wysyłki i zgodą treść nie mieści się na niskich telefonach. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     xmlns:tools="http://schemas.android.com/tools"
-    android:orientation="vertical">
+    android:fillViewport="true">
 
     <LinearLayout
         android:id="@+id/crash_info_fragment"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical">
 
@@ -43,7 +44,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_horizontal">
+            android:paddingHorizontal="@dimen/piterfy_space_l"
+            android:gravity="center">
 
             <Button
                 android:id="@+id/crashInfoButtonClose"
@@ -60,6 +62,25 @@
                 android:layout_marginStart="@dimen/piterfy_space_s"
                 tools:ignore="ButtonStyle"/>
         </LinearLayout>
+
+        <!-- Piterfy: raport na własny serwer użytkownika, tylko po stuknięciu -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/crashInfoButtonSend"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/piterfy_space_s"
+            android:minHeight="@dimen/piterfy_touch_min"
+            android:text="@string/crash_send" />
+
+        <CheckBox
+            android:id="@+id/crashInfoAutoSend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:minHeight="@dimen/piterfy_touch_min"
+            android:text="@string/crash_auto_checkbox" />
         <TextView
             style="@style/LabelMedium"
             android:layout_width="wrap_content"
@@ -78,4 +99,4 @@
             android:paddingBottom="@dimen/piterfy_space_20"/>
     </LinearLayout>
 
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

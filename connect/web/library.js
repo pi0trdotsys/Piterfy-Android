@@ -470,7 +470,7 @@
     const open=bar.querySelector('.pf-mobile-track');
     open.setAttribute('aria-label','Otwórz odtwarzacz: '+(song.title||''));
     open.querySelector('strong').textContent=song.title||'Wybierz utwór';
-    open.querySelector('small').textContent=(song.artist||'')+(remote?.remote?' · '+remote.output:'');
+    open.querySelector('small').textContent=song.artist||'';
     const cover=!remote?.remote&&item?.cover;
     const art=open.querySelector('img');
     const holder=!cover&&window.PiterfyCoverCore?window.PiterfyCoverCore.dataUri({title:song.album||song.title||'',kind:window.PiterfyMediaKinds&&window.PiterfyMediaKinds.isPodcast(song)?'podcast':'music'}):'';  // brak okładki: zamiennik zamiast pustego miejsca

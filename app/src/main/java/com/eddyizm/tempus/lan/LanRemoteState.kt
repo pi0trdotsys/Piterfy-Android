@@ -5,6 +5,8 @@ data class LanRemoteState(
     val active: Boolean = false,
     val connected: Boolean = false,
     val name: String = "",
+    /** Rodzaj urządzenia Connect (`web`, `wear`, `android`); pusty dla urządzenia w sieci LAN. */
+    val kind: String = "",
     val title: String = "",
     val artist: String = "",
     val album: String = "",

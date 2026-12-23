@@ -123,6 +123,7 @@
     <string name="download_refresh_no_changes">No s\'ha trobat cap baixada que falti.</string>
     <plurals name="download_refresh_removed">
         <item quantity="one">S\'ha suprimit %d baixada que faltava.</item>
+        <item quantity="many">S\'han suprimit %d baixades que faltaven.</item>
         <item quantity="other">S\'han suprimit %d baixades que faltaven.</item>
     </plurals>
     <string name="download_refresh_button_content_description">Actualitza els elements baixats</string>
@@ -173,6 +174,7 @@
     <string name="home_sync_starred_artists_subtitle">Teniu artistes amb estrella amb música sense baixar</string>
     <plurals name="home_sync_starred_songs_count">
         <item quantity="one">Cal sincronitzar %d cançó</item>
+        <item quantity="many">Cal sincronitzar %d cançons</item>
         <item quantity="other">Cal sincronitzar %d cançons</item>
     </plurals>
     <string name="home_title_best_of">El millor de</string>
@@ -499,7 +501,7 @@
     <string name="settings_summary_loudness">Permet corregir el volum dels dispositius de reproducció d\'àudio (p. ex., altaveus).\n\nEs recomana -6 per al ReplayGain per a evitar conflictes amb la prevenció de la saturació.</string>
     <string name="settings_summary_scrobble">L\'anàlisi musical és una característica que permet al vostre dispositiu enviar informació sobre les cançons que escolteu al servidor de música. Aquesta informació ajuda a crear recomanacions personalitzades a partir de les vostres preferències musicals.</string>
     <string name="settings_summary_share">Permet que l\'usuari comparteixi música mitjançant un enllaç. El servidor ha de ser compatible i tenir habilitada aquesta característica i es limita a pistes individuals, àlbums i llistes de reproducció.</string>
-    <string name="settings_summary_syncing">Retorna l\'estat de la cua de reproducció per a aquest usuari. Això inclou les pistes a la cua de reproducció, la pista en reproducció actualment i la posició de la pista. El servidor ha de ser compatible amb aquesta característica.\n*Aquest paràmetre no funciona al 100% en tots els servidors/dispositius.</string>
+    <string name="settings_summary_syncing" formatted="false">Retorna l\'estat de la cua de reproducció per a aquest usuari. Això inclou les pistes a la cua de reproducció, la pista en reproducció actualment i la posició de la pista. El servidor ha de ser compatible amb aquesta característica.\n*Aquest paràmetre no funciona al 100% en tots els servidors/dispositius.</string>
     <string name="settings_summary_streaming_cache_size">%1$s \nEn ús actualment:   %2$s MiB</string>
     <string name="settings_summary_transcoding">Es dona prioritat al mode de transcodificació. Si s\'estableix en «Reproducció directa», la taxa de bits del fitxer no canviarà.</string>
     <string name="settings_summary_transcoding_download">Baixa el contingut multimèdia transcodificat. Si s\'habilita, no es farà servir l\'extrem de baixada, sinó els paràmetres següents. \n\nSi s\'estableix «Format de transcodificació per a les baixades» en «Baixada directa», la taxa de bits del fitxer no canviarà.</string>
@@ -654,14 +656,17 @@
     <string name="widget_content_desc_repeat">Canvia el mode de repetició</string>
     <plurals name="home_sync_starred_albums_count">
         <item quantity="one">Se sincronitzarà %d àlbum</item>
+        <item quantity="many">Se sincronitzaran %d àlbums</item>
         <item quantity="other">Se sincronitzaran %d àlbums</item>
     </plurals>
     <plurals name="home_sync_starred_artists_count">
         <item quantity="one">Se sincronitzarà %d artista</item>
+        <item quantity="many">Se sincronitzaran %d artistes</item>
         <item quantity="other">Se sincronitzaran %d artistes</item>
     </plurals>
     <plurals name="songs_download_started">
         <item quantity="one">S\'està baixant %d cançó</item>
+        <item quantity="many">S\'estan baixant %d cançons</item>
         <item quantity="other">S\'estan baixant %d cançons</item>
     </plurals>
     <string name="equalizer_fragment_title">Equalitzador</string>
@@ -749,6 +754,7 @@
     <string name="menu_keep_synced_button">Mantén sincronitzada</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">S\'està baixant %d pista</item>
+        <item quantity="many">S\'estan baixant %d pistes</item>
         <item quantity="other">S\'estan baixant %d pistes</item>
     </plurals>
     <string name="playlist_editor_hint">Arrossega l\'ansa per reordenar i toca la paperera per suprimir. No s\'enviarà res fins que desis.</string>

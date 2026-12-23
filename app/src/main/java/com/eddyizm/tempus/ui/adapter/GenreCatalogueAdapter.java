@@ -30,10 +30,10 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(genresFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = com.eddyizm.tempus.util.PiterfyText.lower(constraint).trim();
 
                 for (Genre item : genresFull) {
-                    if (item.getGenre().toLowerCase().contains(filterPattern)) {
+                    if (com.eddyizm.tempus.util.PiterfyText.lower(item.getGenre()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

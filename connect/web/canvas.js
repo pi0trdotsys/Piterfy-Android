@@ -270,9 +270,10 @@
     css.rel = 'stylesheet'; css.href = UI + 'canvas.css' + (VERSION ? '?v=' + VERSION : '');
     document.head.appendChild(css);
     button = document.createElement('button');
-    button.type = 'button'; button.id = 'pf-canvas-button'; button.textContent = '◉ Teraz gra'; button.hidden = true;
+    button.type = 'button'; button.id = 'pf-canvas-button'; button.title = 'Teraz gra na pełnym ekranie'; button.hidden = true;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><span>Teraz gra</span>';
     button.addEventListener('click', open);
-    document.body.appendChild(button);
+    (document.getElementById('pf-dock-tools') || document.body).appendChild(button);
     setInterval(() => { button.hidden = !current(); }, 1500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
   }

@@ -797,9 +797,9 @@
 
     <string name="ca_info_label">Info</string>
     <string name="ca_info_title">Piterfy Crashed</string>
-    <string name="ca_info_device_info" translatable="false">Device Information</string>
+    <string name="ca_info_device_info">Device Information</string>
     <string name="ca_info_description">
-        Please open an issue on GitHub and include a copy of the crash report to address it.
+        Send the report to your Piterfy server, or copy it from the Export tab.
     </string>
     <string name="ca_info_button_close">Close app</string>
     <string name="ca_info_button_restart">Restart app</string>
@@ -814,7 +814,7 @@
     <string name="ca_export_toast_log_copied_to_clipboard">Report copied to clipboard</string>
 
     <string name="ca_export_label">Export</string>
-    <string name="ca_export_title">Report retrival</string>
+    <string name="ca_export_title">Report export</string>
     <string name="ca_export_description">
         Device information is prepended to the exported report.\n\n
 

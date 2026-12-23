@@ -64,7 +64,7 @@
     <string name="lan_search_again">Wyszukaj ponownie, aby odświeżyć dostępne odbiorniki.</string>
     <string name="lan_unknown_device">Nieznane urządzenie</string>
     <string name="lan_name_required">Wpisz nazwę urządzenia 1–40 znaków.</string>
-    <string name="piterfy_connect_playing_on">Gra na: %1$s</string>
+    <string name="piterfy_connect_playing_on">Odtwarzane na: %1$s</string>
     <string name="piterfy_connect_paused_on">Wstrzymane na: %1$s</string>
-    <string name="piterfy_connect_computer">komputerze</string>
+    <string name="piterfy_connect_computer">Komputer</string>
 </resources>

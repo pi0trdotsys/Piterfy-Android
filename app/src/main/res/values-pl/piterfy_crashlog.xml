@@ -2,9 +2,9 @@
 <!-- Piterfy: „Dziennik awarii” (ostatnie nieobsłużone wyjątki, tylko lokalnie). -->
 <resources>
     <string name="crash_pref_title">Dziennik awarii</string>
-    <string name="crash_pref_summary">Ostatnie awarie aplikacji, zapisane tylko na tym telefonie</string>
+    <string name="crash_pref_summary">Ostatnie awarie aplikacji zapisane na tym telefonie</string>
     <string name="crash_title">Dziennik awarii</string>
-    <string name="crash_explain">Ostatnie awarie aplikacji zapisane na tym telefonie. Nic nie jest wysyłane: skopiuj tekst i przekaż go sam. Hasła, tokeny i parametry zapytań są usuwane.</string>
+    <string name="crash_explain">Ostatnie awarie aplikacji zapisane na tym telefonie. Możesz skopiować tekst albo wysłać go na swój serwer Piterfy. Hasła, tokeny i parametry zapytań są przedtem usuwane.</string>
     <string name="crash_empty">Brak zapisanych awarii</string>
     <string name="crash_entry">%1$s · %2$s</string>
     <string name="crash_copy">Kopiuj</string>
@@ -14,4 +14,12 @@
     <string name="crash_copy_failed">Nie udało się skopiować dziennika awarii</string>
     <string name="crash_cleared">Wyczyszczono dziennik awarii</string>
     <string name="crash_read_failed">Nie udało się odczytać dziennika awarii</string>
+    <string name="crash_auto_title">Wysyłaj raporty awarii na mój serwer</string>
+    <string name="crash_auto_summary">Po awarii raport trafia na serwer Piterfy, na którym jesteś zalogowany, i nigdzie indziej</string>
+    <string name="crash_send">Wyślij na mój serwer</string>
+    <string name="crash_sending">Wysyłam…</string>
+    <string name="crash_sent">Wysłano raport awarii na Twój serwer</string>
+    <string name="crash_send_failed">Nie udało się wysłać raportu. Nadal jest zapisany na telefonie.</string>
+    <string name="crash_send_nothing">Nie ma czego wysłać</string>
+    <string name="crash_auto_checkbox">Następne wysyłaj automatycznie</string>
 </resources>

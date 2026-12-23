@@ -1941,7 +1941,7 @@
 // piterfy-status-loader-end
 
 // piterfy-connect-loader
-;(() => { const s = document.createElement("script"); s.src = "/piterfy-ui/connect.js?v=20261104-204612"; document.head.appendChild(s); })();
+;(() => { const s = document.createElement("script"); s.src = "/piterfy-ui/connect.js?v=20261223-1"; document.head.appendChild(s); })();
 
 // piterfy-lyrics-loader
 ;(() => {
@@ -1954,7 +1954,7 @@
 })();
 
 // piterfy-miniplayer-loader
-;(() => { if (document.documentElement.hasAttribute('data-pf-lite')) return; const s = document.createElement('script'); s.src = '/piterfy-ui/miniplayer.js?v=20261022-205640'; document.head.appendChild(s); })();
+;(() => { if (document.documentElement.hasAttribute('data-pf-lite')) return; const s = document.createElement('script'); s.src = '/piterfy-ui/miniplayer.js?v=20261223-1'; document.head.appendChild(s); })();
 
 
 
@@ -2212,7 +2212,7 @@
 // piterfy-lite-loader-end
 
 // piterfy-library-loader
-;(() => { const s = document.createElement('script'); s.src = '/piterfy-ui/library.js?v=20261104-204612'; document.head.appendChild(s); })();
+;(() => { const s = document.createElement('script'); s.src = '/piterfy-ui/library.js?v=20261223-1'; document.head.appendChild(s); })();
 // piterfy-library-loader-end
 
 

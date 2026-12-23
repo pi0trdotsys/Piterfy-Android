@@ -22,4 +22,6 @@
     <!-- Piterfy: wysokość karty sterowania w pełnym odtwarzaczu w poziomie (layout-land/inner_fragment_player_controller.xml): telefon ma
          w poziomie ~400dp, a karta potrzebuje ~370dp; dodatki Piterfy są pod nią i się przewijają. Tablet ma więcej miejsca (values-sw600dp). -->
     <dimen name="piterfy_player_land_card_height">376dp</dimen>
+    <dimen name="piterfy_output_icon">14dp</dimen>
+    <dimen name="piterfy_output_strip">24dp</dimen>
 </resources>

@@ -87,8 +87,8 @@
             android:insetBottom="0dp"
             app:cornerRadius="30dp"
             app:tint="?attr/colorOnPrimaryContainer"
-            tools:layout_editor_absoluteX="36dp"
-            tools:layout_editor_absoluteY="2dp" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -96,7 +96,10 @@
         android:id="@+id/player_media_cover_view_pager"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_margin="@dimen/piterfy_space_m"
+        android:layout_marginStart="@dimen/piterfy_space_m"
+        android:layout_marginTop="@dimen/piterfy_space_m"
+        android:layout_marginEnd="@dimen/piterfy_space_m"
+        android:layout_marginBottom="@dimen/piterfy_touch_min"
         android:clipToPadding="false"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/vertical_guideline"

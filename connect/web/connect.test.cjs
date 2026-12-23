@@ -17,7 +17,8 @@ function start({ stored = {}, server, playing = false, gesture = true }) {
   const store = { getState: () => ({ player: { queue: [track], current: track, mode: "order" } }), dispatch() {} };
   const element = () => {
     const el = { dataset: {}, open: false, textContent: "", children: [], appendChild(c) { this.children.push(c); },
-      addEventListener() {}, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [], replaceChildren() {} };
+      handlers: {}, addEventListener(name, fn) { this.handlers[name] = fn; }, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [], replaceChildren() { this.children = []; }, showModal() { this.open = true; }, close() { this.open = false; },
+      append(...c) { this.children.push(...c); } };
     elements.push(el);
     return el;
   };
@@ -47,6 +48,10 @@ function start({ stored = {}, server, playing = false, gesture = true }) {
   vm.runInContext(source, context);
   return {
     calls, audio, storage,
+    dock: () => elements.find((e) => e.id === "pf-dock"),
+    undo: () => elements.find((e) => e.id === "pf-dock-undo"),
+    click: async (el) => { el.handlers.click(); await flush(); },
+    rows: () => elements.filter((e) => e.className === "pf-connect-device"),
     button: () => elements.find((e) => e.id === "pf-connect-button"),
     async tick() { await flush(); timers.splice(0).forEach((fn) => fn()); await flush(); },
     async userPlays() { audio.paused = false; listeners.play({ target: audio }); await flush(); },
@@ -60,7 +65,7 @@ test("po zalogowaniu włącza się sam i pokazuje, gdzie i co gra", async () => 
   const tab = start({ server: () => state({ owner: "phone", playing: true }) });
   await flush();
   assert.equal(tab.calls[0].kind, "poll");
-  assert.equal(tab.button().textContent, "◉ Gra na: Telefon · Na telefonie");
+  assert.equal(tab.button().textContent, "Odtwarzane na: Telefon · Na telefonie");
 });
 
 test("zapamiętane wyłączenie i brak logowania zostawiają Connect wyłączony", async () => {
@@ -97,4 +102,57 @@ test("▶ przy grającym innym urządzeniu nie odbiera mu sesji", async () => {
   await tab.userPlays();
   assert.equal(tab.audio.paused, true);
   assert.ok(!tab.calls.some((c) => c.kind === "command"));
+});
+
+test("pasek „Odtwarzane na” jest zawsze, także gdy nic nie gra albo Connect jest wyłączony", async () => {
+  const idle = start({ server: () => state({}) });
+  await idle.tick();
+  assert.equal(idle.button().textContent, "Odtwarzane na: Ten komputer");
+  const off = start({ stored: { "pf-connect-off": "1" }, server: () => state({}) });
+  await off.tick();
+  assert.equal(off.button().textContent, "Odtwarzane na: Ten komputer");
+  assert.ok(off.dock(), "pasek istnieje");
+});
+
+test("wstrzymane inne urządzenie jest nazwane, a brak sieci przy lokalnym graniu nie zastępuje nazwy urządzenia", async () => {
+  const paused = start({ server: () => state({ owner: "phone" }) });
+  await flush();
+  assert.equal(paused.button().textContent, "Wstrzymano na: Telefon · Na telefonie");
+  let down = false;
+  const tab = start({ server: () => { if (down) throw new TypeError("Failed to fetch"); return state({}); } });
+  await flush(); down = true; await tab.tick();
+  assert.equal(tab.button().textContent, "Odtwarzane na: Ten komputer");
+});
+
+test("przeniesienie: od razu „Przenoszę na”, po potwierdzeniu nazwa celu i „Cofnij”, które wraca na poprzednie urządzenie", async () => {
+  let owner = "phone", pending = null, n = 0;
+  const devices = [{ id: "phone", name: "Telefon", online: true }, { id: "watch", name: "Zegarek", online: true }];
+  const tab = start({ server: (kind, body) => {
+    if (kind === "command") pending = { id: "p", from: owner, to: body.target };
+    else if (pending) { owner = pending.to; pending = null; }
+    return state({ owner, pending, playing: true, devices, version: "v" + n++ });
+  } });
+  await flush();
+  await tab.click(tab.button());
+  tab.rows().at(-1).handlers.click();                    // wiersz „Zegarek”, w trakcie odpytywania albo nie
+  assert.equal(tab.button().textContent, "Przenoszę na: Zegarek…");
+  await flush();
+  assert.equal(tab.button().textContent, "Przenoszę na: Zegarek…");
+  assert.equal(tab.undo().hidden, true);
+  await tab.tick();
+  assert.equal(tab.button().textContent, "Odtwarzane na: Zegarek · Na telefonie");
+  assert.equal(tab.undo().hidden, false);
+  await tab.click(tab.undo());
+  assert.equal(tab.calls.at(-1).body.target, "phone");
+  await tab.tick();
+  assert.equal(tab.button().textContent, "Odtwarzane na: Telefon · Na telefonie");
+  assert.equal(tab.undo().hidden, true, "cofnięcia nie cofamy w kółko");
+});
+
+test("na stronie nie ma pływających pigułek: narzędzia siedzą w jednym pasku", () => {
+  const css = fs.readdirSync(__dirname).filter((f) => f.endsWith(".css")).map((f) => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n");
+  for (const id of ["pf-connect-button", "pf-lyrics-button", "pf-canvas-button", "pf-transcript-button", "pf-radio-chip"])
+    assert.ok(!new RegExp("#" + id + "[^{}]*\\{[^}]*position:\\s*fixed").test(css), id);
+  for (const f of ["lyrics.js", "canvas.js", "transcript.js", "radio.js"])
+    assert.ok(fs.readFileSync(path.join(__dirname, f), "utf8").includes("pf-dock-tools"), f);
 });

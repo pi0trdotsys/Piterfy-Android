@@ -30,10 +30,10 @@ public class PodcastChannelCatalogueAdapter extends RecyclerView.Adapter<Podcast
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(podcastChannelsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = com.eddyizm.tempus.util.PiterfyText.lower(constraint).trim();
 
                 for (PodcastChannel item : podcastChannelsFull) {
-                    if (item.getTitle().toLowerCase().contains(filterPattern)) {
+                    if (com.eddyizm.tempus.util.PiterfyText.lower(item.getTitle()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

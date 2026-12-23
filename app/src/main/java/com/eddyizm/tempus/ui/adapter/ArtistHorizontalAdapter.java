@@ -38,11 +38,11 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(artistsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = com.eddyizm.tempus.util.PiterfyText.lower(constraint).trim();
                 currentFilter = filterPattern;
 
                 for (ArtistID3 item : artistsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    if (com.eddyizm.tempus.util.PiterfyText.lower(item.getName()).contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }

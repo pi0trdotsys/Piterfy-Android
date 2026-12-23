@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="piterfy_output_connecting">Łączę z: %1$s…</string>
+    <string name="piterfy_output_moving">Przenoszę na: %1$s…</string>
+    <string name="piterfy_output_change">%1$s. Zmień urządzenie</string>
+
+    <string name="piterfy_devices_title">Urządzenie odtwarzania</string>
+    <string name="piterfy_devices_other">Inne urządzenia</string>
+    <string name="piterfy_devices_empty">Brak innych urządzeń. Otwórz Piterfy na zegarku albo w przeglądarce.</string>
+    <string name="piterfy_devices_off">Włącz Connect, aby zobaczyć urządzenia zalogowane na Twoje konto.</string>
+    <string name="piterfy_devices_searching">Szukam urządzeń…</string>
+    <string name="piterfy_devices_play_here">Odtwarzaj tutaj</string>
+    <string name="piterfy_devices_play_there">Przenieś odtwarzanie</string>
+    <string name="piterfy_devices_moving">Przenoszę…</string>
+    <string name="piterfy_devices_offline">Niedostępne</string>
+    <string name="piterfy_devices_share_queue">Udostępnij obecną kolejkę</string>
+    <string name="piterfy_devices_lan">Urządzenia w sieci lokalnej</string>
+    <string name="piterfy_devices_lan_release">Przestań sterować tym urządzeniem</string>
+    <string name="piterfy_devices_connect">Piterfy Connect</string>
+    <string name="piterfy_devices_connect_summary">Widzisz i sterujesz muzyką na wszystkich swoich urządzeniach</string>
+    <string name="piterfy_devices_volume">Głośność na: %1$s</string>
+    <string name="piterfy_devices_volume_value">%1$s: głośność %2$d%%</string>
+    <string name="piterfy_devices_move_failed">Urządzenie nie odpowiedziało. Odtwarzanie jest wstrzymane.</string>
+
+    <string name="piterfy_queue_shuffle">Pomieszaj</string>
+    <string name="piterfy_queue_save">Zapisz</string>
+    <string name="piterfy_queue_more">Więcej akcji kolejki</string>
+    <string name="piterfy_queue_menu_energy">Ułóż po energii</string>
+    <string name="piterfy_queue_menu_history">Historia odtwarzania</string>
+    <string name="piterfy_queue_menu_download">Pobierz wszystko</string>
+    <string name="piterfy_queue_menu_load">Wczytaj kolejkę zapisaną na serwerze</string>
+    <string name="piterfy_queue_menu_clear">Wyczyść nadchodzące</string>
+    <string name="piterfy_queue_empty">Kolejka jest pusta</string>
+    <string name="piterfy_queue_all_downloaded">Wszystkie utwory są już pobrane</string>
+    <string name="piterfy_queue_download_unavailable">Pobieranie jest teraz niedostępne</string>
+    <string name="piterfy_queue_loaded">Wczytano kolejkę</string>
+    <string name="piterfy_queue_none_saved">Nie ma zapisanej kolejki</string>
+</resources>

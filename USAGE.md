@@ -382,7 +382,7 @@ While music plays, the page takes the colour of the playing cover: the top of th
 
 **Liquid Glass (web)**
 
-In **Wygląd Piterfy** (user menu) switch on **Liquid Glass** and set its strength: the side panel, top bar, player bar, queue, menus, dialogs and floating buttons turn into frosted, translucent glass with a bright edge and a sheen that follows the pointer, cards and tiles get a glassy fill, slow coloured glows drift behind the app, and the interface gets spring animations (pressing cards and buttons, pop-in menus and dialogs, a sliding selection pill in the side panel, a blur-in when you change pages, a breathing glow on the player bar while music plays). It works with every colour theme, including the occasion themes, and stays on after a reload. Browsers without background blur show plain solid panels instead.
+In **Wygląd Piterfy** (user menu) switch on **Liquid Glass** and set its strength: the side panel, top bar, player bar, queue, menus and dialogs turn into frosted, translucent glass with a bright edge and a sheen that follows the pointer, cards and tiles get a glassy fill, slow coloured glows drift behind the app, and the interface gets spring animations (pressing cards and buttons, pop-in menus and dialogs, a sliding selection pill in the side panel, a blur-in when you change pages, a breathing glow on the player bar while music plays). It works with every colour theme, including the occasion themes, and stays on after a reload. Browsers without background blur show plain solid panels instead.
 
 **Soundtracki z gier i miksy według pochodzenia**
 
@@ -693,7 +693,7 @@ Each account may request eight acquisition batches per hour, with up to five new
 
 ### Piterfy lyrics
 
-Open the full Android player and select the lyrics icon. In the browser, use **â™« Tekst**. Timed lyrics highlight the current line and follow playback. Tap a line to seek, scroll to read ahead, then use **WrĂłÄ‡ do tekstu** to resume following. The timing button adjusts synchronization in half-second steps and remembers the correction for that song.
+Open the full Android player and select the lyrics icon. In the browser, use **Tekst** in the bottom strip. Timed lyrics highlight the current line and follow playback. Tap a line to seek, scroll to read ahead, then use **WrĂłÄ‡ do tekstu** to resume following. The timing button adjusts synchronization in half-second steps and remembers the correction for that song.
 
 **Offline** saves lyrics on Android. Library lyrics are preferred; if missing, Piterfy looks up the exact recording on LRCLIB using song metadata. Availability and timing depend on the source. Plain lyrics are displayed without invented timestamps.
 
@@ -703,7 +703,9 @@ Phone, watch and browser signed in to the same server account share one queue, o
 Connect is on by default on Android, on the watch and in the browser (after sign-in); turn it off in the device picker or the browser Connect panel.
 
 - Press play on a device when nothing else is active and it becomes the active device.
-- While another device plays, the phone mini player says where (**Gra na: …**) and controls it, the watch home screen shows it, and the browser button shows the device and track; use the device picker (**Przenieś tutaj**) to move playback to the phone.
+- The bottom line always says where the sound comes from: **Odtwarzane na: …** under the phone mini player and at the bottom of the full player, and in one strip at the very bottom of the website. It names this phone, headphones, a speaker or the other device; paused elsewhere reads **Wstrzymano na: …**. Tap it to change the device.
+- In the device window tap a whole row to move playback. The line reads **Przenoszę na: …** straight away, and once the other device confirms, **Cofnij** brings playback back to where it was. The slider sets the other device's volume; on the phone the volume keys do the same.
+- The website strip also holds **Tekst**, **Teraz gra**, **Transkrypcja** and the radio switch, which used to float over the page. In Lite mode it stays under the player bar; on screens lower than 700 px the opened full-screen player covers it.
 - If the other device is paused, pressing play on headphones, in the car or in the notification plays on the phone.
 - A device is listed only while Piterfy is open or playing on it, so open Piterfy on the watch to move playback there.
 - A device that loses the network keeps playing what it has.
@@ -1069,10 +1071,11 @@ Po dwóch zatrzymaniach w tygodniu aplikacja raz na dwa tygodnie podpowie to sam
 Gdy aplikacja się wywróci (nieobsłużony wyjątek), Piterfy zapisuje na telefonie krótki wpis: datę, wątek, klasę wyjątku, komunikat i skrócony ślad stosu (do 5 tys. znaków, z początkiem i z końcem, żeby zostało miejsce awarii i przyczyna „Caused by”).
 **Ustawienia → Zaawansowane → Dziennik awarii** pokazuje ostatnie 15 awarii (data, klasa, komunikat). **Kopiuj** wkłada cały dziennik do schowka razem z wersją aplikacji i modelem telefonu, żeby można go było wkleić do zgłoszenia; **Wyczyść** usuwa wpisy (z „Cofnij”).
 
-- **Nic nie jest wysyłane.** Dziennik leży w jednym pliku w pamięci aplikacji; tekst opuszcza telefon dopiero wtedy, gdy sam go skopiujesz. Nie ma nowych uprawnień.
+- **Bez zgody nic nie jest wysyłane.** Dziennik leży w jednym pliku w pamięci aplikacji. Raport trafia tylko na serwer Piterfy, na którym jesteś zalogowany (HTTPS), i tylko gdy stukniesz **Wyślij na mój serwer** (dziennik albo ekran awarii) lub włączysz **Ustawienia → Zaawansowane → Wysyłaj raporty awarii na mój serwer** (domyślnie wyłączone; wtedy idzie przy następnym starcie aplikacji). Raport zawiera wersję aplikacji i Androida, model telefonu, klasę wyjątku, komunikat i ślad stosu; bez identyfikatorów urządzenia. Nie ma nowych uprawnień.
+- **Na serwerze** raporty są w `discover/state/connect/crash-<skrót konta>.json` (100 najnowszych na konto, najwyżej 60 nowych na godzinę, powtórki pomijane, sekrety maskowane drugi raz). Zestawienie, najczęstsze na górze: `docker exec piterfy-connect python /app/crash_core.py`.
 - **Sekrety są usuwane przed zapisem:** zapytania w adresach URL (`?u=…&t=…&s=…`), loginy w adresie, nagłówki `Authorization` i `Cookie`, tokeny `Bearer`/`Basic` oraz parametry `u=`, `t=`, `s=`, `p=`, `token=`, `apiKey=`, `password=` zamieniają się na `[redacted]`.
-- **Ekran awarii działa jak dotąd.** Dziennik zawija obsługę z CustomActivityOnCrash i zawsze oddaje jej ten sam wyjątek; błąd zapisu dziennika nigdy nie zastępuje prawdziwej awarii.
-- **Czego tu nie ma:** awarie natywne (SIGSEGV), brak odpowiedzi aplikacji (ANR) i zabicie procesu przez system, bo to nie są wyjątki Javy; zabicia są w oknie **Praca w tle**. Nie sprawdzono na prawdziwej awarii na urządzeniu.
+- **Ekran awarii** pozwala wysłać raport, włączyć automatyczne wysyłanie i uruchomić aplikację ponownie (wcześniej ten ostatni przycisk sam kończył się awarią). Dziennik zawija obsługę z CustomActivityOnCrash i zawsze oddaje jej ten sam wyjątek; błąd zapisu dziennika nigdy nie zastępuje prawdziwej awarii.
+- **Czego tu nie ma:** awarie natywne (SIGSEGV), brak odpowiedzi aplikacji (ANR) i zabicie procesu przez system, bo to nie są wyjątki Javy; zabicia są w oknie **Praca w tle**. Sprawdzono na emulatorze (awaria wywołana z adb), nie na fizycznym telefonie.
 ## Diagnostyka głównego wątku: StrictMode (Piterfy, tylko debug)
 
 - **Co to jest.** W buildach debug aplikacja włącza StrictMode i tylko loguje: odczyty i zapisy dysku, sieć na głównym wątku oraz niezamknięte strumienie, bazy i wycieki aktywności. W wydaniu nie robi nic.

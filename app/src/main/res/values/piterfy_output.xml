@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Piterfy: stały napis „Odtwarzane na”, okno urządzeń (Connect) i pasek akcji kolejki. Polski odpowiednik: values-pl/piterfy_output.xml -->
+<resources>
+    <item name="piterfy_output_line" type="id" />
+
+    <string name="piterfy_output_connecting">Connecting to %1$s…</string>
+    <string name="piterfy_output_moving">Moving to %1$s…</string>
+    <string name="piterfy_output_change">%1$s. Change device</string>
+
+    <string name="piterfy_devices_title">Playback device</string>
+    <string name="piterfy_devices_other">Other devices</string>
+    <string name="piterfy_devices_empty">No other devices. Open Piterfy on your watch or in a browser.</string>
+    <string name="piterfy_devices_off">Turn on Connect to see devices signed in to your account.</string>
+    <string name="piterfy_devices_searching">Looking for devices…</string>
+    <string name="piterfy_devices_play_here">Play here</string>
+    <string name="piterfy_devices_play_there">Move playback here</string>
+    <string name="piterfy_devices_moving">Moving…</string>
+    <string name="piterfy_devices_offline">Offline</string>
+    <string name="piterfy_devices_share_queue">Share the current queue</string>
+    <string name="piterfy_devices_lan">Devices on the local network</string>
+    <string name="piterfy_devices_lan_release">Stop controlling this device</string>
+    <string name="piterfy_devices_connect">Piterfy Connect</string>
+    <string name="piterfy_devices_connect_summary">See and control playback on all your devices</string>
+    <string name="piterfy_devices_volume">Volume on %1$s</string>
+    <string name="piterfy_devices_volume_value">%1$s: volume %2$d%%</string>
+    <string name="piterfy_devices_move_failed">The device did not respond. Playback was paused.</string>
+
+    <string name="piterfy_queue_shuffle">Shuffle</string>
+    <string name="piterfy_queue_save">Save</string>
+    <string name="piterfy_queue_more">More queue actions</string>
+    <string name="piterfy_queue_menu_energy">Arrange by energy</string>
+    <string name="piterfy_queue_menu_history">Playback history</string>
+    <string name="piterfy_queue_menu_download">Download all</string>
+    <string name="piterfy_queue_menu_load">Load the queue saved on the server</string>
+    <string name="piterfy_queue_menu_clear">Clear upcoming</string>
+    <string name="piterfy_queue_empty">The queue is empty</string>
+    <string name="piterfy_queue_all_downloaded">All tracks are already downloaded</string>
+    <string name="piterfy_queue_download_unavailable">Downloads are unavailable right now</string>
+    <string name="piterfy_queue_loaded">Queue loaded</string>
+    <string name="piterfy_queue_none_saved">There is no saved queue</string>
+</resources>

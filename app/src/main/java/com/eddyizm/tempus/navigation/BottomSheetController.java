@@ -61,7 +61,7 @@ public class BottomSheetController {
         helper.animate(slideOffset);
     }
 
-    public void setPeekHeight(int peekHeight, float displayDensity) {
-        helper.setPeekHeight(peekHeight, displayDensity);
+    public void setPeekHeight(int peekHeightPx) {
+        helper.setPeekHeight(peekHeightPx);
     }
 }

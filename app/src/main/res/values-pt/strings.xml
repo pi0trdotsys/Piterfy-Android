@@ -371,6 +371,7 @@
     <string name="menu_keep_synced_button">Manter sincronizada</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Baixando %d faixa</item>
+        <item quantity="many">Baixando %d faixas</item>
         <item quantity="other">Baixando %d faixas</item>
     </plurals>
     <string name="playlist_editor_hint">Arraste a alça para reordenar e toque na lixeira para remover. Nada será enviado até você salvar.</string>

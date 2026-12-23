@@ -91,9 +91,6 @@
 :root[data-pf-glass]:not([data-pf-light]) dialog:not(#pf-canvas-dialog),
 :root[data-pf-glass]:not([data-pf-light]) .pf-toast,
 :root[data-pf-glass]:not([data-pf-light]) .MuiSnackbarContent-root,
-:root[data-pf-glass]:not([data-pf-light]) #pf-lyrics-button,
-:root[data-pf-glass]:not([data-pf-light]) #pf-canvas-button,
-:root[data-pf-glass]:not([data-pf-light]) #pf-connect-button,
 :root[data-pf-glass]:not([data-pf-light]) .pf-login-card.MuiCard-root {
   background-color: var(--pf-glass-bg-strong) !important;
   background-image: radial-gradient(130% 160% at var(--pf-mx, 14%) var(--pf-my, 0%), rgba(255, 255, 255, var(--pf-glass-sheen, 0.14)), transparent 60%) !important;
@@ -107,8 +104,6 @@
 :root[data-pf-glass]:not([data-pf-light]) .MuiDialog-paper { border-radius: 18px !important; }
 :root[data-pf-glass]:not([data-pf-light]) dialog:not(#pf-canvas-dialog) { border-radius: var(--pf-r-xl); }
 :root[data-pf-glass]:not([data-pf-light]) .pf-toast, :root[data-pf-glass]:not([data-pf-light]) .MuiSnackbarContent-root { border-radius: var(--pf-r-pill) !important; }
-:root[data-pf-glass]:not([data-pf-light]) #pf-lyrics-button, :root[data-pf-glass]:not([data-pf-light]) #pf-canvas-button,
-:root[data-pf-glass]:not([data-pf-light]) #pf-connect-button { color: var(--pf-text, #fff); }
 
 /* ═════ karty, kafelki, chipy, baner: samo wypełnienie, krawędź i połysk (bez rozmycia) ═════ */
 :root[data-pf-glass]:not([data-pf-light]) #main-content .pf-home .pf-tile,

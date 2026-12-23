@@ -320,7 +320,8 @@
   function boot() {
     if (!document.body) { setTimeout(boot, 300); return; }
     const css = node('link', '', document.head); css.rel = 'stylesheet'; css.href = '/piterfy-ui/lyrics.css?v=1';
-    const open = button('♫ Tekst', document.body, () => { dialog.showModal(); key = ''; tick(); }); open.id = 'pf-lyrics-button';
+    const open = button('', document.getElementById('pf-dock-tools') || document.body, () => { dialog.showModal(); key = ''; tick(); }); open.id = 'pf-lyrics-button';
+    open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h9M4 16h6"/><path d="M17 18V9l4 2"/><circle cx="15" cy="18" r="2"/></svg><span>Tekst</span>'; open.title = 'Tekst utworu';
     dialog = node('dialog', '', document.body); dialog.id = 'pf-lyrics-dialog'; dialog.setAttribute('aria-label', 'Tekst utworu');
     const header = node('header', '', dialog); title = node('h2', 'Tekst utworu', header);
     button('Zamknij', header, () => dialog.close());

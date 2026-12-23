@@ -1,9 +1,37 @@
-#pf-connect-button{position:fixed;right:20px;bottom:105px;z-index:1250;max-width:min(440px,calc(100vw - 32px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#181818;color:var(--pf-accent-hover);border:1px solid #383838;border-radius:var(--pf-r-xl);padding:12px 18px;font:600 var(--pf-fs-md)/1.3 inherit;cursor:pointer;box-shadow:0 4px 22px #0006}
 #pf-connect-dialog{box-sizing:border-box;background:#121212;color:#f5f5f5;border:1px solid #383838;border-radius:var(--pf-r-lg);padding:24px;width:min(560px,calc(100vw - 24px));max-height:85dvh;overflow:auto;font:var(--pf-fs-base)/1.5 system-ui,sans-serif;box-shadow:0 20px 100px #0009}
 #pf-connect-dialog::backdrop{background:#0009;backdrop-filter:blur(5px)}
 #pf-connect-dialog h2{font-size:var(--pf-fs-xxl);margin:0}#pf-connect-dialog h3{margin:20px 0 0;font-size:var(--pf-fs-xl)}#pf-connect-dialog p{color:#b3b3b3;margin:8px 0 16px;overflow-wrap:anywhere}
 #pf-connect-dialog button{background:#242424;color:inherit;border:1px solid #3b3b3b;border-radius:var(--pf-r-lg);padding:10px 14px;min-height:44px;cursor:pointer;font:inherit}#pf-connect-dialog button:hover{border-color:var(--pf-accent-hover)}#pf-connect-dialog button:focus-visible,#pf-connect-button:focus-visible{outline:2px solid var(--pf-accent-hover);outline-offset:3px}#pf-connect-dialog button:disabled{opacity:.45;cursor:default}
 .pf-connect-heading,.pf-connect-controls{display:flex;justify-content:space-between;align-items:center;gap:var(--pf-sp-2)}.pf-connect-controls{margin:18px 0}
-#pf-connect-dialog .pf-connect-status{color:var(--pf-accent-hover)}.pf-connect-device{padding:16px 0;border-bottom:1px solid #303030;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}.pf-connect-device small{grid-column:1;color:#a7a7a7;overflow-wrap:anywhere}.pf-connect-device button{grid-column:2;grid-row:1/3}.pf-connect-device strong{overflow-wrap:anywhere;min-width:0}
+#pf-connect-dialog .pf-connect-status{color:var(--pf-accent-hover)}
 #pf-connect-dialog input[type=range]{width:100%;accent-color:var(--pf-accent-hover);margin:12px 0}#pf-connect-dialog details{margin:16px 0}#pf-connect-dialog summary{cursor:pointer;padding:12px 0}.pf-connect-queue{padding:0;list-style:none;max-height:300px;overflow:auto}.pf-connect-queue li{display:flex;gap:6px;margin:6px 0}.pf-connect-queue button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-@media(max-width:600px){#pf-connect-button{right:12px;bottom:155px;max-width:calc(100vw - 24px)}#pf-connect-dialog{padding:18px}.pf-connect-device{grid-template-columns:1fr}.pf-connect-device button{grid-column:1;grid-row:3;margin-top:8px}}
+@media(max-width:600px){#pf-connect-dialog{padding:18px}}
+/* Wiersz urządzenia: cały jest przyciskiem, pod nazwą stoi stan */
+#pf-connect-dialog .pf-connect-device{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:0 0 var(--pf-sp-2);text-align:left;overflow-wrap:anywhere}#pf-connect-dialog .pf-connect-device small{color:var(--pf-muted,inherit)}
+#pf-connect-dialog .pf-connect-device[aria-current]{border-color:var(--pf-accent-hover);opacity:1}#pf-connect-dialog .pf-connect-device[aria-current] strong{color:var(--pf-accent-hover)}
+.pf-connect-volume{display:block;margin:0 0 var(--pf-sp-3)}
+
+/* ── stały pasek na dole ──
+ * Jeden wiersz pod odtwarzaczem zamiast czterech pływających pigułek: niczego nie zasłania, bo odtwarzacz i treść stoją nad nim. */
+:root{--pf-dock:34px;--pf-dock-all:calc(var(--pf-dock) + env(safe-area-inset-bottom,0px))}
+#pf-dock{position:fixed;left:0;right:0;bottom:0;z-index:1251;box-sizing:border-box;height:var(--pf-dock-all);padding:0 max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left));display:flex;align-items:stretch;gap:var(--pf-sp-2);background:var(--pf-bg,#000);border-top:1px solid var(--pf-line,transparent);color:var(--pf-text,#fff)}
+#pf-dock-tools{display:flex;min-width:0;flex:1 1 auto;overflow:hidden}
+#pf-dock button{display:inline-flex;align-items:center;gap:6px;min-width:0;height:100%;margin:0;padding:0 10px;border:0;background:none;color:inherit;font:600 var(--pf-fs-sm)/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#pf-dock button[hidden]{display:none}#pf-dock button svg{width:16px;height:16px;flex:none}
+#pf-dock button:hover{color:var(--pf-accent-hover)}#pf-dock button:focus-visible{outline:2px solid var(--pf-accent-hover);outline-offset:-3px}
+#pf-dock #pf-radio-chip,#pf-dock #pf-connect-button{display:block;overflow:hidden;text-overflow:ellipsis}#pf-dock #pf-radio-chip{color:var(--pf-accent-hover)}
+#pf-dock #pf-connect-button{flex:0 1 auto;color:var(--pf-accent-hover);text-align:right}#pf-dock #pf-dock-undo{flex:none;text-decoration:underline}
+#pf-dock[data-state=remote],#pf-dock[data-state=moving]{background:var(--pf-accent);color:#000}#pf-dock[data-state=remote] button,#pf-dock[data-state=moving] button{color:#000!important}
+#pf-dock[data-state=remote] button:focus-visible,#pf-dock[data-state=moving] button:focus-visible{outline-color:#000}
+html[data-pf-light] #pf-dock[data-state=local],html[data-pf-light] #pf-dock[data-state=error]{background:#fff;color:#000}html[data-pf-light] #pf-dock #pf-connect-button{color:inherit}
+html[data-pf-route="login"] #pf-dock{display:none}
+html[data-pf-dock]:not([data-pf-route="login"]) #root{padding-bottom:var(--pf-dock-all)}
+html[data-pf-dock] .react-jinke-music-player-main .music-player-panel{bottom:var(--pf-dock-all)!important}
+html[data-pf-dock] .react-jinke-music-player-main .audio-lists-panel{margin-bottom:var(--pf-dock-all)}
+html[data-pf-dock] .react-jinke-music-player-mobile{padding-bottom:calc(var(--pf-dock-all) + 8px)!important}
+html[data-pf-dock] .pf-mobile-bar{bottom:calc(var(--pf-dock-all) + 6px)}
+html[data-pf-dock] .pf-toast,html[data-pf-dock] .pf-undo{margin-bottom:var(--pf-dock)}
+@media(max-width:809px){:root{--pf-dock:44px}#pf-dock button{padding:0 12px;min-width:44px;justify-content:center}#pf-dock button svg{width:20px;height:20px}#pf-dock-tools button span{display:none}#pf-dock-tools{flex:0 1 auto}#pf-dock #pf-connect-button{flex:1 1 0}#pf-dock #pf-radio-chip{max-width:34vw}}
+/* Lite: własny pasek odtwarzacza też stoi nad tym wierszem; pełny ekran na małych telefonach zostaje pełny */
+html[data-pf-dock][data-pf-lite] .pf-lite-np[data-open="0"]{bottom:var(--pf-dock-all)}html[data-pf-dock][data-pf-lite] .pf-lite-np[data-open="0"] .pf-lite-bar{padding-bottom:0}
+@media(min-height:700px){html[data-pf-dock][data-pf-lite] .pf-lite-np[data-open="1"]{bottom:var(--pf-dock-all)}}

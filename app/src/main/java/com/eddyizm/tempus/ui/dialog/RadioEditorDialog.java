@@ -264,10 +264,10 @@ public class RadioEditorDialog extends DialogFragment {
 
     private void showCountryList(String query) {
         if (popupBind == null) return;
-        String q = query != null ? query.trim().toLowerCase() : "";
+        String q = query != null ? query.trim().toLowerCase(java.util.Locale.ROOT) : "";
         List<String> filtered = new ArrayList<>();
         for (String name : countryNames) {
-            if (q.isEmpty() || name.toLowerCase().contains(q)) filtered.add(name);
+            if (q.isEmpty() || com.eddyizm.tempus.util.PiterfyText.lower(name).contains(q)) filtered.add(name);
         }
         countryListAdapter.clear();
         countryListAdapter.addAll(filtered);

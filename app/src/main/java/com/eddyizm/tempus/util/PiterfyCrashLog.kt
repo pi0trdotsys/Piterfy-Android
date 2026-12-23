@@ -13,7 +13,7 @@ import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Piterfy: lokalny dziennik awarii. Ostatnie [MAX_ENTRIES] nieobsłużonych wyjątków (czas, wątek, klasa, komunikat, skrócony stos)
- * w jednym małym pliku w `filesDir`. Nic nie jest wysyłane: użytkownik sam kopiuje tekst z okna „Dziennik awarii”.
+ * w jednym małym pliku w `filesDir`. Ten plik niczego nie wysyła; wysyłka za zgodą na własny serwer: [PiterfyCrashReporter].
  *
  * Cała logika jest czysta (tekst, [File]) i działa w testach JVM: maskowanie sekretów ([mask]), budowa wpisu ([fromThrowable]),
  * kodowanie tekstowe bez JSON (jedna linia na wpis, uszkodzone linie są pomijane), rotacja ([add]) i zapis ([append]).

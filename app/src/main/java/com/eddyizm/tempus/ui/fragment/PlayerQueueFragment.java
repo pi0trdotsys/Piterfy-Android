@@ -56,20 +56,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     private InnerFragmentPlayerQueueBinding bind;
     private com.eddyizm.tempus.ui.components.PiterfyStateView queueState;
 
-    private com.google.android.material.floatingactionbutton.FloatingActionButton fabMenuToggle;
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabClearQueue;
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabShuffleQueue;
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabEnergyQueue;
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabHistoryQueue;
-
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabSaveToPlaylist;
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabDownloadAll;
-    private com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton fabLoadQueue;
-
-    private boolean isMenuOpen = false;
-    private final int ANIMATION_DURATION = 250; 
-    private final float FAB_VERTICAL_SPACING_DP = 70f;
-
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
     private PlaybackViewModel playbackViewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -85,34 +71,9 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
         playbackViewModel = new ViewModelProvider(requireActivity()).get(PlaybackViewModel.class);
 
-        fabMenuToggle = bind.fabMenuToggle;
-        fabClearQueue = bind.fabClearQueue;
-        fabShuffleQueue = bind.fabShuffleQueue;
-        fabEnergyQueue = bind.fabEnergyQueue;
-        fabHistoryQueue = bind.fabHistoryQueue;
-
-        fabSaveToPlaylist = bind.fabSaveToPlaylist;
-        fabDownloadAll = bind.fabDownloadAll;
-        fabLoadQueue = bind.fabLoadQueue;
-
-        fabMenuToggle.setOnClickListener(v -> toggleFabMenu());
-        fabClearQueue.setOnClickListener(v -> handleClearQueueClick());
-        fabShuffleQueue.setOnClickListener(v -> handleShuffleQueueClick());
-        fabEnergyQueue.setOnClickListener(v -> handleEnergyQueueClick());
-        fabHistoryQueue.setOnClickListener(v -> handleHistoryClick());
-
-        fabSaveToPlaylist.setOnClickListener(v -> handleSaveToPlaylistClick());
-        fabDownloadAll.setOnClickListener(v -> {
-            if (!com.eddyizm.tempus.util.PiterfyOfflineGate.check(requireContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)) { toggleFabMenu(); return; }
-            handleDownloadAllClick();
-        });
-        com.eddyizm.tempus.util.PiterfyOfflineGate.mark(fabDownloadAll, com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD);
-        fabLoadQueue.setOnClickListener(v -> handleLoadQueueClick());
-
-        // Hide Load Queue FAB if sync is disabled
-        if (!Preferences.isSyncronizationEnabled()) {
-            fabLoadQueue.setVisibility(View.GONE);
-        }
+        bind.queueShuffleButton.setOnClickListener(v -> handleShuffleQueueClick());
+        bind.queueSaveButton.setOnClickListener(v -> handleSaveToPlaylistClick());
+        bind.queueMoreButton.setOnClickListener(this::showQueueMenu);
 
         initQueueRecyclerView();
 
@@ -349,62 +310,25 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         }
     }
 
-    /**
-     * Toggles the visibility and animates all six secondary FABs.
-     */
-    private void toggleFabMenu() {
-        if (isMenuOpen) {
-            // CLOSE MENU (Reverse order for visual effect)
-            closeFab(fabHistoryQueue, Preferences.isSyncronizationEnabled() ? 6 : 5);
-            if (Preferences.isSyncronizationEnabled()) {
-                closeFab(fabLoadQueue, 4);
+    /** Rzadsze akcje kolejki. „Wyczyść nadchodzące” jest na końcu i ma „Cofnij”; wczytanie z serwera tylko przy włączonej synchronizacji. */
+    private void showQueueMenu(View anchor) {
+        androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(requireContext(), anchor, android.view.Gravity.END);
+        popup.getMenuInflater().inflate(R.menu.piterfy_queue_menu, popup.getMenu());
+        popup.setForceShowIcon(true);
+        popup.getMenu().findItem(R.id.queue_menu_load).setVisible(Preferences.isSyncronizationEnabled());
+        popup.setOnMenuItemClickListener(item -> {
+            if (bind == null) return true;
+            int id = item.getItemId();
+            if (id == R.id.queue_menu_energy) handleEnergyQueueClick();
+            else if (id == R.id.queue_menu_history) handleHistoryClick();
+            else if (id == R.id.queue_menu_download) {
+                if (com.eddyizm.tempus.util.PiterfyOfflineGate.check(requireContext(), com.eddyizm.tempus.util.PiterfyOfflineGatePlan.Need.DOWNLOAD)) handleDownloadAllClick();
             }
-            closeFab(fabEnergyQueue, Preferences.isSyncronizationEnabled() ? 5 : 4);
-            closeFab(fabSaveToPlaylist, 3); 
-            closeFab(fabClearQueue, 2);
-            closeFab(fabDownloadAll, 1);
-            closeFab(fabShuffleQueue, 0);
-            
-            fabMenuToggle.animate().rotation(0f).setDuration(ANIMATION_DURATION).start();
-        } else {
-            // OPEN MENU (lowest index at bottom)
-            openFab(fabShuffleQueue, 0);
-            openFab(fabDownloadAll, 1);
-            openFab(fabClearQueue, 2);
-            openFab(fabSaveToPlaylist, 3);
-            if (Preferences.isSyncronizationEnabled()) {
-                openFab(fabLoadQueue, 4);
-            }
-            openFab(fabEnergyQueue, Preferences.isSyncronizationEnabled() ? 5 : 4);
-            openFab(fabHistoryQueue, Preferences.isSyncronizationEnabled() ? 6 : 5);
-            fabMenuToggle.animate().rotation(45f).setDuration(ANIMATION_DURATION).start();
-        }
-        isMenuOpen = !isMenuOpen;
-    }
-
-    private void openFab(View fab, int index) {
-        final float displacement = getResources().getDisplayMetrics().density * (FAB_VERTICAL_SPACING_DP * (index + 1));
-        
-        fab.setVisibility(View.VISIBLE);
-        fab.setAlpha(0f);
-        fab.setTranslationY(displacement); // Start at the hidden (closed) position
-        
-        fab.animate()
-        .translationY(0f)
-        .alpha(1f)
-        .setDuration(ANIMATION_DURATION)
-        .start();
-    }
-
-    private void closeFab(View fab, int index) {
-        final float displacement = getResources().getDisplayMetrics().density * (FAB_VERTICAL_SPACING_DP * (index + 1));
-
-        fab.animate()
-        .translationY(displacement)
-        .alpha(0f)
-        .setDuration(ANIMATION_DURATION)
-        .withEndAction(() -> fab.setVisibility(View.GONE))
-        .start();
+            else if (id == R.id.queue_menu_load) handleLoadQueueClick();
+            else if (id == R.id.queue_menu_clear) handleClearQueueClick();
+            return true;
+        });
+        popup.show();
     }
 
     private void handleShuffleQueueClick() {
@@ -443,8 +367,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             } catch (Exception e) {
                 Log.e(TAG, "Error shuffling queue", e);
             }
-
-            toggleFabMenu();
         }, MoreExecutors.directExecutor());
     }
 
@@ -463,7 +385,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 int start = current + 1;
                 if (current < 0 || start + 1 >= items.size()) {
                     PiterfyFeedback.info(requireContext(), R.string.piterfy_dj_energy_nothing);
-                    toggleFabMenu();
                     return;
                 }
                 List<Child> before = new ArrayList<>(items);
@@ -481,7 +402,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 com.eddyizm.tempus.util.PiterfyDjFeatures.prefetch(ids);   // brakujące cechy na następny raz
                 if (known < com.eddyizm.tempus.util.PiterfyEnergyQueue.MIN_MOVABLE) {
                     PiterfyFeedback.infoLong(requireContext(), R.string.piterfy_dj_energy_not_ready);
-                    toggleFabMenu();
                     return;
                 }
                 final com.eddyizm.tempus.util.PiterfyDjModel.Features currentFeatures =
@@ -490,7 +410,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                         com.eddyizm.tempus.util.PiterfyDjFeatures.waveEnabled());
                 if (order.equals(ids)) {
                     PiterfyFeedback.info(requireContext(), R.string.piterfy_dj_energy_already);
-                    toggleFabMenu();
                     return;
                 }
                 java.util.Map<String, Child> byId = new java.util.HashMap<>();
@@ -523,7 +442,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             } catch (Exception e) {
                 Log.e(TAG, "Error ordering queue by energy", e);
             }
-            toggleFabMenu();
         }, MoreExecutors.directExecutor());
     }
 
@@ -570,14 +488,11 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             } catch (Exception e) {
                 Log.e(TAG, "Error clearing queue", e);
             }
-
-            toggleFabMenu();
         }, MoreExecutors.directExecutor());
     }
 
     /** Piterfy: historia odtwarzania (ostatnie ~50 utworów, ponowne zagranie, „wróć do pominiętego”). */
     private void handleHistoryClick() {
-        toggleFabMenu();
         com.eddyizm.tempus.ui.dialog.PiterfyHistorySheet.show(requireActivity().getSupportFragmentManager());
     }
 
@@ -587,8 +502,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         List<Child> queueSongs = playerSongQueueAdapter.getItems();
 
         if (queueSongs == null || queueSongs.isEmpty()) {
-            PiterfyFeedback.error(requireContext(), "Queue is empty");
-            toggleFabMenu();
+            PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_empty);
             return;
         }
 
@@ -601,8 +515,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);
         dialog.show(requireActivity().getSupportFragmentManager(), null);
-
-        toggleFabMenu();
     }
 
     private void handleDownloadAllClick() {
@@ -611,8 +523,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         List<Child> queueSongs = playerSongQueueAdapter.getItems();
 
         if (queueSongs == null || queueSongs.isEmpty()) {
-            PiterfyFeedback.error(requireContext(), "Queue is empty");
-            toggleFabMenu();
+            PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_empty);
             return;
         }
 
@@ -645,7 +556,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 }, 1000);
             } else {
                 Log.e(TAG, "DownloaderManager not initialized. Check DownloadUtil.");
-                PiterfyFeedback.error(requireContext(), "Download service unavailable.");
+                PiterfyFeedback.error(requireContext(), R.string.piterfy_queue_download_unavailable);
             }
         } else {
             for (Child song : queueSongs) {
@@ -664,17 +575,14 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                     }
                 }, 2000);
             } else {
-                PiterfyFeedback.info(requireContext(), "All songs already downloaded");
+                PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_all_downloaded);
             }
         }
-        
-        toggleFabMenu();
     }
 
     private void handleLoadQueueClick() {
         Log.d(TAG, "Load Queue Clicked!");
         if (!Preferences.isSyncronizationEnabled()) {
-            toggleFabMenu();
             return;
         }
 
@@ -696,19 +604,12 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                     
                     MediaManager.startQueue(mediaBrowserListenableFuture, playQueue.getEntries(), currentIndex);
                     
-                    PiterfyFeedback.success(requireContext(), "Queue loaded");
+                    PiterfyFeedback.success(requireContext(), R.string.piterfy_queue_loaded);
                 } else {
-                    PiterfyFeedback.info(requireContext(), "No saved queue found");
+                    PiterfyFeedback.info(requireContext(), R.string.piterfy_queue_none_saved);
                 }
-                
-                toggleFabMenu();
             }
         });
 
-        new Handler().postDelayed(() -> {
-            if (isMenuOpen) {
-                toggleFabMenu();
-            }
-        }, 1000);
     }
 }

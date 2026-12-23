@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.util.BugReportUtil;
+import com.eddyizm.tempus.util.PiterfyCrashReporter;
 
 import cat.ereza.customactivityoncrash.CustomActivityOnCrash;
 import cat.ereza.customactivityoncrash.config.CaocConfig;
@@ -53,6 +54,22 @@ public class CrashInfoFragment extends Fragment {
 
         buttonCloseApp.setOnClickListener(v -> CustomActivityOnCrash.closeApplication(getActivity(), configFromIntent));
         buttonRestartApp.setOnClickListener(v -> CustomActivityOnCrash.restartApplication(getActivity(), configFromIntent));
+
+        Button send = view.findViewById(R.id.crashInfoButtonSend);
+        send.setOnClickListener(v -> {
+            send.setEnabled(false);
+            send.setText(R.string.crash_sending);
+            PiterfyCrashReporter.send(requireContext(), false, result -> {
+                if (!isAdded()) return;
+                boolean sent = result == PiterfyCrashReporter.Result.SENT;
+                send.setText(sent ? R.string.crash_sent
+                        : result == PiterfyCrashReporter.Result.NOTHING ? R.string.crash_send_nothing : R.string.crash_send_failed);
+                send.setEnabled(!sent);   // po nieudanej próbie można spróbować jeszcze raz
+            });
+        });
+        android.widget.CheckBox auto = view.findViewById(R.id.crashInfoAutoSend);
+        auto.setChecked(PiterfyCrashReporter.autoEnabled(requireContext()));
+        auto.setOnCheckedChangeListener((box, checked) -> PiterfyCrashReporter.setAuto(requireContext(), checked));
 
         textViewDeviceData.setText(BugReportUtil.getDeviceInformation(requireContext()));
         textViewDeviceData.setTypeface(Typeface.MONOSPACE);

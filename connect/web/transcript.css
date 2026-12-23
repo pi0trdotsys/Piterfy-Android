@@ -1,7 +1,5 @@
 /* Piterfy — transkrypcje podcastów (transcript.js): przycisk, okno z segmentami, szukanie w tekście i karta „Szukaj w transkrypcjach”.
  * Bez zagnieżdżonych reguł i color-mix (Safari 15). W trybie Lite (html[data-pf-lite]) bez przejść i rozmyć. */
-#pf-transcript-button{position:fixed;left:20px;bottom:155px;z-index:1250;background:#181818;color:#fff;border:1px solid #383838;border-radius:var(--pf-r-xl);padding:12px 18px;min-height:44px;font:600 var(--pf-fs-md) system-ui;cursor:pointer}
-#pf-transcript-button[hidden]{display:none}
 #pf-transcript-button:focus-visible,#pf-transcript-dialog button:focus-visible,#pf-transcript-dialog input:focus-visible,.pf-tr-search button:focus-visible,.pf-tr-search input:focus-visible{outline:2px solid var(--pf-accent-hover);outline-offset:3px}
 #pf-transcript-dialog{box-sizing:border-box;width:min(900px,calc(100vw - 24px));height:86vh;max-height:960px;padding:24px 32px 18px;border:1px solid #426750;border-radius:var(--pf-r-xl);background:#10281c;color:#fff}
 @supports (height:1dvh){#pf-transcript-dialog{height:86dvh}}
@@ -47,7 +45,6 @@ html[data-pf-lite] .pf-tr-time,html[data-pf-lite] #pf-transcript-dialog footer b
 html[data-pf-lite] .pf-tr-seg{transition:none}
 html[data-pf-motion="reduced"] .pf-tr-seg{transition:none}
 @media(max-width:600px){
-  #pf-transcript-button{left:12px;bottom:260px}
   #pf-transcript-dialog{width:100vw;height:100vh;max-height:none;max-width:none;border-radius:0;padding:16px 16px max(14px,env(safe-area-inset-bottom))}
   .pf-tr-para{font-size:calc(18px * var(--pf-tr-scale,1))}
   .pf-tr-count{min-width:56px}

@@ -6,9 +6,12 @@
   if (window.piterfyConnectLoaded) return;
   window.piterfyConnectLoaded = true;
   const id = 'web-' + crypto.randomUUID();
-  const name = /Android|iPhone|iPad/.test(navigator.userAgent) ? 'Przeglądarka mobilna' : 'Komputer · przeglądarka';
+  const mobile = /Android|iPhone|iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+  const name = mobile ? 'Przeglądarka mobilna' : 'Komputer · przeglądarka';
+  const here = mobile ? 'To urządzenie' : 'Ten komputer';
   let store, state, enabled = false, busy = false, applying = false, lastOk = 0, applied = '', stopped = '', message = '';
   let identity = '', timer, modal, button, generation = 0, takingOver = false, resume = false, passive = '';
+  let moving = null, undo = null, queued = null, volumeTimer, dock, undoButton, offline = '';
   const OFF = 'pf-connect-off';
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const pauseLocal = () => { window.PiterfyDJ?.cancelNarration(); window.PiterfyCrossfade?.cancel(); audio()?.pause(); };
@@ -66,12 +69,16 @@
     return result;
   }
 
+  // Nasze błędy są po polsku; techniczne („Failed to fetch”, przekroczony czas) zamieniamy na zrozumiałe zdanie.
+  const friendly = e => e.name === 'Error' ? e.message : 'Brak połączenia z serwerem.';
+
   const sameQueue = (left, right) => left.length === right.length && left.every((x, i) => x.id === right[i].id);
 
   async function apply(next) {
     const previousOwner = state?.owner;
     state = next;
     lastOk = performance.now();
+    settleMove(next);
     if (next.pending?.from === id) {
       pauseLocal();
       stopped = next.pending.id;
@@ -173,28 +180,65 @@
       const report = !applying && !window.PiterfyCrossfade?.isHandoff() ? snapshot() : null;
       const next = await api('poll', { device: { id, name, kind: 'web', output: 'Wyjście dźwięku przeglądarki' },
         version: applied, report, stopAck: stopped });
+      offline = '';
       if (token === generation && enabled) await apply(next);
-    } catch (e) { message = e.message; }
-    finally { busy = false; render(); timer = setTimeout(poll, stopped ? 100 : 2000); }
+    } catch (e) { offline = friendly(e); }
+    finally { busy = false; render(); timer = setTimeout(poll, stopped ? 100 : 2000); drain(); }
+  }
+
+  // Stuknięcie w trakcie odpytywania serwera nie przepada: ostatnie polecenie rusza zaraz po odpowiedzi.
+  function act(action, extra) {
+    if (busy) { queued = [action, extra]; return; }
+    return command(action, extra);
+  }
+  function drain() {
+    if (!queued) return;
+    const next = queued; queued = null;
+    if (enabled) command(...next);
+  }
+
+  const nameOf = device => device === id ? here : state?.devices.find(x => x.id === device)?.name || 'inne urządzenie';
+
+  // Przeniesienie widać od razu („Przenoszę na: …”), a wynik oceniamy dopiero z odpowiedzi na to polecenie.
+  function move(target, back = false) {
+    if (!state || moving || state.pending || target === state.owner) return;
+    moving = { from: back ? null : state.owner, to: target, name: nameOf(target), sent: false };
+    undo = null; message = '';
+    act('transfer', { target });
+    render();
+  }
+  function settleMove(next) {
+    if (!moving?.sent || next.pending) return;
+    const done = moving; moving = null;
+    if (next.owner !== done.to) { message = 'Nie udało się przenieść na: ' + done.name; return; }
+    if (!done.from) return;
+    const offer = undo = { to: done.from };
+    setTimeout(() => { if (undo === offer) { undo = null; render(); } }, 10000);
+  }
+
+  function setVolume(value) {
+    clearTimeout(volumeTimer);
+    volumeTimer = setTimeout(() => act('volume', { value }), 200);
   }
 
   async function command(action, extra = {}, strict = false) {
     if (!state || busy) {if(strict)throw Error('Poczekaj na potwierdzenie poprzedniej operacji.');return;}
     busy = true;
+    if (action === 'transfer' && moving) moving.sent = true;
     const token = generation;
     try {
       const next = await api('command', { action, ...extra, version: state.version, requestId: crypto.randomUUID() });
       message = '';
       if (token === generation && enabled) await apply(next);else if(strict)throw Error('Urządzenie odtwarzania się zmieniło.');
       return next;
-    } catch (e) { message = e.message;if(strict)throw e; }
-    finally { busy = false; render(); timer = setTimeout(poll, 100); }
+    } catch (e) { message = friendly(e);if (action === 'transfer') moving = null;if(strict)throw e; }
+    finally { busy = false; render(); timer = setTimeout(poll, 100); drain(); }
   }
 
   function disable() {
     generation++;
     if (local()) pauseLocal();
-    enabled = false; state = null; applied = ''; stopped = ''; store = null; takingOver = false;
+    enabled = false; state = null; moving = undo = queued = null; applied = ''; stopped = ''; store = null; takingOver = false;
     clearTimeout(timer);
     render();
   }
@@ -210,15 +254,15 @@
 
   function nowPlaying() {
     const song = state?.items[state.index];
-    return song?.title && !local() && !message && !state.pending ? label() + ' · ' + song.title : label();
+    return song?.title && remote() && !moving && !message && !offline && !state.pending ? label() + ' · ' + song.title : label();
   }
 
+  const remote = () => enabled && !!state?.owner && !local();
+
   function label() {
-    if (!enabled) return 'Piterfy Connect';
-    if (state?.pending) return 'Przenoszenie odtwarzania…';
-    if (message) return message;
-    const owner = state?.devices.find(x => x.id === state.owner);
-    return owner ? (state.playing ? 'Gra na: ' : 'Wstrzymano · ') + (local() ? 'tym komputerze' : owner.name) : 'Wybierz urządzenie';
+    if (moving || state?.pending) return 'Przenoszę na: ' + (moving ? moving.name : nameOf(state.pending.to)) + '…';
+    if (enabled && (message || (remote() && offline))) return message || offline;   // chwilowy brak sieci nie zmienia tego, że gramy tutaj
+    return (remote() && !state.playing ? 'Wstrzymano na: ' : 'Odtwarzane na: ') + (remote() ? nameOf(state.owner) : here);
   }
 
   function node(tag, text, parent, className) {
@@ -238,13 +282,15 @@
 
   function render() {
     if (!button) return;
-    button.textContent = enabled && state?.owner ? '◉ ' + nowPlaying() : '◉ Piterfy Connect';
-    button.title = nowPlaying();
+    if (button.textContent !== nowPlaying()) button.textContent = nowPlaying();
+    button.title = nowPlaying() + ' (zmień urządzenie)';
+    dock.dataset.state = moving || state?.pending ? 'moving' : enabled && (message || (remote() && offline)) ? 'error' : remote() ? 'remote' : 'local';
+    undoButton.hidden = !undo;
     if (!modal?.open) return;
     // Keep focus and range dragging intact across heartbeat updates.
-    const content = JSON.stringify([state?.version, state?.devices, enabled, message, busy]);
+    const content = JSON.stringify([state?.version, state?.devices, enabled, message, offline, moving?.to, undo?.to]);
     if (modal.dataset.render === content) {
-      const seek = modal.querySelector('input[type=range]');
+      const seek = modal.querySelector('.pf-connect-seek');
       if (seek && document.activeElement !== seek) seek.value = state?.position || 0;
       return;
     }
@@ -253,35 +299,44 @@
     const queueOpen = modal.querySelector('details')?.open;
     modal.replaceChildren();
     const header = node('div', '', modal, 'pf-connect-heading');
-    node('h2', 'Piterfy Connect', header);
+    node('h2', 'Odtwarzane na…', header);
     action(header, 'Zamknij', () => modal.close());
     node('p', label(), modal, 'pf-connect-status').setAttribute('role', 'status');
+    if (undo) action(modal, 'Cofnij przeniesienie', () => move(undo.to, true));
     if (!enabled) {
       node('p', 'Steruj muzyką na swoich urządzeniach lub przenieś tutaj kolejkę i pozycję utworu.', modal);
-      action(modal, 'Włącz na tym komputerze', () => { localStorage.removeItem(OFF); enable(); });
+      action(modal, 'Włącz Piterfy Connect', () => { localStorage.removeItem(OFF); enable(); });
       return;
     }
+    if (remote()) {
+      const row = node('label', 'Głośność: ' + nameOf(state.owner), modal, 'pf-connect-volume');
+      const range = node('input', '', row);
+      range.type = 'range'; range.min = '0'; range.max = '1'; range.step = '0.05'; range.value = state.volume;
+      range.dataset.focus = 'volume';
+      range.addEventListener('input', () => setVolume(Number(range.value)));
+    }
     const devices = node('div', '', modal, 'pf-connect-devices');
+    // Cały wiersz jest przyciskiem; pod nazwą jest jedno zdanie o stanie zamiast osobnego guzika „Przenieś”.
     (state?.devices || []).forEach(device => {
-      const row = node('div', '', devices, 'pf-connect-device');
-      node('strong', device.id === id ? 'Ten komputer' : device.name, row);
-      node('small', device.output || (device.online ? 'Dostępne' : 'Offline'), row);
-      const el = action(row, device.id === state.owner ? 'Aktywne urządzenie' : device.id === id ? 'Przenieś tutaj' : 'Przenieś odtwarzanie',
-        () => command('transfer', { target: device.id }), busy || !device.online || !!state.pending || device.id === state.owner);
-      el.dataset.focus = device.id;
+      const active = device.id === state.owner, target = moving?.to === device.id;
+      const el = action(devices, '', () => move(device.id), !device.online || !!moving || !!state.pending || active);
+      el.className = 'pf-connect-device'; el.dataset.focus = device.id;
+      if (active) el.setAttribute('aria-current', 'true');
+      node('strong', nameOf(device.id), el);
+      node('small', target ? 'Przenoszę odtwarzanie…' : active ? (state.playing ? 'Gra teraz' : 'Wstrzymane') : device.online ? device.output || 'Dostępne' : 'Niedostępne', el);
     });
     if (state?.items.length) {
       const song = state.items[state.index];
       node('h3', song.title || 'Bieżący utwór', modal);
       node('p', song.artist, modal);
       const controls = node('div', '', modal, 'pf-connect-controls');
-      action(controls, 'Poprzedni', () => command('previous'), busy || !state.owner);
-      action(controls, state.playing ? 'Pauza' : 'Odtwarzaj', () => command(state.playing ? 'pause' : 'play'), busy || !state.owner);
-      action(controls, 'Następny', () => command('next'), busy || !state.owner);
+      action(controls, 'Poprzedni', () => act('previous'), !state.owner);
+      action(controls, state.playing ? 'Pauza' : 'Odtwarzaj', () => act(state.playing ? 'pause' : 'play'), !state.owner);
+      action(controls, 'Następny', () => act('next'), !state.owner);
       const seek = node('input', '', modal);
-      seek.type = 'range'; seek.min = '0'; seek.max = String(Math.max(1, song.duration * 1000)); seek.value = state.position;
-      seek.setAttribute('aria-label', 'Pozycja utworu'); seek.disabled = busy || !state.owner;
-      seek.addEventListener('change', () => command('seek', { position: Number(seek.value) }));
+      seek.className = 'pf-connect-seek'; seek.type = 'range'; seek.min = '0'; seek.max = String(Math.max(1, song.duration * 1000)); seek.value = state.position;
+      seek.setAttribute('aria-label', 'Pozycja utworu'); seek.disabled = !state.owner;
+      seek.addEventListener('change', () => act('seek', { position: Number(seek.value) }));
       const details = node('details', '', modal);
       details.open = !!queueOpen;
       node('summary', 'Wspólna kolejka · ' + state.items.length, details);
@@ -289,23 +344,31 @@
       state.items.forEach((item, index) => {
         const row = node('li', '', queue);
         const el = action(row, (index === state.index ? '▶ ' : '') + (item.title || item.id) + ' · ' + item.artist,
-          () => command('edit', { edit: 'select', index }), busy || !state.owner);
+          () => act('edit', { edit: 'select', index }), !state.owner);
         el.title = item.title + ' · ' + item.artist;
-        action(row, 'Usuń', () => command('edit', { edit: 'remove', from: index, to: index + 1 }), busy || !state.owner);
+        action(row, 'Usuń', () => act('edit', { edit: 'remove', from: index, to: index + 1 }), !state.owner);
       });
     } else if (snapshot()?.items.length) {
-      action(modal, 'Udostępnij obecną kolejkę', () => command('adopt', { target: id, state: snapshot() }), busy);
+      action(modal, 'Udostępnij obecną kolejkę', () => act('adopt', { target: id, state: snapshot() }));
     }
-    action(modal, 'Wyłącz Connect w tej przeglądarce', () => { localStorage.setItem(OFF, '1'); disable(); }, busy);
+    action(modal, 'Wyłącz Connect w tej przeglądarce', () => { localStorage.setItem(OFF, '1'); disable(); });
     if (focus) [...modal.querySelectorAll('[data-focus]')].find(x => x.dataset.focus === focus)?.focus();
   }
 
   function boot() {
     if (!document.body) { setTimeout(boot, 500); return; }
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/piterfy-ui/connect.css?v=1'; document.head.appendChild(css);
-    button = action(document.body, '◉ Piterfy Connect', () => { modal.showModal(); modal.dataset.render = ''; render(); });
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/piterfy-ui/connect.css?v=2'; document.head.appendChild(css);
+    // Jeden stały pasek na dole: po lewej narzędzia innych modułów (tekst, transkrypcja, radio), po prawej „Odtwarzane na: …”.
+    dock = node('div', '', document.body); dock.id = 'pf-dock';
+    const left = node('div', '', dock); left.id = 'pf-dock-tools';
+    ['pf-canvas-button', 'pf-lyrics-button', 'pf-transcript-button', 'pf-radio-chip'].forEach(other => {
+      const early = document.getElementById(other); if (early?.id === other) left.appendChild(early);   // moduł wczytał się przed nami
+    });
+    undoButton = action(dock, 'Cofnij', () => move(undo.to, true)); undoButton.id = 'pf-dock-undo'; undoButton.hidden = true;
+    button = action(dock, label(), () => { modal.showModal(); modal.dataset.render = ''; render(); });
     button.id = 'pf-connect-button';
-    modal = node('dialog', '', document.body); modal.id = 'pf-connect-dialog'; modal.setAttribute('aria-label', 'Piterfy Connect');
+    document.documentElement?.setAttribute('data-pf-dock', '');
+    modal = node('dialog', '', document.body); modal.id = 'pf-connect-dialog'; modal.setAttribute('aria-label', 'Odtwarzane na');
     document.addEventListener('play', event => {
       if (event.target !== audio() || !enabled) return;
       // ▶ kliknięte, gdy aktywne urządzenie stoi na pauzie: gramy tutaj.
@@ -313,9 +376,10 @@
         takingOver = true; resume = place() === passive; command('transfer', { target: id }); return;
       }
       if (takingOver) return;
+      if (message && local()) { message = ''; render(); }   // „Kliknij ▶…” spełniło swoje zadanie
       if (applying || (state?.owner && !local()) || state?.pending?.from === id) {
         pauseLocal();
-        if (!applying && !local()) { message = 'Wybierz „Przenieś tutaj”, aby słuchać na tym komputerze.'; render(); }
+        if (!applying && !local()) { message = 'Wybierz „' + here + '”, aby słuchać tutaj.'; render(); }
       }
     }, true);
     setInterval(() => {

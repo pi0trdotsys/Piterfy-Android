@@ -161,8 +161,16 @@ public class PlayerControllerFragment extends Fragment {
         remotePlayer = new com.eddyizm.tempus.lan.LanPlayerAdapter();
         com.eddyizm.tempus.lan.LanRemoteSession.state().observe(getViewLifecycleOwner(), state -> refreshPlaybackDestination());
         com.eddyizm.tempus.lan.LanRemoteSession.queueState().observe(getViewLifecycleOwner(), queue -> refreshPlaybackDestination());
+        com.eddyizm.tempus.connect.ConnectSession.INSTANCE.getChanges().observe(getViewLifecycleOwner(), ignored -> renderOutputLine());
         bind.playerRemoteToggle.setOnClickListener(v -> com.eddyizm.tempus.connect.ConnectDevicePicker.show(requireActivity()));
         com.eddyizm.tempus.util.Flavors.setUpPlayerCastButton(bind.playerCastButton);
+        // panel odtwarzacza sięga pod dolny pasek systemowy, a napis „Odtwarzane na” jest w pionie na samym dole (w poziomie siedzi pod okładką)
+        if (getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) bind.playerOutputRow.post(() -> {
+            if (bind == null || getActivity() == null) return;
+            androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(requireActivity().getWindow().getDecorView());
+            int bottom = insets == null ? 0 : insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom;
+            bind.playerOutputRow.setPadding(bind.playerOutputRow.getPaddingLeft(), 0, bind.playerOutputRow.getPaddingRight(), bottom);
+        });
         localOutputTint = bind.playerRemoteToggle.getBackgroundTintList();
         localOutputText = bind.playerRemoteToggle.getTextColors();
         outputMonitor = new com.eddyizm.tempus.util.PiterfyOutputMonitor(requireContext(), label -> renderLocalOutput(label));
@@ -224,14 +232,23 @@ public class PlayerControllerFragment extends Fragment {
 
     private android.content.res.ColorStateList localOutputTint, localOutputText;
 
+    /** Ten sam napis „Odtwarzane na: …” co w mini odtwarzaczu i w oknie urządzeń. */
+    private void renderOutputLine() {
+        if (bind == null) return;
+        com.eddyizm.tempus.util.PiterfyOutputLine.Line line = com.eddyizm.tempus.ui.components.PiterfyOutputUi.current(
+                requireContext(), outputMonitor != null ? outputMonitor.destination() : "");
+        String text = com.eddyizm.tempus.ui.components.PiterfyOutputUi.text(requireContext(), line);
+        if (text.contentEquals(bind.playerRemoteToggle.getText())) return;
+        bind.playerRemoteToggle.setText(text);
+        bind.playerRemoteToggle.setIconResource(com.eddyizm.tempus.ui.components.PiterfyOutputUi.icon(line.getDevice()));
+        bind.playerRemoteToggle.setContentDescription(getString(R.string.piterfy_output_change, text));
+    }
+
     private void renderLocalOutput(String label) {
         if (bind == null || com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
         boolean casting = com.eddyizm.tempus.util.Flavors.castDeviceName() != null;
         var output = bind.playerRemoteToggle;
-        String text = !casting && com.eddyizm.tempus.connect.ConnectSession.INSTANCE.getEnabled()
-                ? com.eddyizm.tempus.connect.ConnectSession.INSTANCE.outputLabel() : label;
-        output.setText(text);
-        output.setContentDescription(text);
+        renderOutputLine();
         output.setBackgroundTintList(casting ? android.content.res.ColorStateList.valueOf(
                 com.google.android.material.color.MaterialColors.getColor(output,
                         com.google.android.material.R.attr.colorSecondaryContainer)) : localOutputTint);
@@ -255,8 +272,7 @@ public class PlayerControllerFragment extends Fragment {
             com.eddyizm.tempus.lan.LanRemoteState state = com.eddyizm.tempus.lan.LanRemoteSession.current();
             bind.playerRemoteToggle.setBackgroundTintList(localOutputTint);
             bind.playerRemoteToggle.setTextColor(localOutputText);
-            bind.playerRemoteToggle.setText(com.eddyizm.tempus.lan.LanRemoteSession.isConnect() ? getString(state.getPlaying() ? R.string.piterfy_connect_playing_on : R.string.piterfy_connect_paused_on, state.getName()) : getString(R.string.lan_operating_on, state.getName()));
-            bind.playerRemoteToggle.setContentDescription(getString(R.string.lan_controlling, state.getName()));
+            renderOutputLine();
             bind.playerRemoteToggle.setSelected(true);
             bind.nowPlayingMediaControllerView.setShowShuffleButton(true);
             bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
@@ -770,7 +786,7 @@ public class PlayerControllerFragment extends Fragment {
                 Preferences.getTrackNumberVisible()
                         && mediaMetadata.trackNumber != null
                         && !String.valueOf(mediaMetadata.trackNumber).isEmpty()
-                                ? String.format("%02d", mediaMetadata.trackNumber) + ". "
+                                ? String.format(java.util.Locale.getDefault(), "%02d", mediaMetadata.trackNumber) + ". "
                                         + String.valueOf(mediaMetadata.title)
                                 : String.valueOf(mediaMetadata.title));
         setTextIfChanged(playerArtistNameLabel,

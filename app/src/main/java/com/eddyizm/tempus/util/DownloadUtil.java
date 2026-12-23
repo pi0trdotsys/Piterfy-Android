@@ -290,7 +290,7 @@ public final class DownloadUtil {
 
             if (list != null) {
                 for (File file : list) {
-                    if (file.isFile() && file.getName().toLowerCase().endsWith(".exo")) {
+                    if (file.isFile() && file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".exo")) {
                         files.add(file);
                     } else if (file.isDirectory()) {
                         listFiles(file, files);

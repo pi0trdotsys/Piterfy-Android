@@ -422,7 +422,8 @@
     if (!visible) { if (launcher) launcher.hidden = true; return; }
     if (!launcher) {
       ensureStyles();
-      launcher = button('☰ Transkrypcja', document.body, open); launcher.id = 'pf-transcript-button';
+      launcher = button('', document.getElementById('pf-dock-tools') || document.body, open); launcher.id = 'pf-transcript-button';
+      launcher.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>Transkrypcja</span>';
       launcher.setAttribute('aria-label', 'Otwórz transkrypcję odcinka');
     }
     launcher.hidden = false;

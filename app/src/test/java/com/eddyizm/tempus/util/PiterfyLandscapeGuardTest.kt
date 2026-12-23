@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * Układ poziomy. W poziomie aplikacja chowa dolną nawigację i paski systemowe (MainActivity.toggleBottomNavigationBarVisibilityOnOrientationChange),
- * więc listy zasłania tylko mini odtwarzacz; dolny margines z pionu (192dp) zajmowałby tam prawie połowę ekranu.
+ * więc listy zasłania tylko mini odtwarzacz; dolny margines z pionu (216dp) zajmowałby tam prawie połowę ekranu.
  */
 class PiterfyLandscapeGuardTest {
     private fun file(path: String): File = listOf(File("src/$path"), File("app/src/$path")).first { it.exists() }
@@ -29,7 +29,7 @@ class PiterfyLandscapeGuardTest {
         val source = file("main/java/com/eddyizm/tempus/ui/activity/MainActivity.java").readText(Charsets.UTF_8)
         val landscapeBranch = source.substringAfter("// Hide app navbar + hide system bars").substringBefore("}")
         assertTrue("w poziomie dolna nawigacja jest chowana", landscapeBranch.contains("setNavbarVisibility(false)"))
-        assertTrue("w poziomie panel odtwarzacza ma wysokość mini paska (56dp)", landscapeBranch.contains("setPeekHeight(56"))
+        assertTrue("w poziomie panel odtwarzacza ma wysokość mini paska (bez miejsca na dolną nawigację)", landscapeBranch.contains("setPeekHeight(miniPlayer)"))
     }
 
     @Test fun everyScreenListUsesTheSharedBottomPaddingSoTheLandscapeValueApplies() {

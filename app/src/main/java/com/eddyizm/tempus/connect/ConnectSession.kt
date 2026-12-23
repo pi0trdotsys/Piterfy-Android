@@ -19,6 +19,7 @@ import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.Preferences
+import com.eddyizm.tempus.util.PiterfyOutputLine
 import com.eddyizm.tempus.util.PiterfyOutputMonitor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -65,6 +66,15 @@ object ConnectSession {
     private var token = ""
     private var tokenAccount = ""
     private var tokenAt = 0L
+    /** Przenoszenie zlecone na tym telefonie: cel, skąd (do „Cofnij”) i czy polecenie już poszło do serwera. */
+    private data class Moving(val target: String, val from: String?, val sent: Boolean = false)
+    private var moving: Moving? = null
+    private var finishedMove: Move? = null
+    /** Ostatnie polecenie wydane w trakcie odpytywania serwera: idzie zaraz po nim, zamiast kończyć się komunikatem „poczekaj”. */
+    private var queued: (() -> Unit)? = null
+    /** Głośność ustawiana suwakiem albo przyciskami: do potwierdzenia przez serwer pokazujemy ją zamiast starej ze stanu. */
+    private var volumeWanted: Int? = null
+    private var volumeAt = 0L
     var error: String = ""
         private set
     var enabled = false
@@ -78,6 +88,31 @@ object ConnectSession {
     private fun local() = snapshot?.optString("owner") == device
     private fun ownerOf(state: JSONObject?): String? = state?.takeIf { !it.isNull("owner") }?.optString("owner")
     private fun changed() { changes.value = (changes.value ?: 0) + 1 }
+
+    /** Zakończone przenoszenie: dokąd i skąd ([from] = null, gdy przedtem nikt nie grał). */
+    data class Move(val from: String?, val name: String)
+
+    /** Urządzenie, na które odtwarzanie się właśnie przenosi (też gdy zleciło to inne urządzenie), albo null. */
+    @JvmStatic fun movingTo(): PiterfyOutputLine.Remote? {
+        val target = movingId() ?: return null
+        return PiterfyOutputLine.Remote(nameOf(target), devices().find { it.id == target }?.kind.orEmpty(), true, true)
+    }
+    fun movingId(): String? = moving?.target ?: snapshot?.optJSONObject("pending")?.optString("to")?.takeIf { it.isNotEmpty() }
+
+    /** Oddaje zakończone przenoszenie dokładnie raz (komunikat z „Cofnij”). */
+    @JvmStatic fun takeFinishedMove(): Move? = finishedMove.also { finishedMove = null }
+
+    fun devices(): List<ConnectDevicePlan.Device> {
+        val list = snapshot?.optJSONArray("devices") ?: return emptyList()
+        return (0 until list.length()).map { list.getJSONObject(it) }.map {
+            ConnectDevicePlan.Device(it.optString("id"), it.optString("name"), it.optString("kind"), it.optString("output"), it.optBoolean("online"))
+        }
+    }
+
+    private fun nameOf(id: String?): String = when {
+        id == device -> context?.getString(R.string.piterfy_device).orEmpty()
+        else -> devices().find { it.id == id }?.let { if (it.kind == "web") context?.getString(R.string.piterfy_connect_computer).orEmpty() else it.name }.orEmpty()
+    }
 
     fun guardPlayback(candidate: Player) {
         if (!enabled || !candidate.playWhenReady) return
@@ -115,6 +150,7 @@ object ConnectSession {
         output?.stop(); output = null
         player = null; context = null
         snapshot = null; applied = ""; stopped = ""; applying = null; busy = false
+        moving = null; finishedMove = null; queued = null; volumeWanted = null
         LanRemoteSession.clearConnect()
     }
 
@@ -146,6 +182,7 @@ object ConnectSession {
 
     private fun reset() {
         generation++; busy = false; applying = null; takingOver = false; keptQueue = false; failures = 0; retryAt = 0L
+        moving = null; finishedMove = null; queued = null; volumeWanted = null
         snapshot = null; applied = ""; stopped = ""
         LanRemoteSession.clearConnect()
     }
@@ -207,8 +244,9 @@ object ConnectSession {
     @JvmStatic fun holdsSession(): Boolean = context != null && enabled && local() && (snapshot?.optJSONArray("items")?.length() ?: 0) > 0
 
     fun outputLabel(): String {
+        val phone = context?.getString(R.string.piterfy_device) ?: "Ten telefon"
         val route = output?.destination().orEmpty()
-        return if (route.isBlank()) "Ten telefon" else "Ten telefon · $route"
+        return if (route.isBlank() || route == phone) phone else "$phone · $route"
     }
 
     private data class Login(val origin: String, val user: String, val password: String, val account: String)
@@ -263,6 +301,7 @@ object ConnectSession {
                         busy = false; error = ""; lastOk = SystemClock.elapsedRealtime(); failures = 0; retryAt = 0L
                         accept(result, auth, bearer)
                         success?.invoke(result)
+                        drain()
                     }
                 }
             } catch (e: Exception) {
@@ -274,9 +313,11 @@ object ConnectSession {
                         retryAt = SystemClock.elapsedRealtime() + (2000L shl failures).coerceAtMost(60_000L)
                     }
                     error = if (e is IllegalStateException || e is IllegalArgumentException) e.message.orEmpty() else "Brak połączenia z Connect."
+                    if (path == "command") { moving = null; volumeWanted = null }
                     if (notify) toast(error)
                     if (LanRemoteSession.isConnect()) LanRemoteSession.connectUnavailable()
                     changed()
+                    drain()
                 } }
             }
         }
@@ -286,6 +327,7 @@ object ConnectSession {
         val previousOwner = ownerOf(snapshot)
         snapshot = next
         val pending = next.optJSONObject("pending")
+        settleMove(next, pending != null)
         val version = next.getString("version")
         if (pending?.optString("from") == device) {
             com.eddyizm.tempus.service.PiterfyCrossfade.cancelActive()
@@ -323,6 +365,19 @@ object ConnectSession {
         changed()
     }
 
+    /** Czy zlecone tu przenoszenie już się skończyło: sukces daje „Cofnij”, a brak odpowiedzi urządzenia mówimy wprost. */
+    private fun settleMove(next: JSONObject, pending: Boolean) {
+        val move = moving ?: return
+        when (ConnectDevicePlan.settle(move.target, move.sent, ownerOf(next), pending)) {
+            ConnectDevicePlan.Outcome.WAIT -> Unit
+            ConnectDevicePlan.Outcome.DONE -> { moving = null; finishedMove = Move(move.from, nameOf(move.target)) }
+            ConnectDevicePlan.Outcome.FAILED -> { moving = null; context?.let { PiterfyFeedback.error(it, R.string.piterfy_devices_move_failed) } }
+        }
+    }
+
+    /** Polecenie wydane, gdy trwało inne zapytanie. */
+    private fun drain() { queued?.let { queued = null; main.post(it) } }
+
     /** Gramy, a nikt nie jest aktywny (np. kolejka z wczoraj na serwerze): ten telefon zostaje aktywnym urządzeniem. */
     private fun adoptIfPlaying(pending: Boolean) {
         val state = report() ?: return
@@ -344,7 +399,7 @@ object ConnectSession {
         val song = items.getOrNull(index)
         val name = if (owner?.optString("kind") == "web") context?.getString(R.string.piterfy_connect_computer).orEmpty() else owner?.optString("name").orEmpty()
         LanRemoteSession.acceptConnect(LanRemoteState(active = true, connected = owner?.optBoolean("online") == true,
-            name = name, title = song?.title.orEmpty(), artist = song?.artist.orEmpty(), album = song?.album.orEmpty(),
+            name = name, kind = owner?.optString("kind").orEmpty(), title = song?.title.orEmpty(), artist = song?.artist.orEmpty(), album = song?.album.orEmpty(),
             coverId = song?.coverArtId.orEmpty(), position = s.optLong("position"), duration = (song?.duration ?: 0) * 1000L,
             playing = s.optBoolean("playing"), playWhenReady = s.optBoolean("playing"), volume = s.optDouble("volume", 1.0).toFloat(),
             index = index, count = items.size, receivedAt = SystemClock.elapsedRealtime(), revision = s.getString("version"),
@@ -422,11 +477,38 @@ object ConnectSession {
         p.playWhenReady = s.optBoolean("playing") && p.mediaItemCount > 0 && !com.eddyizm.tempus.service.PiterfyDJSession.isNarrating(p)
     }
 
-    fun transfer(target: String) { send("transfer", JSONObject().put("target", target)) }
+    fun transfer(target: String) {
+        val from = ownerOf(snapshot)
+        if (snapshot == null || target == from) return
+        moving = Moving(target, from)
+        changed()   // „Przenoszę na…” od razu po stuknięciu, a nie po odpowiedzi serwera
+        send("transfer", JSONObject().put("target", target))
+    }
+
+    /** Głośność aktywnego urządzenia w procentach. */
+    fun volume(): Int = volumeWanted?.takeIf { SystemClock.elapsedRealtime() - volumeAt < 3000 }
+        ?: ((snapshot?.optDouble("volume", 1.0) ?: 1.0) * 100).toInt()
+
+    /** Ustawia głośność aktywnego urządzenia; szybkie zmiany (suwak, przytrzymany przycisk) łączą się w jedno polecenie. */
+    fun setVolume(percent: Int) {
+        volumeWanted = percent.coerceIn(0, 100); volumeAt = SystemClock.elapsedRealtime()
+        main.removeCallbacks(sendVolume); main.postDelayed(sendVolume, 200)
+        changed()
+    }
+    private val sendVolume = Runnable { volumeWanted?.let { command("volume", it.toLong()) } }
+
+    /** Przyciski głośności telefonu, gdy gra inne urządzenie. */
+    fun nudgeVolume(direction: Int) {
+        if (!LanRemoteSession.isConnect() || movingId() != null) return
+        setVolume(ConnectDevicePlan.nudge(volume(), direction))
+        context?.let { PiterfyFeedback.info(it, it.getString(R.string.piterfy_devices_volume_value, LanRemoteSession.current().name, volume())) }
+    }
+
     fun adopt() { report()?.let { send("adopt", JSONObject().put("target", device).put("state", it)) } }
     private fun send(action: String, extra: JSONObject = JSONObject()) {
-        if (busy) { toast("Poczekaj na potwierdzenie poprzedniej operacji."); return }
+        if (busy) { queued = { send(action, extra) }; return }
         val s = snapshot ?: return
+        if (action == "transfer") moving = moving?.copy(sent = true)
         extra.put("action", action).put("version", s.getString("version")).put("requestId", UUID.randomUUID().toString())
         request("command", extra, true)
     }

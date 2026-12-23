@@ -709,12 +709,13 @@ public class MainActivity extends BaseActivity {
     }
 
     public void toggleBottomNavigationBarVisibilityOnOrientationChange() {
-        float displayDensity = getResources().getDisplayMetrics().density;
+        int miniPlayer = getResources().getDimensionPixelSize(R.dimen.bottom_sheet_peek_height);
+        int withNavigation = getResources().getDimensionPixelSize(R.dimen.bottom_sheet_behavior_peek_height);
         if (isTelevision) {
             var destination = navController.getCurrentDestination();
             boolean showNavigation = destination != null && destination.getId() != R.id.loginFragment
                     && destination.getId() != R.id.landingFragment;
-            bottomSheetController.setPeekHeight(showNavigation ? 136 : 56, displayDensity);
+            bottomSheetController.setPeekHeight(showNavigation ? withNavigation : miniPlayer);
             navigationController.setNavbarVisibility(showNavigation);
             navigationController.setSystemBarsVisibility(this, false);
             return;
@@ -722,19 +723,19 @@ public class MainActivity extends BaseActivity {
         // Ignore orientation change, bottom navbar always hidden
         if (Preferences.getHideBottomNavbarOnPortrait()) {
             navigationController.setNavbarVisibility(false);
-            bottomSheetController.setPeekHeight(56, displayDensity);
+            bottomSheetController.setPeekHeight(miniPlayer);
             navigationController.setSystemBarsVisibility(this, !isLandscape);
             return;
         }
 
         if (!isLandscape) {
             // Show app navbar + show system bars
-            bottomSheetController.setPeekHeight(136, displayDensity);
+            bottomSheetController.setPeekHeight(withNavigation);
             navigationController.setNavbarVisibility(true);
             navigationController.setSystemBarsVisibility(this, true);
         } else {
             // Hide app navbar + hide system bars
-            bottomSheetController.setPeekHeight(56, displayDensity);
+            bottomSheetController.setPeekHeight(miniPlayer);
             navigationController.setNavbarVisibility(false);
             navigationController.setSystemBarsVisibility(this, false);
         }

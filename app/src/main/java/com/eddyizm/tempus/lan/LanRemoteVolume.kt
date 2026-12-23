@@ -81,7 +81,9 @@ object LanRemoteVolume {
             KeyEvent.KEYCODE_VOLUME_DOWN -> AudioManager.ADJUST_LOWER
             else -> return false
         }
-        if (event.action == KeyEvent.ACTION_DOWN) {
+        if (event.action == KeyEvent.ACTION_DOWN && LanRemoteSession.isConnect()) {
+            com.eddyizm.tempus.connect.ConnectSession.nudgeVolume(if (direction == AudioManager.ADJUST_RAISE) 1 else -1)
+        } else if (event.action == KeyEvent.ACTION_DOWN) {
             session?.controller?.adjustVolume(direction, AudioManager.FLAG_SHOW_UI)
         }
         return true

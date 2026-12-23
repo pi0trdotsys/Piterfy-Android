@@ -13,6 +13,7 @@ import com.eddyizm.tempus.R
 import com.eddyizm.tempus.util.PiterfyBackground
 import com.eddyizm.tempus.util.PiterfyCrashLog
 import com.eddyizm.tempus.util.PiterfyCrashLog.Entry
+import com.eddyizm.tempus.util.PiterfyCrashReporter
 import com.eddyizm.tempus.util.PiterfyFeedback
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -21,7 +22,7 @@ import java.util.concurrent.Callable
 /**
  * Piterfy: „Dziennik awarii”. Lista ostatnich nieobsłużonych wyjątków zapisanych lokalnie przez [PiterfyCrashLog] (data, klasa,
  * komunikat), przyciski „Kopiuj” (cały tekst do schowka, z wersją aplikacji i telefonu) i „Wyczyść” (z „Cofnij”). Plik czytamy poza
- * głównym wątkiem; okno pokazuje się dopiero z gotową listą. Nic nie opuszcza telefonu. Przyciski mają ≥ 48 dp, odstępy z tokenów.
+ * głównym wątkiem; okno pokazuje się dopiero z gotową listą. „Wyślij na mój serwer” działa tylko po stuknięciu. Przyciski mają ≥ 48 dp, odstępy z tokenów.
  */
 object PiterfyCrashLogDialog {
     private const val MESSAGE_PREVIEW = 160
@@ -77,6 +78,7 @@ object PiterfyCrashLogDialog {
                 text(context.getString(R.string.crash_entry, PiterfyCrashLog.formatTime(e.at), PiterfyCrashLog.shortType(e.type)), bold = true)
                 if (e.message.isNotBlank()) text(e.message.replace('\n', ' ').take(MESSAGE_PREVIEW), maxLines = 3)
             }
+            button(R.string.crash_send) { dialog?.dismiss(); send(context) }
             button(R.string.crash_copy) { copy(context, entries) }
             button(R.string.crash_clear) {
                 dialog?.dismiss()
@@ -89,6 +91,18 @@ object PiterfyCrashLogDialog {
             .setView(ScrollView(context).apply { addView(body) })
             .setNegativeButton(R.string.crash_close, null)
             .show()
+    }
+
+    /** Wysyłka na serwer użytkownika: tylko po stuknięciu tego przycisku (automatyczna ma osobne, domyślnie wyłączone ustawienie). */
+    private fun send(context: Context) {
+        PiterfyFeedback.info(context, R.string.crash_sending)
+        PiterfyCrashReporter.send(context, false) { result ->
+            when (result) {
+                PiterfyCrashReporter.Result.SENT -> PiterfyFeedback.success(context, R.string.crash_sent)
+                PiterfyCrashReporter.Result.NOTHING -> PiterfyFeedback.info(context, R.string.crash_send_nothing)
+                else -> PiterfyFeedback.error(context, R.string.crash_send_failed)
+            }
+        }
     }
 
     private fun copy(context: Context, entries: List<Entry>) {

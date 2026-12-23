@@ -68,7 +68,7 @@ public class CrashExportFragment extends Fragment {
         Intent shareIntent = new Intent(Intent.ACTION_SEND);
         shareIntent.setType("text/plain");
         shareIntent.putExtra(Intent.EXTRA_TEXT, text);
-        Intent chooser = Intent.createChooser(shareIntent, "Share via");
+        Intent chooser = Intent.createChooser(shareIntent, getString(R.string.ca_export_button_share));
         startActivity(chooser);
     }
 

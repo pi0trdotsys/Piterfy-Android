@@ -41,6 +41,8 @@ object PiterfyLibrary {
     }
     @JvmStatic fun request(body: JSONObject, done: Consumer<JSONObject>?, failed: Consumer<String>?) = requestAt("library", body, done, failed)
     @JvmStatic fun dj(body: JSONObject, done: Consumer<JSONObject>?, failed: Consumer<String>?) = requestAt("dj", body, done, failed)
+    /** Raport awarii na serwer użytkownika (tylko za zgodą, patrz [PiterfyCrashReporter]). */
+    @JvmStatic fun crash(body: JSONObject, done: Consumer<JSONObject>?, failed: Consumer<String>?) = requestAt("crash", body, done, failed)
     private fun requestAt(endpoint: String, body: JSONObject, done: Consumer<JSONObject>?, failed: Consumer<String>?) {
         val identity = account()
         val origin = runCatching { (Preferences.getServer() ?: "").toHttpUrl().newBuilder().encodedPath("/").query(null).fragment(null).build().toString().trimEnd('/') }.getOrNull()

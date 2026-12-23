@@ -85,6 +85,13 @@ public class PlayerBottomSheetFragment extends Fragment {
         });
         setHeaderBookmarksButton();
         com.eddyizm.tempus.lan.LanRemoteSession.state().observe(getViewLifecycleOwner(), this::renderRemote);
+        // Piterfy: stały napis „Odtwarzane na: …” na dole mini odtwarzacza
+        outputMonitor = new com.eddyizm.tempus.util.PiterfyOutputMonitor(requireContext(), ignored -> renderOutput());
+        com.eddyizm.tempus.connect.ConnectSession.INSTANCE.getChanges().observe(getViewLifecycleOwner(), ignored -> {
+            renderOutput();
+            offerMoveUndo();
+        });
+        renderOutput();
 
         canvasTv = requireContext().getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK);
         // Piterfy: okładka z mini odtwarzacza „leci” na miejsce dużej okładki w miarę rozwijania panelu (MainActivity wola onSheetSlide)
@@ -111,12 +118,14 @@ public class PlayerBottomSheetFragment extends Fragment {
         bindMediaController();
         requireContext().getSharedPreferences(com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.FILE, 0).registerOnSharedPreferenceChangeListener(canvasPrefsListener);
         updateCanvas();
+        if (outputMonitor != null) outputMonitor.start();
     }
 
     @Override
     public void onStop() {
         requireContext().getSharedPreferences(com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.FILE, 0).unregisterOnSharedPreferenceChangeListener(canvasPrefsListener);
         if (bind != null) bind.playerCanvasView.setRunning(false);
+        if (outputMonitor != null) outputMonitor.stop();
         releaseMediaBrowser();
         super.onStop();
     }
@@ -248,6 +257,7 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     private void customizeBottomSheetAction() {
         bind.playerHeaderLayout.playerHeaderRemoteButton.setOnClickListener(v -> com.eddyizm.tempus.connect.ConnectDevicePicker.show(requireActivity()));
+        bind.playerHeaderLayout.playerHeaderOutputLabel.setOnClickListener(v -> com.eddyizm.tempus.connect.ConnectDevicePicker.show(requireActivity()));
         bind.playerHeaderLayout.getRoot().setOnClickListener(view -> ((MainActivity) requireActivity()).expandBottomSheet());
     }
 
@@ -706,14 +716,40 @@ public class PlayerBottomSheetFragment extends Fragment {
         return bind != null ? bind.playerHeaderLayout.getRoot() : null;
     }
 
+    private com.eddyizm.tempus.util.PiterfyOutputMonitor outputMonitor;
+
+    /** Stały napis „Odtwarzane na: …” i przycisk urządzeń z ikoną tego, na czym gra. */
+    private void renderOutput() {
+        if (bind == null || getContext() == null) return;
+        com.eddyizm.tempus.util.PiterfyOutputLine.Line line = com.eddyizm.tempus.ui.components.PiterfyOutputUi.current(
+                requireContext(), outputMonitor != null ? outputMonitor.destination() : "");
+        com.eddyizm.tempus.ui.components.PiterfyOutputUi.bind(bind.playerHeaderLayout.playerHeaderOutputLabel, line);
+        android.widget.ImageButton button = bind.playerHeaderLayout.playerHeaderRemoteButton;
+        String description = getString(R.string.piterfy_output_change, bind.playerHeaderLayout.playerHeaderOutputLabel.getText());
+        button.setSelected(line.getElsewhere());
+        if (!description.contentEquals(button.getContentDescription() == null ? "" : button.getContentDescription())) {
+            button.setContentDescription(description);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(button, description);
+        }
+    }
+
+    /** Po przeniesieniu odtwarzania na inne urządzenie: „Odtwarzane na: …” z „Cofnij”, które wraca na poprzednie. */
+    private void offerMoveUndo() {
+        com.eddyizm.tempus.connect.ConnectSession.Move move = com.eddyizm.tempus.connect.ConnectSession.takeFinishedMove();
+        if (move == null || bind == null) return;
+        String message = getString(R.string.piterfy_connect_playing_on, move.getName());
+        if (move.getFrom() == null) {
+            com.eddyizm.tempus.ui.components.PiterfyUndo.info(bind.getRoot(), message);
+            return;
+        }
+        com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(), message,
+                () -> com.eddyizm.tempus.connect.ConnectSession.INSTANCE.transfer(move.getFrom()));
+    }
+
     private void renderRemote(com.eddyizm.tempus.lan.LanRemoteState state) {
         if (bind == null) return;
         updateCanvas();
-        bind.playerHeaderLayout.playerHeaderRemoteButton.setSelected(state.getActive());
-        bind.playerHeaderLayout.playerHeaderRemoteButton.setContentDescription(
-                state.getActive() ? getString(R.string.lan_controlling, state.getName()) : getString(R.string.lan_play_on));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(bind.playerHeaderLayout.playerHeaderRemoteButton,
-                bind.playerHeaderLayout.playerHeaderRemoteButton.getContentDescription());
+        renderOutput();
         boolean wasRemote = remoteVisible;
         remoteVisible = state.getActive();
         if (remoteVisible) {
@@ -730,10 +766,9 @@ public class PlayerBottomSheetFragment extends Fragment {
             }
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setText(state.getTitle().isEmpty() ? getString(R.string.lan_no_track) : state.getTitle());
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setVisibility(View.VISIBLE);
-            if (com.eddyizm.tempus.lan.LanRemoteSession.isConnect() && state.getError() == 0 && state.getConnected()) {
-                // Piterfy Connect: jak w Spotify, pasek mówi wprost, gdzie gra
-                String where = getString(state.getPlaying() ? R.string.piterfy_connect_playing_on : R.string.piterfy_connect_paused_on, state.getName());
-                bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(state.getArtist().isEmpty() ? where : where + " · " + state.getArtist());
+            if (state.getError() == 0 && state.getConnected()) {
+                // gdzie gra, mówi stały napis pod spodem; tu zostaje wykonawca, jak przy odtwarzaniu na telefonie
+                bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(state.getArtist());
             } else {
                 bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(getString(R.string.lan_device_status, state.getName(),
                         getString(state.getError() != 0 ? state.getError() : state.getConnected() ? R.string.lan_remote_active : R.string.lan_connecting)));

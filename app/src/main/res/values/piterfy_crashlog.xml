@@ -2,9 +2,9 @@
 <!-- Piterfy: „Dziennik awarii” (ostatnie nieobsłużone wyjątki, tylko lokalnie). -->
 <resources>
     <string name="crash_pref_title">Crash log</string>
-    <string name="crash_pref_summary">Recent app crashes, stored only on this phone</string>
+    <string name="crash_pref_summary">Recent app crashes saved on this phone</string>
     <string name="crash_title">Crash log</string>
-    <string name="crash_explain">The latest app crashes saved on this phone. Nothing is sent anywhere: copy the text and pass it on yourself. Passwords, tokens and request parameters are removed.</string>
+    <string name="crash_explain">The latest app crashes saved on this phone. You can copy the text or send it to your own Piterfy server. Passwords, tokens and request parameters are removed first.</string>
     <string name="crash_empty">No crashes recorded</string>
     <string name="crash_entry">%1$s · %2$s</string>
     <string name="crash_copy">Copy</string>
@@ -14,4 +14,12 @@
     <string name="crash_copy_failed">Could not copy the crash log</string>
     <string name="crash_cleared">Crash log cleared</string>
     <string name="crash_read_failed">Could not read the crash log</string>
+    <string name="crash_auto_title">Send crash reports to my server</string>
+    <string name="crash_auto_summary">After a crash, the report goes to the Piterfy server you are signed in to, and nowhere else</string>
+    <string name="crash_send">Send to my server</string>
+    <string name="crash_sending">Sending…</string>
+    <string name="crash_sent">Crash report sent to your server</string>
+    <string name="crash_send_failed">Could not send the report. It is still saved on this phone.</string>
+    <string name="crash_send_nothing">There is nothing to send</string>
+    <string name="crash_auto_checkbox">Send the next ones automatically</string>
 </resources>

@@ -801,6 +801,7 @@
     <string name="menu_keep_synced_button">Mantener sincronizada</string>
     <plurals name="playlist_sync_downloading">
         <item quantity="one">Descargando %d pista</item>
+        <item quantity="many">Descargando %d pistas</item>
         <item quantity="other">Descargando %d pistas</item>
     </plurals>
     <string name="playlist_editor_hint">Arrastra el asa para reordenar y toca la papelera para quitar. No se enviará nada hasta que guardes.</string>

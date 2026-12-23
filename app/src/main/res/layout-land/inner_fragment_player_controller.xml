@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Piterfy: pełny odtwarzacz w poziomie. Telefon ma w poziomie ~400dp wysokości, a sama karta sterowania (okładka z lewej, tytuł,
-  pasek, przyciski, szybkie akcje) potrzebuje ~370dp; dodatki (tryb odtwarzania, wyjście dźwięku, jakość źródła, BPM, „Podobne do…”)
+  pasek, przyciski, szybkie akcje) potrzebuje ~370dp; dodatki (tryb odtwarzania, jakość źródła, BPM, „Podobne do…”)
   zabierały jej ponad 160dp i sterowanie się nakładało i było ucinane. Tu karta ma stałą wysokość i jest pierwsza, a dodatki leżą pod
   nią i dochodzi się do nich przewinięciem. Te same identyfikatory co w układzie pionowym (jedna klasa powiązań).
 -->
@@ -17,16 +17,64 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <androidx.media3.ui.PlayerControlView
-            android:id="@+id/now_playing_media_controller_view"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/piterfy_player_land_card_height"
-            app:controller_layout_id="@layout/inner_fragment_player_controller_layout"
-            app:repeat_toggle_modes="all|one"
-            app:show_shuffle_button="true"
-            app:show_rewind_button="false"
-            app:show_fastforward_button="false"
-            app:show_timeout="0" />
+            android:layout_height="wrap_content">
+
+            <androidx.media3.ui.PlayerControlView
+                android:id="@+id/now_playing_media_controller_view"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/piterfy_player_land_card_height"
+                app:controller_layout_id="@layout/inner_fragment_player_controller_layout"
+                app:repeat_toggle_modes="all|one"
+                app:show_shuffle_button="true"
+                app:show_rewind_button="false"
+                app:show_fastforward_button="false"
+                app:show_timeout="0" />
+
+            <!-- Stały napis „Odtwarzane na: …” pod okładką, w lewej kolumnie karty (45%, jak vertical_guideline): widać go bez przewijania.
+                 Okładka zostawia mu miejsce dolnym marginesem w inner_fragment_player_controller_layout. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:weightSum="100">
+
+                <LinearLayout
+                    android:id="@+id/player_output_row"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="45"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/piterfy_space_m">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/player_remote_toggle"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:minHeight="@dimen/piterfy_touch_min"
+                        android:text="@string/lan_play_on"
+                        android:textColor="@color/piterfy_media_accent"
+                        app:icon="@drawable/piterfy_ic_out_phone"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/piterfy_media_accent" />
+
+                    <androidx.mediarouter.app.MediaRouteButton
+                        android:id="@+id/player_cast_button"
+                        android:layout_width="@dimen/piterfy_touch_min"
+                        android:layout_height="@dimen/piterfy_touch_min"
+                        android:layout_marginStart="@dimen/piterfy_space_xs"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Rodzic źródła jakości musi być pionowym LinearLayoutem: PiterfyDjBadge i PiterfyWhyRow dokładają się tuż pod nim. -->
         <LinearLayout
@@ -46,35 +94,6 @@
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="@dimen/piterfy_space_m">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/player_remote_toggle"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:minHeight="@dimen/piterfy_touch_min"
-                    android:text="@string/lan_play_on"
-                    app:icon="@drawable/ic_lan_remote"
-                    app:iconGravity="textStart"
-                    app:iconTint="@null" />
-
-                <androidx.mediarouter.app.MediaRouteButton
-                    android:id="@+id/player_cast_button"
-                    android:layout_width="@dimen/piterfy_touch_min"
-                    android:layout_height="@dimen/piterfy_touch_min"
-                    android:layout_marginStart="@dimen/piterfy_space_xs"
-                    android:visibility="gone" />
-            </LinearLayout>
 
             <TextView
                 android:id="@+id/piterfy_source_quality"

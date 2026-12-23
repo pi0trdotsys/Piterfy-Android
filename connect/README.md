@@ -42,6 +42,8 @@ Browser verification on 2026-10-30 covered the 1/10 second limits, off switch, n
 
 The authenticated `/piterfy-api/connect/library` endpoint adds per-account discovery preferences, explicit feedback, idempotent early-skip events, ranked candidate IDs, subscriptions and revisioned podcast progress. State lives under `CONNECT_STATE_DIR/library`, with hashed account filenames and atomic replacement. Request bodies never select their owning account. No credentials or stream URLs are persisted in this state.
 
+`/piterfy-api/connect/crash` (same authentication, `server/crash_core.py`) accepts Android crash reports the user agreed to send: at most 15 entries per request and 60 new ones per hour, the newest 100 kept per account in `CONNECT_STATE_DIR/crash-<account hash>.json` (mode 600), repeated entries ignored and secrets masked again on the server. Read them grouped by crash with `docker exec piterfy-connect python /app/crash_core.py`.
+
 `web/library.js` integrates these capabilities with Navidrome's existing Redux queue, stream resolver and authenticated API. Native Android uses `PiterfyLibrary`, separate queue snapshots, podcast sync and a constrained periodic subscription job. Queue snapshots contain IDs or private library metadata; they are scoped by account. The existing Media3 download index and Room metadata remain authoritative for offline files.
 
 Run `deploy_library.py` after staging `server/connect_api.py` as `library-connect_api.py`, `server/library_core.py` as `library-core-staged.py`, and `web/library.js`, `web/library.css`. It backs up the deployed API, UI assets, loader and Caddyfile, validates Caddy, then restarts only Connect and reloads Caddy. The daily discovery daemon is not restarted by this deployment.

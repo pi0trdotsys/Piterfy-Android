@@ -143,9 +143,8 @@ public class BottomSheetHelper {
         }
     }
 
-    public void setPeekHeight(int peekHeight, float displayDensity) {
-        int newPeekPx = (int) (peekHeight * displayDensity);
+    public void setPeekHeight(int peekHeightPx) {
         bottomSheetBehavior.setGestureInsetBottomIgnored(false);
-        bottomSheetBehavior.setPeekHeight(newPeekPx);
+        bottomSheetBehavior.setPeekHeight(peekHeightPx);
     }
 }
