@@ -22,24 +22,29 @@ import com.eddyizm.tempus.util.ConstantsAA
 import com.eddyizm.tempus.util.ConnectionUtil
 import com.eddyizm.tempus.util.MappingUtil
 import com.eddyizm.tempus.util.NetworkUtil
+import com.eddyizm.tempus.util.PiterfyArtSize
 import com.eddyizm.tempus.util.PiterfyAutoErrors
+import com.eddyizm.tempus.util.PiterfyAutoLight
+import com.eddyizm.tempus.util.PiterfyAutoLists
 import com.eddyizm.tempus.util.PiterfyAutoPaging
 import com.eddyizm.tempus.util.PiterfyAutoPlaylists
 import com.eddyizm.tempus.util.PiterfyAutoResume
 import com.eddyizm.tempus.util.PiterfyAutoState
 import com.eddyizm.tempus.util.PiterfyAutoSearch
+import com.eddyizm.tempus.util.PiterfyPodcastData
 import com.eddyizm.tempus.util.PiterfyRepeatPlan
 import com.eddyizm.tempus.util.Preferences
 import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import java.util.concurrent.Callable
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 private const val TAG = "MediaLibrarySessionCallback"
-private val queueSourceCache = ConcurrentHashMap<String, List<MediaItem>>()
+private const val SEARCH_LIMIT = 60
+private const val SEARCH_KEY = "search:"
 private const val VOICE_QUEUE_LIMIT = 20
 private const val ADDRESS_WAIT_MS = 3_000
 
@@ -64,6 +69,40 @@ class MediaLibrarySessionCallback(
     private var offlineHint = false
 
     private fun offline() = offlineHint || NetworkUtil.isOffline()
+
+    private val loader = PiterfyAutoLoader()
+    private val recentLists = PiterfyAutoLists<MediaItem> { it.mediaId }
+
+    // Ustawienia widoku z chwili połączenia: rozmiar okładek i klucz pamięci list
+    @Volatile
+    private var artPx = PiterfyArtSize.forCar(0, true)
+
+    private fun cacheKey(parentId: String): String {
+        val settings = listOf(
+            Preferences.isAndroidAutoLightMode(), Preferences.isAndroidAutoAlbumViewEnabled(), Preferences.isAndroidAutoPodcastViewEnabled(),
+            Preferences.isAndroidAutoShuffleGenreSongsEnabled(), Preferences.isAndroidAutoShuffleStarredTracksEnabled(),
+            Preferences.isAndroidAutoShufflePlaylistsEnabled(), Preferences.isAndroidAutoShuffleDownloadedTracksEnabled()
+        ).joinToString("") { if (it) "1" else "0" }
+        return PiterfyAutoLight.cacheKey(Preferences.getServerId().orEmpty(), settings, parentId)
+    }
+
+    /** Element kolejki dla samochodu: pełne metadane, a w lekkim trybie okładka odtwarzacza zamiast oryginału. */
+    private fun forQueue(item: MediaItem): MediaItem {
+        val full = PiterfyAutoItems.enrich(item)
+        return if (PiterfyAutoState.connected && Preferences.isAndroidAutoLightMode()) PiterfyAutoItems.withArtSize(full, PiterfyArtSize.PLAYER) else full
+    }
+
+    /** Uzupełnia listę o bieżący postęp odcinków, zapamiętuje jej utwory (stuknięcie zagra całą listę) i zwraca ją do wyświetlenia. */
+    private fun remember(parentId: String, items: List<MediaItem>): List<MediaItem> {
+        val points by lazy { Preferences.getContinueListening().associate { it.id to it.position } }
+        val shown = items.map { raw ->
+            val item = PiterfyAutoItems.enrich(raw)
+            if (!PiterfyAutoItems.isTrack(item) || !PiterfyAutoItems.isEpisode(item)) item
+            else PiterfyAutoItems.withEpisodeProgress(item, points[item.mediaId], PiterfyPodcastData.progressOf(item.mediaId))
+        }
+        recentLists.put(parentId, shown.filter { PiterfyAutoItems.isTrack(it) }.map { forQueue(it) })
+        return shown
+    }
 
     // ─────────────────────────────────────────────────────────────
     // Android Auto — connection, short driving errors
@@ -91,6 +130,8 @@ class MediaLibrarySessionCallback(
                 player.addListener(autoErrorListener)
                 errorListenerPlayer = player
             }
+            // przyciski dla samochodu (np. prędkość podcastu) dopiero teraz mają sens, a zmiana utworu może przyjść dużo później
+            android.os.Handler(android.os.Looper.getMainLooper()).post { updateMediaNotificationCustomLayout(session) }
         }
         return super.onConnect(session, controller)
     }
@@ -99,6 +140,9 @@ class MediaLibrarySessionCallback(
         if (isCar(session, controller)) {
             // samochód zostaje „połączony”, dopóki jest jeszcze jakiś inny jego kontroler (Auto potrafi łączyć się kilkoma)
             PiterfyAutoState.connected = runCatching { session.connectedControllers.any { it != controller && isCar(session, it) } }.getOrDefault(false)
+            if (!PiterfyAutoState.connected) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { updateMediaNotificationCustomLayout(session) }
+            }
         }
         super.onDisconnected(session, controller)
     }
@@ -174,7 +218,7 @@ class MediaLibrarySessionCallback(
             last?.id,
             last?.let { MediaManager.resumePosition(it) } ?: 0L
         ) ?: return@Callable null
-        Resolved(mapped.map { PiterfyAutoItems.enrich(it) }, start.index, start.positionMs)
+        Resolved(mapped.map { forQueue(it) }, start.index, start.positionMs)
     })
 
     /** Gdy nic nie zapisano, a ktoś wciska „play”: polubione utwory w losowej kolejności, a gdy ich nie ma, losowe z biblioteki. */
@@ -189,7 +233,7 @@ class MediaLibrarySessionCallback(
             val songs = result.value?.filter { it.mediaMetadata.isPlayable == true }.orEmpty()
             if (songs.isNotEmpty()) {
                 Futures.immediateFuture<Resolved?>(
-                    Resolved(songs.shuffled().take(ConstantsAA.MAX_SHUFFLE_ITEMS).map { PiterfyAutoItems.enrich(it) }, 0)
+                    Resolved(songs.shuffled().take(ConstantsAA.MAX_SHUFFLE_ITEMS).map { forQueue(it) }, 0)
                 )
             } else {
                 val random = Futures.catching(
@@ -200,7 +244,7 @@ class MediaLibrarySessionCallback(
                 )
                 Futures.transform<LibraryResult<ImmutableList<MediaItem>>, Resolved?>(random, { picked ->
                     val items = picked.value?.filter { it.mediaMetadata.isPlayable == true }.orEmpty()
-                    if (items.isEmpty()) null else Resolved(items.map { PiterfyAutoItems.enrich(it) }, 0)
+                    if (items.isEmpty()) null else Resolved(items.map { forQueue(it) }, 0)
                 }, MoreExecutors.directExecutor())
             }
         }, MoreExecutors.directExecutor())
@@ -231,7 +275,7 @@ class MediaLibrarySessionCallback(
                 )
                 Futures.transform<LibraryResult<ImmutableList<MediaItem>>, Resolved?>(songs, { picked ->
                     val playable = picked.value?.filter { it.mediaMetadata.isPlayable == true }.orEmpty()
-                    if (playable.isEmpty()) null else Resolved(playable.map { PiterfyAutoItems.enrich(it) }, 0)
+                    if (playable.isEmpty()) null else Resolved(playable.map { forQueue(it) }, 0)
                 }, MoreExecutors.directExecutor())
             }
         }, MoreExecutors.directExecutor())
@@ -292,7 +336,9 @@ class MediaLibrarySessionCallback(
     ): ListenableFuture<LibraryResult<MediaItem>> {
         Log.d(TAG, "onGetLibraryRoot Start pkg=${browser.packageName}")
         offlineHint = params?.isOffline == true
-        MediaBrowserTree.buildTree()
+        val hints = params?.extras
+        artPx = PiterfyArtSize.forCar(hints?.getInt(MediaConstants.EXTRAS_KEY_MEDIA_ART_SIZE_PIXELS) ?: 0, Preferences.isAndroidAutoLightMode())
+        MediaBrowserTree.buildTree(hints?.getInt(MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT) ?: 0)
         return Futures.immediateFuture(LibraryResult.ofItem(MediaBrowserTree.getRootItem(), params))
     }
 
@@ -308,15 +354,20 @@ class MediaLibrarySessionCallback(
         Log.d(TAG, "onGetChildren parentId = $parentId page=$page pageSize=$pageSize offline=$offline")
 
         // Błąd sieci to zdanie w samochodzie, a nie ogólny błąd bez wyjaśnienia
+        val list = if (parentId == ConstantsAA.ROOT_ID) MediaBrowserTree.getChildren(parentId, offline)
+        else loader.load(cacheKey(parentId), PiterfyAutoLight.freshMs(parentId)) { MediaBrowserTree.getChildren(parentId, offline) }
         val future = Futures.catching(
-            MediaBrowserTree.getChildren(parentId, offline),
+            list,
             Throwable::class.java,
             { t ->
                 Log.w(TAG, "onGetChildren failed for $parentId", t)
                 LibraryResult.ofError<ImmutableList<MediaItem>>(
                     SessionError(
                         SessionError.ERROR_IO,
-                        context.getString(if (offline) R.string.piterfy_aa_error_network else R.string.piterfy_aa_error_other)
+                        context.getString(
+                            if (offline || t is java.io.IOException || t is java.util.concurrent.TimeoutException) R.string.piterfy_aa_error_network
+                            else R.string.piterfy_aa_error_list
+                        )
                     )
                 )
             },
@@ -325,16 +376,13 @@ class MediaLibrarySessionCallback(
 
         return Futures.transform(future, { result ->
             if (result.resultCode != LibraryResult.RESULT_SUCCESS) return@transform result
-            val items = (result.value ?: ImmutableList.of()).map { PiterfyAutoItems.enrich(it) }
-            // pamięć podręczna całej listy (nie jednej strony): kliknięcie utworu zagra całą listę od niego
-            if (items.isNotEmpty() || parentId != ConstantsAA.ROOT_ID) {
-                queueSourceCache[ConstantsAA.QUEUE_CACHED_SOURCE] = items
-            }
+            // zapamiętujemy całą listę (nie jedną stronę): kliknięcie utworu zagra całą listę od niego
+            val items = remember(parentId, result.value ?: ImmutableList.of())
             // pusta lista: jeden element z komunikatem zamiast pustego ekranu (bez korzenia, który jest tylko menu)
             val shown = if (items.isEmpty() && parentId != ConstantsAA.ROOT_ID) {
                 listOf(PiterfyAutoItems.placeholder(MediaBrowserTree.emptyText(parentId)))
             } else {
-                PiterfyAutoPaging.slice(items, page, pageSize)
+                PiterfyAutoPaging.slice(items, page, pageSize).map { PiterfyAutoItems.row(it, artPx) }
             }
             LibraryResult.ofItemList(ImmutableList.copyOf(shown), result.params)
         }, MoreExecutors.directExecutor())
@@ -399,19 +447,22 @@ class MediaLibrarySessionCallback(
                 }, MoreExecutors.directExecutor())
             }
             return Futures.transform(resolveSearch(voice), { resolved ->
-                val items = resolved.items.map { PiterfyAutoItems.enrich(detagForQueue(it)) }
+                val items = resolved.items.map { forQueue(detagForQueue(it)) }
                 persistQueue(items)
                 MediaSession.MediaItemsWithStartPosition(items, 0, C.TIME_UNSET)
             }, MoreExecutors.directExecutor())
         }
 
-        // Odcinek z „Kontynuuj” startuje od zapisanej pozycji i bez reszty listy (indeks startowy zerowałby pozycję)
-        val cachedClicked = queueSourceCache[ConstantsAA.QUEUE_CACHED_SOURCE]?.firstOrNull { it.mediaId == firstItem.mediaId }
-        val resumeMs = cachedClicked?.let { PiterfyAutoItems.resumeMsOf(it) } ?: 0L
-        if (cachedClicked != null && resumeMs > 0L) {
-            val single = listOf(PiterfyAutoItems.enrich(detagForQueue(cachedClicked)))
-            persistQueue(single)
-            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(single, 0, resumeMs))
+        // Przerwany odcinek startuje od zapisanej pozycji: z „Kontynuuj” i ze Startu sam, z listy odcinków razem z dalszymi. Jest zawsze
+        // pierwszy w kolejce, bo indeks startowy zerowałby pozycję.
+        val clicked = clickedInCar(firstItem)
+        val resumeMs = clicked?.let { PiterfyAutoItems.resumeMsOf(it.items[it.index]) } ?: 0L
+        if (clicked != null && resumeMs > 0L) {
+            val alone = clicked.parentId == ConstantsAA.CONTINUE_ID || clicked.parentId == ConstantsAA.HOME_ID
+            val to = if (alone) clicked.index + 1 else clicked.items.size
+            val queue = clicked.items.subList(clicked.index, to).map { detagForQueue(it) }
+            persistQueue(queue)
+            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(queue, 0, resumeMs))
         }
 
         val futureQueue = resolveQueueForItem(firstItem, mediaItems)
@@ -471,11 +522,18 @@ class MediaLibrarySessionCallback(
         voiceQuery(firstItem)?.let { query ->
             resetRepeatOne(mediaSession)
             val resolved = if (PiterfyAutoSearch.parse(query).isEmpty) resumeOrFavourites(commute = isCar(mediaSession, controller)) else resolveSearch(query)
-            return Futures.transform(resolved, { r -> r.items.map { PiterfyAutoItems.enrich(detagForQueue(it)) } }, MoreExecutors.directExecutor())
+            return Futures.transform(resolved, { r -> r.items.map { forQueue(detagForQueue(it)) } }, MoreExecutors.directExecutor())
         }
 
         return resolveQueueForItem(firstItem, mediaItems)
     }
+
+    /**
+     * Lista, z której pochodzi stuknięty wiersz. Samochód zna tylko identyfikator, a telefon ustawia kolejkę z gotowych elementów z adresem
+     * strumienia: tych nie wolno podmieniać listą z samochodu.
+     */
+    private fun clickedInCar(item: MediaItem): PiterfyAutoLists.Found<MediaItem>? =
+        if (item.localConfiguration == null) recentLists.find(item.mediaId) else null
 
     private fun isRadio(item: MediaItem): Boolean {
         return item.mediaId.startsWith("ir-") ||
@@ -484,6 +542,8 @@ class MediaLibrarySessionCallback(
     }
 
     private fun fetchRadioItem(firstItem: MediaItem): ListenableFuture<List<MediaItem>> {
+        // stacja z właśnie otwartej listy: bez ponownego pytania serwera
+        recentLists.find(firstItem.mediaId)?.let { return Futures.immediateFuture(listOf(it.items[it.index])) }
         val radioFuture = Futures.transformAsync(
             automotiveRepository.internetRadioStations,
             { result ->
@@ -513,14 +573,13 @@ class MediaLibrarySessionCallback(
     ): ListenableFuture<List<MediaItem>> {
         Log.d(TAG, "Resolve queue for item")
 
-        val extras = firstItem.requestMetadata.extras ?: firstItem.mediaMetadata.extras
-        val parentId = extras?.getString("parent_id")
+        // lista, w której ten utwór naprawdę jest: Auto wczytuje kilka zakładek naraz, więc ostatnio wczytana mogła być inna
+        val recent = clickedInCar(firstItem)
 
         val futureQueue: ListenableFuture<List<MediaItem>> = when {
-            parentId?.startsWith(ConstantsAA.QUEUE_CACHED_SOURCE) == true -> {
-                Log.d(TAG, "Fetching AA list source tracks for $parentId")
-                val cachedItems = queueSourceCache[ConstantsAA.QUEUE_CACHED_SOURCE] ?: emptyList()
-                Futures.immediateFuture(cachedItems)
+            recent != null -> {
+                Log.d(TAG, "Queue from the list ${recent.parentId}")
+                Futures.immediateFuture(recent.items)
             }
 
             firstItem.mediaId.startsWith(ConstantsAA.INSTANTMIX_SOURCE) -> {
@@ -595,7 +654,8 @@ class MediaLibrarySessionCallback(
                 }
 
                 val firstResolved = resolvedItems[0]
-                val extras = (firstResolved.mediaMetadata.extras ?: Bundle()).apply {
+                // kopia: lista zostaje w pamięci i kolejne stuknięcie nie może zastać starego indeksu
+                val extras = (firstResolved.mediaMetadata.extras?.let { Bundle(it) } ?: Bundle()).apply {
                     putInt(Constants.AA_START_INDEX, startIndex)
                 }
                 val newFirstResolved = firstResolved.buildUpon()
@@ -699,7 +759,16 @@ class MediaLibrarySessionCallback(
         query: String,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<Void>> {
-        session.notifySearchResultChanged(browser, query, 60, params)
+        // wynik trafia do pamięci, więc onGetSearchResult nie pyta serwera drugi raz; liczba jest prawdziwa, a nie zgadnięta
+        Futures.addCallback(searchItems(query), object : FutureCallback<LibraryResult<ImmutableList<MediaItem>>> {
+            override fun onSuccess(result: LibraryResult<ImmutableList<MediaItem>>?) =
+                session.notifySearchResultChanged(browser, query, result?.value?.size ?: 0, params)
+
+            override fun onFailure(t: Throwable) {
+                Log.w(TAG, "search failed", t)
+                session.notifySearchResultChanged(browser, query, 0, params)
+            }
+        }, androidx.core.content.ContextCompat.getMainExecutor(context))
         return Futures.immediateFuture(LibraryResult.ofVoid())
     }
 
@@ -711,9 +780,18 @@ class MediaLibrarySessionCallback(
         pageSize: Int,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
-        return Futures.transform(MediaBrowserTree.search(query), { result ->
+        return Futures.transform(searchItems(query), { result ->
             val items = result.value ?: return@transform result
-            LibraryResult.ofItemList(ImmutableList.copyOf(PiterfyAutoPaging.slice(items, page, pageSize)), result.params)
+            val shown = PiterfyAutoPaging.slice(remember(SEARCH_KEY + query, items), page, pageSize).map { PiterfyAutoItems.row(it, artPx) }
+            LibraryResult.ofItemList(ImmutableList.copyOf(shown), result.params)
+        }, MoreExecutors.directExecutor())
+    }
+
+    private fun searchItems(query: String): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        val key = SEARCH_KEY + query
+        return Futures.transform(loader.load(cacheKey(key), PiterfyAutoLight.freshMs(key)) { MediaBrowserTree.search(query) }, { result ->
+            val items = result.value ?: return@transform result
+            LibraryResult.ofItemList(items.take(SEARCH_LIMIT), result.params)
         }, MoreExecutors.directExecutor())
     }
 }

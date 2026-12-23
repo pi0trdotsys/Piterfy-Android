@@ -27,6 +27,9 @@ import com.eddyizm.tempus.subsonic.models.ResponseStatus
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.Preferences
 import com.eddyizm.tempus.util.FavoriteRegistry
+import com.eddyizm.tempus.util.PiterfyAutoState
+import com.eddyizm.tempus.util.PiterfyPodcastPlan
+import com.eddyizm.tempus.util.PiterfyPodcastStore
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -117,7 +120,7 @@ open class BaseSessionCallback(
     @Suppress("DEPRECATION")
     private val customCommandInstantMixOn =
         CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setDisplayName("instantmix on")
+            .setDisplayName(context.getString(R.string.piterfy_button_instant_mix_on))
             .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_ON, Bundle.EMPTY))
             .setIconResId(R.drawable.ic_instantmix_on)
             .setSlots(CommandButton.SLOT_OVERFLOW)
@@ -126,7 +129,7 @@ open class BaseSessionCallback(
     @Suppress("DEPRECATION")
     private val customCommandInstantMixOff =
         CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-            .setDisplayName("instantmix off")
+            .setDisplayName(context.getString(R.string.piterfy_button_instant_mix_off))
             .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_INSTANT_MIX_OFF, Bundle.EMPTY))
             .setIconResId(R.drawable.media3_icon_minus_circle_unfilled)
             .setSlots(CommandButton.SLOT_OVERFLOW)
@@ -137,19 +140,19 @@ open class BaseSessionCallback(
     private val previousButton =
         CommandButton.Builder(CommandButton.ICON_PREVIOUS)
             .setPlayerCommand(Player.COMMAND_SEEK_TO_PREVIOUS)
-            .setDisplayName("Previous")
+            .setDisplayName(context.getString(R.string.piterfy_button_previous))
             .build()
 
     private val playPauseButton =
         CommandButton.Builder(CommandButton.ICON_PLAY)
             .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
-            .setDisplayName("Play/Pause")
+            .setDisplayName(context.getString(R.string.piterfy_button_play_pause))
             .build()
 
     private val nextButton =
         CommandButton.Builder(CommandButton.ICON_NEXT)
             .setPlayerCommand(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-            .setDisplayName("Next")
+            .setDisplayName(context.getString(R.string.piterfy_button_next))
             .build()
 
     // Piterfy: w podcastach powiadomienie i ekran blokady pokazują przewijanie o 10 s zamiast „następny/poprzedni”
@@ -157,15 +160,28 @@ open class BaseSessionCallback(
     private val rewindButton =
         CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10)
             .setPlayerCommand(Player.COMMAND_SEEK_BACK)
-            .setDisplayName("Back 10 s")
+            .setDisplayName(context.getString(R.string.piterfy_button_back_10))
             .build()
 
     @OptIn(UnstableApi::class)
     private val forwardButton =
         CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_10)
             .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
-            .setDisplayName("Forward 10 s")
+            .setDisplayName(context.getString(R.string.piterfy_button_forward_10))
             .build()
+
+    private val podcastSpeedCommand = SessionCommand(Constants.CUSTOM_COMMAND_PODCAST_SPEED, Bundle.EMPTY)
+
+    /** Piterfy: prędkość podcastu z ekranu samochodu; stuknięcie wybiera następną z listy i zapamiętuje ją dla audycji. */
+    private fun podcastSpeedButton(player: Player): CommandButton =
+        CommandButton.Builder(CommandButton.ICON_PLAYBACK_SPEED)
+            .setDisplayName(context.getString(R.string.podcast_speed_chip, PiterfyPodcastPlan.label(podcastSpeed(player))))
+            .setSessionCommand(podcastSpeedCommand)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .build()
+
+    private fun podcastSpeed(player: Player): Float =
+        PiterfyPodcastStore.speed(PiterfyPodcastStore.keyFor(player.currentMediaItem)) ?: Preferences.getPlaybackSpeed()
 
     private val customLayoutCommandButtons = listOf(
         customCommandToggleShuffleModeOn,
@@ -222,6 +238,7 @@ open class BaseSessionCallback(
                 customLayoutCommandButtons.forEach { commandButton ->
                     commandButton.sessionCommand?.let { builder.add(it) }
                 }
+                builder.add(podcastSpeedCommand)
             }.build()
 
     // ─────────────────────────────────────────────────────────────
@@ -307,6 +324,8 @@ open class BaseSessionCallback(
         val podcast = PiterfyPodcastTransport.isPodcast(player.currentMediaItem)
         val buttons = if (podcast) mutableListOf(rewindButton, playPauseButton, forwardButton)
         else mutableListOf(previousButton, playPauseButton, nextButton)
+        // tylko z samochodem: w powiadomieniu telefonu jest miejsce na dwa dodatkowe przyciski, a prędkość ma tam własny ekran
+        if (podcast && PiterfyAutoState.connected) buttons.add(podcastSpeedButton(player))
         buttons.addAll(buildCustomLayout(player, isRatingPending))
         return ImmutableList.copyOf(buttons)
     }
@@ -476,6 +495,16 @@ open class BaseSessionCallback(
                     Log.d(TAG, "onCustomCommand: onInstantMix not usable")
 
                 updateMediaNotificationCustomLayout(session)
+                Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            Constants.CUSTOM_COMMAND_PODCAST_SPEED -> {
+                val player = session.player
+                if (PiterfyPodcastTransport.isPodcast(player.currentMediaItem)) {
+                    val next = PiterfyPodcastPlan.nextPreset(podcastSpeed(player))
+                    PiterfyPodcastStore.setSpeed(PiterfyPodcastStore.keyFor(player.currentMediaItem), next)
+                    PiterfyPodcastPlayback.setSpeed(next)
+                    updateMediaNotificationCustomLayout(session)
+                }
                 Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             Constants.CUSTOM_COMMAND_PLAY_NEXT -> {

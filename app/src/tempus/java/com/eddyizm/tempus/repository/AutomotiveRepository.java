@@ -152,6 +152,12 @@ public class AutomotiveRepository {
         }
     }
 
+    /** Piterfy: serwer odpowiedział, ale sekcja jest pusta (np. brak polubionych). To pusta lista, a nie błąd. */
+    private static boolean isSection(Response<ApiResponse> response, java.util.function.Function<SubsonicResponse, Object> section) {
+        SubsonicResponse body = response.isSuccessful() ? getSubsonicResponseOrNull(response) : null;
+        return body != null && section.apply(body) != null;
+    }
+
     public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getAlbums(String prefix, String type, int size, Boolean isRootCall) {
         final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> listenableFuture = SettableFuture.create();
         if (size > ConstantsAA.MAX_ITEMS) size = ConstantsAA.MAX_ITEMS;
@@ -311,6 +317,8 @@ public class AutomotiveRepository {
                             LibraryResult<ImmutableList<MediaItem>> libraryResult = LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), null);
 
                             listenableFuture.set(libraryResult);
+                        } else if (isSection(response, SubsonicResponse::getStarred2)) {
+                            listenableFuture.set(LibraryResult.ofItemList(ImmutableList.of(), null));
                         } else {
                             listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
@@ -361,7 +369,9 @@ public class AutomotiveRepository {
     public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getRecentlyPlayedSongs(String server, int count) {
         final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> listenableFuture = SettableFuture.create();
 
-        chronologyDao.getLastPlayed(server, count).observeForever(new Observer<List<Chronology>>() {
+        // jedno LiveData: każde getLastPlayed() to nowy obiekt, więc odpięcie z innego nic nie robiło i obserwator zostawał na zawsze
+        final androidx.lifecycle.LiveData<List<Chronology>> lastPlayed = chronologyDao.getLastPlayed(server, count);
+        lastPlayed.observeForever(new Observer<List<Chronology>>() {
             @Override
             public void onChanged(List<Chronology> chronology) {
                 if (chronology != null && !chronology.isEmpty()) {
@@ -375,10 +385,10 @@ public class AutomotiveRepository {
 
                     listenableFuture.set(libraryResult);
                 } else {
-                    listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
+                    listenableFuture.set(LibraryResult.ofItemList(ImmutableList.of(), null));
                 }
 
-                chronologyDao.getLastPlayed(server, count).removeObserver(this);
+                lastPlayed.removeObserver(this);
             }
         });
 
@@ -462,6 +472,8 @@ public class AutomotiveRepository {
                             LibraryResult<ImmutableList<MediaItem>> libraryResult = LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), null);
 
                             listenableFuture.set(libraryResult);
+                        } else if (isSection(response, SubsonicResponse::getStarred2)) {
+                            listenableFuture.set(LibraryResult.ofItemList(ImmutableList.of(), null));
                         } else {
                             listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
@@ -469,7 +481,7 @@ public class AutomotiveRepository {
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
+                        listenableFuture.setException(t);
                     }
                 });
 
@@ -518,6 +530,8 @@ public class AutomotiveRepository {
                             LibraryResult<ImmutableList<MediaItem>> libraryResult = LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), null);
 
                             listenableFuture.set(libraryResult);
+                        } else if (isSection(response, SubsonicResponse::getStarred2)) {
+                            listenableFuture.set(LibraryResult.ofItemList(ImmutableList.of(), null));
                         } else {
                             listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
@@ -760,6 +774,8 @@ public class AutomotiveRepository {
                             LibraryResult<ImmutableList<MediaItem>> libraryResult = LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), null);
 
                             listenableFuture.set(libraryResult);
+                        } else if (isSection(response, SubsonicResponse::getPlaylists)) {
+                            listenableFuture.set(LibraryResult.ofItemList(ImmutableList.of(), null));
                         } else {
                             listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }

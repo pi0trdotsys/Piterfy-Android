@@ -649,6 +649,13 @@
     <com.eddyizm.tempus.util.ClickablePreferenceCategory
         android:key="settings_androidauto_category_key"
         app:title="@string/settings_androidauto">
+        <SwitchPreference
+            android:defaultValue="true"
+            android:disableDependentsState="true"
+            android:key="androidauto_light_mode"
+            android:summary="@string/settings_androidauto_light_mode_summary"
+            android:title="@string/settings_androidauto_light_mode" />
+
         <Preference
             app:selectable="false"
             app:summary="@string/home_rearrangement_dialog_subtitle" />
@@ -658,6 +665,7 @@
             app:dialogTitle="@string/settings_androidauto_first_tab"
             app:entries="@array/aa_tab_titles"
             app:entryValues="@array/aa_tab_values"
+            app:dependency="androidauto_light_mode"
             app:key="androidauto_first_tab"
             app:title="@string/settings_androidauto_first_tab"
             app:useSimpleSummaryProvider="true" />
@@ -667,6 +675,7 @@
             app:dialogTitle="@string/settings_androidauto_second_tab"
             app:entries="@array/aa_tab_titles"
             app:entryValues="@array/aa_tab_values"
+            app:dependency="androidauto_light_mode"
             app:key="androidauto_second_tab"
             app:title="@string/settings_androidauto_second_tab"
             app:useSimpleSummaryProvider="true" />
@@ -676,6 +685,7 @@
             app:dialogTitle="@string/settings_androidauto_third_tab"
             app:entries="@array/aa_tab_titles"
             app:entryValues="@array/aa_tab_values"
+            app:dependency="androidauto_light_mode"
             app:key="androidauto_third_tab"
             app:title="@string/settings_androidauto_third_tab"
             app:useSimpleSummaryProvider="true" />
@@ -685,6 +695,7 @@
             app:dialogTitle="@string/settings_androidauto_fourth_tab"
             app:entries="@array/aa_tab_titles"
             app:entryValues="@array/aa_tab_values"
+            app:dependency="androidauto_light_mode"
             app:key="androidauto_fourth_tab"
             app:title="@string/settings_androidauto_fourth_tab"
             app:useSimpleSummaryProvider="true" />
@@ -692,26 +703,31 @@
         <SwitchPreference
             android:title="@string/settings_androidauto_home_view"
             android:defaultValue="false"
+            android:dependency="androidauto_light_mode"
             android:key="androidauto_home_view" />
 
         <SwitchPreference
             android:title="@string/settings_androidauto_album_view"
             android:defaultValue="true"
+            android:dependency="androidauto_light_mode"
             android:key="androidauto_album_view" />
 
         <SwitchPreference
             android:title="@string/settings_androidauto_playlist_view"
             android:defaultValue="false"
+            android:dependency="androidauto_light_mode"
             android:key="androidauto_playlist_view" />
 
         <SwitchPreference
             android:title="@string/settings_androidauto_radio_view"
             android:defaultValue="false"
+            android:dependency="androidauto_light_mode"
             android:key="androidauto_radio_view" />
 
         <SwitchPreference
             android:title="@string/settings_androidauto_podcast_view"
             android:defaultValue="false"
+            android:dependency="androidauto_light_mode"
             android:key="androidauto_podcast_view" />
 
         <SwitchPreference

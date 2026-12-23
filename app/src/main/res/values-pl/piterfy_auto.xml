@@ -19,4 +19,29 @@
     <string name="piterfy_aa_error_unavailable">Ten utwór jest niedostępny</string>
     <string name="piterfy_aa_error_other">Nie można odtworzyć utworu</string>
     <string name="piterfy_aa_error_open_app">Otwórz Piterfy</string>
+    <string name="settings_androidauto_light_mode">Lekki tryb samochodowy</string>
+    <string name="settings_androidauto_light_mode_summary">Na małe i słabe ekrany: cztery stałe zakładki (Start, Muzyka, Podcasty, Radio), listy zamiast kafelków i małe okładki. Wyłącz, żeby samodzielnie wybrać zakładki.</string>
+    <string name="piterfy_aa_start">Start</string>
+    <string name="piterfy_aa_music">Muzyka</string>
+    <string name="piterfy_aa_podcasts">Podcasty</string>
+    <string name="piterfy_aa_quick_start">Szybki start</string>
+    <string name="piterfy_aa_shows">Audycje</string>
+    <string name="piterfy_aa_new_episodes">Nowe odcinki</string>
+    <string name="piterfy_aa_listen_later">Do posłuchania</string>
+    <string name="piterfy_aa_empty_podcasts">Nie ma jeszcze podcastów</string>
+    <string name="piterfy_aa_empty_new_episodes">Nie ma nowych odcinków</string>
+    <string name="piterfy_aa_error_list">Nie udało się wczytać listy</string>
+    <plurals name="piterfy_aa_unplayed">
+        <item quantity="one">%1$d nieodsłuchany</item>
+        <item quantity="few">%1$d nieodsłuchane</item>
+        <item quantity="many">%1$d nieodsłuchanych</item>
+        <item quantity="other">%1$d nieodsłuchanego</item>
+    </plurals>
+    <string name="piterfy_button_instant_mix_on">Szybki miks</string>
+    <string name="piterfy_button_instant_mix_off">Wyłącz szybki miks</string>
+    <string name="piterfy_button_previous">Poprzedni</string>
+    <string name="piterfy_button_play_pause">Odtwórz lub wstrzymaj</string>
+    <string name="piterfy_button_next">Następny</string>
+    <string name="piterfy_button_back_10">10 s wstecz</string>
+    <string name="piterfy_button_forward_10">10 s dalej</string>
 </resources>

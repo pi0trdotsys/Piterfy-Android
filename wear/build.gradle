@@ -36,8 +36,8 @@ android {
         targetSdk = 36
 
         // Zawsze równe wersji aplikacji telefonu: pilnuje tego WearVersionParityTest
-        versionCode 121
-        versionName '4.29.0-piterfy.73'
+        versionCode 122
+        versionName '4.29.0-piterfy.74'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

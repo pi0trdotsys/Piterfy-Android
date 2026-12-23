@@ -11,10 +11,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import com.eddyizm.tempus.BuildConfig
 import com.eddyizm.tempus.R
+import com.eddyizm.tempus.provider.AlbumArtContentProvider
+import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.ConstantsAA
+import com.eddyizm.tempus.util.PiterfyAutoLight
 import com.eddyizm.tempus.util.PiterfyAutoPlaylists
 import com.eddyizm.tempus.util.PiterfyAutoResume
 import com.eddyizm.tempus.util.PiterfyAutoSearch
+import com.eddyizm.tempus.util.PiterfyPodcastLibrary
 
 /**
  * Piterfy: drobne przeróbki elementów przeglądania dla Android Auto, które nie mają własnej logiki do testowania
@@ -63,7 +67,8 @@ object PiterfyAutoItems {
     fun withResumeMs(item: MediaItem, ms: Long): MediaItem = withExtras(item) { it.putLong(EXTRA_RESUME_MS, ms) }
 
     fun resumeMsOf(item: MediaItem): Long =
-        item.requestMetadata.extras?.getLong(EXTRA_RESUME_MS) ?: item.mediaMetadata.extras?.getLong(EXTRA_RESUME_MS) ?: 0L
+        // dodatki żądania bywają niepuste, ale bez tego pola: wtedy liczą się metadane
+        listOfNotNull(item.requestMetadata.extras, item.mediaMetadata.extras).firstOrNull { it.containsKey(EXTRA_RESUME_MS) }?.getLong(EXTRA_RESUME_MS) ?: 0L
 
     /**
      * Kompletne metadane utworu: czas (pole `duration` w sekundach było tylko w dodatkowych polach, a Auto czyta
@@ -83,6 +88,42 @@ object PiterfyAutoItems {
         }
         return builder?.let { item.buildUpon().setMediaMetadata(it.build()).build() } ?: item
     }
+
+    /** Okładka w podanym rozmiarze; adresy spoza naszego dostawcy (ikony) zostają. */
+    fun withArtSize(item: MediaItem, px: Int): MediaItem {
+        val art = item.mediaMetadata.artworkUri ?: return item
+        val sized = AlbumArtContentProvider.sized(art, px)
+        return if (sized == art) item else item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setArtworkUri(sized).build()).build()
+    }
+
+    /** Wiersz listy wysyłany do samochodu: mała okładka i tylko potrzebne pola ([PiterfyAutoLight.keepsExtra]). */
+    fun row(item: MediaItem, artPx: Int): MediaItem {
+        val small = withArtSize(item, artPx)
+        val extras = small.mediaMetadata.extras?.let { all ->
+            Bundle(all).apply { all.keySet().filterNot { PiterfyAutoLight.keepsExtra(it) }.forEach { remove(it) } }
+        }
+        return small.buildUpon()
+            .setMediaMetadata(small.mediaMetadata.buildUpon().setExtras(extras).build())
+            .setRequestMetadata(MediaItem.RequestMetadata.EMPTY)
+            .build()
+    }
+
+    /** Postęp odcinka: pasek i miejsce startu. Nowszy zapis z telefonu ma pierwszeństwo przed biblioteką z serwera. */
+    fun withEpisodeProgress(item: MediaItem, localMs: Long?, library: PiterfyPodcastLibrary.Progress): MediaItem {
+        if (library.completed) return withCompletion(item, 1.0)
+        val position = localMs?.takeIf { it > 0L } ?: library.positionMs
+        val duration = item.mediaMetadata.durationMs?.takeIf { it > 0L }
+            ?: PiterfyAutoResume.durationMs(item.mediaMetadata.extras?.getInt("duration") ?: 0) ?: library.durationMs
+        val start = PiterfyAutoResume.continuePosition(position, duration)
+        if (start <= 0L) return item
+        val marked = PiterfyAutoResume.completion(position, duration)?.let { withCompletion(item, it) } ?: item
+        return withResumeMs(marked, start)
+    }
+
+    fun isEpisode(item: MediaItem): Boolean = item.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_PODCAST
+
+    /** Pozycja, którą można włożyć do kolejki (bez folderów, komunikatów i poleceń typu „Wznów” albo miks, które mają własny identyfikator). */
+    fun isTrack(item: MediaItem): Boolean = item.mediaMetadata.isPlayable == true && !item.mediaId.startsWith("[")
 
     /** Pozycja jako kandydat do rankingu wyszukiwania. */
     fun candidate(item: MediaItem): PiterfyAutoSearch.Candidate {

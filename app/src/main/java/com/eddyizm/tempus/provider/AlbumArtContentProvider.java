@@ -18,6 +18,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.BuildConfig;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
+import com.eddyizm.tempus.util.PiterfyArtSize;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.RadioCoverArtDownloader;
 
@@ -51,6 +52,31 @@ public class AlbumArtContentProvider extends ContentProvider {
                 .build();
     }
 
+    /** Piterfy: okładka o ograniczonym rozmiarze (piksele, {@link PiterfyArtSize}); 0 = oryginał. Pozostałe parametry adresu zostają. */
+    public static Uri sized(@NonNull Uri uri, int px) {
+        if (!AUTHORITY.equals(uri.getAuthority())) return uri;
+        int size = PiterfyArtSize.normalize(px);
+        if (PiterfyArtSize.parse(uri.getQueryParameter(PiterfyArtSize.PARAM)) == size) return uri;
+        Uri.Builder builder = uri.buildUpon().clearQuery();
+        for (String name : uri.getQueryParameterNames())
+            if (!PiterfyArtSize.PARAM.equals(name)) builder.appendQueryParameter(name, uri.getQueryParameter(name));
+        if (size > 0) builder.appendQueryParameter(PiterfyArtSize.PARAM, String.valueOf(size));
+        return builder.build();
+    }
+
+    /** Piterfy: okładka zmniejszona do {@code size}, także gdy serwer (albo adres radia) odda większą. */
+    private static void writeScaled(Context context, Object model, int size, boolean cacheOnly, OutputStream out) throws Exception {
+        android.graphics.Bitmap bitmap = Glide.with(context)
+                .asBitmap()
+                .load(model)
+                .diskCacheStrategy(DiskCacheStrategy.DATA)
+                .onlyRetrieveFromCache(cacheOnly)
+                .centerInside()
+                .submit(size, size)
+                .get();
+        bitmap.compress(bitmap.hasAlpha() ? android.graphics.Bitmap.CompressFormat.PNG : android.graphics.Bitmap.CompressFormat.JPEG, 85, out);
+    }
+
     @Nullable
     @Override
     public ParcelFileDescriptor openFile(@NonNull Uri uri, @NonNull String mode) throws FileNotFoundException {
@@ -63,6 +89,8 @@ public class AlbumArtContentProvider extends ContentProvider {
         String albumId = uri.getLastPathSegment();
         Uri artworkUri = null;
         File localFile = null;
+        final int size = PiterfyArtSize.parse(uri.getQueryParameter(PiterfyArtSize.PARAM));
+        Uri original = null;
 
         if (albumId != null && albumId.startsWith("rl_")) {
             // Local radio cover: stored in our app-private files dir, which other processes
@@ -74,11 +102,14 @@ public class AlbumArtContentProvider extends ContentProvider {
             String decodedUrl = new String(Base64.decode(encodedUrl, Base64.URL_SAFE | Base64.NO_WRAP));
             artworkUri = Uri.parse(decodedUrl);
         } else {
-            artworkUri = Uri.parse(CustomGlideRequest.createUrl(albumId, Preferences.getImageSize()));
+            original = Uri.parse(CustomGlideRequest.createUrl(albumId, Preferences.getImageSize()));
+            // Piterfy: mniejszą okładkę robi serwer, więc przez sieć idzie kilkadziesiąt KB zamiast oryginału
+            artworkUri = size > 0 ? Uri.parse(CustomGlideRequest.createUrl(albumId, size)) : original;
         }
 
         final File localFileFinal = localFile;
         final Uri artworkUriFinal = artworkUri;
+        final Uri originalFinal = original;
 
         try {
             // use pipe to communicate between background thread and caller of openFile()
@@ -89,6 +120,18 @@ public class AlbumArtContentProvider extends ContentProvider {
             // perform loading in background thread to avoid blocking UI
             executor.execute(() -> {
                 try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(writeSide)) {
+
+                    if (size > 0) {
+                        boolean cacheOnly = Preferences.isDataSavingMode();
+                        try {
+                            writeScaled(context, localFileFinal != null ? localFileFinal : artworkUriFinal, size, cacheOnly, out);
+                        } catch (java.util.concurrent.ExecutionException e) {
+                            // bez sieci (albo przy oszczędzaniu danych) wystarczy okładka, którą aplikacja już ma w oryginale
+                            if (originalFinal == null) throw e;
+                            writeScaled(context, originalFinal, size, true, out);
+                        }
+                        return;
+                    }
 
                     // local radio cover: read directly from disk; otherwise fetch via Glide
                     File file;

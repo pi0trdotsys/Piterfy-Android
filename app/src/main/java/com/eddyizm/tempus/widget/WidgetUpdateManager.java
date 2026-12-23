@@ -53,7 +53,7 @@ public final class WidgetUpdateManager {
         if (hasWidgetsCheckedAt != 0L && now - hasWidgetsCheckedAt < HAS_WIDGETS_TTL_MS) return hasWidgetsCached;
         try {
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-            hasWidgetsCached = mgr.getAppWidgetIds(new ComponentName(ctx, WidgetProvider4x1.class)).length > 0;
+            hasWidgetsCached = mgr != null && mgr.getAppWidgetIds(new ComponentName(ctx, WidgetProvider4x1.class)).length > 0;
         } catch (RuntimeException e) {
             hasWidgetsCached = true;  // w razie wątpliwości odświeżamy jak dotąd
         }
@@ -90,6 +90,7 @@ public final class WidgetUpdateManager {
 
     public static void pushNow(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        if (mgr == null) return; // urządzenie bez obsługi widżetów (zegarek, część systemów samochodowych)
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, WidgetProvider4x1.class));
         for (int id : ids) {
             android.widget.RemoteViews rv = chooseBuild(ctx, id);
@@ -206,6 +207,7 @@ public final class WidgetUpdateManager {
                                    String albumLink,
                                    String artistLink) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        if (mgr == null) return; // urządzenie bez obsługi widżetów (zegarek, część systemów samochodowych)
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, WidgetProvider4x1.class));
         if (ids.length == 0) return;
         final boolean chapterEnabled = PiterfyWidgetPrefs.showChapter();

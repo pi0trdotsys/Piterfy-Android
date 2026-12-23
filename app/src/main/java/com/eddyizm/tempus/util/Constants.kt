@@ -148,6 +148,7 @@ object Constants {
 
     // "Play next" shuffle-order fixup: the UI inserts the items on the timeline, then
     // asks the service (which owns the ExoPlayer) to move them next in the shuffle order.
+    const val CUSTOM_COMMAND_PODCAST_SPEED = "eu.prosinski.piterfy.PODCAST_SPEED"
     const val CUSTOM_COMMAND_PLAY_NEXT = "com.eddyizm.tempus.PLAY_NEXT_FIXUP"
     const val PLAY_NEXT_INSERT_POS = "play_next_insert_pos"
     const val PLAY_NEXT_COUNT = "play_next_count"

@@ -500,6 +500,26 @@ To allow the Tempus app on your car's head unit, "Unknown sources" needs to be e
    <img width="270" height="600" alt="3" src="https://github.com/user-attachments/assets/37db88e9-1b76-417f-9c47-da9f3a750fff" />
 </p>
 
+**Light car mode (small and portable screens)**
+
+Piterfy runs on the phone; a portable wireless display only shows the picture that Android Auto sends to it, so nothing is installed on the display. What the app can do for a small or slow screen is send less and answer faster. **Settings → Android Auto → Light car mode** does that and is on by default:
+
+- Four fixed tabs: **Home** (resume the last queue, interrupted episodes, shortcuts; opens without asking the server), **Music**, **Podcasts** and **Radio**. If the car shows fewer tabs, the missing ones move to the end of Home.
+- Lists instead of tiles. Covers are at most 320 px on lists and 512 px in the player, resized by the server.
+- Turn it off to choose the four tabs and the tile views yourself (see below).
+
+In both modes:
+
+- **Podcasts** shows your shows with the number of unplayed episodes, "New episodes" and "Listen later". An interrupted episode has a progress bar and starts where you stopped. The player has a speed button that is remembered per show.
+- A list you opened in the last few minutes opens again at once. When the connection drops, a list loaded in the last 24 hours is shown instead of an error (after at most 4 s).
+
+Connecting a portable wireless display:
+
+1. On the phone turn on Bluetooth and Wi-Fi, and allow "Unknown sources" as described above.
+2. Power the display, pair the phone with it over Bluetooth and accept the Android Auto prompts on the phone. The first connection may need the phone to be unlocked.
+3. If Piterfy is not on the car screen, open Android Auto settings on the phone → "Customize launcher" and check that Piterfy is selected.
+4. For drives with weak coverage, download music and episodes at home: without internet the car shows the downloaded songs.
+
 **Interface Configuration**
 
 The Android Auto interface can be configured by user to best suit their preferences.
@@ -516,7 +536,7 @@ The Android Auto interface can be configured by user to best suit their preferen
 - Albums : Albums sorted by name
 - Artists : Albums sorted by artist or Artists, selected by preference
 - Playlists
-- Podcast : The 100 podcasts recently added
+- Podcast : Your shows with their episodes, new episodes and "Listen later" (on servers with their own podcast API: the 100 newest episodes)
 - Radio : Your server's stations together with any you added locally in the app. The local ones show even when the server reports no stations of its own
 - Folder : Navigation through music directories
 - Albums most played : The 15 most played albums

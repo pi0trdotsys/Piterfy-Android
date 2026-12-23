@@ -19,4 +19,27 @@
     <string name="piterfy_aa_error_unavailable">This track is not available</string>
     <string name="piterfy_aa_error_other">Cannot play this track</string>
     <string name="piterfy_aa_error_open_app">Open Piterfy</string>
+    <string name="settings_androidauto_light_mode">Light car mode</string>
+    <string name="settings_androidauto_light_mode_summary">For small and slow screens: four fixed tabs (Home, Music, Podcasts, Radio), lists instead of tiles and small covers. Turn it off to choose the tabs yourself.</string>
+    <string name="piterfy_aa_start">Home</string>
+    <string name="piterfy_aa_music">Music</string>
+    <string name="piterfy_aa_podcasts">Podcasts</string>
+    <string name="piterfy_aa_quick_start">Quick start</string>
+    <string name="piterfy_aa_shows">Shows</string>
+    <string name="piterfy_aa_new_episodes">New episodes</string>
+    <string name="piterfy_aa_listen_later">Listen later</string>
+    <string name="piterfy_aa_empty_podcasts">No podcasts yet</string>
+    <string name="piterfy_aa_empty_new_episodes">No new episodes</string>
+    <string name="piterfy_aa_error_list">Cannot load this list</string>
+    <plurals name="piterfy_aa_unplayed">
+        <item quantity="one">%1$d unplayed</item>
+        <item quantity="other">%1$d unplayed</item>
+    </plurals>
+    <string name="piterfy_button_instant_mix_on">Instant mix</string>
+    <string name="piterfy_button_instant_mix_off">Stop instant mix</string>
+    <string name="piterfy_button_previous">Previous</string>
+    <string name="piterfy_button_play_pause">Play or pause</string>
+    <string name="piterfy_button_next">Next</string>
+    <string name="piterfy_button_back_10">Back 10 s</string>
+    <string name="piterfy_button_forward_10">Forward 10 s</string>
 </resources>

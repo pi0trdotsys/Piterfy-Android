@@ -118,6 +118,7 @@ object Preferences {
     private const val NETWORK_PING_TIMEOUT = "network_ping_timeout_base"
     
     private const val TILE_SIZE = "tile_size"
+    private const val AA_LIGHT_MODE = "androidauto_light_mode"
     private const val AA_ALBUM_VIEW = "androidauto_album_view"
 	private const val AA_HOME_VIEW = "androidauto_home_view"
     private const val AA_PLAYLIST_VIEW = "androidauto_playlist_view"
@@ -1139,29 +1140,35 @@ object Preferences {
         return parsed?.takeIf { it in 2..6 } ?: 2
     }
 
+    /** Piterfy: lekki tryb Android Auto (stałe zakładki, same listy, małe okładki); domyślnie włączony. */
+    @JvmStatic
+    fun isAndroidAutoLightMode(): Boolean {
+        return App.getInstance().preferences.getBoolean(AA_LIGHT_MODE, true)
+    }
+
     @JvmStatic
     fun isAndroidAutoAlbumViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_ALBUM_VIEW, true)
+        return !isAndroidAutoLightMode() && App.getInstance().preferences.getBoolean(AA_ALBUM_VIEW, true)
     }
 
     @JvmStatic
     fun isAndroidAutoHomeViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_HOME_VIEW, false)
+        return !isAndroidAutoLightMode() && App.getInstance().preferences.getBoolean(AA_HOME_VIEW, false)
     }
 
     @JvmStatic
     fun isAndroidAutoPlaylistViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_PLAYLIST_VIEW, false)
+        return !isAndroidAutoLightMode() && App.getInstance().preferences.getBoolean(AA_PLAYLIST_VIEW, false)
     }
 
     @JvmStatic
     fun isAndroidAutoPodcastViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_PODCAST_VIEW, false)
+        return !isAndroidAutoLightMode() && App.getInstance().preferences.getBoolean(AA_PODCAST_VIEW, false)
     }
 
     @JvmStatic
     fun isAndroidAutoRadioViewEnabled(): Boolean {
-        return App.getInstance().preferences.getBoolean(AA_RADIO_VIEW, false)
+        return !isAndroidAutoLightMode() && App.getInstance().preferences.getBoolean(AA_RADIO_VIEW, false)
     }
 
     @JvmStatic

@@ -9,6 +9,10 @@ import android.util.Log
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import com.bumptech.glide.Glide
+import com.eddyizm.tempus.provider.AlbumArtContentProvider
+import com.eddyizm.tempus.util.PiterfyArtSize
+import com.eddyizm.tempus.util.PiterfyAutoState
+import com.eddyizm.tempus.util.Preferences
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -47,6 +51,10 @@ class SyncBitmapLoader(
         }
     }
 
+    /** Piterfy: w lekkim trybie samochodowym prosimy serwer o okładkę tej wielkości, do której i tak ją zmniejszamy. */
+    private fun source(uri: Uri): Uri =
+        if (PiterfyAutoState.connected && Preferences.isAndroidAutoLightMode()) AlbumArtContentProvider.sized(uri, PiterfyArtSize.PLAYER) else uri
+
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
         cache.get(uri)?.let {
             return Futures.immediateFuture(it)
@@ -56,7 +64,7 @@ class SyncBitmapLoader(
             try {
                 val bitmap = Glide.with(context)
                     .asBitmap()
-                    .load(uri)
+                    .load(source(uri))
                     .submit(MAX_ART_SIZE, MAX_ART_SIZE)
                     .get()
                 cache.put(uri, bitmap)
@@ -75,7 +83,7 @@ class SyncBitmapLoader(
             try {
                 val bitmap = Glide.with(context)
                     .asBitmap()
-                    .load(uri)
+                    .load(source(uri))
                     .submit(MAX_ART_SIZE, MAX_ART_SIZE)
                     .get()
                 cache.put(uri, bitmap)

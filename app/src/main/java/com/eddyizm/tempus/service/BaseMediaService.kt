@@ -554,8 +554,9 @@ open class BaseMediaService : MediaLibraryService(), MediaManager.QueueTarget {
                 }
                 QueuePreloader.preload(this@BaseMediaService, player)
                 if (timeline.isEmpty) return
+                // Piterfy: tylko najbliższe okładki. Pamięć ma 20 miejsc, więc długa kolejka pobierała setki obrazów i wypychała te potrzebne najpierw
                 val window = Timeline.Window()
-                for (i in 0 until timeline.windowCount) {
+                for (i in com.eddyizm.tempus.util.PiterfyArtSize.prewarmRange(player.currentMediaItemIndex, timeline.windowCount)) {
                     timeline.getWindow(i, window)
                     window.mediaItem.mediaMetadata.artworkUri?.let { bitmapLoader.prewarm(it) }
                 }

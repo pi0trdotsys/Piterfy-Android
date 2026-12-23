@@ -12,6 +12,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
 import com.eddyizm.tempus.BuildConfig
 import com.eddyizm.tempus.repository.AutomotiveRepository
+import com.eddyizm.tempus.repository.PiterfyAutoPodcasts
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -25,6 +26,7 @@ import com.eddyizm.tempus.util.Preferences.getServerId
 import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.MappingUtil
+import com.eddyizm.tempus.util.PiterfyAutoLight
 import com.eddyizm.tempus.util.PiterfyAutoPlaylists
 import com.eddyizm.tempus.util.PiterfyAutoResume
 import com.eddyizm.tempus.util.PiterfyAutoSearch
@@ -43,6 +45,9 @@ object MediaBrowserTree {
     private var treeNodes: MutableMap<String, MediaItemNode> = mutableMapOf()
 
     private var isInitialized = false
+
+    private var lightHome = false
+    private var movedTabs: List<String> = emptyList()
 
     private fun iconUri(resId: Int): Uri =
         "android.resource://${BuildConfig.APPLICATION_ID}/$resId".toUri()
@@ -133,7 +138,9 @@ object MediaBrowserTree {
         isInitialized = true
     }
 
-    fun buildTree() {
+    /** [rootLimit]: ile zakładek pokaże samochód (0 = nie podał). */
+    fun buildTree(rootLimit: Int = 0) {
+        val light = Preferences.isAndroidAutoLightMode()
         val albumView: Boolean = Preferences.isAndroidAutoAlbumViewEnabled()
         val homeView: Boolean = Preferences.isAndroidAutoHomeViewEnabled()
         val playlistView: Boolean = Preferences.isAndroidAutoPlaylistViewEnabled()
@@ -193,12 +200,12 @@ object MediaBrowserTree {
 
 		// All available functions
 		// if HOME is in first place or no item is selected
-        if (tabIndex.firstOrNull() == 0 || tabIndex.all { it == -1 }){
+        if (light || tabIndex.firstOrNull() == 0 || tabIndex.all { it == -1 }){
 			treeNodes[ConstantsAA.HOME_ID] =
 				MediaItemNode(
 					buildMediaItem(
 						gridView = homeView,
-						title = appContext.getString(R.string.aa_home),
+						title = appContext.getString(if (light) R.string.piterfy_aa_start else R.string.aa_home),
 						mediaId = ConstantsAA.HOME_ID,
 						isPlayable = false,
 						isBrowsable = true,
@@ -278,7 +285,7 @@ object MediaBrowserTree {
             MediaItemNode(
                 buildMediaItem(
                     gridView = podcastView,
-                    title = appContext.getString(R.string.aa_podcast),
+                    title = appContext.getString(R.string.piterfy_aa_podcasts),
                     mediaId = ConstantsAA.PODCAST_ID,
                     isPlayable = false,
                     isBrowsable = true,
@@ -494,12 +501,51 @@ object MediaBrowserTree {
                 )
             )
 
+        treeNodes[ConstantsAA.MUSIC_ID] =
+            MediaItemNode(
+                buildMediaItem(
+                    gridView = false,
+                    title = appContext.getString(R.string.piterfy_aa_music),
+                    mediaId = ConstantsAA.MUSIC_ID,
+                    isPlayable = false,
+                    isBrowsable = true,
+                    imageUri = iconUri(R.drawable.ic_aa_albums),
+                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
+                )
+            )
+
+        treeNodes[ConstantsAA.LISTEN_LATER_ID] =
+            MediaItemNode(
+                buildMediaItem(
+                    gridView = false,
+                    title = appContext.getString(R.string.piterfy_aa_listen_later),
+                    mediaId = ConstantsAA.LISTEN_LATER_ID,
+                    isPlayable = false,
+                    isBrowsable = true,
+                    imageUri = iconUri(R.drawable.ic_aa_playlist),
+                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PODCASTS
+                )
+            )
+
+        treeNodes[ConstantsAA.NEW_EPISODES_ID] =
+            MediaItemNode(
+                buildMediaItem(
+                    gridView = false,
+                    title = appContext.getString(R.string.piterfy_aa_new_episodes),
+                    mediaId = ConstantsAA.NEW_EPISODES_ID,
+                    isPlayable = false,
+                    isBrowsable = true,
+                    imageUri = iconUri(R.drawable.ic_aa_podcasts),
+                    mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PODCASTS
+                )
+            )
+
         treeNodes[ConstantsAA.QUICKMIX_ID] =
             MediaItemNode(
                 buildMediaItem(
                     gridView = false,
                     title = appContext.getString(R.string.aa_quick_mix),
-                    artist = "By Tempus",
+                    artist = appContext.getString(R.string.app_name),
                     mediaId = ConstantsAA.MADE_FOR_YOU_SOURCE
                             + "[" +ConstantsAA.NUMBER_OF_TRACKS_IN_SMALL_MIX + "]"
                             + ConstantsAA.QUICKMIX_ID,
@@ -515,7 +561,7 @@ object MediaBrowserTree {
                 buildMediaItem(
                     gridView = false,
                     title = appContext.getString(R.string.aa_my_mix),
-                    artist = "By Tempus",
+                    artist = appContext.getString(R.string.app_name),
                     mediaId = ConstantsAA.MADE_FOR_YOU_SOURCE
                             + "[" + ConstantsAA.NUMBER_OF_TRACKS_IN_MEDIUM_MIX + "]"
                             + ConstantsAA.MYMIX_ID,
@@ -531,7 +577,7 @@ object MediaBrowserTree {
                 buildMediaItem(
                     gridView = false,
                     title = appContext.getString(R.string.aa_discovery_mix),
-                    artist = "By Tempus",
+                    artist = appContext.getString(R.string.app_name),
                     mediaId = ConstantsAA.MADE_FOR_YOU_SOURCE
                             + "[" + ConstantsAA.NUMBER_OF_TRACKS_IN_LARGE_MIX + "]"
                             + ConstantsAA.DISCOVERYMIX_ID,
@@ -545,10 +591,20 @@ object MediaBrowserTree {
         val root = treeNodes[ConstantsAA.ROOT_ID]!!
         val selectedIds = mutableSetOf<String>()
 
+        val tabs = PiterfyAutoLight.tabs(rootLimit)
+        lightHome = light
+        movedTabs = tabs.moved
+        if (light) {
+            // lekki tryb: stałe zakładki; Start składa lightHomeChildren() przy każdym otwarciu
+            tabs.root.forEach { root.addChild(it) }
+            selectedIds.addAll(tabs.root)
+            PiterfyAutoLight.MUSIC.forEach { treeNodes[ConstantsAA.MUSIC_ID]!!.addChild(it) }
+        }
+
         // First level
 		// add functions selected by user for the 4 tabs
         tabIndex
-            .filter { it != -1 }
+            .filter { it != -1 && !light }
             .forEach { index ->
                 allFunctions.getOrNull(index)?.let { function ->
                     if (selectedIds.add(function)) {
@@ -645,6 +701,75 @@ object MediaBrowserTree {
      * utwory z półki „Kontynuuj” aplikacji (najnowsze pierwsze), z paskiem postępu. Odczyty z bazy idą poza wątkiem sesji.
      */
     private fun continueChildren(): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = io.submit(Callable {
+        LibraryResult.ofItemList(ImmutableList.copyOf(continueItems(ConstantsAA.NUMBER_OF_DISPLAYED_CONTINUE)), null)
+    })
+
+    /**
+     * Start w lekkim trybie: na górze to, co przerwano, niżej skróty. Wszystko z telefonu, bez pytania serwera, więc otwiera się od razu
+     * także bez zasięgu.
+     */
+    private fun lightHomeChildren(): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        // drzewo zmienia się tylko w wątku sesji, więc elementy bierzemy przed przejściem do wątku bazy
+        val later = nodeItem(ConstantsAA.LISTEN_LATER_ID)
+        val shortcuts = (listOf(
+            ConstantsAA.QUICKMIX_ID,
+            ConstantsAA.PITERFY_FOR_YOU_ID,
+            ConstantsAA.STARRED_TRACKS_ID,
+            ConstantsAA.RECENT_TRACKS_ID,
+            ConstantsAA.DOWNLOADED_ID,
+        ) + movedTabs).map { nodeItem(it) }
+        return io.submit(Callable {
+            val resume = continueItems(PiterfyAutoLight.CONTINUE_LIMIT)
+                .map { PiterfyAutoItems.withGroupTitle(it, appContext.getString(R.string.piterfy_aa_continue)) }
+            val quick = (if (PiterfyAutoPodcasts.hasListenLater()) listOf(later) else emptyList()) + shortcuts
+            val all = resume + quick.map { PiterfyAutoItems.withGroupTitle(it, appContext.getString(R.string.piterfy_aa_quick_start)) }
+            LibraryResult.ofItemList(ImmutableList.copyOf(all), null)
+        })
+    }
+
+    private fun nodeItem(id: String): MediaItem = treeNodes[id]!!.item
+
+    /** Podcasty: „Do posłuchania”, „Nowe odcinki” i audycje. Serwer z własnym API podcastów (bez albumów „Podcast”) pokazuje listę odcinków jak dawniej. */
+    private fun podcastChildren(): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        val later = nodeItem(ConstantsAA.LISTEN_LATER_ID)
+        val fresh = nodeItem(ConstantsAA.NEW_EPISODES_ID)
+        val grid = Preferences.isAndroidAutoPodcastViewEnabled()
+        return Futures.transformAsync(PiterfyAutoPodcasts.shows(), { shows ->
+            if (shows.isEmpty()) return@transformAsync automotiveRepository.getNewestPodcastEpisodes(ConstantsAA.NUMBER_OF_DISPLAYED_PODCASTS)
+            val title = appContext.getString(R.string.piterfy_aa_shows)
+            val items = ArrayList<MediaItem>()
+            if (PiterfyAutoPodcasts.hasListenLater()) items.add(later)
+            items.add(fresh)
+            shows.take(ConstantsAA.MAX_ITEMS).forEach { show ->
+                val id = show.id ?: return@forEach
+                val unplayed = PiterfyAutoPodcasts.unplayed(id) ?: 0
+                val item = buildMediaItem(
+                    gridView = grid,
+                    title = show.name.orEmpty(),
+                    mediaId = ConstantsAA.SHOW_ID + id,
+                    isPlayable = false,
+                    isBrowsable = true,
+                    artist = if (unplayed > 0) appContext.resources.getQuantityString(R.plurals.piterfy_aa_unplayed, unplayed, unplayed) else show.artist,
+                    imageUri = show.coverArtId?.takeIf { it.isNotEmpty() }?.let { com.eddyizm.tempus.provider.AlbumArtContentProvider.contentUri(it) }
+                        ?: iconUri(R.drawable.ic_aa_podcasts),
+                    mediaType = MediaMetadata.MEDIA_TYPE_PODCAST
+                )
+                items.add(PiterfyAutoItems.withGroupTitle(item, title))
+            }
+            Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(items), null))
+        }, MoreExecutors.directExecutor())
+    }
+
+    /** Odcinki jako elementy kolejki; mapowanie czyta bazę pobranych, więc idzie poza wątkiem sesji. */
+    private fun episodeItems(source: ListenableFuture<List<Child>>): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+        Futures.transform(source, { episodes ->
+            automotiveRepository.setChildrenMetadata(episodes)
+            // jeden niemapowalny odcinek nie może zepsuć całej listy
+            val items = episodes.mapNotNull { runCatching { MappingUtil.mapMediaItem(it, ConstantsAA.QUEUE_CACHED_SOURCE) }.getOrNull() }
+            LibraryResult.ofItemList(ImmutableList.copyOf(items), null)
+        }, io)
+
+    private fun continueItems(limit: Int): List<MediaItem> {
         val items = ArrayList<MediaItem>()
         val last = runCatching { QueueRepository().lastPlayedMedia }.getOrNull()
         if (last != null) {
@@ -665,7 +790,7 @@ object MediaBrowserTree {
                 )
             )
         }
-        val points = com.eddyizm.tempus.util.PiterfyContinueSource.points(null, ConstantsAA.NUMBER_OF_DISPLAYED_CONTINUE)   // ta sama zasada „Kontynuuj” co w aplikacji
+        val points = com.eddyizm.tempus.util.PiterfyContinueSource.points(null, limit)   // ta sama zasada „Kontynuuj” co w aplikacji
         if (points.isNotEmpty()) {
             val children = points.map { point ->
                 Child(point.id).apply {
@@ -688,8 +813,8 @@ object MediaBrowserTree {
                 items.add(item)
             }
         }
-        LibraryResult.ofItemList(ImmutableList.copyOf(items), null)
-    })
+        return items
+    }
 
     fun getChildren(
         id: String,
@@ -706,7 +831,10 @@ object MediaBrowserTree {
             ConstantsAA.CONTINUE_ID -> continueChildren()
             ConstantsAA.PITERFY_FOR_YOU_ID -> forYouChildren()
 
-            ConstantsAA.HOME_ID -> treeNodes[ConstantsAA.HOME_ID]?.getChildren()!!
+            ConstantsAA.HOME_ID -> if (lightHome) lightHomeChildren() else treeNodes[ConstantsAA.HOME_ID]?.getChildren()!!
+            ConstantsAA.MUSIC_ID -> treeNodes[ConstantsAA.MUSIC_ID]?.getChildren()!!
+            ConstantsAA.LISTEN_LATER_ID -> episodeItems(io.submit(Callable { PiterfyAutoPodcasts.listenLater() }))
+            ConstantsAA.NEW_EPISODES_ID -> episodeItems(PiterfyAutoPodcasts.newest())
             ConstantsAA.MADE_FOR_YOU_ID -> treeNodes[ConstantsAA.MADE_FOR_YOU_ID]?.getChildren()!!
             ConstantsAA.STARRED_BUNDLE_ID -> treeNodes[ConstantsAA.STARRED_BUNDLE_ID]?.getChildren()!!
             ConstantsAA.TRACKS_ID -> treeNodes[ConstantsAA.TRACKS_ID]?.getChildren()!!
@@ -725,7 +853,7 @@ object MediaBrowserTree {
                 ConstantsAA.ARTIST_ID,
                 true)
             ConstantsAA.PLAYLIST_ID -> playlistChildren()
-            ConstantsAA.PODCAST_ID -> automotiveRepository.getNewestPodcastEpisodes(ConstantsAA.NUMBER_OF_DISPLAYED_PODCASTS)
+            ConstantsAA.PODCAST_ID -> podcastChildren()
             ConstantsAA.RADIO_ID -> automotiveRepository.getInternetRadioStations()
             ConstantsAA.FOLDER_ID -> automotiveRepository.getMusicFolders(ConstantsAA.FOLDER_ID)
             ConstantsAA.MOST_PLAYED_ID -> automotiveRepository.getAlbums(
@@ -773,6 +901,10 @@ object MediaBrowserTree {
                 false)
 
             else -> {
+                if (id.startsWith(ConstantsAA.SHOW_ID)) {
+                    return episodeItems(PiterfyAutoPodcasts.episodes(id.removePrefix(ConstantsAA.SHOW_ID)))
+                }
+
                 if (id.startsWith(ConstantsAA.GENRES_ID)) {
                     val shuffle = Preferences.isAndroidAutoShuffleGenreSongsEnabled()
                     // If the user doesn't want random songs, it's likely it's for perusing them, so provide as many as possible
@@ -842,6 +974,8 @@ object MediaBrowserTree {
             ConstantsAA.DOWNLOADED_ID -> R.string.piterfy_aa_empty_downloads
             ConstantsAA.PITERFY_FOR_YOU_ID -> R.string.piterfy_aa_empty_for_you
             ConstantsAA.CONTINUE_ID -> R.string.piterfy_aa_empty_continue
+            ConstantsAA.PODCAST_ID, ConstantsAA.LISTEN_LATER_ID -> R.string.piterfy_aa_empty_podcasts
+            ConstantsAA.NEW_EPISODES_ID -> R.string.piterfy_aa_empty_new_episodes
             else -> R.string.piterfy_aa_empty
         }
     )

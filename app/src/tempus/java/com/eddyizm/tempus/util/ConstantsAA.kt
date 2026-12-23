@@ -37,6 +37,11 @@ object ConstantsAA {
     // Piterfy: „Kontynuuj” i „Dla Ciebie” (playlisty z serwera discover)
     const val CONTINUE_ID = "[piterfyContinueID]"
     const val PITERFY_FOR_YOU_ID = "[piterfyForYouID]"
+    // Piterfy: lekki tryb (zakładka Muzyka) i podcasty jako audycje z odcinkami
+    const val MUSIC_ID = "[piterfyMusicID]"
+    const val LISTEN_LATER_ID = "[piterfyListenLaterID]"
+    const val NEW_EPISODES_ID = "[piterfyNewEpisodesID]"
+    const val SHOW_ID = "[piterfyShowID]"
     const val EMPTY_PLACEHOLDER_ID = "[piterfyEmptyID]"
 
     // Android Auto System functions

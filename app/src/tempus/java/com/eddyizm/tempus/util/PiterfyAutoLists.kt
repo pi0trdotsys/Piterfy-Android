@@ -1,0 +1,31 @@
+package com.eddyizm.tempus.util
+
+/**
+ * Piterfy: ostatnio pokazane w samochodzie listy utworów. Auto wczytuje kilka zakładek naraz, więc „ostatnio wczytana lista” nie musi być tą,
+ * w którą ktoś stuknął: szukamy listy, w której ten utwór naprawdę jest, od najświeższej. Czysta logika bez Androida (testy jednostkowe).
+ */
+class PiterfyAutoLists<T>(private val max: Int = 12, private val idOf: (T) -> String) {
+    data class Found<T>(val parentId: String, val items: List<T>, val index: Int)
+
+    private val lists = LinkedHashMap<String, List<T>>()
+
+    @Synchronized
+    fun put(parentId: String, items: List<T>) {
+        lists.remove(parentId)
+        if (items.isEmpty()) return
+        lists[parentId] = items
+        while (lists.size > max) lists.remove(lists.keys.first())
+    }
+
+    @Synchronized
+    fun find(id: String): Found<T>? {
+        for ((parent, items) in lists.entries.reversed()) {
+            val at = items.indexOfFirst { idOf(it) == id }
+            if (at >= 0) return Found(parent, items, at)
+        }
+        return null
+    }
+
+    @Synchronized
+    fun clear() = lists.clear()
+}
