@@ -8,6 +8,7 @@ import android.media.session.MediaController
 import android.os.Bundle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
+import androidx.media3.session.SessionToken
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eddyizm.tempus.App
 import com.eddyizm.tempus.R
+import com.eddyizm.tempus.repository.QueueRepository
 import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.ui.components.PiterfySettingsLayout
 import com.eddyizm.tempus.util.ConstantsAA
@@ -231,6 +233,49 @@ class PiterfyAutoBrowseTest {
     private fun waitFor(what: String, check: () -> Boolean) {
         for (i in 0 until 100) if (check()) return else Thread.sleep(100)
         throw AssertionError("nie doczekałem się: $what")
+    }
+
+    /** Przy włączonym losowaniu gra stuknięty utwór, a nie pierwszy z losowej kolejności. */
+    @Test fun tappedSongPlaysAlsoWithShuffleOn() {
+        open(ConstantsAA.ALBUM_ID + "alb")
+        val controller = MediaController(context, browser.sessionToken)
+        fun tap(id: String) {
+            instrumentation.runOnMainSync { controller.transportControls.playFromMediaId(id, null) }
+            waitFor("utwór $id") { controller.queue.orEmpty().size == 3 && controller.metadata?.description?.title?.toString() == "Tytuł $id" }
+            Thread.sleep(400)
+            assertEquals("Tytuł $id", controller.metadata?.description?.title?.toString())
+        }
+        val before = Preferences.isShuffleModeEnabled()
+        val phone = androidx.media3.session.MediaController.Builder(context, SessionToken(context, ComponentName(context, MediaService::class.java))).buildAsync().get(10, TimeUnit.SECONDS)
+        instrumentation.runOnMainSync { phone.shuffleModeEnabled = true }
+        waitFor("losowanie") { Preferences.isShuffleModeEnabled() }
+        try {
+            // kolejność losowa jest za każdym razem inna, więc kilka prób
+            repeat(4) { listOf("s1", "s3", "s2").forEach { tap(it) } }
+        } finally {
+            instrumentation.runOnMainSync {
+                phone.shuffleModeEnabled = before
+                controller.transportControls.stop()
+                phone.release()
+            }
+        }
+    }
+
+    @Test fun lastPlayedEpisodeIsOnStartOnlyOnce() {
+        open(ConstantsAA.SHOW_ID + "pod")
+        val controller = MediaController(context, browser.sessionToken)
+        instrumentation.runOnMainSync { controller.transportControls.playFromMediaId("e1", null) }
+        waitFor("odcinek w ostatniej kolejce") {
+            controller.metadata?.description?.title?.toString() == "Tytuł e1" && runCatching { QueueRepository().lastPlayedMedia?.id }.getOrNull() == "e1"
+        }
+        instrumentation.runOnMainSync { controller.transportControls.stop() }
+        Preferences.saveResumePoint("e1", 300_000L, "Tytuł e1", "pod", "Ktoś", "pod", "pod", "podcast", 600_000L)
+        try {
+            val start = ids(open(ConstantsAA.CONTINUE_ID))
+            assertTrue("$start", start.contains(ConstantsAA.RESUME_QUEUE_SOURCE) && !start.contains("e1"))
+        } finally {
+            Preferences.clearResumePoint("e1")
+        }
     }
 
     @Test fun interruptedEpisodeShowsProgressAndStartsWhereItStopped() {

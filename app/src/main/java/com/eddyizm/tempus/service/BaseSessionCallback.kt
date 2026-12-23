@@ -51,9 +51,10 @@ open class BaseSessionCallback(
     // ─────────────────────────────────────────────────────────────
 
     @SuppressLint("PrivateResource")
+    // opis „off” z media3 to czynność przy wyłączonym losowaniu, czyli „Włącz”
     private val customCommandToggleShuffleModeOn =
         CommandButton.Builder(CommandButton.ICON_SHUFFLE_OFF)
-            .setDisplayName(context.getString(R.string.exo_controls_shuffle_on_description))
+            .setDisplayName(context.getString(R.string.exo_controls_shuffle_off_description))
             .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -61,7 +62,7 @@ open class BaseSessionCallback(
     @SuppressLint("PrivateResource")
     private val customCommandToggleShuffleModeOff =
         CommandButton.Builder(CommandButton.ICON_SHUFFLE_ON)
-            .setDisplayName(context.getString(R.string.exo_controls_shuffle_off_description))
+            .setDisplayName(context.getString(R.string.exo_controls_shuffle_on_description))
             .setSessionCommand(SessionCommand(Constants.CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()

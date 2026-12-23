@@ -84,10 +84,13 @@ object PiterfyAutoItems {
             }
         }
         if (metadata.artworkUri == null && metadata.artworkData == null) {
-            builder = (builder ?: metadata.buildUpon()).setArtworkUri(icon(R.drawable.ic_aa_title))
+            builder = (builder ?: metadata.buildUpon()).setArtworkUri(icon(fallbackIcon(metadata)))
         }
         return builder?.let { item.buildUpon().setMediaMetadata(it.build()).build() } ?: item
     }
+
+    private fun fallbackIcon(metadata: MediaMetadata): Int =
+        if (metadata.extras?.getString("type") == Constants.MEDIA_TYPE_RADIO) R.drawable.ic_aa_radio else R.drawable.ic_aa_title
 
     /** Okładka w podanym rozmiarze; adresy spoza naszego dostawcy (ikony) zostają. */
     fun withArtSize(item: MediaItem, px: Int): MediaItem {

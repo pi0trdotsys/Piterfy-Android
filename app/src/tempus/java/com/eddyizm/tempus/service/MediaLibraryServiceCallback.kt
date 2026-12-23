@@ -475,14 +475,20 @@ class MediaLibrarySessionCallback(
                     val children = resolvedItemsUntagged.mapNotNull { MappingUtil.mapToChild(it) }
                     if (children.isNotEmpty()) QueueRepository().insertAll(children, true, 0)
                 }
-                MediaSession.MediaItemsWithStartPosition(
-                    resolvedItems ?: emptyList(),
-                    startIndex,
-                    startPositionMs
-                )
+                val items = resolvedItems ?: emptyList()
+                // Samochód nie podaje miejsca startu, a przy włączonym losowaniu odtwarzacz zacząłby wtedy od przypadkowego utworu: wskazujemy stuknięty
+                val tapped = if (startIndex == C.INDEX_UNSET && firstItem.localConfiguration == null) items.indexOfFirst { it.mediaId == firstItem.mediaId } else -1
+                if (tapped >= 0) MediaSession.MediaItemsWithStartPosition(items.map { withoutStartIndex(it) }, tapped, C.TIME_UNSET)
+                else MediaSession.MediaItemsWithStartPosition(items, startIndex, startPositionMs)
             },
             MoreExecutors.directExecutor()
         )
+    }
+
+    private fun withoutStartIndex(item: MediaItem): MediaItem {
+        val extras = item.mediaMetadata.extras?.takeIf { it.containsKey(Constants.AA_START_INDEX) } ?: return item
+        val clean = Bundle(extras).apply { remove(Constants.AA_START_INDEX) }
+        return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(clean).build()).build()
     }
 
     private fun detagForQueue(item: MediaItem): MediaItem {

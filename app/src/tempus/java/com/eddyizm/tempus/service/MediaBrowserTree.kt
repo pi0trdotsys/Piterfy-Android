@@ -790,7 +790,8 @@ object MediaBrowserTree {
                 )
             )
         }
-        val points = com.eddyizm.tempus.util.PiterfyContinueSource.points(null, limit)   // ta sama zasada „Kontynuuj” co w aplikacji
+        val points = com.eddyizm.tempus.util.PiterfyContinueSource.points(null, limit + 1)   // ta sama zasada „Kontynuuj” co w aplikacji
+            .filter { it.id != last?.id }.take(limit)   // ostatnio grany odcinek jest już wyżej jako „Wznów”
         if (points.isNotEmpty()) {
             val children = points.map { point ->
                 Child(point.id).apply {
