@@ -8,7 +8,7 @@ import androidx.core.splashscreen.SplashScreen;
 
 /**
  * Shows the splash screen, lets its short animation finish (0.9 s from its start at most) and fades it into the app.
- * With animations switched off in the system settings, and before Android 12, it goes away as soon as the app is ready.
+ * With animations switched off in the system settings, and before Android 13, it goes away as soon as the app is ready.
  */
 final class AppSplash {
     private static final long ANIMATION_MS = 900;
@@ -18,9 +18,13 @@ final class AppSplash {
 
     /** Call it before {@code super.onCreate()}. */
     static void show(Activity activity) {
-        SplashScreen.installSplashScreen(activity).setOnExitAnimationListener(splash -> {
+        SplashScreen screen = SplashScreen.installSplashScreen(activity);
+        // On Android 12 a custom exit resets the colours of the system bars to those of the XML theme,
+        // and MainActivity has already set its own (ManualEdgeToEdge).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        screen.setOnExitAnimationListener(splash -> {
             long started = splash.getIconAnimationStartMillis();
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !ValueAnimator.areAnimatorsEnabled() || started <= 0) {
+            if (!ValueAnimator.areAnimatorsEnabled() || started <= 0) {
                 splash.remove();
                 return;
             }
