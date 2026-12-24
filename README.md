@@ -1,88 +1,158 @@
-<p align="center">
-  <img src="docs/screenshots/piterfy.svg" alt="" width="72">
-</p>
-<h1 align="center">Piterfy (Piterfy-Android)</h1>
-<p align="center"><strong>Piterfy - personal music, podcast &amp; radio client for Android and web, built on Navidrome · Własna biblioteka muzyki, podcastów i radia na Androida i do przeglądarki</strong></p>
-<p align="center">
-  <a href="https://github.com/pi0trdotsys/Piterfy-Android/releases/latest">Download APK</a> ·
-  <a href="https://piterfy.prosinski.eu/app/">Open Piterfy Web</a> ·
-  <a href="USAGE.md">User guide</a>
-</p>
-<p align="center">🇬🇧 English · <a href="README.pl.md">🇵🇱 Polski</a></p>
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/pi0trdotsys/Piterfy-Android" alt="License"></a>
-  <a href="https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml"><img src="https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Piterfy-Android"><img src="https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Piterfy-Android" alt="OpenSSF Scorecard"></a>
-</p>
+<div align="center">
 
-Piterfy combines a native Android app with a web player built on Navidrome. Listen to your library, discover new tracks with the DJ and return to the music you liked, even without an internet connection.
+<img src="docs/screenshots/piterfy.svg" width="96" alt="">
 
-## See Piterfy
+# Piterfy
+
+**Your own music, podcasts and radio on Android, on a watch, on TV and in the browser, played from your own server.**
+
+🇬🇧 English · [🇵🇱 Polski](README.pl.md)
+
+[![CI](https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml/badge.svg)](https://github.com/pi0trdotsys/Piterfy-Android/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pi0trdotsys/Piterfy-Android)](https://github.com/pi0trdotsys/Piterfy-Android/releases/latest)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3DDC84?logo=android&logoColor=white)
+[![License](https://img.shields.io/github/license/pi0trdotsys/Piterfy-Android)](LICENSE)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Piterfy-Android)](https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Piterfy-Android)
+
+[**Download APK**](https://github.com/pi0trdotsys/Piterfy-Android/releases/latest) · [Piterfy Web](https://piterfy.prosinski.eu/app/) · [User guide](USAGE.md) · [Report a problem](https://github.com/pi0trdotsys/Piterfy-Android/issues)
+
+</div>
+
+Piterfy is for people who keep their music on their own server. It combines a native Android app with a web player built on [Navidrome](https://www.navidrome.org/): you listen to your library, discover new tracks with the DJ and come back to the music you liked, also without internet.
+
+The app does not provide any music itself. You need a Navidrome server or another one compatible with Subsonic. The DJ, Connect and other extras need additional Piterfy services on that server. They are in this repository too.
+
+## Screenshots
 
 | Home | Library | Player | Settings |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/android-home.png" alt="Piterfy on Android: home screen with the DJ, Discover, favourites and the player bar" width="190"> | <img src="docs/screenshots/android-biblioteka.png" alt="Piterfy on Android: library with folders, albums and artists" width="190"> | <img src="docs/screenshots/android-odtwarzacz.png" alt="Piterfy on Android: the player with the waveform, sound quality and recommendation feedback" width="190"> | <img src="docs/screenshots/android-ustawienia.png" alt="Piterfy on Android: settings with the Most changed section" width="190"> |
+|---|---|---|---|
+| ![Home screen with the DJ, Discover, favourites and the player bar](docs/screenshots/android-home.png) | ![Library with folders, albums and artists](docs/screenshots/android-biblioteka.png) | ![Player with the waveform, sound quality and recommendation feedback](docs/screenshots/android-odtwarzacz.png) | ![Settings with the section of the most frequently changed options](docs/screenshots/android-ustawienia.png) |
 
-![Piterfy Web: home page with the library, Discover playlists and the player bar](docs/screenshots/web-biblioteka.jpg)
+![Piterfy in the browser: home page with the library, Discover playlists and the player bar](docs/screenshots/web-biblioteka.jpg)
 
-| Android · separate podcast catalogue | Web · Piterfy DJ |
-| :---: | :---: |
-| <img src="docs/screenshots/android-podcasty.png" alt="Piterfy on Android: the Podcasts tab and the player bar" width="210"> | <img src="docs/screenshots/web-dj-current.jpg" alt="Piterfy DJ: ready-made blocks, mood changes and recommendation ratings" width="420"> |
+*The interface is available in English and Polish. The screenshots show the Polish version.*
 
-![Piterfy Web: saved favourites and a start screen ready to work offline](docs/screenshots/web-offline-current.jpg)
+<details>
+<summary>More screenshots: podcasts, DJ, offline music and TV</summary>
 
-**Piterfy TV · preview of your own Chromecast receiver**
+| Podcasts on Android | DJ in the browser |
+|---|---|
+| <img src="docs/screenshots/android-podcasty.png" alt="Podcasts tab with unfinished episodes, shows and the player bar" width="260"> | <img src="docs/screenshots/web-dj-current.jpg" alt="Piterfy DJ: ready-made blocks, mood changes and recommendation ratings" width="420"> |
 
-![Piterfy TV preview: fixed cover art, title, artist, progress bar and controls](docs/screenshots/piterfy-tv-preview.jpg)
+![Offline page in the browser: saved favourites, ready to play without a network](docs/screenshots/web-offline-current.jpg)
 
-[Open the interactive TV preview](https://piterfy.prosinski.eu/piterfy-ui/cast-receiver.html?preview=1) · [Receiver setup](connect/README.md#piterfy-tv-chromecast)
+![Preview of the Piterfy screen on a TV with Chromecast: cover art, title, artist, progress bar and controls](docs/screenshots/piterfy-tv-preview.jpg)
 
-**Piterfy on Google TV**
-
-The native app launches from the Google TV home screen and is fully controllable
-with the remote: the "Now playing" screen has a gradient derived from the cover art,
-large labelled actions for lyrics/queue/playlists and an Ambient / Max OLED switch.
+</details>
 
 ## Features
 
-| Feature | How it works |
-| --- | --- |
-| **DJ and Discover** | The DJ announces music before it plays. Ready-made blocks shorten the wait, and "More like this" / "Less like this" influence later recommendations. |
-| **Piterfy Connect** | Hand over the queue and the current position between Android and the browser on the same account. |
-| **Offline favourites** | Android automatically schedules downloads of liked tracks over Wi-Fi. On the web, an open tab stores music in the current browser profile. |
-| **Podcasts and radio** | Podcasts have their own category and queue, with the listening position saved. Android can automatically download new episodes of subscribed shows. |
-| **Player** | Synchronised lyrics, configurable crossfades and queue editing. Android shows the current audio output, and the web offers a floating mini-player in supported browsers. |
-
-## Piterfy on your watch
-
-A standalone **Wear OS** app (`wear/` module): log in to the same Subsonic or Navidrome server, browse the library, play music, podcasts and radio, download for offline listening, and use a tile and a now-playing complication. A Remote screen controls playback on the phone or in the browser through Piterfy Connect. See [USAGE.md](USAGE.md#piterfy-for-wear-os).
-
-## Tech stack
-
-- Android app in Kotlin, built with Gradle (compileSdk 37, minSdk 24 - Android 7.0 or newer)
-- Room database, Glide, Media3 and AndroidX Navigation
-- Two build flavours: `tempus` (Android Auto and Chromecast) and `degoogled` (without Google services)
-- Navidrome or any Subsonic-compatible server as the backend, plus additional Piterfy services (DJ, Connect) on the server side
-- GitHub Actions CI (`ci.yml`)
+- **DJ and Discover.** The DJ announces music before it plays. Ready-made blocks shorten the wait, and "More like this" and "Less like this" influence later recommendations.
+- **Smart playback.** When the queue ends, similar songs from your library follow, and a suggestion is mixed in every few tracks.
+- **Piterfy Connect.** The phone, the watch and the browser on one account share a queue. You move playback between them together with the current position.
+- **Offline music.** Android downloads liked tracks over Wi-Fi by itself. On the web, an open tab saves them in the current browser profile.
+- **Podcasts.** They have their own catalogue and queue, and every episode remembers where you stopped. Android can download new episodes of subscribed shows. Transcripts, chapters and skipping ads work where the data exists.
+- **Radio.** 18 Polish and foreign stations are ready to play. You can edit and delete them.
+- **Player.** Synchronised lyrics, crossfades with adjustable length and queue editing. Android shows the current audio output, and the web has a floating mini player in supported browsers.
+- **Watch, TV and car.** A separate Wear OS app, a remote-friendly screen for Google TV, Chromecast and Android Auto.
+- **Statistics and Wrapped.** A summary of any recent month or year, and a check of how many lossless files are really lossless.
+- **Your look.** 17 themes and 11 app icons, which can change by themselves on special days.
 
 ## Getting started
 
-1. Download the APK from the [latest release](https://github.com/pi0trdotsys/Piterfy-Android/releases/latest). The app requires Android 7.0 or newer.
-2. Choose `app-tempus-release.apk` (with Android Auto and Chromecast) or `app-degoogled-release.apk` (without Google services). The file names match the build variants; both install **Piterfy**.
-3. Add the address of your Navidrome or Subsonic-compatible server and sign in. Features such as DJ and Connect require additional Piterfy services on the server. The [Piterfy web version](https://piterfy.prosinski.eu/app/) also requires an account on that server.
+### Install
 
-To prepare the web version for offline listening, open **Offline** while online and wait for the download to finish. Then open the same address in the same browser profile. On Android, the automatic download settings are under **Downloads → Download centre**.
+1. Download the right file from the [latest release](https://github.com/pi0trdotsys/Piterfy-Android/releases/latest):
 
-## Code and documentation
+   | File | For |
+   |---|---|
+   | `app-tempus-release.apk` | phone and Google TV, with Android Auto and Chromecast |
+   | `app-degoogled-release.apk` | phone, without Google services |
+   | `piterfy-wear-tempus-release.apk` | Wear OS watch |
+   | `piterfy-wear-degoogled-release.apk` | Wear OS watch, without Google services |
 
-[Releases](https://github.com/pi0trdotsys/Piterfy-Android/releases) · [Android changes and building](PITERFY.md) · [Server installation and restore](connect/stack/README.md) · [Connect documentation](connect/README.md) · [Report an issue](https://github.com/pi0trdotsys/Piterfy-Android/issues) · [CI gates and tests](docs/ci.md)
+   The phone needs Android 7.0 or newer and the watch Wear OS 3 or newer. The file names come from the build variants; all of them install **Piterfy**.
+2. Enter the address of your Navidrome or Subsonic-compatible server and sign in.
+
+The first installation on a watch needs a computer with `adb`. The steps are in the [user guide](USAGE.md#piterfy-for-wear-os).
+
+[Piterfy Web](https://piterfy.prosinski.eu/app/) also requires an account on its server. To listen in the browser without internet, open **Offline** while you are online and wait until saving ends. Then open the same address in the same browser profile. On Android, the settings of automatic downloads are in **Downloads → Download center**.
+
+### Update
+
+Piterfy finds new releases by itself. It downloads the file for your variant, checks its checksum, version and signature, and the system asks you to confirm. You can also check by hand in **Settings → Updates**, or turn the checks off there. In the `tempus` variant the phone can update the watch as well.
+
+### Set up a server
+
+`connect/stack/` builds the whole server with Docker Compose: Navidrome, the web player, Connect, DJ, Discover and podcasts. You need Linux x86-64, Python 3.10 or newer and Docker Compose 2 or newer. The [installation and restore guide](connect/stack/README.md) (in Polish) leads you through it.
+
+### Build from source
+
+You need the Android SDK and JDK 21.
+
+```bash
+git clone https://github.com/pi0trdotsys/Piterfy-Android.git
+cd Piterfy-Android
+./gradlew assembleTempusDebug
+```
+
+The file appears in `app/build/outputs/apk/tempus/debug/`. More about building, signing and the differences from Tempus: [PITERFY.md](PITERFY.md) (in Polish).
+
+## Watch, TV and car
+
+- **Wear OS.** A standalone app (`wear/` module). You sign in to the same server, browse the library, play music, podcasts and radio and download them for offline listening. It has a tile and a "Now playing" complication, and the Devices screen controls playback on the phone or in the browser through Piterfy Connect.
+- **Google TV.** The native app starts from the Google TV home screen and is fully controlled with the remote. The "Now playing" screen has a gradient taken from the cover, large labelled buttons for lyrics, queue and playlists, and an Ambiente / Max OLED switch.
+- **Chromecast.** Piterfy has its own receiver: [open the interactive preview](https://piterfy.prosinski.eu/piterfy-ui/cast-receiver.html?preview=1) or see the [receiver setup](connect/README.md#piterfy-tv-chromecast).
+- **Android Auto.** Available in the `tempus` variant. Setup and tips are in the [user guide](USAGE.md#android-auto).
+
+## Privacy
+
+- The app connects to the server whose address you enter. It has no ads and no analytics of its own. The `tempus` variant uses Google services for Chromecast, Android Auto and the watch; `degoogled` does without them.
+- When your library has no lyrics for a song, the app asks [LRCLIB](https://lrclib.net) and sends only the title, artist, album and length.
+- It asks GitHub about new releases. Radio stations play directly from the broadcaster.
+- A crash report goes only to your own server, and only if you agree.
+- If you run your own server: the DJ's voice comes by default from Microsoft's speech service, which receives the text of the announcement. `DJ_VOICE_ENGINE=local` switches to a local voice. The "My taste" page (`/gust/`) and its data are visible to anyone who can open your server's address.
+
+## Tech stack
+
+- Android app: Kotlin and Java, Media3, Room, Glide, AndroidX Navigation, Gradle (compileSdk 37, minSdk 24)
+- Watch app: Kotlin, Compose for Wear OS and Media3 (minSdk 30)
+- Two build variants: `tempus` (Android Auto and Chromecast) and `degoogled` (without Google services)
+- Web: JavaScript on top of the Navidrome player
+- Server: Navidrome or another Subsonic-compatible server, Piterfy services in Python, Docker Compose, Caddy
+- GitHub Actions
+
+## Development
+
+| Path | What is inside |
+|---|---|
+| `app/` | the phone and TV app |
+| `wear/` | the watch app |
+| `connect/web/` | the web player |
+| `connect/server/`, `connect/stack/` | Connect, DJ, Discover and the server configuration |
+| `docs/` | CI, performance, UI rules and release notes |
+
+```bash
+./gradlew testTempusDebugUnitTest testDegoogledDebugUnitTest
+node --test connect/web/*.test.cjs
+python3 -m unittest discover -s connect/server -p 'test_*.py'
+```
+
+Documentation: [Android changes and building](PITERFY.md) · [server installation and restore](connect/stack/README.md) · [Connect](connect/README.md) · [CI gates and tests](docs/ci.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md) · [sources of the radio stations](RADIO-SOURCES.md)
 
 ## Project status
 
-Active
+Active. Known limits:
+
+- With a plain Navidrome or Subsonic server you get the library, player and downloads. The DJ, Discover, Connect and other extras need the Piterfy services.
+- Piterfy Connect is a preview. It moves queues of up to 500 tracks, without radio and without a shared shuffle order.
+- Some manufacturers' phones stop apps in the background and can interrupt music. The **Background activity** setting shows when it happened and what to change.
+- The detailed documentation is partly in English and partly in Polish.
 
 ## License
 
-GPL-3.0 - see [LICENSE](LICENSE).
+[GPL-3.0](LICENSE)
 
-Piterfy builds on the code of [Tempus](https://github.com/eddyizm/tempus), which descends from [Tempo](https://github.com/CappielloAntonio/tempo) by CappielloAntonio. Thanks also to [SeattleGuy](https://github.com/SeattleGuy) for the Tempus logo design and to the [Tempus contributors](https://github.com/eddyizm/tempus/graphs/contributors). The code is available under the [GPL-3.0](LICENSE) licence, and the Figtree typeface in use under the [SIL Open Font License](third-party/Figtree-OFL.txt).
+Piterfy builds on the code of [Tempus](https://github.com/eddyizm/tempus), which descends from [Tempo](https://github.com/CappielloAntonio/tempo) by CappielloAntonio. Thanks also to [SeattleGuy](https://github.com/SeattleGuy) for the Tempus logo design and to the [Tempus contributors](https://github.com/eddyizm/tempus/graphs/contributors).
+
+The Figtree typeface is available under the [SIL Open Font License](third-party/Figtree-OFL.txt). Radio station logos are trademarks of their owners and serve only as station icons.
