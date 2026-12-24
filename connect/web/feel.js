@@ -10,6 +10,7 @@
  * Bez wyboru ruch jest pełny (Piterfy celowo nie słucha systemowego „ogranicz ruch”); dawne pf-calm=1 działa jak „reduced”. */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyFeel) return;
   const core = window.PiterfyFeelCore, undo = window.PiterfyUndoCore;
   if (!core) return;
@@ -43,7 +44,7 @@
 
   // Kliknięcia sterowania odtwarzaczem, paska mobilnego i okien kolejki dają krótkie „pyknięcie”; polubienie — wybuch serca.
   const REGION = '.react-jinke-music-player, .react-jinke-music-player-main, .react-jinke-music-player-mobile, .pf-mobile-bar, .pf-library-dialog, .pf-undo';
-  const LIKE = '[data-testid^="Favorite"], [data-testid^="Star"], [aria-label*="polub" i], [aria-label*="ulubion" i], [aria-label*="favorite" i], [aria-label="love" i], [aria-label="unlove" i]';
+  const LIKE = '[data-testid^="Favorite"], [data-testid^="Star"], [aria-label*="polub" i], [aria-label*="ulubion" i], [aria-label*="favorite" i], [aria-label="love" i], [aria-label="unlove" i], [aria-label="like" i], [aria-label="unlike" i]';
   document.addEventListener('click', (event) => {
     const target = event.target && event.target.closest ? event.target.closest('button, [role="button"], .prev-audio, .next-audio, .play-btn, .loop-btn, .audio-lists-btn') : null;
     if (!target || !target.closest(REGION) || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
@@ -108,7 +109,7 @@
       node.append(button);
     }
     const close = document.createElement('button');
-    close.type = 'button'; close.className = 'pf-undo-x'; close.textContent = '×'; close.setAttribute('aria-label', 'Zamknij');
+    close.type = 'button'; close.className = 'pf-undo-x'; close.textContent = '×'; close.setAttribute('aria-label', tr('Zamknij', 'Close'));
     close.addEventListener('click', dismissToast);
     node.append(close);
     const arm = () => { clearTimeout(toastTimer); toastTimer = setTimeout(dismissToast, ms); };
@@ -159,7 +160,7 @@
     store.dispatch({ type: 'PLAYER_SYNC_QUEUE', data: { audioInfo: player.current && player.current.uuid ? player.current : before.currentItem, audioLists: before.items } });
     setTimeout(() => {
       const after = playerState();
-      if (!after || after.queue.length !== before.items.length) toast({ text: 'Nie udało się cofnąć zmiany w kolejce.', ms: 4000 });
+      if (!after || after.queue.length !== before.items.length) toast({ text: tr('Nie udało się cofnąć zmiany w kolejce.', 'Could not undo the queue change.'), ms: 4000 });
       else buzz('success');
     }, 400);
   }
@@ -183,7 +184,7 @@
     const message = undo.message(diff, titleOf(track));
     if (!message) return;
     buzz(diff.kind === 'removed' || diff.kind === 'cleared' ? 'warn' : 'success');
-    toast({ text: message.text, action: message.undo && !removedCurrent ? 'Cofnij' : '', onAction: () => restoreQueue(before) });
+    toast({ text: message.text, action: message.undo && !removedCurrent ? tr('Cofnij', 'Undo') : '', onAction: () => restoreQueue(before) });
   }
   setInterval(watchQueue, 350);
 

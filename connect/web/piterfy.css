@@ -685,7 +685,7 @@ html[data-pf-light] .pf-chips a[aria-current="page"] { color: #ffffff; }
 .pf-card-art[data-pf-art="mix"] { background: linear-gradient(135deg, #7b2ff7, var(--pf-accent)); }
 .pf-card-art[data-pf-art="daily"] { background: linear-gradient(135deg, var(--pf-h-green, var(--pf-accent)), var(--pf-deep, #0b5a37)); }
 .pf-card-art[data-pf-art="daily"]::before {
-  content: "Odkrywaj";
+  content: attr(data-pf-art-text);
   position: absolute;
   top: 10px;
   left: 10px;

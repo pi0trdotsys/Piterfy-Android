@@ -242,6 +242,6 @@ test("transcript.js: tłumaczenie PL, rozmiar tekstu, akapity i przycisk zapami�
   assert.match(s, /pf-transcript-size/);
   assert.match(s, /core\.paragraphs\(data\.segments\)/);
   assert.match(s, /PiterfyStatus\.failLine\(e, what, own\)/);
-  assert.match(s, /failText\(e, 'Nie udało się pobrać tłumaczenia', false\)/);
+  assert.match(s, /failText\(e, tr\('Nie udało się pobrać tłumaczenia', '[^']+'\), false\)/);
   assert.match(s, /core\.nextPollMs\(attempt\)/);
 });

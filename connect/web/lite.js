@@ -16,6 +16,7 @@
  * Napisy (tekst piosenki albo transkrypcja, ze śledzeniem i tłumaczeniem): lite-captions.js, ładowany dopiero przy pierwszym otwarciu. */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyLite) return;
   const core = window.PiterfyLiteCore;
   if (!core) return;
@@ -107,7 +108,7 @@
   const savedLevel = read(core.VOLUME_KEY);
   const vol = { level: savedLevel === null ? null : core.clampLevel(savedLevel), muted: read(core.MUTE_KEY) === "1", mode: hwVolume ? "off" : iOS ? "pending" : "element", ctx: null, gain: null, el: null, note: "" };
   const widgets = [];
-  const HINT_OFF = "Ta przeglądarka nie pozwala regulować głośności z aplikacji — użyj przycisków głośności na boku urządzenia.";
+  const HINT_OFF = tr("Ta przeglądarka nie pozwala regulować głośności z aplikacji — użyj przycisków głośności na boku urządzenia.", "This browser does not let the app control the volume — use the volume buttons on the side of your device.");
 
   function level() {
     if (vol.level !== null) return vol.level;
@@ -163,8 +164,8 @@
       }
       const resumed = vol.ctx.state === "running" ? Promise.resolve() : Promise.resolve(vol.ctx.resume());
       resumed.then(() => {
-        if (vol.ctx.state === "running") { vol.note = ""; attachGraph(); } else { vol.note = "Dotknij jeszcze raz, aby włączyć regulację głośności."; paintVolume(); }
-      }, () => { vol.note = "Dotknij jeszcze raz, aby włączyć regulację głośności."; paintVolume(); });
+        if (vol.ctx.state === "running") { vol.note = ""; attachGraph(); } else { vol.note = tr("Dotknij jeszcze raz, aby włączyć regulację głośności.", "Tap again to turn on volume control."); paintVolume(); }
+      }, () => { vol.note = tr("Dotknij jeszcze raz, aby włączyć regulację głośności.", "Tap again to turn on volume control."); paintVolume(); });
     } catch (e) { disableVolume(HINT_OFF); }
   }
 
@@ -204,12 +205,12 @@
       w.slider.setAttribute("aria-valuenow", String(Math.round(l * 100)));
       w.slider.setAttribute("aria-valuetext", label);
       w.slider.setAttribute("aria-disabled", off ? "true" : "false");
-      w.mute.setAttribute("aria-label", silent ? "Włącz dźwięk" : "Wycisz");
+      w.mute.setAttribute("aria-label", silent ? tr("Włącz dźwięk", "Unmute") : tr("Wycisz", "Mute"));
       w.mute.setAttribute("aria-pressed", silent ? "true" : "false");
       w.mute.classList.toggle("pf-on", silent);
       const path = w.mute.querySelector("path");
       if (path) path.setAttribute("d", silent ? ICON.mute : ICON.vol);
-      w.label.textContent = silent ? "Wyciszono" : Math.round(l * 100) + "%";
+      w.label.textContent = silent ? tr("Wyciszono", "Muted") : Math.round(l * 100) + "%";
       [w.mute, w.minus, w.plus].forEach((b) => { b.disabled = off; });
       w.root.classList.toggle("pf-off", off);
       w.note.textContent = vol.note;
@@ -218,7 +219,7 @@
     if (ui.volBtn) {
       const path = ui.volBtn.querySelector("path");
       if (path) path.setAttribute("d", silent ? ICON.mute : ICON.vol);
-      ui.volBtn.setAttribute("aria-label", "Głośność: " + label);
+      ui.volBtn.setAttribute("aria-label", tr("Głośność: ", "Volume: ") + label);
     }
   }
 
@@ -255,20 +256,20 @@
   function volumeWidget(parent, cls) {
     const root = el("div", "pf-lite-volw " + cls, parent);
     const head = el("div", "pf-lite-volhead", root);
-    el("span", "", head, "Głośność");
+    el("span", "", head, tr("Głośność", "Volume"));
     const label = el("b", "pf-lite-vollabel", head);
     const row = el("div", "pf-lite-volrow", root);
-    const mute = button("pf-lite-btn pf-lite-small pf-lite-mute", "Wycisz", "vol", row);
-    const minus = button("pf-lite-btn pf-lite-small pf-lite-vstep", "Ciszej", "minus", row);
+    const mute = button("pf-lite-btn pf-lite-small pf-lite-mute", tr("Wycisz", "Mute"), "vol", row);
+    const minus = button("pf-lite-btn pf-lite-small pf-lite-vstep", tr("Ciszej", "Quieter"), "minus", row);
     const slider = el("div", "pf-lite-slider pf-lite-vslider", row);
     slider.setAttribute("role", "slider");
-    slider.setAttribute("aria-label", "Głośność");
+    slider.setAttribute("aria-label", tr("Głośność", "Volume"));
     slider.setAttribute("aria-valuemin", "0");
     slider.setAttribute("aria-valuemax", "100");
     slider.tabIndex = 0;
     el("i", "pf-lite-rail", slider);
     const fill = el("i", "pf-lite-fill", slider);
-    const plus = button("pf-lite-btn pf-lite-small pf-lite-vstep", "Głośniej", "plus", row);
+    const plus = button("pf-lite-btn pf-lite-small pf-lite-vstep", tr("Głośniej", "Louder"), "plus", row);
     const note = el("p", "pf-lite-volnote", root);
     note.setAttribute("role", "status");
     note.hidden = true;
@@ -306,8 +307,8 @@
   function panelMessage(text, retry) {
     ui.cap.textContent = "";
     el("p", "pf-lite-cap-status", ui.cap, text);
-    if (retry) { const b = el("button", "pf-lite-cap-btn", ui.cap, "Spróbuj ponownie"); b.type = "button"; b.addEventListener("click", retry); }
-    const back = el("button", "pf-lite-cap-btn", ui.cap, "Okładka");
+    if (retry) { const b = el("button", "pf-lite-cap-btn", ui.cap, tr("Spróbuj ponownie", "Try again")); b.type = "button"; b.addEventListener("click", retry); }
+    const back = el("button", "pf-lite-cap-btn", ui.cap, tr("Okładka", "Cover"));
     back.type = "button";
     back.addEventListener("click", () => setView("player"));
   }
@@ -318,12 +319,12 @@
     ui.wrap.setAttribute("data-view", next);
     ui.caps.setAttribute("aria-pressed", next === "captions" ? "true" : "false");
     if (next === "captions") {
-      if (!capsMounted) panelMessage("Wczytuję napisy…");
+      if (!capsMounted) panelMessage(tr("Wczytuję napisy…", "Loading captions…"));
       loadCaptions().then((c) => {
         if (view !== "captions") return;
         if (!capsMounted) { c.mount(ui.cap, { onClose: () => setView("player") }); capsMounted = true; }
         c.show({ at });
-      }).catch(() => { if (view === "captions" && !capsMounted) panelMessage("Nie udało się wczytać napisów.", () => setView("captions", at)); });
+      }).catch(() => { if (view === "captions" && !capsMounted) panelMessage(tr("Nie udało się wczytać napisów.", "Could not load the captions."), () => setView("captions", at)); });
     } else if (capsMounted && window.PiterfyLiteCaptions) window.PiterfyLiteCaptions.hide();
   }
 
@@ -343,14 +344,14 @@
     const bar = el("div", "pf-lite-bar", wrap);
     const expand = el("button", "pf-lite-expand", bar);
     expand.type = "button";
-    expand.setAttribute("aria-label", "Otwórz odtwarzacz");
+    expand.setAttribute("aria-label", tr("Otwórz odtwarzacz", "Open the player"));
     expand.setAttribute("aria-expanded", "false");
     ui.barCover = el("span", "pf-lite-cover", expand);
     const meta = el("span", "pf-lite-meta", expand);
     ui.barTitle = el("b", "pf-lite-title", meta);
     ui.barArtist = el("span", "pf-lite-artist", meta);
-    if (!hwVolume) ui.volBtn = button("pf-lite-btn pf-lite-volbtn", "Głośność", "vol", bar);
-    ui.barPlay = button("pf-lite-play pf-lite-play-bar", "Odtwórz", "play", bar);
+    if (!hwVolume) ui.volBtn = button("pf-lite-btn pf-lite-volbtn", tr("Głośność", "Volume"), "vol", bar);
+    ui.barPlay = button("pf-lite-play pf-lite-play-bar", tr("Odtwórz", "Play"), "play", bar);
     ui.barProgress = el("i", "pf-lite-bar-progress", bar);
     ui.expand = expand;
     expand.addEventListener("click", () => setOpen(true));
@@ -366,10 +367,10 @@
     // pełny ekran „Teraz gra”
     const sheet = el("div", "pf-lite-sheet", wrap);
     sheet.setAttribute("role", "dialog");
-    sheet.setAttribute("aria-label", "Teraz gra");
+    sheet.setAttribute("aria-label", tr("Teraz gra", "Now playing"));
     sheet.setAttribute("aria-modal", "true");
     ui.sheet = sheet;
-    const close = button("pf-lite-close", "Zwiń odtwarzacz", "down", sheet);
+    const close = button("pf-lite-close", tr("Zwiń odtwarzacz", "Minimise the player"), "down", sheet);
     ui.close = close;
     close.addEventListener("click", () => setOpen(false));
     ui.art = el("div", "pf-lite-art", sheet);
@@ -382,7 +383,7 @@
     ui.cur = el("span", "pf-lite-time", seek, "0:00");
     const slider = el("div", "pf-lite-slider", seek);
     slider.setAttribute("role", "slider");
-    slider.setAttribute("aria-label", "Postęp utworu");
+    slider.setAttribute("aria-label", tr("Postęp utworu", "Song progress"));
     slider.setAttribute("aria-valuemin", "0");
     slider.tabIndex = 0;
     el("i", "pf-lite-rail", slider);
@@ -391,21 +392,21 @@
     ui.dur = el("span", "pf-lite-time", seek, "0:00");
 
     const main = el("div", "pf-lite-main", sheet);
-    ui.prev = button("pf-lite-btn pf-lite-prev", "Poprzedni", "prev", main);
-    ui.play = button("pf-lite-play pf-lite-play-big", "Odtwórz", "play", main);
-    ui.next = button("pf-lite-btn pf-lite-next", "Następny", "next", main);
+    ui.prev = button("pf-lite-btn pf-lite-prev", tr("Poprzedni", "Previous"), "prev", main);
+    ui.play = button("pf-lite-play pf-lite-play-big", tr("Odtwórz", "Play"), "play", main);
+    ui.next = button("pf-lite-btn pf-lite-next", tr("Następny", "Next"), "next", main);
 
     const sub = el("div", "pf-lite-sub", sheet);
-    ui.shuffle = button("pf-lite-btn pf-lite-small", "Losowo", "shuffle", sub);
-    ui.repeat = button("pf-lite-btn pf-lite-small pf-lite-repeat", "Powtarzanie", "repeat", sub);
+    ui.shuffle = button("pf-lite-btn pf-lite-small", tr("Losowo", "Shuffle"), "shuffle", sub);
+    ui.repeat = button("pf-lite-btn pf-lite-small pf-lite-repeat", tr("Powtarzanie", "Repeat"), "repeat", sub);
     el("b", "pf-lite-one", ui.repeat, "1");
-    ui.like = button("pf-lite-btn pf-lite-small pf-lite-like", "Dodaj do ulubionych", "heart", sub);
-    ui.queue = button("pf-lite-btn pf-lite-small", "Kolejka", "queue", sub);
-    ui.caps = button("pf-lite-btn pf-lite-small pf-lite-capsbtn", "Napisy", "caps", sub);
+    ui.like = button("pf-lite-btn pf-lite-small pf-lite-like", tr("Dodaj do ulubionych", "Like"), "heart", sub);
+    ui.queue = button("pf-lite-btn pf-lite-small", tr("Kolejka", "Queue"), "queue", sub);
+    ui.caps = button("pf-lite-btn pf-lite-small pf-lite-capsbtn", tr("Napisy", "Captions"), "caps", sub);
     ui.caps.setAttribute("aria-pressed", "false");
 
     if (!hwVolume) volumeWidget(sheet, "pf-lite-vol");
-    const off = el("button", "pf-lite-off", sheet, "Wyłącz tryb Lite (pełna wersja)");
+    const off = el("button", "pf-lite-off", sheet, tr("Wyłącz tryb Lite (pełna wersja)", "Turn off Lite mode (full version)"));
     off.type = "button";
     off.addEventListener("click", () => setLite(false));
 
@@ -537,7 +538,7 @@
 
   function paintLike() {
     ui.like.setAttribute("aria-pressed", liked ? "true" : "false");
-    ui.like.setAttribute("aria-label", liked ? "Usuń z ulubionych" : "Dodaj do ulubionych");
+    ui.like.setAttribute("aria-label", liked ? tr("Usuń z ulubionych", "Unlike") : tr("Dodaj do ulubionych", "Like"));
     ui.like.classList.toggle("pf-on", liked);
   }
 
@@ -558,7 +559,7 @@
     [ui.play, ui.barPlay].forEach((b) => {
       const path = b.querySelector("path");
       if (path) { path.setAttribute("d", playing ? ICON.pause : ICON.play); }
-      b.setAttribute("aria-label", playing ? "Pauza" : "Odtwórz");
+      b.setAttribute("aria-label", playing ? tr("Pauza", "Pause") : tr("Odtwórz", "Play"));
     });
   }
 
@@ -645,7 +646,7 @@
       }, 500);
     } catch (e) {
       root.removeAttribute("data-pf-lite-player");  // zostaje natywny panel (powiększony przez lite.css)
-      if (window.console) console.warn("Piterfy Lite: odtwarzacz się nie zbudował", e);
+      if (window.console) console.warn(/* i18n:ok (konsola) */ "Piterfy Lite: odtwarzacz się nie zbudował", e);
     }
   }
 

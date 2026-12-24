@@ -7,6 +7,7 @@
  * Biblioteka library.js woła PiterfyPrefs.preview(okno) i PiterfyPrefs.section(okno) przy każdym rysowaniu okna. */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyPrefs) return;
   const core = window.PiterfyPrefsCore;
   if (!core) return;
@@ -90,13 +91,13 @@
     if (play) {
       const on = box.dataset.playing === "1";
       play.innerHTML = on ? SVG.pause : SVG.play;
-      play.setAttribute("aria-label", on ? "Pauza (podgląd)" : "Odtwórz (podgląd)");
+      play.setAttribute("aria-label", on ? tr("Pauza (podgląd)", "Pause (preview)") : tr("Odtwórz (podgląd)", "Play (preview)"));
     }
     box.dataset.calm = core.isCalm(state.motion, systemQuery.matches) ? "1" : "0";
     const caption = box.querySelector(".pf-pv-caption");
     if (caption) {
-      caption.textContent = "Tekst " + state.textsize + "% · " + (state.density === "compact" ? "gęste listy" : "wygodne listy") +
-        (state.oled ? " · prawdziwa czerń" : "") + (root.hasAttribute("data-pf-glass") ? " · szkło" : "");
+      caption.textContent = tr("Tekst ", "Text ") + state.textsize + "% · " + (state.density === "compact" ? tr("gęste listy", "compact lists") : tr("wygodne listy", "comfortable lists")) +
+        (state.oled ? tr(" · prawdziwa czerń", " · true black") : "") + (root.hasAttribute("data-pf-glass") ? tr(" · szkło", " · glass") : "");
     }
   }
 
@@ -104,7 +105,7 @@
     if (!dialog) return;
     ensureStyles();
     const box = el("div", "", dialog, "pf-pv");
-    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Podgląd wyglądu");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", tr("Podgląd wyglądu", "Look preview"));
     box.dataset.playing = "1";
     const stage = el("div", "", box, "pf-pv-stage");
     el("i", "", stage, "pf-pv-blob pf-pv-blob-a"); el("i", "", stage, "pf-pv-blob pf-pv-blob-b");
@@ -119,9 +120,9 @@
     const bar = el("div", "", card, "pf-pv-bar"); el("i", "", bar);
     const times = el("div", "", card, "pf-pv-times"); el("span", "1:12", times); el("span", "3:05", times);
     const controls = el("div", "", card, "pf-pv-ctl");
-    const prev = el("button", "", controls, "pf-pv-btn"); prev.type = "button"; prev.innerHTML = SVG.prev; prev.setAttribute("aria-label", "Poprzedni (podgląd)");
+    const prev = el("button", "", controls, "pf-pv-btn"); prev.type = "button"; prev.innerHTML = SVG.prev; prev.setAttribute("aria-label", tr("Poprzedni (podgląd)", "Previous (preview)"));
     const play = el("button", "", controls, "pf-pv-btn pf-pv-play"); play.type = "button";
-    const next = el("button", "", controls, "pf-pv-btn"); next.type = "button"; next.innerHTML = SVG.next; next.setAttribute("aria-label", "Następny (podgląd)");
+    const next = el("button", "", controls, "pf-pv-btn"); next.type = "button"; next.innerHTML = SVG.next; next.setAttribute("aria-label", tr("Następny (podgląd)", "Next (preview)"));
     [prev, next].forEach((b) => b.addEventListener("click", tap));
     play.addEventListener("click", () => { box.dataset.playing = box.dataset.playing === "1" ? "0" : "1"; paintPreview(box); tap(); });
     const list = el("ul", "", stage, "pf-pv-list");
@@ -161,12 +162,25 @@
     return row;
   }
 
+  /** Język strony (i18n.js). Teksty czyta się raz przy ładowaniu, więc wybór odświeża stronę; menu Navidrome przełącza się razem z nią. */
+  function languageSetting(dialog) {
+    const i18n = window.PiterfyI18n;
+    if (!i18n) return;
+    el("h3", tr("Język", "Language"), dialog);
+    segmented(dialog, tr("Język strony", "Page language"), tr("Zmienia też menu i tabele, a potem odświeża stronę", "Also changes the menus and tables, then reloads the page"),
+      [["system", tr("Jak w systemie", "Same as system")], ["pl", /* i18n:ok (nazwa języka we własnym języku) */ "Polski"], ["en", "English"]], i18n.choice(), async (value) => {
+        await i18n.align(i18n.choose(value), fetch.bind(window));
+        location.reload();
+      });
+  }
+
   function section(dialog) {
     if (!dialog) return;
     ensureStyles();
-    el("h3", "Odczucia i układ", dialog);
+    languageSetting(dialog);
+    el("h3", tr("Odczucia i układ", "Feel and layout"), dialog);
     // Tryb Lite (lite.js, lite.css): prosty wygląd i duże przyciski dla słabych urządzeń; zmiana odświeża stronę, bo ciężkie moduły się nie ładują
-    toggle(dialog, "Tryb Lite — dla słabych urządzeń", "Prosty wygląd, duże przyciski sterowania muzyką, bez rozmyć i animacji. Strona odświeży się po zmianie.",
+    toggle(dialog, tr("Tryb Lite — dla słabych urządzeń", "Lite mode for slower devices"), tr("Prosty wygląd, duże przyciski sterowania muzyką, bez rozmyć i animacji. Strona odświeży się po zmianie.", "A simple look, large music controls, no blur or animations. The page reloads after the change."),
       core.readLite(localStorage) === true || root.hasAttribute("data-pf-lite"), (on) => {
         core.writeLite(localStorage, on);
         announce();
@@ -174,25 +188,25 @@
       });
     // Płynne dobieranie (dj-flow.js): inteligentne odtwarzanie woli utwory o podobnej energii, tempie i tonacji; w trybie Lite analiza nie działa
     if (!root.hasAttribute("data-pf-lite")) {
-      toggle(dialog, "Płynne dobieranie utworów", "Inteligentne odtwarzanie preferuje utwory o podobnej energii, tempie i tonacji do ostatnio granego (gdy serwer je policzył)",
+      toggle(dialog, tr("Płynne dobieranie utworów", "Smooth song matching"), tr("Inteligentne odtwarzanie preferuje utwory o podobnej energii, tempie i tonacji do ostatnio granego (gdy serwer je policzył)", "Smart playback prefers songs with energy, tempo and key close to the last one played (once the server has analysed them)"),
         core.readFlow(localStorage), (on) => { core.writeFlow(localStorage, on); announce(); });
     }
-    segmented(dialog, "Ruch", "Jak w systemie, zawsze pełny albo ograniczony (część widoków zmienia się po odświeżeniu)",
-      [["system", "System"], ["full", "Pełny"], ["reduced", "Ograniczony"]], state.motion, (value) => set({ motion: value }));
-    const haptics = toggle(dialog, "Wibracje", canVibrate() ? "Delikatne „kliknięcia” przy odtwarzaniu, polubieniu i kolejce" : "Działają na telefonie z Androidem — to urządzenie nie wibruje",
+    segmented(dialog, tr("Ruch", "Motion"), tr("Jak w systemie, zawsze pełny albo ograniczony (część widoków zmienia się po odświeżeniu)", "Same as the system, always full, or reduced (some views change after a refresh)"),
+      [["system", "System"], ["full", tr("Pełny", "Full")], ["reduced", tr("Ograniczony", "Reduced")]], state.motion, (value) => set({ motion: value }));
+    const haptics = toggle(dialog, tr("Wibracje", "Vibration"), canVibrate() ? tr("Delikatne „kliknięcia” przy odtwarzaniu, polubieniu i kolejce", "Gentle “clicks” when you play, like or queue songs") : tr("Działają na telefonie z Androidem — to urządzenie nie wibruje", "Works on Android phones. This device does not vibrate"),
       state.haptics, (on) => { set({ haptics: on }); if (on) tap(); });
     if (!canVibrate()) haptics.classList.add("pf-pr-muted");
-    toggle(dialog, "Prawdziwa czerń", "Panele i karty bez szarości — oszczędza baterię na ekranach OLED", state.oled, (on) => set({ oled: on }));
+    toggle(dialog, tr("Prawdziwa czerń", "True black"), tr("Panele i karty bez szarości — oszczędza baterię na ekranach OLED", "Panels and cards without grey, which saves battery on OLED screens"), state.oled, (on) => set({ oled: on }));
     const range = el("label", "", dialog, "pf-glass-range pf-pr-range");
-    el("span", "Rozmiar tekstu", range);
+    el("span", tr("Rozmiar tekstu", "Text size"), range);
     const slider = el("input", "", range);
     slider.type = "range"; slider.min = String(core.TEXT_MIN); slider.max = String(core.TEXT_MAX); slider.step = String(core.TEXT_STEP);
-    slider.value = String(state.textsize); slider.setAttribute("aria-label", "Rozmiar tekstu w procentach");
+    slider.value = String(state.textsize); slider.setAttribute("aria-label", tr("Rozmiar tekstu w procentach", "Text size in percent"));
     const value = el("output", state.textsize + "%", range);
     slider.addEventListener("input", () => { set({ textsize: Number(slider.value) }); value.textContent = state.textsize + "%"; });
-    segmented(dialog, "Gęstość list", "Wygodne albo gęstsze wiersze i karty",
-      [["comfortable", "Wygodne"], ["compact", "Gęste"]], state.density, (v) => set({ density: v }));
-    const resetButton = el("button", "Przywróć domyślne odczucia i układ", dialog, "pf-library-button pf-pr-reset");
+    segmented(dialog, tr("Gęstość list", "List density"), tr("Wygodne albo gęstsze wiersze i karty", "Comfortable or tighter rows and cards"),
+      [["comfortable", tr("Wygodne", "Comfortable")], ["compact", tr("Gęste", "Compact")]], state.density, (v) => set({ density: v }));
+    const resetButton = el("button", tr("Przywróć domyślne odczucia i układ", "Restore the default feel and layout"), dialog, "pf-library-button pf-pr-reset");
     resetButton.type = "button";
     resetButton.addEventListener("click", () => {
       reset();

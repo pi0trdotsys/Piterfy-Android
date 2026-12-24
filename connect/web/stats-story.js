@@ -5,6 +5,7 @@
  * (przycisk „Odtwórz story” na karcie Wrapped), a plik ładuje się dopiero przy pierwszym użyciu. */
 (function () {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const core = window.PiterfyStatsCore;
   if (!core || window.PiterfyStory) return;
   const W = 1080, H = 1920, P = 84;
@@ -191,16 +192,16 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
         case "intro": {
           const a0 = prog(t, 100, 700), a1 = prog(t, 350, 800), a2 = prog(t, 800, 700);
           text("PITERFY WRAPPED", P, 640, { size: 32, weight: 700, color: accent, spacing: 8, a: a0, dy: (1 - a0) * 30 });
-          const fitted = oneLine(period.label || "", 170, 80, 800), title = fitted.text, size = fitted.size;
+          const fitted = oneLine(core.periodLabel(period), 170, 80, 800), title = fitted.text, size = fitted.size;
           text(title, P - 4, 640 + 40 + size * 0.95, { size, weight: 800, a: a1, dy: (1 - a1) * 60 });
-          text(period.partial ? "Twoja muzyka w liczbach · do dziś" : "Twoja muzyka w liczbach", P, 640 + 40 + size * 0.95 + 90,
+          text(period.partial ? tr("Twoja muzyka w liczbach · do dziś", "Your music in numbers · so far") : tr("Twoja muzyka w liczbach", "Your music in numbers"), P, 640 + 40 + size * 0.95 + 90,
             { size: 42, weight: 600, color: theme.muted, a: a2, dy: (1 - a2) * 30 });
           mark(ctx, accent, t, W / 2 - 170, 1380, 4.2, prog(t, 600, 900));
           break;
         }
         case "time": {
           const a0 = prog(t, 100, 600), k = ease(t / 1900), a2 = prog(t, 1300, 700), a3 = prog(t, 1800, 700);
-          label("POSŁUCHANE", a0, 620);
+          label(tr("POSŁUCHANE", "LISTENED"), a0, 620);
           const minutes = Math.max(0, Number(period.minutes) || 0);
           const big = minutes >= 600 ? core.fmtNum((minutes / 60) * k) + NBSP + "godz." : core.fmtNum(minutes * k) + NBSP + "min";
           const full = core.fmtListening(minutes);
@@ -208,16 +209,16 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
           text(big, P - 6, 620 + 60 + size * 0.95, { size, weight: 800, color: accent, a: a0 });
           const base = 620 + 60 + size * 0.95;
           const days = Number(period.active_days) || 0;
-          text(core.fmtNum(period.plays) + NBSP + plural(period.plays, "odsłuchanie", "odsłuchania", "odsłuchań") + " w " + days + NBSP + plural(days, "dniu", "dniach", "dniach"),
+          text(core.fmtNum(period.plays) + NBSP + tr(plural(period.plays, "odsłuchanie", "odsłuchania", "odsłuchań") + " w " + days + NBSP + plural(days, "dniu", "dniach", "dniach"), (period.plays === 1 ? "play" : "plays") + " on " + days + NBSP + (days === 1 ? "day" : "days")),
             P, base + 100, { size: 44, weight: 700, a: a2, dy: (1 - a2) * 30 });
           const albums = Math.round(minutes / 45);
-          if (albums >= 2) text("To mniej więcej " + core.fmtNum(albums) + NBSP + plural(albums, "album", "albumy", "albumów") + " pod rząd.", P, base + 168,
+          if (albums >= 2) text(tr("To mniej więcej " + core.fmtNum(albums) + NBSP + plural(albums, "album", "albumy", "albumów") + " pod rząd.", "That is about " + core.fmtNum(albums) + NBSP + "albums in a row."), P, base + 168,
             { size: 36, weight: 500, color: theme.muted, a: a3, dy: (1 - a3) * 30 });
           break;
         }
         case "artist": {
           const list = period.top_artists || [], top = list[0];
-          label("NAJCZĘŚCIEJ GRAŁ", prog(t, 100, 600), 240);
+          label(tr("NAJCZĘŚCIEJ GRAŁ", "MOST PLAYED ARTIST"), prog(t, 100, 600), 240);
           const a1 = prog(t, 250, 900);
           const size = 640;
           coverBox(top.cover, (W - size) / 2, 320 + (1 - a1) * 90, size, a1, 36);
@@ -226,7 +227,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
           const a2 = prog(t, 750, 700);
           lines.forEach((line, i) => text(line, W / 2, 1100 + i * (ls + 8), { size: ls, weight: 800, align: "center", a: a2, dy: (1 - a2) * 40 }));
           const y2 = 1100 + (lines.length - 1) * (ls + 8);
-          text(core.fmtNum(top.plays) + NBSP + plural(top.plays, "odsłuchanie", "odsłuchania", "odsłuchań"), W / 2, y2 + 80, { size: 44, weight: 700, color: accent, align: "center", a: prog(t, 1000, 700) });
+          text(core.fmtNum(top.plays) + NBSP + tr(plural(top.plays, "odsłuchanie", "odsłuchania", "odsłuchań"), top.plays === 1 ? "play" : "plays"), W / 2, y2 + 80, { size: 44, weight: 700, color: accent, align: "center", a: prog(t, 1000, 700) });
           list.slice(1, 5).forEach((a, i) => {
             const ai = prog(t, 1300 + i * 150, 600), y = y2 + 200 + i * 84;
             text(String(i + 2), P + 30, y, { size: 38, weight: 800, color: accent, a: ai, align: "center", dy: (1 - ai) * 24 });
@@ -237,7 +238,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
         }
         case "tracks": {
           const tracks = period.top_tracks || [];
-          label("TOP 5 UTWORÓW", prog(t, 100, 600), 230);
+          label(tr("TOP 5 UTWORÓW", "TOP 5 SONGS"), prog(t, 100, 600), 230);
           const first = tracks[0], a1 = prog(t, 250, 800);
           coverBox(first.cover, P, 290 + (1 - a1) * 60, 330, a1, 26);
           const tx = P + 330 + 44, room = W - P - tx;
@@ -259,11 +260,11 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
         }
         case "genres": {
           const genres = period.top_genres || [];
-          label("GATUNKI", prog(t, 100, 600), 240);
+          label(tr("GATUNKI", "GENRES"), prog(t, 100, 600), 240);
           const a1 = prog(t, 250, 700);
           const fitted = oneLine(String(genres[0][0]), 150, 70, 800), topName = fitted.text, size = fitted.size;
           text(topName, P - 4, 420 + size * 0.8, { size, weight: 800, color: accent, a: a1, dy: (1 - a1) * 50 });
-          text("numer jeden w tym okresie", P, 420 + size * 0.8 + 70, { size: 40, weight: 600, color: theme.muted, a: prog(t, 600, 700) });
+          text(tr("numer jeden w tym okresie", "number one in this period"), P, 420 + size * 0.8 + 70, { size: 40, weight: 600, color: theme.muted, a: prog(t, 600, 700) });
           const max = Math.max(...genres.map((x) => x[1])) || 1;
           genres.forEach((gx, i) => {
             const ai = prog(t, 900 + i * 160, 700), y = 800 + i * 190;
@@ -280,7 +281,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
         }
         case "listener": {
           const l = period.listener;
-          label("TWÓJ TYP SŁUCHACZA", prog(t, 100, 600), 380);
+          label(tr("TWÓJ TYP SŁUCHACZA", "YOUR LISTENER TYPE"), prog(t, 100, 600), 380);
           const a1 = prog(t, 300, 800);
           const fitted = oneLine(l.name || "", 180, 80, 800), size = fitted.size;
           text(fitted.text, P - 4, 380 + 50 + size * 0.9, { size, weight: 800, a: a1, dy: (1 - a1) * 60 });
@@ -300,16 +301,16 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
         }
         case "compare": {
           const c = period.compare || {};
-          const label2 = "W PORÓWNANIU Z POPRZEDNIM" + NBSP + (period.kind === "month" ? "MIESIĄCEM" : "ROKIEM");
+          const label2 = tr("W PORÓWNANIU Z POPRZEDNIM" + NBSP + (period.kind === "month" ? "MIESIĄCEM" : "ROKIEM"), "COMPARED WITH THE PREVIOUS" + NBSP + (period.kind === "month" ? "MONTH" : "YEAR"));
           label(label2, prog(t, 100, 600), 300);
-          const rows = [["odsłuchań", c.plays, c.plays != null && c.prev_plays != null ? "było " + core.fmtNum(c.prev_plays) + " → jest " + core.fmtNum(period.plays) : ""],
-            ["czasu słuchania", c.minutes, c.prev_minutes != null ? "było " + core.fmtListening(c.prev_minutes) + " → jest " + core.fmtListening(period.minutes) : ""],
-            ["różnych wykonawców", c.artists, ""]].filter((r) => r[1] != null);
+          const rows = [[tr("odsłuchań", "plays"), c.plays, c.plays != null && c.prev_plays != null ? tr("było ", "was ") + core.fmtNum(c.prev_plays) + tr(" → jest ", " → now ") + core.fmtNum(period.plays) : ""],
+            [tr("czasu słuchania", "listening time"), c.minutes, c.prev_minutes != null ? tr("było ", "was ") + core.fmtListening(c.prev_minutes) + tr(" → jest ", " → now ") + core.fmtListening(period.minutes) : ""],
+            [tr("różnych wykonawców", "different artists"), c.artists, ""]].filter((r) => r[1] != null);
           rows.forEach((r, i) => {
             const ai = prog(t, 400 + i * 380, 800), y = 520 + i * 360, pct = r[1];
             const color = pct > 0 ? "#5ff0a3" : pct < 0 ? "#ff9a9a" : theme.text;
             const shown = Math.round(pct * ease((t - 400 - i * 380) / 1100));
-            const txt = pct === 0 ? "bez zmian" : (pct > 0 ? "▲ " : "▼ ") + Math.abs(shown) + "%";
+            const txt = pct === 0 ? tr("bez zmian", "no change") : (pct > 0 ? "▲ " : "▼ ") + Math.abs(shown) + "%";
             text(txt, P - 4, y + 120, { size: 150, weight: 800, color, a: ai, dy: (1 - ai) * 50 });
             text(r[0], P, y + 190, { size: 44, weight: 700, a: ai });
             if (r[2]) text(r[2], P, y + 244, { size: 34, weight: 500, color: theme.muted, a: ai });
@@ -317,13 +318,13 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
           break;
         }
         case "finale": {
-          label("NA KONIEC", prog(t, 100, 600), 250);
+          label(tr("NA KONIEC", "TO FINISH"), prog(t, 100, 600), 250);
           const cells = [];
           const days = Number(period.active_days) || 0;
-          cells.push([days, plural(days, "dzień z muzyką", "dni z muzyką", "dni z muzyką"), "z " + (period.days_elapsed || days)]);
-          if ((period.longest_streak || 0) > 1) cells.push([period.longest_streak, "dni z rzędu", "najdłuższa seria"]);
-          if (period.new_artists) cells.push([period.new_artists, plural(period.new_artists, "nowy wykonawca", "nowych wykonawców", "nowych wykonawców"), "odkrycia okresu"]);
-          cells.push([period.artists || 0, plural(period.artists || 0, "wykonawca", "wykonawców", "wykonawców"), core.fmtNum(period.tracks) + NBSP + plural(period.tracks || 0, "utwór", "utwory", "utworów")]);
+          cells.push([days, tr(plural(days, "dzień z muzyką", "dni z muzyką", "dni z muzyką"), days === 1 ? "day with music" : "days with music"), tr("z ", "of ") + (period.days_elapsed || days)]);
+          if ((period.longest_streak || 0) > 1) cells.push([period.longest_streak, tr("dni z rzędu", "days in a row"), tr("najdłuższa seria", "longest streak")]);
+          if (period.new_artists) cells.push([period.new_artists, tr(plural(period.new_artists, "nowy wykonawca", "nowych wykonawców", "nowych wykonawców"), period.new_artists === 1 ? "new artist" : "new artists"), tr("odkrycia okresu", "discoveries")]);
+          cells.push([period.artists || 0, tr(plural(period.artists || 0, "wykonawca", "wykonawców", "wykonawców"), period.artists === 1 ? "artist" : "artists"), core.fmtNum(period.tracks) + NBSP + tr(plural(period.tracks || 0, "utwór", "utwory", "utworów"), period.tracks === 1 ? "song" : "songs")]);
           cells.slice(0, 4).forEach((cell, i) => {
             const col = i % 2, row = Math.floor(i / 2), ai = prog(t, 300 + i * 220, 800);
             const x = P + col * ((W - P * 2) / 2), y = 380 + row * 400;
@@ -336,13 +337,13 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
           });
           if (period.busiest_day) {
             const ab = prog(t, 1300, 800);
-            text("REKORDOWY DZIEŃ", P, 1240, { size: 26, weight: 700, color: theme.muted, spacing: 5, a: ab });
-            text(core.fmtDay(period.busiest_day.day) + " · " + core.fmtNum(period.busiest_day.plays) + NBSP + plural(period.busiest_day.plays, "odsłuchanie", "odsłuchania", "odsłuchań"),
+            text(tr("REKORDOWY DZIEŃ", "RECORD DAY"), P, 1240, { size: 26, weight: 700, color: theme.muted, spacing: 5, a: ab });
+            text(core.fmtDay(period.busiest_day.day) + " · " + core.fmtNum(period.busiest_day.plays) + NBSP + tr(plural(period.busiest_day.plays, "odsłuchanie", "odsłuchania", "odsłuchań"), period.busiest_day.plays === 1 ? "play" : "plays"),
               P, 1304, { size: 46, weight: 800, a: ab, dy: (1 - ab) * 24 });
           }
           mark(ctx, accent, t, W / 2 - 78, 1420, 1.9, prog(t, 1600, 800));
           text("piterfy", W / 2, 1650, { size: 40, weight: 700, color: theme.muted, align: "center", a: prog(t, 1700, 600) });
-          text(period.label || "", W / 2, 1710, { size: 30, weight: 500, color: theme.muted, align: "center", a: prog(t, 1800, 600) });
+          text(core.periodLabel(period), W / 2, 1710, { size: 30, weight: 500, color: theme.muted, align: "center", a: prog(t, 1800, 600) });
           break;
         }
         default: break;
@@ -364,20 +365,20 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
 
     const root = document.createElement("div");
     root.className = "pf-story";
-    root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Wrapped: " + (period.label || ""));
+    root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Wrapped: " + (core.periodLabel(period)));
     root.innerHTML =
       '<div class="pf-story-stage" tabindex="-1">' +
       '<canvas class="pf-story-canvas" width="' + W + '" height="' + H + '"></canvas>' +
       '<div class="pf-story-bars">' + slides.map(() => "<span><i></i></span>").join("") + "</div>" +
       '<div class="pf-story-top">' +
-      '<button type="button" class="pf-story-btn" data-sa="mute" aria-label="Wycisz muzykę" title="Wycisz / włącz muzykę (M)"></button>' +
-      '<button type="button" class="pf-story-btn" data-sa="save" aria-label="Zapisz ten slajd jako obrazek" title="Zapisz slajd jako PNG">' + ICON.save + '</button>' +
-      '<button type="button" class="pf-story-btn" data-sa="close" aria-label="Zamknij" title="Zamknij (Esc)">' + ICON.close + '</button></div>' +
-      '<button type="button" class="pf-story-nav prev" data-sa="prev" aria-label="Poprzedni slajd" tabindex="-1">‹</button>' +
-      '<button type="button" class="pf-story-nav next" data-sa="next" aria-label="Następny slajd" tabindex="-1">›</button>' +
-      '<div class="pf-story-end" hidden><button type="button" class="pf-st-btn" data-sa="share">Udostępnij</button>' +
-      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-sa="video">Pobierz wideo</button>' +
-      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-sa="again">Jeszcze raz</button></div>' +
+      '<button type="button" class="pf-story-btn" data-sa="mute" aria-label="' + tr("Wycisz muzykę", "Mute the music") + '" title="' + tr("Wycisz / włącz muzykę (M)", "Mute / unmute the music (M)") + '"></button>' +
+      '<button type="button" class="pf-story-btn" data-sa="save" aria-label="' + tr('Zapisz ten slajd jako obrazek', 'Save this slide as an image') + '" title="' + tr('Zapisz slajd jako PNG', 'Save the slide as PNG') + '">' + ICON.save + '</button>' +
+      '<button type="button" class="pf-story-btn" data-sa="close" aria-label="' + tr('Zamknij', 'Close') + '" title="' + tr('Zamknij (Esc)', 'Close (Esc)') + '">' + ICON.close + '</button></div>' +
+      '<button type="button" class="pf-story-nav prev" data-sa="prev" aria-label="' + tr('Poprzedni slajd', 'Previous slide') + '" tabindex="-1">‹</button>' +
+      '<button type="button" class="pf-story-nav next" data-sa="next" aria-label="' + tr('Następny slajd', 'Next slide') + '" tabindex="-1">›</button>' +
+      '<div class="pf-story-end" hidden><button type="button" class="pf-st-btn" data-sa="share">' + tr('Udostępnij', 'Share') + '</button>' +
+      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-sa="video">' + tr('Pobierz wideo', 'Download the video') + '</button>' +
+      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-sa="again">' + tr('Jeszcze raz', 'Play again') + '</button></div>' +
       '<p class="pf-story-now" hidden></p><p class="pf-story-live" role="status" aria-live="polite"></p></div>';
     document.body.appendChild(root);
     document.documentElement.classList.add("pf-story-open");
@@ -513,7 +514,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
       index = next; t0 = now; if (pausedAt != null) pausedAt = now;
       if (segments.length) { selectSegment(segmentOf(index)); if (index !== before) syncMusic(); }
       endBox.hidden = slide().id !== "finale";
-      live.textContent = "Slajd " + (index + 1) + " z " + slides.length;
+      live.textContent = tr("Slajd " + (index + 1) + " z " + slides.length, "Slide " + (index + 1) + " of " + slides.length);
       segs.forEach((s, i) => { s.style.transform = "scaleX(" + (i < index ? 1 : 0) + ")"; });
     }
     function frame(now) {
@@ -569,7 +570,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
         const off = document.createElement("canvas");
         off.width = W; off.height = H;
         const draw = () => { renderTo(off, slide(), END); return blobOf(off); };
-        const make = () => draw().then((blob) => deliver(blob, NAME + "-" + (period.key || "okres") + "-" + (index + 1) + ".png", share, "Piterfy Wrapped · " + (period.label || "")));
+        const make = () => draw().then((blob) => deliver(blob, NAME + "-" + (period.key || /* i18n:ok (nazwa pliku) */ "okres") + "-" + (index + 1) + ".png", share, "Piterfy Wrapped · " + (core.periodLabel(period))));
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(make); else make();
       });
     }
@@ -592,7 +593,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
       recording = { cancel() { cancelled = true; } };
       const finish = () => {
         clearInterval(timer); recording = null; videoBtn.textContent = label0;
-        if (!cancelled) deliver(new Blob(chunks, { type: mime.split(";")[0] }), NAME + "-" + (period.key || "okres") + "." + (mime.startsWith("video/mp4") ? "mp4" : "webm"), false, "");
+        if (!cancelled) deliver(new Blob(chunks, { type: mime.split(";")[0] }), NAME + "-" + (period.key || /* i18n:ok (nazwa pliku) */ "okres") + "." + (mime.startsWith("video/mp4") ? "mp4" : "webm"), false, "");
       };
       rec.onstop = finish;
       covers.all().then(() => {
@@ -604,7 +605,7 @@ const streamUrl = (id, offset) => "/rest/stream?" + params({ id, format: "mp3", 
           let acc = 0, cur = plan[plan.length - 1], local = 0;
           for (const p of plan) { if (e < acc + p.ms) { cur = p; local = e - acc; break; } acc += p.ms; }
           renderTo(off, cur.s, local);
-          videoBtn.textContent = "Nagrywam… " + Math.max(0, Math.ceil((total - e) / 1000)) + " s (kliknij, by przerwać)";
+          videoBtn.textContent = tr("Nagrywam… ", "Recording… ") + Math.max(0, Math.ceil((total - e) / 1000)) + tr(" s (kliknij, by przerwać)", " s (click to stop)");
         }, 33);
       });
     }

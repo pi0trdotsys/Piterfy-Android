@@ -15,5 +15,5 @@ test('online app and login errors keep their real responses; server failures use
 });
 test('worker precaches the complete offline shell and no credentials or media/API responses',async()=>{
  const h=harness();let done;h.handlers.install({waitUntil:p=>done=p});await done;
- assert.equal(h.stored.length,5);assert.ok(h.stored.includes('/piterfy-ui/offline-player.js'));assert.ok(h.stored.every(p=>p.startsWith('/piterfy-ui/')&&!p.includes('?')));
+ assert.equal(h.stored.length,6);assert.ok(h.stored.includes('/piterfy-ui/offline-player.js'));assert.ok(h.stored.every(p=>p.startsWith('/piterfy-ui/')&&!p.includes('?')));
 });

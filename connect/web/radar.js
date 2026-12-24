@@ -10,16 +10,17 @@
   if (typeof document !== "undefined" && root === window) api.boot();
 })(typeof window !== "undefined" ? window : globalThis, () => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const POLL_MS = 15000;
-  const TITLE = "Nowości od Twoich artystów";
-  const KICKER = "Nowe wydania wykonawców z Twojej biblioteki";
+  const TITLE = tr("Nowości od Twoich artystów", "New from your artists");
+  const KICKER = tr("Nowe wydania wykonawców z Twojej biblioteki", "New releases by artists from your library");
 
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr(". Spróbuj ponownie.", ". Try again.")));
   const escapeHtml = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   function typeLabel(type) {
-    return { album: "Album", ep: "EP", single: "Singiel" }[String(type || "").toLowerCase()] || "Wydanie";
+    return { album: "Album", ep: "EP", single: tr("Singiel", "Single") }[String(type || "").toLowerCase()] || tr("Wydanie", "Release");
   }
 
   /** „Dziś”, „Wczoraj”, „5 dni temu”, a starsze jako „12.11”; pusty napis, gdy data jest nieczytelna. */
@@ -29,10 +30,10 @@
     const day = Date.UTC(+m[1], +m[2] - 1, +m[3]);
     const today = now instanceof Date ? now : new Date();
     const days = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - day) / 86400000);
-    if (days <= 0) return "Dziś";
-    if (days === 1) return "Wczoraj";
-    if (days <= 14) return days + " dni temu";
-    return m[3] + "." + m[2];
+    if (days <= 0) return tr("Dziś", "Today");
+    if (days === 1) return tr("Wczoraj", "Yesterday");
+    if (days <= 14) return days + tr(" dni temu", " days ago");
+    return m[3] + tr(".", "/") + m[2];
   }
 
   /** Napis i stan przycisku dla pozycji; `fill` to „czy serwer w ogóle dociąga” (DISCOVER_CHART_FILL). */
@@ -40,11 +41,11 @@
     const have = Number(item && item.have) || 0;
     const total = Number(item && item.total) || 0;
     const status = item && item.status;
-    if (status === "queued") return { kind: "busy", disabled: true, label: total ? "Pobieram " + have + "/" + total : "W kolejce…" };
-    if (status === "done") return { kind: "done", disabled: true, label: total ? "Gotowe " + have + "/" + total : "Gotowe" };
-    if (status === "failed") return { kind: "failed", disabled: false, label: "Spróbuj ponownie" };
-    if (fill === false || (status === "disabled" && fill !== true)) return { kind: "off", disabled: true, label: "Dociąganie wyłączone" };
-    return { kind: "new", disabled: false, label: "Dociągnij" };
+    if (status === "queued") return { kind: "busy", disabled: true, label: total ? tr("Pobieram ", "Downloading ") + have + "/" + total : tr("W kolejce…", "Queued…") };
+    if (status === "done") return { kind: "done", disabled: true, label: total ? tr("Gotowe ", "Done ") + have + "/" + total : tr("Gotowe", "Done") };
+    if (status === "failed") return { kind: "failed", disabled: false, label: tr("Spróbuj ponownie", "Try again") };
+    if (fill === false || (status === "disabled" && fill !== true)) return { kind: "off", disabled: true, label: tr("Dociąganie wyłączone", "Downloads are off") };
+    return { kind: "new", disabled: false, label: tr("Dociągnij", "Get it") };
   }
 
   /** Najnowsze najpierw; przy tej samej dacie po wykonawcy i tytule. */
@@ -154,7 +155,7 @@
       holder.innerHTML = html;
       const section = holder.firstChild;
       // zaraz przed „Odkryte dla Ciebie”, a gdy jej nie ma — na końcu strony
-      const before = Array.from(box.querySelectorAll(".pf-sec")).find((s) => /Odkryte dla Ciebie/.test((s.querySelector("h2") || {}).textContent || ""));
+      const before = Array.from(box.querySelectorAll(".pf-sec")).find((s) => /* i18n:ok (tytuł półki z piterfy.js w obu językach) */ /Odkryte dla Ciebie|Discovered for you/.test((s.querySelector("h2") || {}).textContent || ""));
       if (before) box.insertBefore(section, before); else box.appendChild(section);
       schedule();
     }
@@ -171,9 +172,9 @@
         });
         const data = await response.json().catch(() => ({}));
         if (response.ok && data.album) Object.assign(item, data.album);
-        else Object.assign(item, { status: "failed", note: data.error || "Nie udało się wysłać prośby." });
+        else Object.assign(item, { status: "failed", note: data.error || tr("Nie udało się wysłać prośby.", "Could not send the request.") });
       } catch (e) {
-        Object.assign(item, { status: "failed", note: failText(e, "Nie udało się wysłać prośby", false) });
+        Object.assign(item, { status: "failed", note: failText(e, tr("Nie udało się wysłać prośby", "Could not send the request"), false) });
       }
       renderAll();
       schedule();

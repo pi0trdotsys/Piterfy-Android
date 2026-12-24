@@ -16,6 +16,7 @@
  * (bez płynnego przewijania i przejść, większe przyciski). */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyTranscript) return;
   const core = window.PiterfyTranscriptCore;
   if (!core) return;
@@ -26,7 +27,7 @@
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) { /* bez zapisu działa do zamknięcia okna */ } };
   const timeoutSignal = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };   // AbortSignal.timeout dopiero od Safari 16
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr('. Spróbuj ponownie.', '. Try again.')));
   const reduced = () => lite || read('pf-calm') === '1' || root.getAttribute('data-pf-motion') === 'reduced';
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const token = () => read('token');
@@ -105,7 +106,7 @@
   let shown = { id: '', data: null }, rows = [], active = -2, follow = true, flat = [], cur = -1, marked = new Set(), timer = 0, searchTimer = 0;
   let baseStatus = '', sizeLevel = core.clampSize(read('pf-transcript-size') || null);
   // tłumaczenie bieżącego odcinka: idle | loading | pending | ready | unavailable | stalled | error
-  let tr = { id: '', state: 'idle', map: null, note: '', timer: 0, req: 0, abort: null };
+  let translation = { id: '', state: 'idle', map: null, note: '', timer: 0, req: 0, abort: null };
   const trCache = new Map();           // id → { id segmentu → tekst PL } (gotowe tłumaczenia; kilka ostatnich odcinków)
   const translateOn = () => read('pf-transcript-translate') === '1';
   let pendingFocus = null;             // { id, at } — „Tekst” przy rozdziale w Spisie treści: otwórz transkrypt przewinięty do tego miejsca
@@ -144,7 +145,7 @@
     previous.forEach((i) => { if (!marked.has(i)) paintText(i); });
     marked.forEach(paintText);
     const q = searchInput.value;
-    countNode.textContent = !core.validQuery(q) ? '' : flat.length ? (cur + 1) + ' / ' + flat.length : 'brak trafień';
+    countNode.textContent = !core.validQuery(q) ? '' : flat.length ? (cur + 1) + ' / ' + flat.length : tr('brak trafień', 'no matches');
   }
   function focusHit() {
     const m = flat[cur];
@@ -171,7 +172,7 @@
   function controls() {
     followButton.hidden = !shown.data || !shown.data.timed || follow;
   }
-  function setStatus() { statusNode.textContent = baseStatus + (tr.note ? ' · ' + tr.note : ''); }
+  function setStatus() { statusNode.textContent = baseStatus + (translation.note ? ' · ' + translation.note : ''); }
 
   // ── rozmiar tekstu ──
   function applySize() {
@@ -189,26 +190,26 @@
 
   // ── tłumaczenie obok oryginału ──
   function cancelTranslation() {
-    clearTimeout(tr.timer); tr.timer = 0; tr.req++;
-    if (tr.abort) { try { tr.abort.abort(); } catch (_) { /* już przerwane */ } tr.abort = null; }
-    if (tr.state === 'loading' || tr.state === 'pending') tr.state = 'stalled';
+    clearTimeout(translation.timer); translation.timer = 0; translation.req++;
+    if (translation.abort) { try { translation.abort.abort(); } catch (_) { /* już przerwane */ } translation.abort = null; }
+    if (translation.state === 'loading' || translation.state === 'pending') translation.state = 'stalled';
   }
   function translationControls() {
     const can = !!shown.data && core.needsTranslation(shown.data.language);
     trButton.hidden = !can;
     trButton.setAttribute('aria-pressed', translateOn() ? 'true' : 'false');
-    trButton.textContent = translateOn() && tr.state === 'loading' ? 'Tłumaczę…' : 'Tłumaczenie PL';
-    trButton.disabled = tr.state === 'unavailable';
-    trButton.title = tr.state === 'unavailable' ? tr.note : '';
+    trButton.textContent = translateOn() && translation.state === 'loading' ? tr('Tłumaczę…', 'Translating…') : tr('Tłumaczenie PL', 'Polish translation');
+    trButton.disabled = translation.state === 'unavailable';
+    trButton.title = translation.state === 'unavailable' ? translation.note : '';
   }
   function applyTranslation() {
     if (!shown.data) return;
-    const on = translateOn() && tr.id === shown.id && !!tr.map;
+    const on = translateOn() && translation.id === shown.id && !!translation.map;
     let any = false;
     rows.forEach((row, index) => {
       const old = row.querySelector('.pf-tr-pl');
       if (old) old.remove();
-      const value = on && tr.map[shown.data.segments[index].i];
+      const value = on && translation.map[shown.data.segments[index].i];
       if (value) { any = true; el('span', value, row, 'pf-tr-pl'); }
     });
     content.classList.toggle('pf-tr-bi', any);       // z tłumaczeniem każde zdanie w osobnej linii, bez: płynny akapit
@@ -217,55 +218,55 @@
   function scheduleTranslation(id, attempt) {
     const ms = core.nextPollMs(attempt);
     if (ms === null) {
-      tr.state = 'stalled'; tr.note = 'Tłumaczenie jeszcze się nie skończyło — spróbuj ponownie później';
+      translation.state = 'stalled'; translation.note = tr('Tłumaczenie jeszcze się nie skończyło — spróbuj ponownie później', 'The translation is not finished yet — try again later');
       setStatus(); translationControls(); return;
     }
-    tr.timer = setTimeout(() => { tr.timer = 0; if (dialog && dialog.open && shown.id === id && translateOn()) fetchTranslation(id, attempt + 1); }, ms);
+    translation.timer = setTimeout(() => { translation.timer = 0; if (dialog && dialog.open && shown.id === id && translateOn()) fetchTranslation(id, attempt + 1); }, ms);
   }
   async function fetchTranslation(id, attempt) {
     cancelTranslation();
-    const mine = tr.req, controller = new AbortController();
-    tr.abort = controller; tr.id = id; tr.state = 'loading';
-    if (!attempt) tr.note = 'Tłumaczę na polski…';
+    const mine = translation.req, controller = new AbortController();
+    translation.abort = controller; translation.id = id; translation.state = 'loading';
+    if (!attempt) translation.note = tr('Tłumaczę na polski…', 'Translating into Polish…');
     setStatus(); translationControls();
     let timedOut = false;
     const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 20000);
-    const stale = () => mine !== tr.req || tr.id !== id || shown.id !== id;
-    const finish = (state, note) => { tr.state = state; tr.note = note; setStatus(); translationControls(); };
+    const stale = () => mine !== translation.req || translation.id !== id || shown.id !== id;
+    const finish = (state, note) => { translation.state = state; translation.note = note; setStatus(); translationControls(); };
     try {
       const response = await fetch(core.translateUrl(id, 'pl'), { cache: 'no-store', signal: controller.signal, headers: { 'X-ND-Authorization': 'Bearer ' + token() } });
       if (stale()) return;
-      if (response.status === 404 || response.status === 501) { finish('unavailable', 'Tłumaczenie nie jest jeszcze dostępne na serwerze'); return; }
-      if (response.status === 503) { finish('unavailable', 'Tłumaczenia nie są skonfigurowane na serwerze'); return; }
+      if (response.status === 404 || response.status === 501) { finish('unavailable', tr('Tłumaczenie nie jest jeszcze dostępne na serwerze', 'Translation is not available on the server yet')); return; }
+      if (response.status === 503) { finish('unavailable', tr('Tłumaczenia nie są skonfigurowane na serwerze', 'Translations are not set up on the server')); return; }
       if (!response.ok) { const err = new Error('http'); err.status = response.status; throw err; }
       const result = core.normalizeTranslation(await response.json().catch(() => null));
       if (stale()) return;
       if (!result) throw new Error('format');
       if (result.status === 'ready') {
-        tr.map = result.map;
+        translation.map = result.map;
         trCache.delete(id); trCache.set(id, result.map); while (trCache.size > 6) trCache.delete(trCache.keys().next().value);
         finish('ready', ''); applyTranslation();
       } else if (result.status === 'pending') {
-        finish('pending', 'Tłumaczenie się przygotowuje — to może potrwać kilka minut, sprawdzę sam');
+        finish('pending', tr('Tłumaczenie się przygotowuje — to może potrwać kilka minut, sprawdzę sam', 'The translation is being prepared — it may take a few minutes and will appear on its own'));
         scheduleTranslation(id, attempt);
-      } else finish('unavailable', 'Tłumaczenie niedostępne dla tego odcinka');
+      } else finish('unavailable', tr('Tłumaczenie niedostępne dla tego odcinka', 'No translation available for this episode'));
     } catch (e) {
       if (stale() || (e && e.name === 'AbortError' && !timedOut)) return;
-      finish('error', timedOut ? 'Tłumaczenie trwa za długo — spróbuj ponownie' : failText(e, 'Nie udało się pobrać tłumaczenia', false));
+      finish('error', timedOut ? tr('Tłumaczenie trwa za długo — spróbuj ponownie', 'The translation is taking too long — try again') : failText(e, tr('Nie udało się pobrać tłumaczenia', 'Could not load the translation'), false));
     } finally { clearTimeout(timeout); }
   }
   /** Dopasowuje tłumaczenie do przełącznika i bieżącego odcinka (po otwarciu okna, zmianie odcinka i kliknięciu przełącznika). */
   function ensureTranslation() {
     const data = shown.data;
-    if (!data || !core.needsTranslation(data.language)) { cancelTranslation(); tr = Object.assign(tr, { id: shown.id, state: 'idle', map: null, note: '' }); setStatus(); translationControls(); applyTranslation(); return; }
-    if (tr.id !== shown.id) {                         // inny odcinek: zaczynamy od zera (gotowe tłumaczenie z pamięci wraca od razu)
+    if (!data || !core.needsTranslation(data.language)) { cancelTranslation(); translation = Object.assign(translation, { id: shown.id, state: 'idle', map: null, note: '' }); setStatus(); translationControls(); applyTranslation(); return; }
+    if (translation.id !== shown.id) {                         // inny odcinek: zaczynamy od zera (gotowe tłumaczenie z pamięci wraca od razu)
       cancelTranslation();
       const known = trCache.get(shown.id);
-      tr = Object.assign(tr, { id: shown.id, state: known ? 'ready' : 'idle', map: known || null, note: '' });
+      translation = Object.assign(translation, { id: shown.id, state: known ? 'ready' : 'idle', map: known || null, note: '' });
     }
-    if (!translateOn()) { cancelTranslation(); if (tr.state !== 'ready') tr.state = tr.state === 'unavailable' ? 'unavailable' : 'idle'; tr.note = tr.state === 'unavailable' ? tr.note : ''; setStatus(); translationControls(); applyTranslation(); return; }
-    if (tr.state === 'ready') { tr.note = ''; setStatus(); translationControls(); applyTranslation(); return; }
-    if (tr.state === 'loading' || tr.state === 'pending' || tr.state === 'unavailable') { setStatus(); translationControls(); return; }
+    if (!translateOn()) { cancelTranslation(); if (translation.state !== 'ready') translation.state = translation.state === 'unavailable' ? 'unavailable' : 'idle'; translation.note = translation.state === 'unavailable' ? translation.note : ''; setStatus(); translationControls(); applyTranslation(); return; }
+    if (translation.state === 'ready') { translation.note = ''; setStatus(); translationControls(); applyTranslation(); return; }
+    if (translation.state === 'loading' || translation.state === 'pending' || translation.state === 'unavailable') { setStatus(); translationControls(); return; }
     fetchTranslation(shown.id, 0);
   }
   function paintActive(force) {
@@ -288,9 +289,9 @@
     pendingFocus = null;
     if (focus) follow = false;                                      // okno ma stać w miejscu rozdziału, nie uciekać za odtwarzaniem
     content.replaceChildren(); content.classList.remove('pf-tr-bi');
-    titleNode.textContent = title || 'Transkrypcja';
+    titleNode.textContent = title || tr('Transkrypcja', 'Transcript');
     const lang = data.language ? data.language.toUpperCase() + ' · ' : '';
-    baseStatus = lang + (data.timed ? 'Transkrypcja z kanału RSS — stuknij zdanie, aby przewinąć' : 'Transkrypcja z kanału RSS (bez znaczników czasu)');
+    baseStatus = lang + (data.timed ? tr('Transkrypcja z kanału RSS — stuknij zdanie, aby przewinąć', 'Transcript from the RSS feed — tap a sentence to jump to it') : tr('Transkrypcja z kanału RSS (bez znaczników czasu)', 'Transcript from the RSS feed (no timestamps)'));
     let lastWho = null;
     core.paragraphs(data.segments).forEach((para) => {
       const block = el('div', '', content, 'pf-tr-para');
@@ -299,7 +300,7 @@
         if (para.who && para.who !== lastWho) el('span', para.who, head, 'pf-tr-who');
         if (data.timed) {
           const stamp = button(core.clock(para.s), head, () => { seekTo(para.s); follow = true; controls(); paintActive(true); }, 'pf-tr-time');
-          stamp.setAttribute('aria-label', 'Przewiń do ' + core.clock(para.s));
+          stamp.setAttribute('aria-label', tr('Przewiń do ', 'Jump to ') + core.clock(para.s));
         }
       }
       lastWho = para.who || lastWho;
@@ -347,29 +348,29 @@
   function build() {
     if (dialog) return;
     ensureStyles();
-    dialog = el('dialog', '', document.body); dialog.id = 'pf-transcript-dialog'; dialog.setAttribute('aria-label', 'Transkrypcja odcinka');
+    dialog = el('dialog', '', document.body); dialog.id = 'pf-transcript-dialog'; dialog.setAttribute('aria-label', tr('Transkrypcja odcinka', 'Episode transcript'));
     const header = el('header', '', dialog);
-    titleNode = el('h2', 'Transkrypcja', header);
-    button('Zamknij', header, () => dialog.close());
+    titleNode = el('h2', tr('Transkrypcja', 'Transcript'), header);
+    button(tr('Zamknij', 'Close'), header, () => dialog.close());
     statusNode = el('p', '', dialog, 'pf-tr-source'); statusNode.setAttribute('role', 'status');
     const bar = el('div', '', dialog, 'pf-tr-search-bar');
-    searchInput = el('input', '', bar); searchInput.type = 'search'; searchInput.placeholder = 'Szukaj w transkrypcji'; searchInput.setAttribute('aria-label', 'Szukaj w transkrypcji');
+    searchInput = el('input', '', bar); searchInput.type = 'search'; searchInput.placeholder = tr('Szukaj w transkrypcji', 'Search the transcript'); searchInput.setAttribute('aria-label', tr('Szukaj w transkrypcji', 'Search the transcript'));
     searchInput.autocomplete = 'off'; searchInput.spellcheck = false;
     searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(false), 150); });
     searchInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(searchTimer); step(event.shiftKey ? -1 : 1); } });
-    button('↑', bar, () => step(-1), 'pf-tr-nav').setAttribute('aria-label', 'Poprzednie trafienie');
-    button('↓', bar, () => step(1), 'pf-tr-nav').setAttribute('aria-label', 'Następne trafienie');
+    button('↑', bar, () => step(-1), 'pf-tr-nav').setAttribute('aria-label', tr('Poprzednie trafienie', 'Previous match'));
+    button('↓', bar, () => step(1), 'pf-tr-nav').setAttribute('aria-label', tr('Następne trafienie', 'Next match'));
     countNode = el('span', '', bar, 'pf-tr-count'); countNode.setAttribute('aria-live', 'polite');
     content = el('div', '', dialog, 'pf-tr-content');
     ['wheel', 'touchmove'].forEach((type) => content.addEventListener(type, () => { follow = false; controls(); }, { passive: true }));
     content.addEventListener('keydown', (event) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key)) { follow = false; controls(); } });
     const footer = el('footer', '', dialog); footerNode = footer;
-    followButton = button('Wróć do bieżącego', footer, () => { follow = true; controls(); paintActive(true); });
+    followButton = button(tr('Wróć do bieżącego', 'Back to current'), footer, () => { follow = true; controls(); paintActive(true); });
     followButton.hidden = true;
-    const sizes = el('span', '', footer, 'pf-tr-sizes'); sizes.setAttribute('role', 'group'); sizes.setAttribute('aria-label', 'Rozmiar tekstu');
-    sizeDown = button('A−', sizes, () => changeSize(-1), 'pf-tr-size'); sizeDown.setAttribute('aria-label', 'Mniejszy tekst');
-    sizeUp = button('A+', sizes, () => changeSize(1), 'pf-tr-size'); sizeUp.setAttribute('aria-label', 'Większy tekst');
-    trButton = button('Tłumaczenie PL', footer, () => { write('pf-transcript-translate', translateOn() ? '0' : '1'); ensureTranslation(); });
+    const sizes = el('span', '', footer, 'pf-tr-sizes'); sizes.setAttribute('role', 'group'); sizes.setAttribute('aria-label', tr('Rozmiar tekstu', 'Text size'));
+    sizeDown = button('A−', sizes, () => changeSize(-1), 'pf-tr-size'); sizeDown.setAttribute('aria-label', tr('Mniejszy tekst', 'Smaller text'));
+    sizeUp = button('A+', sizes, () => changeSize(1), 'pf-tr-size'); sizeUp.setAttribute('aria-label', tr('Większy tekst', 'Larger text'));
+    trButton = button(tr('Tłumaczenie PL', 'Polish translation'), footer, () => { write('pf-transcript-translate', translateOn() ? '0' : '1'); ensureTranslation(); });
     trButton.hidden = true; trButton.setAttribute('aria-pressed', 'false');
     applySize();
     langHook('mount');
@@ -379,13 +380,13 @@
     build();
     const entry = await fetchTranscript(id);
     if (entry.state !== 'ready') {
-      titleNode.textContent = 'Transkrypcja'; content.replaceChildren(); content.classList.remove('pf-tr-bi'); shown = { id, data: null };
-      pendingFocus = null; cancelTranslation(); baseStatus = 'Dla tego odcinka nie ma transkrypcji.'; tr.note = ''; setStatus(); controls(); translationControls();
+      titleNode.textContent = tr('Transkrypcja', 'Transcript'); content.replaceChildren(); content.classList.remove('pf-tr-bi'); shown = { id, data: null };
+      pendingFocus = null; cancelTranslation(); baseStatus = tr('Dla tego odcinka nie ma transkrypcji.', 'There is no transcript for this episode.'); translation.note = ''; setStatus(); controls(); translationControls();
       langHook('rendered');
       return;
     }
     const song = currentSong();
-    render(id, entry.data, (song && song.title) || (now() && now().title) || 'Transkrypcja');
+    render(id, entry.data, (song && song.title) || (now() && now().title) || tr('Transkrypcja', 'Transcript'));
   }
   /** Otwiera transkrypcję bieżącego odcinka przewiniętą do `seconds` (podświetlenie bez przewijania odtwarzania). */
   function openAt(seconds) {
@@ -423,8 +424,8 @@
     if (!launcher) {
       ensureStyles();
       launcher = button('', document.getElementById('pf-dock-tools') || document.body, open); launcher.id = 'pf-transcript-button';
-      launcher.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>Transkrypcja</span>';
-      launcher.setAttribute('aria-label', 'Otwórz transkrypcję odcinka');
+      launcher.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>' + tr('Transkrypcja', 'Transcript') + '</span>';
+      launcher.setAttribute('aria-label', tr('Otwórz transkrypcję odcinka', 'Open the episode transcript'));
     }
     launcher.hidden = false;
   }
@@ -454,31 +455,31 @@
     ensureStyles();
     const card = document.createElement('section');
     card.className = 'pf-tr-search';
-    el('h2', 'Szukaj w transkrypcjach', card);
-    el('p', 'Wpisz słowo lub zdanie — znajdziemy odcinki, w których padło, i otworzymy je w tym miejscu.', card, 'pf-tr-note');
+    el('h2', tr('Szukaj w transkrypcjach', 'Search transcripts'), card);
+    el('p', tr('Wpisz słowo lub zdanie — znajdziemy odcinki, w których padło, i otworzymy je w tym miejscu.', 'Enter a word or phrase — we will find the episodes where it was said and open them at that point.'), card, 'pf-tr-note');
     const form = el('form', '', card, 'pf-tr-form');
-    const input = el('input', '', form); input.type = 'search'; input.placeholder = 'np. subjuntivo, Weltschmerz, déjà vu'; input.setAttribute('aria-label', 'Szukaj w transkrypcjach');
+    const input = el('input', '', form); input.type = 'search'; input.placeholder = tr('np. subjuntivo, Weltschmerz, déjà vu', 'e.g. subjuntivo, Weltschmerz, déjà vu'); input.setAttribute('aria-label', tr('Szukaj w transkrypcjach', 'Search transcripts'));
     input.autocomplete = 'off'; input.spellcheck = false;
-    const submit = el('button', 'Szukaj', form); submit.type = 'submit';
+    const submit = el('button', tr('Szukaj', 'Search'), form); submit.type = 'submit';
     const status = el('p', '', card, 'pf-tr-note'); status.setAttribute('role', 'status');
     const list = el('ul', '', card, 'pf-tr-results');
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const q = input.value.trim();
       list.replaceChildren();
-      if (!core.validQuery(q)) { status.textContent = 'Wpisz co najmniej 2 znaki.'; return; }
+      if (!core.validQuery(q)) { status.textContent = tr('Wpisz co najmniej 2 znaki.', 'Enter at least 2 characters.'); return; }
       if (searchAbort) searchAbort.abort();
       searchAbort = new AbortController();
       const mine = ++searchRequest;
-      status.textContent = 'Szukam…'; submit.disabled = true;
+      status.textContent = tr('Szukam…', 'Searching…'); submit.disabled = true;
       try {
         const response = await fetch(core.searchUrl(q), { cache: 'no-store', signal: searchAbort.signal, headers: { 'X-ND-Authorization': 'Bearer ' + token() } });
         if (mine !== searchRequest) return;
-        if (response.status === 404 || response.status === 501) { status.textContent = 'Transkrypcje nie są jeszcze dostępne na serwerze.'; return; }
+        if (response.status === 404 || response.status === 501) { status.textContent = tr('Transkrypcje nie są jeszcze dostępne na serwerze.', 'Transcripts are not available on the server yet.'); return; }
         if (!response.ok) throw new Error('http');
         const results = core.normalizeResults(await response.json());
         if (mine !== searchRequest) return;
-        status.textContent = results.length ? 'Znaleziono: ' + results.length + (results.length === 30 ? '+' : '') : 'Brak wyników dla „' + q + '”.';
+        status.textContent = results.length ? tr('Znaleziono: ', 'Found: ') + results.length + (results.length === 30 ? '+' : '') : tr('Brak wyników dla „' + q + '”.', 'No results for “' + q + '”.');
         results.forEach((r) => {
           const li = el('li', '', list);
           const head = el('div', '', li, 'pf-tr-result-head');
@@ -486,15 +487,15 @@
           if (r.show) el('em', r.show, head);
           if (r.s !== null) el('span', core.clock(r.s), head, 'pf-tr-time');
           highlight(el('p', '', li, 'pf-tr-snippet'), r.snippet, q);
-          button('▶ Od tego miejsca', li, () => {
+          button(tr('▶ Od tego miejsca', '▶ Play from here'), li, () => {
             const lib = window.PiterfyLibrary, args = core.playArgs(r);
-            if (!lib || !lib.play) { status.textContent = 'Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.'; return; }
-            Promise.resolve(lib.play(args.songs, args.index, args.position)).then(() => { status.textContent = 'Odtwarzam: ' + r.title; })
-              .catch((e) => { status.textContent = failText(e, 'Nie udało się odtworzyć'); });
+            if (!lib || !lib.play) { status.textContent = tr('Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.', 'The player is not ready yet — try again in a moment.'); return; }
+            Promise.resolve(lib.play(args.songs, args.index, args.position)).then(() => { status.textContent = tr('Odtwarzam: ', 'Playing: ') + r.title; })
+              .catch((e) => { status.textContent = failText(e, tr('Nie udało się odtworzyć', 'Could not play this')); });
           }, 'pf-tr-play');
         });
       } catch (e) {
-        if (mine === searchRequest && !(e && e.name === 'AbortError')) status.textContent = failText(e, 'Nie udało się wyszukać', false);
+        if (mine === searchRequest && !(e && e.name === 'AbortError')) status.textContent = failText(e, tr('Nie udało się wyszukać', 'Could not search'), false);
       } finally { if (mine === searchRequest) submit.disabled = false; }
     });
     slot.parentNode.insertBefore(card, slot);

@@ -6,20 +6,23 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.PiterfyStatsCore = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
+  const POLISH = tr("pl", "en") === "pl";
   const NBSP = " ";
-  const MONTHS = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+  const MONTHS = tr("sty lut mar kwi maj cze lip sie wrz paź lis gru", "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec").split(" ");
+  const MONTH_NAMES = "January February March April May June July August September October November December".split(" ");
 
   const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
   /** 12 345 (twarda spacja jako separator tysięcy, zawsze tak samo — niezależnie od ICU przeglądarki). */
   function fmtNum(value) {
-    return String(Math.round(num(value))).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+    return String(Math.round(num(value))).replace(/\B(?=(\d{3})+(?!\d))/g, POLISH ? NBSP : ",");
   }
 
   /** Liczba z przecinkiem dziesiętnym po polsku, bez zbędnego „,0”. */
   function fmtDec(value, digits) {
     const text = num(value).toFixed(digits == null ? 1 : digits);
-    return (text.includes(".") ? text.replace(/\.?0+$/, "") : text).replace(".", ",");
+    return (text.includes(".") ? text.replace(/\.?0+$/, "") : text).replace(".", tr(",", "."));
   }
 
   function fmtBytes(bytes) {
@@ -45,7 +48,7 @@
   /** Minuty słuchania: „412 godz.” od 10 godzin, inaczej „95 min”. */
   function fmtListening(minutes) {
     const m = num(minutes);
-    return m >= 600 ? fmtNum(m / 60) + NBSP + "godz." : fmtNum(m) + NBSP + "min";
+    return m >= 600 ? fmtNum(m / 60) + NBSP + tr("godz.", "h") : fmtNum(m) + NBSP + "min";
   }
 
   function fmtPercent(part, total, digits) {
@@ -55,7 +58,7 @@
   /** „▲ 18%” / „▼ 7%” / „bez zmian” / „” (brak porównania). */
   function deltaText(pct) {
     if (pct == null || !Number.isFinite(pct)) return "";
-    if (pct === 0) return "bez zmian";
+    if (pct === 0) return tr("bez zmian", "no change");
     return (pct > 0 ? "▲ " : "▼ ") + Math.abs(pct) + "%";
   }
 
@@ -68,7 +71,7 @@
   /** „16.11” z „2026-11-16”. */
   function fmtShortDay(iso) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
-    return m ? Number(m[3]) + "." + m[2] : "";
+    return m ? Number(m[3]) + tr(".", "/") + m[2] : "";
   }
 
   /** Czas ISO (np. z ułamkami sekund) → „16 lis 2026, 14:05” w czasie lokalnym przeglądarki. */
@@ -81,7 +84,14 @@
   }
 
   /** Poziom z serwera („ok” | „warn” | „crit”; cokolwiek innego → „ok”) → klasa CSS i tekst plakietki. */
-  const HEALTH_LEVELS = { ok: ["ok", "Wszystko w porządku"], warn: ["warn", "Wymaga uwagi"], crit: ["crit", "Awaria"] };
+  /** Nazwa okresu Wrapped: po polsku gotowa z serwera, po angielsku z klucza („2026-12” → „December 2026”, „2026” bez zmian). */
+  function periodLabel(period) {
+    const label = String((period && period.label) || "");
+    const m = /^(\d{4})-(\d{2})$/.exec(String((period && period.key) || ""));
+    return !POLISH && m && MONTH_NAMES[Number(m[2]) - 1] ? MONTH_NAMES[Number(m[2]) - 1] + " " + m[1] : label;
+  }
+
+  const HEALTH_LEVELS = { ok: ["ok", tr("Wszystko w porządku", "All good")], warn: ["warn", tr("Wymaga uwagi", "Needs attention")], crit: ["crit", tr("Awaria", "Outage")] };
   function healthLevel(level) {
     const found = HEALTH_LEVELS[level] || HEALTH_LEVELS.ok;
     return { cls: found[0], text: found[1] };
@@ -106,9 +116,9 @@
     const status = level(health.status || (alerts[0] && alerts[0].level));
     const crit = alerts.filter((a) => a.level === "crit").length;
     const warn = alerts.filter((a) => a.level === "warn").length;
-    const summary = status === "ok" ? "Nic nie wymaga uwagi."
-      : [crit ? crit + NBSP + (crit === 1 ? "awaria" : crit < 5 ? "awarie" : "awarii") : "",
-        warn ? warn + NBSP + (warn === 1 ? "ostrzeżenie" : warn < 5 ? "ostrzeżenia" : "ostrzeżeń") : ""].filter(Boolean).join(", ");
+    const summary = status === "ok" ? tr("Nic nie wymaga uwagi.", "Nothing needs attention.")
+      : [crit ? crit + NBSP + tr(crit === 1 ? "awaria" : crit < 5 ? "awarie" : "awarii", crit === 1 ? "outage" : "outages") : "",
+        warn ? warn + NBSP + tr(warn === 1 ? "ostrzeżenie" : warn < 5 ? "ostrzeżenia" : "ostrzeżeń", warn === 1 ? "warning" : "warnings") : ""].filter(Boolean).join(", ");
     return Object.assign({ status, summary, alerts, items }, { level: healthLevel(status) });
   }
 
@@ -117,7 +127,7 @@
    * rolę, stan (ok / warn / crit / unknown), „ostatnio OK”, ostatni błąd, serię błędów, zamiennik i podpowiedź. Problemy idą na górę
    * (awaria, ostrzeżenie, bez danych, działa; kolejność serwera zostaje w obrębie stanu). Zwraca null bez listy (starszy stos).
    */
-  const SERVICE_STATE_TEXT = { ok: "działa", warn: "wymaga uwagi", crit: "awaria", unknown: "bez danych" };
+  const SERVICE_STATE_TEXT = { ok: tr("działa", "working"), warn: tr("wymaga uwagi", "needs attention"), crit: tr("awaria", "outage"), unknown: tr("bez danych", "no data") };
   function servicesModel(list, now) {
     if (!Array.isArray(list)) return null;
     const rank = { crit: 0, warn: 1, unknown: 2, ok: 3 };
@@ -135,10 +145,10 @@
       if (error && code && error.indexOf(code) < 0) error = "HTTP " + code + ": " + error;
       return {
         id: String(x.id || ""), name: String(x.name), role: String(x.role || ""), state, stateText: SERVICE_STATE_TEXT[state],
-        lastOk: okAgo ? "ostatnio OK: " + okAgo : (state === "unknown" ? "jeszcze bez wywołań" : "bez sukcesu od startu"),
+        lastOk: okAgo ? tr("ostatnio OK: ", "last OK: ") + okAgo : (state === "unknown" ? tr("jeszcze bez wywołań", "not called yet") : tr("bez sukcesu od startu", "no success since the start")),
         error: state === "ok" ? "" : error,
-        streak: state === "ok" || !streak ? "" : streak + NBSP + (streak === 1 ? "błąd" : streak % 10 >= 2 && streak % 10 <= 4 && (streak % 100 < 10 || streak % 100 >= 20) ? "błędy" : "błędów") + " z rzędu",
-        fallback: x.fallback ? (x.using_fallback ? "Używam zamiennika: " : "Zamiennik: ") + String(x.fallback) : "",
+        streak: state === "ok" || !streak ? "" : tr(streak + NBSP + (streak === 1 ? "błąd" : streak % 10 >= 2 && streak % 10 <= 4 && (streak % 100 < 10 || streak % 100 >= 20) ? "błędy" : "błędów") + " z rzędu", streak + NBSP + (streak === 1 ? "error" : "errors") + " in a row"),
+        fallback: x.fallback ? (x.using_fallback ? tr("Używam zamiennika: ", "Using a fallback: ") : tr("Zamiennik: ", "Fallback: ")) + String(x.fallback) : "",
         usingFallback: !!x.using_fallback, hint: x.hint ? String(x.hint) : "", i,
       };
     }).sort((a, b) => rank[a.state] - rank[b.state] || a.i - b.i).map(({ i, ...rest }) => rest);
@@ -152,7 +162,7 @@
     return "×" + n.toFixed(2).replace(/0$/, "").replace(/\.0$/, "").replace(".", ",");
   }
 
-  const TRIAL_STATUS = { trial: "na próbie", kept: "zostaje", dropped: "usunięty", disliked: "usunięty" };
+  const TRIAL_STATUS = { trial: tr("na próbie", "on trial"), kept: tr("zostaje", "staying"), dropped: tr("usunięty", "removed"), disliked: tr("usunięty", "removed") };
 
   /**
    * Karta „Tydzień” z pola server.weekly (S4): odkrycia z ostatnich 7 dni, czego uczy się dobór, podcasty na próbie, postęp listy
@@ -167,9 +177,9 @@
     const d = obj(weekly.discoveries);
     if (d) {
       const added = num(d.added), liked = num(d.liked), trashed = num(d.trashed), pending = num(d.pending);
-      if (added != null) tiles.push({ label: "Nowe odkrycia", value: "+" + fmtNum(added), sub: pending ? fmtNum(pending) + NBSP + "w kolejce pobierania" : "w ostatnich " + days + NBSP + "dniach" });
-      if (liked != null) tiles.push({ label: "Polubione", value: fmtNum(liked), sub: added ? fmtPercent(liked, added) + NBSP + "nowych" : "" });
-      if (trashed != null) tiles.push({ label: "Do kosza", value: fmtNum(trashed), sub: "nieodsłuchane lub 1★" });
+      if (added != null) tiles.push({ label: tr("Nowe odkrycia", "New discoveries"), value: "+" + fmtNum(added), sub: pending ? fmtNum(pending) + NBSP + tr("w kolejce pobierania", "waiting to download") : tr("w ostatnich " + days + NBSP + "dniach", "in the last " + days + NBSP + (days === 1 ? "day" : "days")) });
+      if (liked != null) tiles.push({ label: tr("Polubione", "Liked"), value: fmtNum(liked), sub: added ? fmtPercent(liked, added) + NBSP + tr("nowych", "of the new ones") : "" });
+      if (trashed != null) tiles.push({ label: tr("Do kosza", "Binned"), value: fmtNum(trashed), sub: tr("nieodsłuchane lub 1★", "not played or 1★") });
     }
     const rows = (list) => (Array.isArray(list) ? list : []).filter((x) => x && x.name)
       .map((x) => ({ name: String(x.name), factor: fmtFactor(x.factor), n: num(x.n), up: Number(x.factor) >= 1 })).slice(0, 3);
@@ -185,7 +195,7 @@
     if (p) {
       const trials = (Array.isArray(p.trials) ? p.trials : []).filter((x) => x && x.name).map((x) => {
         const left = num(x.days_left), status = String(x.status || "trial").toLowerCase();
-        return { name: String(x.name), label: (TRIAL_STATUS[status] || status) + (status === "trial" && left != null ? ", zostało " + left + NBSP + (left === 1 ? "dzień" : "dni") : "") };
+        return { name: String(x.name), label: (TRIAL_STATUS[status] || status) + (status === "trial" && left != null ? tr(", zostało " + left + NBSP + (left === 1 ? "dzień" : "dni"), ", " + left + NBSP + (left === 1 ? "day" : "days") + " left") : "") };
       }).slice(0, 5);
       const kept = num(p.kept), dropped = num(p.dropped);
       if (trials.length || kept || dropped) podcasts = { trials, kept: kept || 0, dropped: dropped || 0 };
@@ -194,14 +204,14 @@
     let chart = null;
     if (c && num(c.total) > 0) {
       const matched = num(c.matched) || 0, total = num(c.total), week = num(c.added_week);
-      chart = { name: String(c.name || "Lista przebojów"), percent: Math.max(0, Math.min(100, Math.round(matched / total * 100))),
-        text: fmtNum(matched) + NBSP + "z " + fmtNum(total) + (week ? " (+" + fmtNum(week) + NBSP + "w tym tygodniu)" : "") };
+      chart = { name: String(c.name || tr("Lista przebojów", "Charts")), percent: Math.max(0, Math.min(100, Math.round(matched / total * 100))),
+        text: fmtNum(matched) + NBSP + tr("z ", "of ") + fmtNum(total) + (week ? " (+" + fmtNum(week) + NBSP + tr("w tym tygodniu)", "this week)") : "") };
     }
     const k = obj(weekly.disk);
     let disk = null;
     if (k && (num(k.free_gb) != null || num(k.forecast_days) != null)) {
       const free = num(k.free_gb), forecast = num(k.forecast_days);
-      disk = { text: (free != null ? fmtDec(free, 0) + NBSP + "GB wolne" : "") + (free != null ? " · " : "") + (forecast != null ? "pełny za ~" + forecast + NBSP + "dni" : "przyrost stabilny") };
+      disk = { text: (free != null ? fmtDec(free, 0) + NBSP + tr("GB wolne", "GB free") : "") + (free != null ? " · " : "") + (forecast != null ? tr("pełny za ~" + forecast + NBSP + "dni", "full in ~" + forecast + NBSP + (forecast === 1 ? "day" : "days")) : tr("przyrost stabilny", "steady growth")) };
     }
     if (!tiles.length && !learned && !podcasts && !chart && !disk) return null;
     return { days, generated: weekly.generated ? String(weekly.generated) : "", tiles, learned, podcasts, chart, disk };
@@ -212,13 +222,13 @@
     const t = Date.parse(value);
     if (!Number.isFinite(t)) return "—";
     const s = Math.max(0, Math.round(((now == null ? Date.now() : now) - t) / 1000));
-    if (s < 60) return "przed chwilą";
-    const unit = (n, one, few, many) => n + NBSP + (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many) + " temu";
+    if (s < 60) return tr("przed chwilą", "just now");
+    const unit = (n, one, few, many, english) => tr(n + NBSP + (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many) + " temu", n + NBSP + english + (n === 1 ? "" : "s") + " ago");
     const m = Math.round(s / 60);
-    if (m < 60) return unit(m, "minutę", "minuty", "minut");
+    if (m < 60) return unit(m, /* i18n:ok (polska odmiana, angielski obok) */ "minutę", "minuty", "minut", "minute");
     const h = Math.round(m / 60);
-    if (h < 24) return unit(h, "godzinę", "godziny", "godzin");
-    return unit(Math.round(h / 24), "dzień", "dni", "dni");
+    if (h < 24) return unit(h, /* i18n:ok (polska odmiana, angielski obok) */ "godzinę", "godziny", "godzin", "hour");
+    return unit(Math.round(h / 24), /* i18n:ok (polska odmiana, angielski obok) */ "dzień", "dni", "dni", "day");
   }
 
   /** Szerokość słupka w procentach względem największej wartości (najmniejszy widoczny: 2%, zero zostaje zerem). */
@@ -238,10 +248,10 @@
   function qualityBreakdown(q) {
     q = q || {};
     const segments = [
-      { key: "ok", label: "Bez zastrzeżeń", n: num(q.ok), tone: "good" },
-      { key: "suspect", label: "Podejrzane", n: num(q.suspect) + num(q.upsampled), tone: "warn" },
-      { key: "fake", label: "Udawane", n: num(q.fake) + num(q.transcoded), tone: "bad" },
-      { key: "pending", label: "Jeszcze nie zbadane", n: num(q.pending) + num(q.unknown), tone: "muted" },
+      { key: "ok", label: tr("Bez zastrzeżeń", "No concerns"), n: num(q.ok), tone: "good" },
+      { key: "suspect", label: tr("Podejrzane", "Suspicious"), n: num(q.suspect) + num(q.upsampled), tone: "warn" },
+      { key: "fake", label: tr("Udawane", "Fake"), n: num(q.fake) + num(q.transcoded), tone: "bad" },
+      { key: "pending", label: tr("Jeszcze nie zbadane", "Not checked yet"), n: num(q.pending) + num(q.unknown), tone: "muted" },
     ];
     const total = segments.reduce((s, x) => s + x.n, 0);
     return { total, segments: segments.map((s) => Object.assign({ pct: total ? (s.n / total) * 100 : 0 }, s)) };
@@ -264,17 +274,17 @@
     return {
       total, free: num(disk.free), usedPct: Math.round((num(disk.used) / total) * 100),
       parts: [
-        { key: "library", label: "Biblioteka", bytes: library, tone: "accent" },
-        { key: "trash", label: "Kosz discovera", bytes: trash, tone: "warn" },
-        { key: "other", label: "Pozostałe", bytes: other, tone: "muted" },
-        { key: "free", label: "Wolne", bytes: num(disk.free), tone: "free" },
+        { key: "library", label: tr("Biblioteka", "Library"), bytes: library, tone: "accent" },
+        { key: "trash", label: tr("Kosz discovera", "Discover bin"), bytes: trash, tone: "warn" },
+        { key: "other", label: tr("Pozostałe", "Other"), bytes: other, tone: "muted" },
+        { key: "free", label: tr("Wolne", "Free"), bytes: num(disk.free), tone: "free" },
       ].map((p) => Object.assign({ pct: (p.bytes / total) * 100 }, p)),
     };
   }
 
   const OUTCOME_LABELS = {
-    done: "Pobrane i w bibliotece", pending: "W trakcie", trashed: "Pobrane, potem wyrzucone",
-    notfound: "Nie ma w Soulseek", failed: "Pobieranie nie ruszyło", fake: "Fałszywa jakość",
+    done: tr("Pobrane i w bibliotece", "Downloaded and in the library"), pending: tr("W trakcie", "In progress"), trashed: tr("Pobrane, potem wyrzucone", "Downloaded, then removed"),
+    notfound: tr("Nie ma w Soulseek", "Not on Soulseek"), failed: tr("Pobieranie nie ruszyło", "Download did not start"), fake: tr("Fałszywa jakość", "Fake quality"),
   };
 
   function outcomeRows(outcomes) {
@@ -287,26 +297,26 @@
     if (!period) return null;
     const compare = period.compare;
     const delta = compare && compare.plays != null
-      ? { text: deltaText(compare.plays) + " odsłuchów", up: compare.plays > 0, flat: compare.plays === 0 }
+      ? { text: deltaText(compare.plays) + tr(" odsłuchów", " plays"), up: compare.plays > 0, flat: compare.plays === 0 }
       : null;
     const facts = [];
-    facts.push(fmtNum(period.tracks) + NBSP + "różnych utworów od " + fmtNum(period.artists) + NBSP + "wykonawców");
-    facts.push(fmtNum(period.active_days) + NBSP + "dni z muzyką" + (period.longest_streak > 1
-      ? ", seria " + period.longest_streak + NBSP + "dni" : ""));
-    if (period.new_artists) facts.push(fmtNum(period.new_artists) + NBSP + "nowych wykonawców");
-    if (period.busiest_day) facts.push("Rekord: " + fmtDay(period.busiest_day.day) + " (" + fmtNum(period.busiest_day.plays) + NBSP + "odsłuchów)");
+    facts.push(fmtNum(period.tracks) + NBSP + tr("różnych utworów od ", "different songs by ") + fmtNum(period.artists) + NBSP + tr("wykonawców", "artists"));
+    facts.push(fmtNum(period.active_days) + NBSP + tr("dni z muzyką", "days with music") + (period.longest_streak > 1
+      ? tr(", seria " + period.longest_streak + NBSP + "dni", ", a " + period.longest_streak + "-day streak") : ""));
+    if (period.new_artists) facts.push(fmtNum(period.new_artists) + NBSP + tr("nowych wykonawców", "new artists"));
+    if (period.busiest_day) facts.push(tr("Rekord: ", "Record: ") + fmtDay(period.busiest_day.day) + " (" + fmtNum(period.busiest_day.plays) + NBSP + tr("odsłuchów)", "plays)"));
     return {
       kicker: "PITERFY WRAPPED",
-      title: String(period.label || "") + (period.partial ? " · do dziś" : ""),
+      title: periodLabel(period) + (period.partial ? tr(" · do dziś", " · so far") : ""),
       big: fmtListening(period.minutes),
-      bigCaption: "słuchania · " + fmtNum(period.plays) + NBSP + "odsłuchów",
+      bigCaption: tr("słuchania · ", "of listening · ") + fmtNum(period.plays) + NBSP + tr("odsłuchów", "plays"),
       listener: period.listener ? { name: period.listener.name, blurb: period.listener.blurb, why: (period.listener.why || []).slice(0, 2) } : null,
       artists: (period.top_artists || []).slice(0, 3).map((a) => ({ name: a.name, plays: a.plays })),
       track: period.top_tracks && period.top_tracks[0]
         ? { title: period.top_tracks[0].title, artist: period.top_tracks[0].artist, plays: period.top_tracks[0].plays } : null,
       facts: facts.slice(0, 4),
       delta,
-      fileName: "piterfy-wrapped-" + String(period.key || "okres") + ".png",
+      fileName: "piterfy-wrapped-" + String(period.key || /* i18n:ok (nazwa pliku) */ "okres") + ".png",
     };
   }
 
@@ -428,7 +438,7 @@
   }
 
   return {
-    fmtNum, fmtDec, fmtBytes, fmtDuration, fmtListening, fmtPercent, deltaText, fmtDay, fmtShortDay, fmtStamp,
+    fmtNum, fmtDec, fmtBytes, fmtDuration, fmtListening, fmtPercent, deltaText, fmtDay, fmtShortDay, periodLabel, fmtStamp,
     healthLevel, healthModel, servicesModel, fmtFactor, weeklyModel, fmtAgo,
     barPercent, bars, qualityBreakdown, growthSeries, diskBreakdown, outcomeRows, cardModel, wrapText,
     storySlides, previewWindow, soundtrackPlan, previewGain, dominantColor, readableAccent, SLIDE_MS, TRACK_SLIDE_MS,

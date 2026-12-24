@@ -11,6 +11,7 @@
   else root.PiterfyLiteCore = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const KEY = "pf-lite";
   const HINT_KEY = "pf-lite-hint";
@@ -63,9 +64,9 @@
   }
 
   const REASON_TEXT = {
-    "old-webkit": "stara przeglądarka",
-    "low-memory": "mało pamięci",
-    "few-cores": "dwa rdzenie procesora",
+    "old-webkit": tr("stara przeglądarka", "old browser"),
+    "low-memory": tr("mało pamięci", "low memory"),
+    "few-cores": tr("dwa rdzenie procesora", "two processor cores"),
   };
   const describeReasons = (reasons) => (reasons || []).map((r) => REASON_TEXT[r]).filter(Boolean).join(", ");
 
@@ -125,7 +126,7 @@
   const toggleShuffle = (mode) => (mode === "shufflePlay" ? "order" : "shufflePlay");
   const repeatState = (mode) => ({ on: mode === "orderLoop" || mode === "singleLoop", one: mode === "singleLoop" });
   const shuffleOn = (mode) => mode === "shufflePlay";
-  const repeatLabel = (mode) => (mode === "singleLoop" ? "Powtarzanie: jeden utwór" : mode === "orderLoop" ? "Powtarzanie: cała kolejka" : "Powtarzanie: wyłączone");
+  const repeatLabel = (mode) => (mode === "singleLoop" ? tr("Powtarzanie: jeden utwór", "Repeat: one song") : mode === "orderLoop" ? tr("Powtarzanie: cała kolejka", "Repeat: whole queue") : tr("Powtarzanie: wyłączone", "Repeat: off"));
 
   /** „m:ss” albo „h:mm:ss”; nieskończone i nieliczbowe wartości dają „0:00”. */
   function formatTime(seconds) {
@@ -211,7 +212,7 @@
 
   /** Opis do etykiet i czytników ekranu: „Głośność 60%” albo „Wyciszono”. */
   function volumeLabel(level, muted) {
-    return muted || clampLevel(level) <= 0.001 ? "Wyciszono" : "Głośność " + Math.round(clampLevel(level) * 100) + "%";
+    return muted || clampLevel(level) <= 0.001 ? tr("Wyciszono", "Muted") : tr("Głośność ", "Volume ") + Math.round(clampLevel(level) * 100) + "%";
   }
 
   /**

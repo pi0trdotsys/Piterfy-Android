@@ -13,9 +13,10 @@
   else root.PiterfySearchAllCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const MIN_QUERY = 2, MAX_QUERY = 200, MAX_EPISODES = 10, MAX_SHOWS = 6, MAX_WORDS = 6, MAX_ITEMS = 5000;
-  const SPECIAL = { 'ł': 'l', 'đ': 'd', 'ø': 'o', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe', 'ı': 'i' };
+  const SPECIAL = { /* i18n:ok (zamiana liter do porównań) */ 'ł': 'l', 'đ': 'd', 'ø': 'o', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe', 'ı': 'i' };
 
   /** Tekst złożony do porównań: małe litery, bez znaków diakrytycznych, znaki inne niż litery i cyfry jako spacje, ciągi spacji skrócone. */
   function fold(text) {
@@ -75,7 +76,7 @@
       const albumId = song.albumId ? String(song.albumId) : '';
       if (albumId) showIds.add(albumId);
       if (episodes.length < MAX_EPISODES) {
-        episodes.push({ id: String(song.id), title: text(song.title, 160) || 'Odcinek', show: text(song.album || song.artist, 120), albumId, duration: Number(song.duration) > 0 ? Number(song.duration) : 0 });
+        episodes.push({ id: String(song.id), title: text(song.title, 160) || tr('Odcinek', 'Episode'), show: text(song.album || song.artist, 120), albumId, duration: Number(song.duration) > 0 ? Number(song.duration) : 0 });
       }
     }
     const shows = [], known = new Set();

@@ -98,12 +98,14 @@ test("start Lite: budżet plików i bajtów (przed odchudzeniem: 39 plików / 70
   // 425 000 → 427 000: bramka /piterfy-api/ w status-core.js/status.js (+1,7 KB) oszczędza zapytania i czas, gdy usługa nie odpowiada
   // 427 000 → 429 000: Connect włączony po zalogowaniu i przejmowanie sesji jak w Spotify (connect.js +1,5 KB)
   // 429 000 → 434 000: stały pasek „Odtwarzane na” z cofnięciem, głośnością i kolejkowaniem poleceń (connect.js +3,7 KB); jego style ładuje sam connect.js
-  assert.ok(total <= 434000, "bajtów: " + total + " (próg 434 000)");
+  // 434 000 → 457 000: każdy tekst jest po polsku i po angielsku, w miejscu użycia (+21 KB przed kompresją we wszystkich modułach naraz)
+  assert.ok(total <= 457000, "bajtów: " + total + " (próg 457 000)");
   assert.ok(css <= 28000, "CSS ładowany przez loadery: " + css + " (próg 28 000)");
   assert.ok(size("lite.css") <= 20000, "lite.css: " + size("lite.css") + " (próg 20 000)");
   assert.ok(size("lite.js") <= 36000, "lite.js: " + size("lite.js") + " (próg 36 000)");
   assert.ok(size("lite-governor.js") <= 6000, "lite-governor.js: " + size("lite-governor.js") + " (próg 6 000)");
-  assert.ok(total + size("lite-governor.js") <= 440000, "start Lite razem z regulatorem timerów (próg 440 000)");   // jak wyżej: +3 000 B za bramkę /piterfy-api/
+  assert.ok(size("i18n.js") <= 5000, "i18n.js: " + size("i18n.js") + " (próg 5 000)");
+  assert.ok(total + size("lite-governor.js") + size("i18n.js") <= 467000, "start Lite razem z regulatorem timerów i językiem (próg 467 000)");   // jak wyżej: dwa języki
 });
 
 test("Lite: interfejs podcastów (why.js, podcast.js, podcast-ux.js) dochodzi po chwili spokoju albo przy pierwszym dotyku, a nie na starcie", async () => {

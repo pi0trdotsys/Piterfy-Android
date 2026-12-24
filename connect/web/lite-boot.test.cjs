@@ -103,8 +103,8 @@ test("boot.js: tryb Lite dopisuje regulator timerów zaraz po lite.css (przed re
   const css = on.written.indexOf('id="pf-lite-css"');
   const governor = on.written.indexOf('src="/piterfy-ui/lite-governor.js?v=123-boot-1"');
   assert.ok(css >= 0 && governor > css, "lite-governor.js ma iść po lite.css");
-  const firstOtherScript = on.written.search(/<script src="\/piterfy-ui\/(?!lite-governor)/);
-  assert.ok(firstOtherScript < 0 || governor < firstOtherScript, "regulator musi być przed każdym innym skryptem Piterfy");
+  const firstOtherScript = on.written.search(/<script src="\/piterfy-ui\/(?!lite-governor|i18n)/);
+  assert.ok(firstOtherScript < 0 || governor < firstOtherScript, "regulator musi być przed każdym innym skryptem Piterfy (poza i18n.js, który nie ma timerów)");
   assert.match(runBoot({ store: { "pf-lite": "1" } }).written, /lite-governor\.js/);
   assert.doesNotMatch(runBoot({}).written, /lite-governor/);
   assert.doesNotMatch(runBoot({ search: "?lite=0", store: { "pf-lite": "1" } }).written, /lite-governor/);

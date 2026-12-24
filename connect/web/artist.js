@@ -4,6 +4,7 @@
  * (pigułkę „Radio wykonawcy” dokłada radio.js tuż pod nagłówkiem — bloki lądują zaraz za nią). Logika: artist-core.js. */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.__pfArtistBooted) return;
   const core = window.PiterfyArtistCore;
   if (!core) return;
@@ -13,7 +14,7 @@
   const VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr(". Spróbuj ponownie.", ". Try again.")));
   const user = () => { try { return localStorage.getItem("username") || ""; } catch (e) { return ""; } };
   const isPodcast = (song) => !!(window.PiterfyMediaKinds && window.PiterfyMediaKinds.isPodcast(song));
 
@@ -77,23 +78,23 @@
 
   function popularHtml(d) {
     if (!d.popular.length) return "";
-    const rows = d.popular.map((s, i) => '<button type="button" class="pf-ap-row" data-ap-play="' + i + '" aria-label="Odtwórz: ' + esc(s.title) + '">' +
+    const rows = d.popular.map((s, i) => '<button type="button" class="pf-ap-row" data-ap-play="' + i + '" aria-label="' + tr('Odtwórz: ', 'Play: ') + esc(s.title) + '">' +
       '<span class="pf-ap-n"><b>' + (i + 1) + "</b>" + PLAY + "</span>" +
       '<img src="' + esc(cover(s.coverArt || s.albumId || s.id, 80)) + '" alt="" loading="lazy" onerror="this.remove()">' +
       '<span class="pf-ap-text"><span class="pf-ap-title">' + esc(s.title) + '</span><span class="pf-ap-album">' + esc(s.album || "") + "</span></span>" +
       '<span class="pf-ap-meta">' + (Number(s.playCount) > 0 ? Number(s.playCount) + " ×" : "") + "</span>" +
       '<span class="pf-ap-time">' + (s.duration ? clock(s.duration) : "") + "</span></button>").join("");
-    return '<section class="pf-ap-pop"><div class="pf-ap-head"><h2>Popularne z Twojej biblioteki</h2>' +
-      '<button type="button" class="pf-ap-all" data-ap-all>' + PLAY + "<span>Odtwórz</span></button></div>" + rows + "</section>";
+    return '<section class="pf-ap-pop"><div class="pf-ap-head"><h2>' + tr('Popularne z Twojej biblioteki', 'Popular from your library') + '</h2>' +
+      '<button type="button" class="pf-ap-all" data-ap-all>' + PLAY + "<span>" + tr("Odtwórz", "Play") + "</span></button></div>" + rows + "</section>";
   }
 
   function newCard(item, fill) {
     const api = radarApi();
-    const state = api ? api.actionState(item, fill) : { kind: item.status === "queued" ? "busy" : "new", disabled: item.status === "queued", label: item.status === "queued" ? "W kolejce…" : "Dociągnij" };
-    const meta = [api ? api.typeLabel(item.type) : "Wydanie", api ? api.dateLabel(item.released, new Date()) : ""].filter(Boolean).join(" · ");
+    const state = api ? api.actionState(item, fill) : { kind: item.status === "queued" ? "busy" : "new", disabled: item.status === "queued", label: item.status === "queued" ? tr("W kolejce…", "Queued…") : tr("Dociągnij", "Get it") };
+    const meta = [api ? api.typeLabel(item.type) : tr("Wydanie", "Release"), api ? api.dateLabel(item.released, new Date()) : ""].filter(Boolean).join(" · ");
     return '<div class="pf-tl-card pf-tl-new" data-tl-radar="' + esc(item.id) + '"><span class="pf-tl-art">' +
       (item.cover ? '<img src="' + esc(item.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
-      '<b class="pf-tl-badge">Nowość · nie masz</b></span><span class="pf-tl-title" title="' + esc(item.title) + '">' + esc(item.title) + "</span>" +
+      '<b class="pf-tl-badge">' + tr('Nowość · nie masz', 'New · not in your library') + '</b></span><span class="pf-tl-title" title="' + esc(item.title) + '">' + esc(item.title) + "</span>" +
       '<span class="pf-tl-sub">' + esc(meta) + "</span>" +
       '<button type="button" class="pf-tl-fetch" data-kind="' + state.kind + '"' + (state.disabled ? " disabled" : "") + ">" + esc(state.label) + "</button></div>";
   }
@@ -109,8 +110,8 @@
     const groups = core.timeline(d.albums, d.radar, d.name, Date.now());
     if (!core.worthShowing(groups)) return "";
     const total = groups.reduce((sum, g) => sum + g.items.length, 0);
-    return '<section class="pf-tl-sec"><div class="pf-ap-head"><h2>Dyskografia</h2><span class="pf-ap-count">' + total + " wydań</span></div>" +
-      '<div class="pf-tl" role="list">' + groups.map((g) => '<div class="pf-tl-year" role="listitem"><span class="pf-tl-label">' + (g.year || "Inne") +
+    return '<section class="pf-tl-sec"><div class="pf-ap-head"><h2>' + tr('Dyskografia', 'Discography') + '</h2><span class="pf-ap-count">' + total + tr(" wydań", total === 1 ? " release" : " releases") + "</span></div>" +
+      '<div class="pf-tl" role="list">' + groups.map((g) => '<div class="pf-tl-year" role="listitem"><span class="pf-tl-label">' + (g.year || tr("Inne", "Other")) +
         '</span><div class="pf-tl-items">' + g.items.map((i) => (i.kind === "new" ? newCard(i, d.fill) : albumCard(i))).join("") + "</div></div>").join("") + "</div></section>";
   }
 
@@ -179,9 +180,9 @@
     const bar = document.createElement("div");
     bar.className = "pf-artist-bar"; bar.setAttribute("aria-hidden", "false");
     bar.innerHTML = (img ? '<img src="' + esc(img) + '" alt="">' : "") + '<span class="pf-artist-bar-name">' + esc(name) + "</span>" +
-      '<span class="pf-artist-bar-actions"><button type="button" data-bar-play>' + PLAY + "<span>Odtwórz</span></button>" +
+      '<span class="pf-artist-bar-actions"><button type="button" data-bar-play>' + PLAY + "<span>" + tr("Odtwórz", "Play") + "</span></button>" +
       '<button type="button" data-bar-radio>' + RADIO + "<span>Radio</span></button>" +
-      '<button type="button" data-bar-top aria-label="Na górę" title="Na górę">↑</button></span>';
+      '<button type="button" data-bar-top aria-label="' + tr('Na górę', 'Back to top') + '" title="' + tr('Na górę', 'Back to top') + '">↑</button></span>';
     document.body.appendChild(bar);
     return bar;
   }
@@ -263,10 +264,10 @@
   // ── akcje ──
   async function play(songs, index) {
     try {
-      if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.");
+      if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error(tr("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.", "The player is not ready yet. Try again in a moment."));
       await window.PiterfyLibrary.play(songs, index);
       if (window.PiterfyFeel && window.PiterfyFeel.tap) window.PiterfyFeel.tap();
-    } catch (error) { toast(failText(error, "Nie udało się odtworzyć")); }
+    } catch (error) { toast(failText(error, tr("Nie udało się odtworzyć", "Could not play this"))); }
   }
 
   async function fetchAlbum(id) {
@@ -280,9 +281,9 @@
       });
       const result = await response.json().catch(() => ({}));
       if (response.ok && result.album) Object.assign(item, result.album);
-      else Object.assign(item, { status: "failed", note: result.error || "Nie udało się wysłać prośby." });
+      else Object.assign(item, { status: "failed", note: result.error || tr("Nie udało się wysłać prośby.", "Could not send the request.") });
     } catch (e) {
-      Object.assign(item, { status: "failed", note: failText(e, "Nie udało się wysłać prośby", false) });
+      Object.assign(item, { status: "failed", note: failText(e, tr("Nie udało się wysłać prośby", "Could not send the request"), false) });
     }
     renderExtras(); view.polls = 0; pollRadar();
   }

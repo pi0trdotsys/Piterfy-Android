@@ -20,6 +20,7 @@
  * i w tle (pomijanie nie zależy od widoczności karty). */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyPodcastUx) return;
   const core = window.PiterfyPodcastUxCore;
   if (!core) return;
@@ -156,7 +157,7 @@
     seekTo(action.to);
     const seg = action.segment;
     notify({
-      text: core.skipLabel(seg), action: 'Cofnij', ms: 8000,
+      text: core.skipLabel(seg), action: tr('Cofnij', 'Undo'), ms: 8000,
       onAction: () => { ep.engine = core.markDone(ep.engine, seg); ep.hold = null; ep.watch = core.watchExpect(ep.watch, seg.start, Date.now()); seekTo(seg.start); },
     });
   }
@@ -206,7 +207,7 @@
   function paintUx(ep, playing) {
     const index = core.chapterAt(ep.chapters, playing.position);
     const hasChapters = ep.chapters.length > 0;
-    const label = hasChapters ? '☰ ' + (index >= 0 ? ep.chapters[index].title : 'Spis treści') : 'Opcje';
+    const label = hasChapters ? '☰ ' + (index >= 0 ? ep.chapters[index].title : tr('Spis treści', 'Chapters')) : tr('Opcje', 'Options');
     const labels = core.returnLabels(ep.watch.anchor);
     const off = showAdsOffNow(ep);
     const sig = [ep.id, label, adsEnabled(), off, ep.skips.segments.length, labels ? labels.chip : ''].join('|');
@@ -218,11 +219,11 @@
       const back = wrap.querySelector('.pf-pod-return'), chapters = wrap.querySelector('.pf-pod-chapters'), ads = wrap.querySelector('.pf-pod-ads');
       back.hidden = !labels; back.textContent = labels ? labels.chip : ''; back.title = labels ? labels.chipTitle : '';
       chapters.textContent = label; chapters.title = label;
-      chapters.setAttribute('aria-label', hasChapters ? 'Spis treści, teraz: ' + (index >= 0 ? ep.chapters[index].title : 'przed pierwszym rozdziałem') : 'Opcje odcinka: reklamy i powrót po przewinięciu');
-      ads.textContent = adsEnabled() && off ? 'Reklamy: nie pomijam tu' : 'Pomijaj reklamy';
+      chapters.setAttribute('aria-label', hasChapters ? tr('Spis treści, teraz: ', 'Chapters, now: ') + (index >= 0 ? ep.chapters[index].title : tr('przed pierwszym rozdziałem', 'before the first chapter')) : tr('Opcje odcinka: reklamy i powrót po przewinięciu', 'Episode options: ads and going back after a skip'));
+      ads.textContent = adsEnabled() && off ? tr('Reklamy: nie pomijam tu', 'Ads: not skipped here') : tr('Pomijaj reklamy', 'Skip ads');
       ads.setAttribute('aria-pressed', String(adsEnabled() && !off));
       const summary = core.adSummary(ep.skips.segments);
-      ads.title = (summary ? 'Wykryto: ' + summary + '. ' : '') + 'Pomija wykryte reklamy i sponsorów' + (off ? ' (w tym podcaście wyłączone)' : '');
+      ads.title = (summary ? tr('Wykryto: ', 'Found: ') + summary + '. ' : '') + tr('Pomija wykryte reklamy i sponsorów', 'Skips detected ads and sponsors') + (off ? tr(' (w tym podcaście wyłączone)', ' (off for this podcast)') : '');
     });
   }
   function clearUx() {
@@ -286,8 +287,8 @@
       if (item.querySelector('.pf-ch-text')) return;
       const start = Number(item.getAttribute('data-start'));
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'pf-listen-btn pf-ch-text'; b.textContent = 'Tekst';
-      b.setAttribute('aria-label', 'Pokaż tekst rozdziału: ' + item.getAttribute('data-title'));
+      b.type = 'button'; b.className = 'pf-listen-btn pf-ch-text'; b.textContent = tr('Tekst', 'Text');
+      b.setAttribute('aria-label', tr('Pokaż tekst rozdziału: ', 'Show the text of chapter: ') + item.getAttribute('data-title'));
       b.addEventListener('click', () => { dialog.close(); tx.openAt(start); });
       item.appendChild(b);
     });
@@ -303,45 +304,45 @@
     dialogEp = ep;
     dialog = document.createElement('dialog');
     dialog.className = 'pf-library-dialog pf-ch-dialog';
-    dialog.setAttribute('aria-label', ep.chapters.length ? 'Spis treści' : 'Opcje odcinka');
+    dialog.setAttribute('aria-label', ep.chapters.length ? tr('Spis treści', 'Chapters') : tr('Opcje odcinka', 'Episode options'));
     const head = document.createElement('header');
     head.className = 'pf-library-heading';
     const h = document.createElement('h2');
-    h.textContent = ep.chapters.length ? 'Spis treści' : 'Opcje odcinka';
+    h.textContent = ep.chapters.length ? tr('Spis treści', 'Chapters') : tr('Opcje odcinka', 'Episode options');
     const close = document.createElement('button');
-    close.type = 'button'; close.className = 'pf-listen-btn'; close.textContent = 'Zamknij';
+    close.type = 'button'; close.className = 'pf-listen-btn'; close.textContent = tr('Zamknij', 'Close');
     close.addEventListener('click', () => dialog.close());
     head.append(h, close);
     dialog.append(head);
 
     const bar = document.createElement('div');
     bar.className = 'pf-listen-actions pf-ch-toggles';
-    toggleButton(bar, 'Pomijaj reklamy', adsEnabled, () => write(core.ADS_KEY, adsEnabled() ? '0' : '1'));
+    toggleButton(bar, tr('Pomijaj reklamy', 'Skip ads'), adsEnabled, () => write(core.ADS_KEY, adsEnabled() ? '0' : '1'));
     if (ep.show) {
       const key = core.showAdsKey(ep.show);
-      toggleButton(bar, 'Nie pomijaj reklam w tym podcaście', () => showAdsOffNow(ep), () => write(key, showAdsOffNow(ep) ? '0' : '1'));
+      toggleButton(bar, tr('Nie pomijaj reklam w tym podcaście', 'Do not skip ads in this podcast'), () => showAdsOffNow(ep), () => write(key, showAdsOffNow(ep) ? '0' : '1'));
     }
-    toggleButton(bar, 'Pomijaj też intro i outro', introEnabled, () => write(core.INTRO_KEY, introEnabled() ? '0' : '1'));
-    toggleButton(bar, 'Podpowiedź powrotu po przewinięciu', returnEnabled, () => write(core.RETURN_PREF_KEY, returnEnabled() ? '0' : '1'));
+    toggleButton(bar, tr('Pomijaj też intro i outro', 'Also skip intros and outros'), introEnabled, () => write(core.INTRO_KEY, introEnabled() ? '0' : '1'));
+    toggleButton(bar, tr('Podpowiedź powrotu po przewinięciu', 'Offer to go back after a skip'), returnEnabled, () => write(core.RETURN_PREF_KEY, returnEnabled() ? '0' : '1'));
     dialog.append(bar);
     const note = document.createElement('p');
     note.className = 'pf-listen-note';
     const summary = core.adSummary(ep.skips.segments);
-    note.textContent = summary ? 'Wykryto w tym odcinku: ' + summary + '. Pominięcie można cofnąć jednym stuknięciem.'
-      : (ep.skips.status === 'pending' ? 'Szukam reklam w tym odcinku — serwer jeszcze go analizuje.' : 'W tym odcinku nie wykryto reklam.');
+    note.textContent = summary ? tr('Wykryto w tym odcinku: ', 'Found in this episode: ') + summary + tr('. Pominięcie można cofnąć jednym stuknięciem.', '. You can undo a skip with one tap.')
+      : (ep.skips.status === 'pending' ? tr('Szukam reklam w tym odcinku — serwer jeszcze go analizuje.', 'Looking for ads in this episode — the server is still analysing it.') : tr('W tym odcinku nie wykryto reklam.', 'No ads found in this episode.'));
     dialog.append(note);
 
     if (ep.chapters.length) {                                // bez rozdziałów nie ma bloku „Spis treści” (żadnych pustych pudełek)
       const list = document.createElement('ol');
       list.className = 'pf-ch-list';
-      list.setAttribute('aria-label', 'Spis treści');
+      list.setAttribute('aria-label', tr('Spis treści', 'Chapters'));
       ep.chapters.forEach((chapter) => {
         const li = document.createElement('li');
         const item = document.createElement('div');
         item.className = 'pf-ch-item'; item.setAttribute('data-start', String(chapter.start)); item.setAttribute('data-title', chapter.title);
         const row = document.createElement('button');
         row.type = 'button'; row.className = 'pf-ch-row';
-        row.setAttribute('aria-label', 'Odtwarzaj od ' + core.clock(chapter.start) + ': ' + chapter.title);
+        row.setAttribute('aria-label', tr('Odtwarzaj od ', 'Play from ') + core.clock(chapter.start) + ': ' + chapter.title);
         const time = document.createElement('span');
         time.className = 'pf-ch-time'; time.textContent = core.clock(chapter.start);
         const title = document.createElement('span');
@@ -349,7 +350,7 @@
         row.append(time, title);
         if (chapter.auto) {
           const auto = document.createElement('span');
-          auto.className = 'pf-ch-auto'; auto.textContent = 'automatyczny'; auto.title = 'Rozdział wyliczony automatycznie, nie wpisany przez autora';
+          auto.className = 'pf-ch-auto'; auto.textContent = tr('automatyczny', 'automatic'); auto.title = tr('Rozdział wyliczony automatycznie, nie wpisany przez autora', 'Chapter worked out automatically, not added by the author');
           row.append(auto);
         }
         row.addEventListener('click', () => {                // wybrany rozdział gra od początku, a pomijanie nie zjada go od razu

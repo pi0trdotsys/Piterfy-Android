@@ -11,6 +11,7 @@
  * W trybie Lite ten plik się nie ładuje (analiza i dodatkowe zapytania obciążają słabe urządzenia). */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyFlow) return;
   const core = window.PiterfyDjCore;
   if (!core) return;
@@ -135,7 +136,7 @@
     const host = document.querySelector('.react-jinke-music-player-main .songArtist');
     let node = document.querySelector('.pf-flow-badge');
     if (!text || !host) { if (node) node.remove(); lastBadge = ''; return; }
-    if (!node) { node = document.createElement('span'); node.className = 'pf-flow-badge'; node.title = 'Tempo i tonacja utworu (Camelot) — z analizy serwera'; }
+    if (!node) { node = document.createElement('span'); node.className = 'pf-flow-badge'; node.title = tr('Tempo i tonacja utworu (Camelot) — z analizy serwera', 'Song tempo and key (Camelot), from the server analysis'); }
     node.textContent = text;
     // miejsce: tuż za odznaką jakości (jeśli stoi obok artysty), inaczej za artystą; stałe między odświeżeniami (odznaka sama nie jest kotwicą)
     const quality = document.querySelector('.react-jinke-music-player-main .pf-quality');

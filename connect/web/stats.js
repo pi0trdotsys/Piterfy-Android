@@ -4,6 +4,7 @@
  * (PAGES.statystyki → PiterfyStats.load / render). Czysta logika: stats-core.js. */
 (function () {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const core = window.PiterfyStatsCore;
   if (!core || window.PiterfyStats) return;
   const UI = "/piterfy-ui/";
@@ -12,7 +13,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const NBSP = " ";
-  const TABS = [["library", "Biblioteka"], ["server", "Serwer"]];
+  const TABS = [["library", tr("Biblioteka", "Library")], ["server", tr("Serwer", "Server")]];
   // dwie strony z jednych danych: #/statystyki (biblioteka, serwer) i #/wrapped (podsumowania okresów)
   const view = { tab: "library", period: null, page: "stats" };
   let current = null;
@@ -40,9 +41,9 @@
       headers: { "X-ND-Authorization": "Bearer " + (localStorage.getItem("token") || "") },
     }).then((r) => {
       if (r.ok) return r.json();
-      return failure({ status: r.status, source: "piterfy-api" }, r.status === 401 ? "Zaloguj się ponownie w Piterfy." :
-        r.status === 404 ? "Statystyki jeszcze się liczą — odśwież stronę za kilka minut." : "Serwer nie odpowiada (" + r.status + ").");
-    }).catch((e) => failure(e, "Brak połączenia z serwerem."));
+      return failure({ status: r.status, source: "piterfy-api" }, r.status === 401 ? tr("Zaloguj się ponownie w Piterfy.", "Sign in to Piterfy again.") :
+        r.status === 404 ? tr("Statystyki jeszcze się liczą — odśwież stronę za kilka minut.", "The statistics are still being counted. Refresh the page in a few minutes.") : tr("Serwer nie odpowiada (", "The server is not responding (") + r.status + ").");
+    }).catch((e) => failure(e, tr("Brak połączenia z serwerem.", "No connection to the server.")));
   }
 
   // ── klocki ──
@@ -99,57 +100,57 @@
     (l.formats || []).forEach((f) => { sizeOf[f[0].toUpperCase()] = f[2]; });
     const replace = quality.replace || [];
     return '<div class="pf-st-tiles">' +
-      tile("Utworów", core.fmtNum(l.tracks), core.fmtNum(l.albums) + NBSP + "albumów · " + core.fmtNum(l.artists) + NBSP + "wykonawców", l.tracks) +
-      tile("Czas muzyki", core.fmtDuration(l.seconds), core.fmtDec(l.seconds / 86400, 1) + NBSP + "doby nieprzerwanego grania") +
-      tile("Rozmiar", core.fmtBytes(l.bytes), l.tracks ? "średnio " + core.fmtBytes(l.bytes / l.tracks) + " na utwór" : "") +
-      tile("Bezstratne", lossyShare, core.fmtNum(l.lossless) + NBSP + "plików · hi-res: " + core.fmtNum(l.hires)) +
-      tile("Nieodsłuchane", core.fmtPercent(l.unplayed, l.tracks), core.fmtNum(l.unplayed) + NBSP + "utworów czeka") +
-      tile("Ulubione", core.fmtNum(l.starred), l.tracks ? core.fmtPercent(l.starred, l.tracks, 1) + " biblioteki" : "") + "</div>" +
+      tile(tr("Utworów", "Songs"), core.fmtNum(l.tracks), core.fmtNum(l.albums) + NBSP + tr("albumów · ", "albums · ") + core.fmtNum(l.artists) + NBSP + tr("wykonawców", "artists"), l.tracks) +
+      tile(tr("Czas muzyki", "Music time"), core.fmtDuration(l.seconds), core.fmtDec(l.seconds / 86400, 1) + NBSP + tr("doby nieprzerwanego grania", "days of non-stop music")) +
+      tile(tr("Rozmiar", "Size"), core.fmtBytes(l.bytes), l.tracks ? tr("średnio ", "on average ") + core.fmtBytes(l.bytes / l.tracks) + tr(" na utwór", " per song") : "") +
+      tile(tr("Bezstratne", "Lossless"), lossyShare, core.fmtNum(l.lossless) + NBSP + tr("plików · hi-res: ", "files · hi-res: ") + core.fmtNum(l.hires)) +
+      tile(tr("Nieodsłuchane", "Not played"), core.fmtPercent(l.unplayed, l.tracks), core.fmtNum(l.unplayed) + NBSP + tr("utworów czeka", "songs are waiting")) +
+      tile(tr("Ulubione", "Liked songs"), core.fmtNum(l.starred), l.tracks ? core.fmtPercent(l.starred, l.tracks, 1) + tr(" biblioteki", " of the library") : "") + "</div>" +
 
-      section("Rachunek jakości",
+      section(tr("Rachunek jakości", "Quality check"),
         stacked(q.segments, "pf-st-stack-lg") +
         legend(q.segments, (s) => core.fmtNum(s.n) + ' <small>' + core.fmtPercent(s.n, q.total, 1) + "</small>") +
-        '<p class="pf-st-fact">Prawdziwie bezstratnych plików: <b>' + core.fmtNum(quality.genuine_lossless) + "</b> z " + core.fmtNum(l.lossless) +
-        NBSP + "bezstratnych. Hi-res: <b>" + core.fmtNum(l.hires) + "</b>" +
-        (l.hires_upsampled ? ", w tym " + core.fmtNum(l.hires_upsampled) + NBSP + "to płyta CD przeskalowana wyżej" : "") + ".</p>" +
-        (replace.length ? '<details class="pf-st-replace"><summary>Do wymiany: ' + core.fmtNum(quality.replace_total) + " " +
-          (quality.replace_total === 1 ? "plik" : "plików") + " z podrobioną jakością</summary><ul>" +
+        '<p class="pf-st-fact">' + tr('Prawdziwie bezstratnych plików: <b>', 'Genuinely lossless files: <b>') + core.fmtNum(quality.genuine_lossless) + tr("</b> z ", "</b> of ") + core.fmtNum(l.lossless) +
+        NBSP + tr("bezstratnych. Hi-res: <b>", "lossless. Hi-res: <b>") + core.fmtNum(l.hires) + "</b>" +
+        (l.hires_upsampled ? tr(", w tym ", ", including ") + core.fmtNum(l.hires_upsampled) + NBSP + tr("to płyta CD przeskalowana wyżej", "that are upscaled CD audio") : "") + ".</p>" +
+        (replace.length ? '<details class="pf-st-replace"><summary>' + tr("Do wymiany: ", "To replace: ") + core.fmtNum(quality.replace_total) + " " +
+          tr((quality.replace_total === 1 ? "plik" : "plików") + " z podrobioną jakością", (quality.replace_total === 1 ? "file" : "files") + " with fake quality") + "</summary><ul>" +
           replace.slice(0, 15).map((r) => '<li><a href="#/song/' + encodeURIComponent(r.id) + '/show"><b>' + esc(r.title) + "</b><span>" + esc(r.artist) +
             "</span></a><em>" + esc(String(r.format).toUpperCase()) + (r.source_kbps ? " ≈ MP3 " + esc(r.source_kbps) + NBSP + "kb/s" : "") +
             "</em></li>").join("") + "</ul></details>" : ""),
-        "Analiza widma pliku wykrywa „udawany” FLAC i przekodowane MP3. Zbadano " + checked + "% biblioteki.") +
+        tr("Analiza widma pliku wykrywa „udawany” FLAC i przekodowane MP3. Zbadano " + checked + "% biblioteki.", "Spectrum analysis finds “fake” FLACs and re-encoded MP3s. " + checked + "% of the library checked.")) +
 
-      section("Formaty",
+      section(tr("Formaty", "Formats"),
         barRows(fmtRows, { value: (r) => core.fmtNum(r.n) + " <small>" + core.fmtBytes(sizeOf[r.label] || 0) + "</small>" })) +
 
       '<div class="pf-st-two">' +
-      section("Bitrate plików stratnych", barRows(core.bars(l.lossy_bitrates || []), { label: (r) => r.label + NBSP + "kb/s" })) +
-      section("Próbkowanie", barRows(core.bars(l.sample_rates || []), { label: (r) => r.label + NBSP + "kHz" }) +
-        ((l.bit_depths || []).length ? '<p class="pf-st-fact">Głębia bitowa plików bezstratnych: ' +
+      section(tr("Bitrate plików stratnych", "Bitrate of lossy files"), barRows(core.bars(l.lossy_bitrates || []), { label: (r) => r.label + NBSP + "kb/s" })) +
+      section(tr("Próbkowanie", "Sample rate"), barRows(core.bars(l.sample_rates || []), { label: (r) => r.label + NBSP + "kHz" }) +
+        ((l.bit_depths || []).length ? '<p class="pf-st-fact">' + tr("Głębia bitowa plików bezstratnych: ", "Bit depth of lossless files: ") +
           l.bit_depths.map((d) => "<b>" + d[0] + NBSP + "bit</b> × " + core.fmtNum(d[1])).join(" · ") + "</p>" : "")) +
       "</div>" +
 
-      section("Dekady", columns(core.bars((l.decades || []).map((d) => [decadeLabel(d[0]), d[1]])), (r) => core.fmtNum(r.n)),
-        l.years && l.years.average ? "Średni rok wydania: <b>" + l.years.average + "</b>" : "") +
+      section(tr("Dekady", "Decades"), columns(core.bars((l.decades || []).map((d) => [decadeLabel(d[0]), d[1]])), (r) => core.fmtNum(r.n)),
+        l.years && l.years.average ? tr("Średni rok wydania: ", "Average release year: ") + "<b>" + l.years.average + "</b>" : "") +
 
-      section("Gatunki", barRows(core.bars(l.top_genres || []))) +
+      section(tr("Gatunki", "Genres"), barRows(core.bars(l.top_genres || []))) +
 
-      section("Rekordy",
+      section(tr("Rekordy", "Records"),
         '<div class="pf-st-recs">' +
-        record("Najstarszy", l.years && l.years.oldest, l.years && l.years.oldest && l.years.oldest.year) +
-        record("Najnowszy", l.years && l.years.newest, l.years && l.years.newest && l.years.newest.year) +
-        record("Najdłuższy", l.records && l.records.longest, l.records && l.records.longest && mmss(l.records.longest.seconds)) +
-        record("Najkrótszy", l.records && l.records.shortest, l.records && l.records.shortest && mmss(l.records.shortest.seconds)) +
-        record("Największy plik", l.records && l.records.biggest, l.records && l.records.biggest && core.fmtBytes(l.records.biggest.bytes)) + "</div>");
+        record(tr("Najstarszy", "Oldest"), l.years && l.years.oldest, l.years && l.years.oldest && l.years.oldest.year) +
+        record(tr("Najnowszy", "Newest"), l.years && l.years.newest, l.years && l.years.newest && l.years.newest.year) +
+        record(tr("Najdłuższy", "Longest"), l.records && l.records.longest, l.records && l.records.longest && mmss(l.records.longest.seconds)) +
+        record(tr("Najkrótszy", "Shortest"), l.records && l.records.shortest, l.records && l.records.shortest && mmss(l.records.shortest.seconds)) +
+        record(tr("Największy plik", "Largest file"), l.records && l.records.biggest, l.records && l.records.biggest && core.fmtBytes(l.records.biggest.bytes)) + "</div>");
   }
 
   // ── Serwer ──
-  const ENGINE_NAMES = { new: "Nowi wykonawcy", familiar: "Znani wykonawcy" };
+  const ENGINE_NAMES = { new: tr("Nowi wykonawcy", "New artists"), familiar: tr("Znani wykonawcy", "Familiar artists") };
 
   function rateTable(rows, nameOf) {
     const keys = Object.keys(rows || {});
     if (!keys.length) return "";
-    return '<table class="pf-st-table"><thead><tr><th></th><th>Próby</th><th>Udane</th><th>Skuteczność</th></tr></thead><tbody>' +
+    return '<table class="pf-st-table"><thead><tr><th></th><th>' + tr("Próby", "Attempts") + "</th><th>" + tr("Udane", "Successful") + "</th><th>" + tr("Skuteczność", "Success rate") + '</th></tr></thead><tbody>' +
       keys.map((k) => "<tr><th>" + esc(nameOf(k)) + "</th><td>" + core.fmtNum(rows[k].tried) + "</td><td>" + core.fmtNum(rows[k].got) +
         "</td><td>" + core.fmtPercent(rows[k].got, rows[k].tried) + "</td></tr>").join("") + "</tbody></table>";
   }
@@ -168,12 +169,12 @@
       ? '<ul class="pf-st-alerts" role="list">' + m.alerts.map((a) =>
         '<li class="pf-st-alert ' + a.level + '"><span class="pf-st-alert-icon" aria-hidden="true">' + ICON[a.level] + "</span><div><b>" +
         esc(a.title) + "</b>" + (a.detail ? "<span>" + esc(a.detail) + "</span>" : "") + "</div></li>").join("") + "</ul>"
-      : '<p class="pf-st-note pf-st-allgood">Dysk, odkrywanie, Last.fm, Deezer i Soulseek działają bez zastrzeżeń.</p>';
+      : '<p class="pf-st-note pf-st-allgood">' + tr('Dysk, odkrywanie, Last.fm, Deezer i Soulseek działają bez zastrzeżeń.', 'The disk, discovery, Last.fm, Deezer and Soulseek are all working fine.') + '</p>';
     const items = m.items.length
       ? '<dl class="pf-st-health-items">' + m.items.map((x) =>
         '<div class="pf-st-health-item ' + x.level + '"><dt>' + esc(x.label) + "</dt><dd>" + esc(x.value) + "</dd></div>").join("") + "</dl>"
       : "";
-    return '<section class="pf-sec pf-st-sec pf-st-health ' + m.level.cls + '" aria-label="Stan serwera"><div class="pf-sec-head"><h2>Stan serwera</h2>' +
+    return '<section class="pf-sec pf-st-sec pf-st-health ' + m.level.cls + '" aria-label="' + tr('Stan serwera', 'Server health') + '"><div class="pf-sec-head"><h2>' + tr('Stan serwera', 'Server health') + '</h2>' +
       '<span class="pf-st-badge ' + m.level.cls + '" role="status">' + esc(m.level.text) + "</span></div>" +
       '<p class="pf-st-note">' + esc(m.summary) + "</p>" + alerts + items + servicesHtml(health && health.services) + "</section>";
   }
@@ -182,7 +183,7 @@
   function servicesHtml(list) {
     const m = core.servicesModel(list);
     if (!m) return "";
-    return '<div class="pf-st-services"><h3>Usługi zewnętrzne' + (m.problems ? ' <span class="pf-st-svc-count">' + m.problems + " wymaga uwagi</span>" : "") +
+    return '<div class="pf-st-services"><h3>' + tr('Usługi zewnętrzne', 'External services') + (m.problems ? ' <span class="pf-st-svc-count">' + m.problems + tr(" wymaga uwagi", m.problems === 1 ? " needs attention" : " need attention") + "</span>" : "") +
       '</h3><ul class="pf-st-svc-list" role="list">' + m.rows.map((r) =>
         '<li class="pf-st-svc ' + r.state + '"><span class="pf-st-svc-dot" aria-hidden="true"></span><div class="pf-st-svc-body"><div class="pf-st-svc-head"><b>' +
         esc(r.name) + '</b><span class="pf-st-svc-state">' + esc(r.stateText) + "</span></div>" +
@@ -202,24 +203,24 @@
       : "";
     const l = m.learned;
     const learnedHtml = l
-      ? '<div class="pf-st-weekly-grid">' + list("Źródła, które się sprawdzają", l.topSources, "up") + list("Źródła do ograniczenia", l.weakSources, "down") +
-        list("Gatunki, które lubisz", l.topTags, "up") + list("Gatunki rzadziej", l.weakTags, "down") + "</div>" +
-        '<p class="pf-st-note">' + (l.familiar ? "Znani wykonawcy w doborze: <b>" + esc(l.familiar) + "</b>. " : "") +
-        (l.mature ? "Oceniono " + core.fmtNum(l.mature) + NBSP + "odkryć." : "") + "</p>"
+      ? '<div class="pf-st-weekly-grid">' + list(tr("Źródła, które się sprawdzają", "Sources that work"), l.topSources, "up") + list(tr("Źródła do ograniczenia", "Sources to cut back"), l.weakSources, "down") +
+        list(tr("Gatunki, które lubisz", "Genres you like"), l.topTags, "up") + list(tr("Gatunki rzadziej", "Genres to play less"), l.weakTags, "down") + "</div>" +
+        '<p class="pf-st-note">' + (l.familiar ? tr("Znani wykonawcy w doborze: ", "Familiar artists in the selection: ") + "<b>" + esc(l.familiar) + "</b>. " : "") +
+        (l.mature ? tr("Oceniono " + core.fmtNum(l.mature) + NBSP + "odkryć.", core.fmtNum(l.mature) + NBSP + (l.mature === 1 ? "discovery" : "discoveries") + " rated.") : "") + "</p>"
       : "";
     const podcastsHtml = m.podcasts
-      ? '<div class="pf-st-weekly-col"><h3>Podcasty na próbie</h3>' + (m.podcasts.trials.length
+      ? '<div class="pf-st-weekly-col"><h3>' + tr('Podcasty na próbie', 'Podcasts on trial') + '</h3>' + (m.podcasts.trials.length
         ? '<ul class="pf-st-weekly-list" role="list">' + m.podcasts.trials.map((t) => "<li><span>" + esc(t.name) + "</span><em>" + esc(t.label) + "</em></li>").join("") + "</ul>"
-        : '<p class="pf-st-note">Nic na próbie.</p>') +
-        '<p class="pf-st-note">W tym tygodniu: zostało ' + core.fmtNum(m.podcasts.kept) + ", usunięto " + core.fmtNum(m.podcasts.dropped) + ".</p></div>"
+        : '<p class="pf-st-note">' + tr('Nic na próbie.', 'Nothing on trial.') + '</p>') +
+        '<p class="pf-st-note">' + tr('W tym tygodniu: zostało ', 'This week: kept ') + core.fmtNum(m.podcasts.kept) + tr(", usunięto ", ", removed ") + core.fmtNum(m.podcasts.dropped) + ".</p></div>"
       : "";
     const chartHtml = m.chart
       ? '<div class="pf-st-weekly-col"><h3>' + esc(m.chart.name) + '</h3><div class="pf-st-weekly-bar" role="img" aria-label="' + esc(m.chart.percent + "%") +
         '"><i style="width:' + m.chart.percent + '%"></i></div><p class="pf-st-note">' + esc(m.chart.text) + "</p></div>"
       : "";
-    const diskHtml = m.disk ? '<p class="pf-st-note pf-st-weekly-disk">Dysk: ' + esc(m.disk.text) + "</p>" : "";
+    const diskHtml = m.disk ? '<p class="pf-st-note pf-st-weekly-disk">' + tr('Dysk: ', 'Disk: ') + esc(m.disk.text) + "</p>" : "";
     const tiles = m.tiles.length ? '<div class="pf-st-tiles">' + m.tiles.map((t) => tile(t.label, t.value, t.sub)).join("") + "</div>" : "";
-    return '<section class="pf-sec pf-st-sec pf-st-weekly" aria-label="Tydzień"><div class="pf-sec-head"><h2>Tydzień</h2>' +
+    return '<section class="pf-sec pf-st-sec pf-st-weekly" aria-label="' + tr('Tydzień', 'This week') + '"><div class="pf-sec-head"><h2>' + tr('Tydzień', 'This week') + '</h2>' +
       (m.generated ? '<span class="pf-st-badge ok">' + esc(core.fmtStamp(m.generated)) + "</span>" : "") + "</div>" +
       tiles + learnedHtml + (podcastsHtml || chartHtml ? '<div class="pf-st-weekly-grid">' + podcastsHtml + chartHtml + "</div>" : "") + diskHtml + "</section>";
   }
@@ -233,30 +234,30 @@
     const engines = rateTable(acq.engines, (k) => k);
     const pools = rateTable(acq.pools, (k) => ENGINE_NAMES[k] || k);
     return healthHtml(s.health) + weeklyHtml(s.weekly) + '<div class="pf-st-tiles">' +
-      tile("Nowe w 7 dni", "+" + core.fmtNum((s.growth || {}).added_7), core.fmtNum((s.growth || {}).added_30) + NBSP + "w ostatnich 30 dniach") +
-      tile("Soulseek", core.fmtPercent(acq.got, acq.tried), core.fmtNum(acq.got) + NBSP + "z " + core.fmtNum(acq.tried) + NBSP + "prób zakończyło się plikiem") +
-      tile("Trafność odkryć", discover.hit_rate == null ? "—" : Math.round(discover.hit_rate * 100) + "%",
+      tile(tr("Nowe w 7 dni", "New in 7 days"), "+" + core.fmtNum((s.growth || {}).added_7), core.fmtNum((s.growth || {}).added_30) + NBSP + tr("w ostatnich 30 dniach", "in the last 30 days")) +
+      tile("Soulseek", core.fmtPercent(acq.got, acq.tried), core.fmtNum(acq.got) + NBSP + tr("z ", "of ") + core.fmtNum(acq.tried) + NBSP + tr("prób zakończyło się plikiem", "attempts ended with a file")) +
+      tile(tr("Trafność odkryć", "Discovery hit rate"), discover.hit_rate == null ? "—" : Math.round(discover.hit_rate * 100) + "%",
         core.fmtNum(discover.liked) + NBSP + "polubionych, " + core.fmtNum(discover.trashed) + NBSP + "wyrzuconych") +
-      tile("Ostatni skan", s.scanning ? "trwa…" : core.fmtStamp(s.last_scan), "biblioteki w Navidrome") +
-      tile("Ostatnie odkrywanie", core.fmtStamp(s.last_run), acq.pending ? core.fmtNum(acq.pending) + NBSP + "w kolejce pobierania" : "kolejka pusta") + "</div>" +
+      tile(tr("Ostatni skan", "Last scan"), s.scanning ? tr("trwa…", "in progress…") : core.fmtStamp(s.last_scan), tr("biblioteki w Navidrome", "of the Navidrome library")) +
+      tile(tr("Ostatnie odkrywanie", "Last discovery run"), core.fmtStamp(s.last_run), acq.pending ? core.fmtNum(acq.pending) + NBSP + tr("w kolejce pobierania", "waiting to download") : tr("kolejka pusta", "queue is empty")) + "</div>" +
 
-      section("Przyrost biblioteki", columns(growth, (r) => core.fmtNum(r.n)),
-        "Utworów dodanych w kolejnych tygodniach (od poniedziałku)" + ((s.growth || {}).first ? ". Najstarszy wpis: <b>" + core.fmtDay(s.growth.first) + "</b>" : "")) +
+      section(tr("Przyrost biblioteki", "Library growth"), columns(growth, (r) => core.fmtNum(r.n)),
+        tr("Utworów dodanych w kolejnych tygodniach (od poniedziałku)", "Songs added week by week (from Monday)") + ((s.growth || {}).first ? tr(". Najstarszy wpis: ", ". Oldest entry: ") + "<b>" + core.fmtDay(s.growth.first) + "</b>" : "")) +
 
-      section("Dysk",
+      section(tr("Dysk", "Disk"),
         disk ? stacked(disk.parts, "pf-st-stack-lg") + legend(disk.parts, (p) => core.fmtBytes(p.bytes)) +
-          '<p class="pf-st-fact">Zajęte <b>' + disk.usedPct + "%</b>, wolne <b>" + core.fmtBytes(disk.free) + "</b> z " + core.fmtBytes(disk.total) + ".</p>"
-          : '<p class="pf-st-empty">Serwer nie podał jeszcze danych o dysku.</p>') +
+          '<p class="pf-st-fact">' + tr('Zajęte <b>', 'Used <b>') + disk.usedPct + tr("%</b>, wolne <b>", "%</b>, free <b>") + core.fmtBytes(disk.free) + tr("</b> z ", "</b> of ") + core.fmtBytes(disk.total) + ".</p>"
+          : '<p class="pf-st-empty">' + tr('Serwer nie podał jeszcze danych o dysku.', 'The server has not reported any disk data yet.') + '</p>') +
 
-      section("Pobieranie nowej muzyki",
-        (outcomes.length ? barRows(core.bars(outcomes.map((o) => [o.label, o.n])), { label: (r) => r.label }) : '<p class="pf-st-empty">Brak historii pobierania.</p>') +
+      section(tr("Pobieranie nowej muzyki", "Downloading new music"),
+        (outcomes.length ? barRows(core.bars(outcomes.map((o) => [o.label, o.n])), { label: (r) => r.label }) : '<p class="pf-st-empty">' + tr('Brak historii pobierania.', 'No download history.') + '</p>') +
         '<div class="pf-st-two">' +
-        (engines ? "<div><h3>Silnik rekomendacji</h3>" + engines + "</div>" : "") +
-        (pools ? "<div><h3>Pula kandydatów</h3>" + pools + "</div>" : "") + "</div>" +
-        (!engines && !pools ? '<p class="pf-st-note">Skuteczność według silnika i puli liczy się od najbliższego przebiegu discovera.</p>' : "") +
-        '<div class="pf-st-rings">' + ring(discover.hit_rate, discover.hit_rate == null ? "—" : Math.round(discover.hit_rate * 100) + "%", "polubione z ocenionych") +
-        ring(acq.soulseek_rate, acq.soulseek_rate == null ? "—" : Math.round(acq.soulseek_rate * 100) + "%", "znalezione w Soulseek") + "</div>",
-        "Ile propozycji z odkrywania dotarło do biblioteki, a ile z nich zostało.");
+        (engines ? "<div><h3>" + tr("Silnik rekomendacji", "Recommendation engine") + "</h3>" + engines + "</div>" : "") +
+        (pools ? "<div><h3>" + tr("Pula kandydatów", "Candidate pool") + "</h3>" + pools + "</div>" : "") + "</div>" +
+        (!engines && !pools ? '<p class="pf-st-note">' + tr('Skuteczność według silnika i puli liczy się od najbliższego przebiegu discovera.', 'The success rate by engine and pool counts from the next discover run.') + '</p>' : "") +
+        '<div class="pf-st-rings">' + ring(discover.hit_rate, discover.hit_rate == null ? "—" : Math.round(discover.hit_rate * 100) + "%", tr("polubione z ocenionych", "liked of those rated")) +
+        ring(acq.soulseek_rate, acq.soulseek_rate == null ? "—" : Math.round(acq.soulseek_rate * 100) + "%", tr("znalezione w Soulseek", "found on Soulseek")) + "</div>",
+        tr("Ile propozycji z odkrywania dotarło do biblioteki, a ile z nich zostało.", "How many discovery suggestions reached the library, and how many of them stayed."));
   }
 
   // ── Wrapped ──
@@ -273,32 +274,32 @@
   function wrappedHtml(w) {
     const periods = (w && w.periods) || [];
     if (!periods.length) {
-      return section("Wrapped", '<p class="pf-st-empty">Historia odsłuchów dopiero się zbiera' +
-        (w && w.history_since ? " (od " + core.fmtDay(w.history_since) + ")" : "") +
-        ". Wrapped pojawi się po pierwszych dniach słuchania.</p>");
+      return section("Wrapped", '<p class="pf-st-empty">' + tr('Historia odsłuchów dopiero się zbiera', 'Your play history has only just started') +
+        (w && w.history_since ? tr(" (od ", " (since ") + core.fmtDay(w.history_since) + ")" : "") +
+        tr(". Wrapped pojawi się po pierwszych dniach słuchania.", ". Wrapped will appear after the first few days of listening.") + "</p>");
     }
     const p = currentPeriod(w);
     const m = core.cardModel(p);
     const compare = p.compare;
     return '<div class="pf-st-periods" role="tablist">' + periods.map((x) =>
-      '<button type="button" role="tab" data-st-period="' + esc(x.key) + '"' + (x.key === p.key ? ' aria-selected="true"' : "") + ">" + esc(x.label) + "</button>").join("") + "</div>" +
-      '<div class="pf-st-wrapped"><div class="pf-st-card-wrap"><canvas class="pf-st-card" width="1080" height="1350" aria-label="Karta Wrapped: ' + esc(m.title) + '"></canvas>' +
-      '<div class="pf-st-actions"><button type="button" class="pf-st-btn" data-st-act="story">▶ Odtwórz story</button>' +
-      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-st-act="share">Udostępnij</button>' +
-      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-st-act="download">Pobierz obrazek</button></div></div>' +
+      '<button type="button" role="tab" data-st-period="' + esc(x.key) + '"' + (x.key === p.key ? ' aria-selected="true"' : "") + ">" + esc(core.periodLabel(x)) + "</button>").join("") + "</div>" +
+      '<div class="pf-st-wrapped"><div class="pf-st-card-wrap"><canvas class="pf-st-card" width="1080" height="1350" aria-label="' + tr('Karta Wrapped: ', 'Wrapped card: ') + esc(m.title) + '"></canvas>' +
+      '<div class="pf-st-actions"><button type="button" class="pf-st-btn" data-st-act="story">' + tr('▶ Odtwórz story', '▶ Play the story') + '</button>' +
+      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-st-act="share">' + tr('Udostępnij', 'Share') + '</button>' +
+      '<button type="button" class="pf-st-btn pf-st-btn-ghost" data-st-act="download">' + tr('Pobierz obrazek', 'Download the image') + '</button></div></div>' +
       '<div class="pf-st-wdetails">' +
-      (p.listener ? '<div class="pf-st-listener"><span class="pf-st-label">Twój typ słuchacza</span><b>' + esc(p.listener.name) + "</b><p>" + esc(p.listener.blurb) + "</p><ul>" +
+      (p.listener ? '<div class="pf-st-listener"><span class="pf-st-label">' + tr('Twój typ słuchacza', 'Your listener type') + '</span><b>' + esc(p.listener.name) + "</b><p>" + esc(p.listener.blurb) + "</p><ul>" +
         p.listener.why.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" :
-        '<div class="pf-st-listener"><span class="pf-st-label">Twój typ słuchacza</span><p>Za mało odsłuchów w tym okresie (potrzeba co najmniej 15).</p></div>') +
-      (compare ? '<div class="pf-st-compare"><span class="pf-st-label">W porównaniu z ' + (p.kind === "month" ? "poprzednim miesiącem" : "poprzednim rokiem") +
-        '</span><ul>' + deltaLine("Odsłuchy (" + core.fmtNum(compare.prev_plays) + " → " + core.fmtNum(p.plays) + ")", compare.plays) +
-        deltaLine("Czas słuchania", compare.minutes) + deltaLine("Różni wykonawcy", compare.artists) + "</ul></div>" : "") +
-      '<div class="pf-st-top"><span class="pf-st-label">Najczęściej</span>' +
+        '<div class="pf-st-listener"><span class="pf-st-label">' + tr('Twój typ słuchacza', 'Your listener type') + '</span><p>' + tr('Za mało odsłuchów w tym okresie (potrzeba co najmniej 15).', 'Not enough plays in this period (at least 15 are needed).') + '</p></div>') +
+      (compare ? '<div class="pf-st-compare"><span class="pf-st-label">' + tr('W porównaniu z ', 'Compared with ') + (p.kind === "month" ? tr("poprzednim miesiącem", "the previous month") : tr("poprzednim rokiem", "the previous year")) +
+        '</span><ul>' + deltaLine(tr("Odsłuchy (", "Plays (") + core.fmtNum(compare.prev_plays) + " → " + core.fmtNum(p.plays) + ")", compare.plays) +
+        deltaLine(tr("Czas słuchania", "Listening time"), compare.minutes) + deltaLine(tr("Różni wykonawcy", "Different artists"), compare.artists) + "</ul></div>" : "") +
+      '<div class="pf-st-top"><span class="pf-st-label">' + tr('Najczęściej', 'Most played') + '</span>' +
       barRows(core.bars((p.top_artists || []).map((a) => [a.name, a.plays]))) + "</div>" +
       ((p.top_tracks || []).length ? '<ol class="pf-st-tracks">' + p.top_tracks.map((t) =>
         "<li><b>" + esc(t.title) + "</b><span>" + esc(t.artist) + "</span><em>" + core.fmtNum(t.plays) + "×</em></li>").join("") + "</ol>" : "") +
       '<ul class="pf-st-facts">' + m.facts.map((f) => "<li>" + esc(f) + "</li>").join("") + "</ul>" +
-      (p.partial ? '<p class="pf-st-note">Okres trwa — liczby rosną z każdym dniem.</p>' : "") + "</div></div>";
+      (p.partial ? '<p class="pf-st-note">' + tr('Okres trwa — liczby rosną z każdym dniem.', 'The period is still running, so the numbers grow every day.') + '</p>' : "") + "</div></div>";
   }
 
   // ── karta Wrapped (canvas) ──
@@ -377,7 +378,7 @@
     };
     y += 78;
     if (model.listener) {
-      label("TWÓJ TYP SŁUCHACZA", y);
+      label(tr("TWÓJ TYP SŁUCHACZA", "YOUR LISTENER TYPE"), y);
       ctx.fillStyle = c.text; ctx.font = font(800, 78);
       ctx.fillText(model.listener.name, P, y + 80);
       ctx.fillStyle = c.muted; ctx.font = font(500, 33);
@@ -386,7 +387,7 @@
       y += 132 + (lines.length - 1) * 44 + 70;
     }
 
-    label("TOP WYKONAWCY", y);
+    label(tr("TOP WYKONAWCY", "TOP ARTISTS"), y);
     model.artists.forEach((a, i) => {
       const ry = y + 62 + i * 56;
       ctx.fillStyle = c.accent; ctx.font = font(800, 38);
@@ -402,7 +403,7 @@
     y += 62 + Math.max(0, model.artists.length - 1) * 56 + 70;
 
     if (model.track && y < H - 190) {
-      label("UTWÓR OKRESU", y);
+      label(tr("UTWÓR OKRESU", "SONG OF THE PERIOD"), y);
       ctx.fillStyle = c.text; ctx.font = font(800, 42);
       ctx.fillText(core.wrapText(model.track.title, W - P * 2, measure, 1)[0] || "", P, y + 54);
       ctx.fillStyle = c.muted; ctx.font = font(500, 32);
@@ -513,10 +514,10 @@
     });
   }
 
-  const titleOf = (page) => (page === "wrapped" ? "Wrapped" : "Statystyki");
+  const titleOf = (page) => (page === "wrapped" ? "Wrapped" : tr("Statystyki", "Statistics"));
 
   function skeleton(page) {
-    return '<header class="pf-home-head"><h1 class="pf-hello">' + titleOf(page) + '</h1><span class="pf-page-meta">Liczę…</span></header>' +
+    return '<header class="pf-home-head"><h1 class="pf-hello">' + titleOf(page) + '</h1><span class="pf-page-meta">' + tr('Liczę…', 'Counting…') + '</span></header>' +
       '<div class="pf-st-tiles">' + Array.from({ length: 6 }, () => '<div class="pf-st-tile pf-skeleton"></div>').join("") + "</div>";
   }
 
@@ -529,15 +530,15 @@
       current = null;
       box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">' + titleOf(view.page) + '</h1></header>' +
         (status() && data && data.info ? status().errorHtml(data.info, { retryAttr: "data-st-retry" }) :
-          '<p class="pf-st-empty">' + esc((data && data.error) || "Nie udało się pobrać statystyk.") +
-          '</p><button type="button" class="pf-st-btn" data-st-retry>Spróbuj ponownie</button>');
+          '<p class="pf-st-empty">' + esc((data && data.error) || tr("Nie udało się pobrać statystyk.", "Could not load the statistics.")) +
+          '</p><button type="button" class="pf-st-btn" data-st-retry>' + tr('Spróbuj ponownie', 'Try again') + '</button>');
       return;
     }
     current = data;
     const wrapped = view.page === "wrapped";
     box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">' + titleOf(view.page) + '</h1>' +
-      '<span class="pf-page-meta">' + (wrapped ? "Twoje podsumowania" : "Dla nerdów") + " · policzone " + esc(core.fmtStamp(data.generated)) + "</span>" +
-      (wrapped ? "" : '<nav class="pf-st-tabs" aria-label="Rodzaj statystyk">' + TABS.map((t) =>
+      '<span class="pf-page-meta">' + (wrapped ? tr("Twoje podsumowania", "Your summaries") : tr("Dla nerdów", "For nerds")) + tr(" · policzone ", " · counted ") + esc(core.fmtStamp(data.generated)) + "</span>" +
+      (wrapped ? "" : '<nav class="pf-st-tabs" aria-label="' + tr('Rodzaj statystyk', 'Type of statistics') + '">' + TABS.map((t) =>
         '<a role="tab" tabindex="0" data-st-tab="' + t[0] + '">' + t[1] + "</a>").join("") + "</nav>") + "</header>" +
       '<div class="pf-st-body"></div>';
     paintBody(box);

@@ -41,8 +41,8 @@
   function kindForLabel(label) {
     const t = String(label || "").toLowerCase();
     if (!t) return null;
-    if (/usu[ńn]|remove|delete|wyczy[śs][ćc]|clear/.test(t)) return "warn";
-    if (/polub|\blove\b|favou?rite|ulubion|\bstar\b|serce|\bheart\b/.test(t)) return "success";
+    if (/* i18n:ok (etykiety w obu językach) */ /usu[ńn]|remove|delete|wyczy[śs][ćc]|clear/.test(t)) return "warn";
+    if (/polub|\blove\b|favou?rite|ulubion|\bstar\b|serce|\bheart\b|\b(un)?liked?\b/.test(t)) return "success";
     if (/zamknij|close/.test(t)) return "tick";
     return "tap";
   }

@@ -7,6 +7,7 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.PiterfyUndoCore = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   /** Czy `small` jest podciągiem `big` (te same elementy w tej samej kolejności, być może z przerwami). */
   function isSubsequence(small, big) {
     let at = 0;
@@ -45,18 +46,18 @@
   /** Polska odmiana: 1 utwór, 2–4 utwory (poza 12–14), reszta utworów. */
   function songs(n) {
     const last = n % 10, teen = n % 100 >= 12 && n % 100 <= 14;
-    return n + " " + (n === 1 ? "utwór" : last >= 2 && last <= 4 && !teen ? "utwory" : "utworów");
+    return tr(n + " " + (n === 1 ? "utwór" : last >= 2 && last <= 4 && !teen ? "utwory" : "utworów"), n + (n === 1 ? " song" : " songs"));
   }
 
   /** Komunikat i czy ma przycisk „Cofnij” dla danej różnicy; null = bez komunikatu. `title` to tytuł pojedynczego utworu. */
   function message(diff, title) {
-    const one = diff.count === 1 && title ? "„" + title + "”" : songs(diff.count);
+    const one = diff.count === 1 && title ? tr("„" + title + "”", "“" + title + "”") : songs(diff.count);
     switch (diff.kind) {
-      case "removed": return { text: "Usunięto z kolejki: " + one, undo: true };
-      case "cleared": return { text: "Wyczyszczono kolejkę (" + songs(diff.count) + ")", undo: true };
-      case "added-next": return { text: "Zagrane jako następne: " + one, undo: true };
-      case "added-end": return { text: "Dodano na koniec kolejki: " + one, undo: true };
-      case "added": return { text: "Dodano do kolejki: " + one, undo: true };
+      case "removed": return { text: tr("Usunięto z kolejki: ", "Removed from the queue: ") + one, undo: true };
+      case "cleared": return { text: tr("Wyczyszczono kolejkę (", "Queue cleared (") + songs(diff.count) + ")", undo: true };
+      case "added-next": return { text: tr("Zagrane jako następne: ", "Playing next: ") + one, undo: true };
+      case "added-end": return { text: tr("Dodano na koniec kolejki: ", "Added to the end of the queue: ") + one, undo: true };
+      case "added": return { text: tr("Dodano do kolejki: ", "Added to the queue: ") + one, undo: true };
       default: return null;
     }
   }

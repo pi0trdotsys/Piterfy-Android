@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   function artwork(images) {
     for (const image of Array.isArray(images) ? images : []) {
@@ -17,7 +18,7 @@
     const track = metadata ? {
       identity: media.entity || media.contentId || '',
       mediaId: typeof media.customData?.mediaId === 'string' ? media.customData.mediaId : '',
-      title: metadata.title || 'Utwór bez tytułu',
+      title: metadata.title || tr('Utwór bez tytułu', 'Untitled song'),
       artist: metadata.artist || metadata.albumArtist || metadata.subtitle || '',
       album: metadata.albumName || '',
       cover: artwork(metadata.images),
@@ -142,10 +143,10 @@
   function draw(track, message) {
     current = track;
     doc.body.dataset.state = track?.state?.toLowerCase() || 'idle';
-    text('state', message || (track?.live && track.state === 'PLAYING' ? 'Na żywo' : '') || ({ PLAYING: 'Teraz odtwarzane', PAUSED: 'Wstrzymano',
-      BUFFERING: 'Buforowanie', LOADING: 'Ładowanie utworu' })[track?.state] || 'Gotowe do przesyłania');
-    text('title', track?.title || 'Piterfy na TV');
-    text('artist', track ? track.artist : 'Wybierz utwór w aplikacji Piterfy.');
+    text('state', message || (track?.live && track.state === 'PLAYING' ? tr('Na żywo', 'Live') : '') || ({ PLAYING: tr('Teraz odtwarzane', 'Now playing'), PAUSED: tr('Wstrzymano', 'Paused'),
+      BUFFERING: tr('Buforowanie', 'Buffering'), LOADING: tr('Ładowanie utworu', 'Loading the song') })[track?.state] || tr('Gotowe do przesyłania', 'Ready to cast'));
+    text('title', track?.title || tr('Piterfy na TV', 'Piterfy on TV'));
+    text('artist', track ? track.artist : tr('Wybierz utwór w aplikacji Piterfy.', 'Choose a song in the Piterfy app.'));
     text('album', track?.album || '');
     if ((track?.cover || '') !== coverURL) {
       coverURL = track?.cover || '';
@@ -171,15 +172,15 @@
     for (const [id, step] of [['previous-track', -1], ['next-track', 1]]) {
       $(id).setAttribute('aria-disabled', String(!playable || !canMove(track?.queueIndex, track?.queueLength, step)));
     }
-    text('play', track?.state === 'PAUSED' ? '▶  Odtwórz' : playable ? 'Ⅱ  Pauza' : 'Oczekiwanie');
+    text('play', track?.state === 'PAUSED' ? tr('▶  Odtwórz', '▶  Play') : playable ? tr('Ⅱ  Pauza', 'Ⅱ  Pause') : tr('Oczekiwanie', 'Waiting'));
     library?.update(track);
   }
 
   if (new URLSearchParams(root.location.search).get('preview') === '1') {
     library = root.PiterfyCastLibrary?.init(null);
-    const sample = { metadata: { title: 'Nocna panorama', artist: 'Piterfy Sessions',
-      albumName: 'W drodze', images: [{ url: new URL('cast-preview-art.svg', root.location.href).href }] } };
-    const titles = ['Nocna panorama', 'Światła miasta', 'Przed świtem'];
+    const sample = { metadata: { title: tr('Nocna panorama', 'Night Skyline'), artist: 'Piterfy Sessions',
+      albumName: tr('W drodze', 'On the Road'), images: [{ url: new URL('cast-preview-art.svg', root.location.href).href }] } };
+    const titles = [tr('Nocna panorama', 'Night Skyline'), tr('Światła miasta', 'City Lights'), tr('Przed świtem', 'Before Dawn')];
     let state = 'PLAYING', time = 92, index = 0;
     const update = () => {
       sample.metadata.title = titles[index];
@@ -194,7 +195,7 @@
     };
     $('previous-track').onclick = () => move(-1);
     $('next-track').onclick = () => move(1);
-    $('hint').textContent = 'Podgląd · przykładowy utwór, bez przesyłania dźwięku';
+    $('hint').textContent = tr('Podgląd · przykładowy utwór, bez przesyłania dźwięku', 'Preview · sample song, no sound is cast');
     $('play').onclick = () => { state = state === 'PLAYING' ? 'PAUSED' : 'PLAYING'; update(); };
     $('rewind').onclick = () => { time = Math.max(0, time - 15); update(); };
     $('forward').onclick = () => { time = Math.min(246, time + 15); update(); };
@@ -212,12 +213,12 @@
       track.queueIndex = queue?.getCurrentItemIndex();
       track.queueLength = queue?.getItems().length;
     }
-    draw(track, playbackError ? 'Nie udało się odtworzyć. Wybierz utwór ponownie na telefonie.' : '');
+    draw(track, playbackError ? tr('Nie udało się odtworzyć. Wybierz utwór ponownie na telefonie.', 'Could not play this. Choose the song again on your phone.') : '');
   }
 
   const sdk = doc.createElement('script');
   sdk.src = 'https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js';
-  sdk.onerror = () => text('state', 'Nie udało się uruchomić Google Cast.');
+  sdk.onerror = () => text('state', tr('Nie udało się uruchomić Google Cast.', 'Could not start Google Cast.'));
   sdk.onload = () => {
     const framework = root.cast.framework, context = framework.CastReceiverContext.getInstance();
     library = root.PiterfyCastLibrary?.init(context);

@@ -13,6 +13,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PiterfyWhyCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const MAX_REASON = 140;
   const REMEMBER_CAP = 200;
   const MANAGED = ['discovery', 'chart', 'game'];
@@ -27,13 +28,13 @@
     const seed = (info && info.seed) || {}, song = (info && info.song) || {};
     const artist = clean(seed.artist, 60), title = clean(seed.title, 80);
     const own = clean(song.genre, 40).toLowerCase();
-    if (kind === 'artist') return artist ? 'Podobne do: ' + artist + (own ? ' · ' + own : '') : '';
-    if (kind === 'track') return artist && title ? 'Podobne do: ' + artist + ' — ' + title : artist ? 'Podobne do: ' + artist : '';
+    if (kind === 'artist') return artist ? tr('Podobne do: ', 'Similar to: ') + artist + (own ? ' · ' + own : '') : '';
+    if (kind === 'track') return artist && title ? tr('Podobne do: ', 'Similar to: ') + artist + ' — ' + title : artist ? tr('Podobne do: ', 'Similar to: ') + artist : '';
     if (kind === 'genre') {
       const genre = clean(seed.genre || song.genre, 40).toLowerCase();
-      return genre ? 'Ten sam gatunek: ' + genre : '';
+      return genre ? tr('Ten sam gatunek: ', 'Same genre: ') + genre : '';
     }
-    if (kind === 'random') return 'Z Twojej biblioteki — coś nowego dla Ciebie';
+    if (kind === 'random') return tr('Z Twojej biblioteki — coś nowego dla Ciebie', 'From your library — something new for you');
     return '';
   }
 

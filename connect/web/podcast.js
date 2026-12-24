@@ -15,12 +15,13 @@
  * Wszystko jest ciche przy błędach i działa też w trybie Lite (zwykłe duże przyciski, bez animacji). */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyListen) return;
   const core = window.PiterfyPodcastCore;
   if (!core) return;
   const root = document.documentElement;
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr('. Spróbuj ponownie.', '. Try again.')));
   const write = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (_) { /* bez zapisu działa do odświeżenia */ } };
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const store = () => { try { return window.PiterfyLibrary && window.PiterfyLibrary.store && window.PiterfyLibrary.store(); } catch (_) { return null; } };
@@ -49,7 +50,7 @@
     return s && typeof s.toast === 'function' ? s.toast(options) : null;
   }
   const buzz = (kind) => { const f = feel(); try { if (f && typeof f[kind] === 'function') f[kind](); } catch (_) { /* bez haptyki */ } };
-  const plural = (n) => (n === 1 ? 'odcinek' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'odcinki' : 'odcinków');
+  const plural = (n) => tr(n === 1 ? 'odcinek' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'odcinki' : 'odcinków', n === 1 ? 'episode' : 'episodes');
 
   // ── kolejka „Do posłuchania” (localStorage per login) ───────────────────────
   const QKEY = () => 'pf-listen:' + read('username');
@@ -73,7 +74,7 @@
     const plan = core.playPlan(queue, startId);
     if (!plan) return false;
     const lib = window.PiterfyLibrary;
-    if (!lib || !lib.play) throw new Error('Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.');
+    if (!lib || !lib.play) throw new Error(tr('Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.', 'The player is not ready yet — try again in a moment.'));
     await lib.play(plan.ids.map((id) => ({ id })), plan.index);
     return true;
   }
@@ -172,22 +173,22 @@
     node.className = 'pf-pod';
     node.setAttribute('data-host', key);
     node.setAttribute('role', 'group');
-    node.setAttribute('aria-label', 'Odtwarzanie podcastu');
+    node.setAttribute('aria-label', tr('Odtwarzanie podcastu', 'Podcast playback'));
     const speed = document.createElement('span');
     speed.className = 'pf-pod-speed';
-    button(speed, '−', { 'data-pod': 'slower', 'aria-label': 'Wolniej', class: 'pf-pod-btn' });
+    button(speed, '−', { 'data-pod': 'slower', 'aria-label': tr('Wolniej', 'Slower'), class: 'pf-pod-btn' });
     const rate = document.createElement('output');
     rate.className = 'pf-pod-rate';
     rate.setAttribute('aria-live', 'polite');
     speed.append(rate);
-    button(speed, '+', { 'data-pod': 'faster', 'aria-label': 'Szybciej', class: 'pf-pod-btn' });
+    button(speed, '+', { 'data-pod': 'faster', 'aria-label': tr('Szybciej', 'Faster'), class: 'pf-pod-btn' });
     const presets = document.createElement('span');
     presets.className = 'pf-pod-presets';
     for (const preset of core.PRESETS) button(presets, core.speedLabel(preset), { 'data-pod': 'preset', 'data-v': String(preset), class: 'pf-pod-btn pf-pod-preset' });
     const lists = document.createElement('span');
     lists.className = 'pf-pod-lists';
-    button(lists, '＋ Następny odcinek', { 'data-pod': 'next-episode', class: 'pf-pod-btn' });
-    button(lists, 'Do posłuchania', { 'data-pod': 'open', class: 'pf-pod-btn pf-pod-open' });
+    button(lists, tr('＋ Następny odcinek', '＋ Next episode'), { 'data-pod': 'next-episode', class: 'pf-pod-btn' });
+    button(lists, tr('Do posłuchania', 'Listen later'), { 'data-pod': 'open', class: 'pf-pod-btn pf-pod-open' });
     node.append(speed, presets, lists);
     return node;
   }
@@ -210,7 +211,7 @@
         node.setAttribute('data-sig', sig);
         node.querySelector('.pf-pod-rate').textContent = core.speedLabel(rate);
         node.querySelectorAll('.pf-pod-preset').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(Number(b.getAttribute('data-v')) - rate) < 0.001)));
-        node.querySelector('.pf-pod-open').textContent = 'Do posłuchania' + (queue.length ? ' (' + queue.length + ')' : '');
+        node.querySelector('.pf-pod-open').textContent = tr('Do posłuchania', 'Listen later') + (queue.length ? ' (' + queue.length + ')' : '');
       }
     }
   }
@@ -222,17 +223,17 @@
     try {
       const res = await subsonic('getAlbum', { id: song.albumId });
       const picks = core.nextEpisodes((res.album && res.album.song) || [], song.id, 1);
-      if (!picks.length) { notify({ text: 'Brak kolejnych nieodsłuchanych odcinków tej audycji.', ms: 4000 }); return; }
+      if (!picks.length) { notify({ text: tr('Brak kolejnych nieodsłuchanych odcinków tej audycji.', 'This show has no more unplayed episodes.'), ms: 4000 }); return; }
       const added = addEpisodes(picks);
       buzz(added ? 'success' : 'tick');
       const first = picks[0];
       notify({
-        text: added ? 'Dodano do „Do posłuchania”: ' + (first.title || 'odcinek') : 'Ten odcinek jest już na liście.',
-        action: added ? 'Cofnij' : '',
+        text: added ? tr('Dodano do „Do posłuchania”: ', 'Added to “Listen later”: ') + (first.title || tr('odcinek', 'episode')) : tr('Ten odcinek jest już na liście.', 'This episode is already on the list.'),
+        action: added ? tr('Cofnij', 'Undo') : '',
         onAction: () => { queue = core.remove(queue, first.id); save(); },
       });
     } catch (e) {
-      notify({ text: failText(e, 'Nie udało się pobrać odcinków audycji', false), ms: 4000 });
+      notify({ text: failText(e, tr('Nie udało się pobrać odcinków audycji', 'Could not load the episodes of this show'), false), ms: 4000 });
     } finally { if (btn) btn.disabled = false; }
   }
 
@@ -260,7 +261,7 @@
     if (!queue.length) {
       const empty = document.createElement('p');
       empty.className = 'pf-listen-empty';
-      empty.textContent = 'Lista jest pusta. Dodaj odcinki poniżej albo przyciskiem „＋ Następny odcinek” podczas słuchania.';
+      empty.textContent = tr('Lista jest pusta. Dodaj odcinki poniżej albo przyciskiem „＋ Następny odcinek” podczas słuchania.', 'The list is empty. Add episodes below or with the “＋ Next episode” button while listening.');
       list.append(empty);
     }
     queue.forEach((item, index) => {
@@ -275,19 +276,19 @@
       info.append(title, show);
       const actions = document.createElement('div');
       actions.className = 'pf-listen-actions';
-      const play = button(actions, '▶ Zagraj od tego', { class: 'pf-listen-btn' });
-      play.addEventListener('click', () => { say('Włączam…'); playFrom(item.id).then(() => dialog.close()).catch((e) => say(failText(e, 'Nie udało się odtworzyć'))); });
-      const up = button(actions, '↑', { class: 'pf-listen-btn', 'aria-label': 'Przesuń wyżej: ' + item.title });
+      const play = button(actions, tr('▶ Zagraj od tego', '▶ Play from here'), { class: 'pf-listen-btn' });
+      play.addEventListener('click', () => { say(tr('Włączam…', 'Starting…')); playFrom(item.id).then(() => dialog.close()).catch((e) => say(failText(e, tr('Nie udało się odtworzyć', 'Could not play this')))); });
+      const up = button(actions, '↑', { class: 'pf-listen-btn', 'aria-label': tr('Przesuń wyżej: ', 'Move up: ') + item.title });
       up.disabled = index === 0;
       up.addEventListener('click', () => { queue = core.move(queue, item.id, -1); save(); renderList(); });
-      const down = button(actions, '↓', { class: 'pf-listen-btn', 'aria-label': 'Przesuń niżej: ' + item.title });
+      const down = button(actions, '↓', { class: 'pf-listen-btn', 'aria-label': tr('Przesuń niżej: ', 'Move down: ') + item.title });
       down.disabled = index === queue.length - 1;
       down.addEventListener('click', () => { queue = core.move(queue, item.id, 1); save(); renderList(); });
-      const del = button(actions, 'Usuń', { class: 'pf-listen-btn' });
+      const del = button(actions, tr('Usuń', 'Remove'), { class: 'pf-listen-btn' });
       del.addEventListener('click', () => {
         const before = queue;
         queue = core.remove(queue, item.id); save(); renderList();
-        notify({ text: 'Usunięto z „Do posłuchania”.', action: 'Cofnij', onAction: () => { queue = before; save(); renderList(); } });
+        notify({ text: tr('Usunięto z „Do posłuchania”.', 'Removed from “Listen later”.'), action: tr('Cofnij', 'Undo'), onAction: () => { queue = before; save(); renderList(); } });
       });
       row.append(info, actions);
       list.append(row);
@@ -311,15 +312,15 @@
 
   function renderEpisodes(box, songs) {
     box.replaceChildren();
-    if (!songs.length) { const p = document.createElement('p'); p.className = 'pf-listen-empty'; p.textContent = 'Brak odcinków.'; box.append(p); return; }
+    if (!songs.length) { const p = document.createElement('p'); p.className = 'pf-listen-empty'; p.textContent = tr('Brak odcinków.', 'No episodes.'); box.append(p); return; }
     const unplayed = core.allUnplayed(songs);
     if (unplayed.length) {
-      const all = button(box, 'Dodaj wszystkie nieodsłuchane (' + unplayed.length + ')', { class: 'pf-listen-btn pf-listen-wide' });
+      const all = button(box, tr('Dodaj wszystkie nieodsłuchane (', 'Add all unplayed (') + unplayed.length + ')', { class: 'pf-listen-btn pf-listen-wide' });
       all.addEventListener('click', () => {
         const before = queue, added = addEpisodes(unplayed);
-        say(added ? 'Dodano ' + added + ' ' + plural(added) + '.' : 'Wszystkie są już na liście.');
+        say(added ? tr('Dodano ', 'Added ') + added + ' ' + plural(added) + '.' : tr('Wszystkie są już na liście.', 'They are all on the list already.'));
         renderList(); renderEpisodes(box, songs);
-        if (added) notify({ text: 'Dodano ' + added + ' ' + plural(added) + ' do „Do posłuchania”.', action: 'Cofnij', onAction: () => { queue = before; save(); renderList(); } });
+        if (added) notify({ text: tr('Dodano ', 'Added ') + added + ' ' + plural(added) + tr(' do „Do posłuchania”.', ' to “Listen later”.'), action: tr('Cofnij', 'Undo'), onAction: () => { queue = before; save(); renderList(); } });
       });
     }
     for (const song of core.newest(songs, 15)) {
@@ -328,17 +329,17 @@
       const info = document.createElement('div');
       info.className = 'pf-listen-info';
       const title = document.createElement('strong');
-      title.textContent = song.title || 'Odcinek';
+      title.textContent = song.title || tr('Odcinek', 'Episode');
       const sub = document.createElement('span');
-      sub.textContent = Number(song.playCount) > 0 ? 'odsłuchany' : 'nieodsłuchany';
+      sub.textContent = Number(song.playCount) > 0 ? tr('odsłuchany', 'played') : tr('nieodsłuchany', 'unplayed');
       info.append(title, sub);
       const actions = document.createElement('div');
       actions.className = 'pf-listen-actions';
       const queued = queue.some((x) => x.id === song.id);
-      const add = button(actions, queued ? 'Na liście' : '＋ Dodaj', { class: 'pf-listen-btn' });
+      const add = button(actions, queued ? tr('Na liście', 'On the list') : tr('＋ Dodaj', '＋ Add'), { class: 'pf-listen-btn' });
       add.disabled = queued;
       add.addEventListener('click', () => {
-        if (addEpisodes([song])) { add.textContent = 'Na liście'; add.disabled = true; renderList(); say('Dodano: ' + (song.title || 'odcinek')); }
+        if (addEpisodes([song])) { add.textContent = tr('Na liście', 'On the list'); add.disabled = true; renderList(); say(tr('Dodano: ', 'Added: ') + (song.title || tr('odcinek', 'episode'))); }
       });
       row.append(info, actions);
       box.append(row);
@@ -351,28 +352,28 @@
     load();
     dialog = document.createElement('dialog');
     dialog.className = 'pf-library-dialog pf-listen-dialog';
-    dialog.setAttribute('aria-label', 'Do posłuchania');
+    dialog.setAttribute('aria-label', tr('Do posłuchania', 'Listen later'));
     const head = document.createElement('header');
     head.className = 'pf-library-heading';
     const h = document.createElement('h2');
-    h.textContent = 'Do posłuchania';
+    h.textContent = tr('Do posłuchania', 'Listen later');
     head.append(h);
-    const close = button(head, 'Zamknij', { class: 'pf-listen-btn' });
+    const close = button(head, tr('Zamknij', 'Close'), { class: 'pf-listen-btn' });
     close.addEventListener('click', () => dialog.close());
     dialog.append(head);
     const intro = document.createElement('p');
     intro.className = 'pf-listen-note';
-    intro.innerHTML = '<span class="pf-listen-count"></span> · jedna lista odcinków ze wszystkich audycji; zagrane znikają.';
+    intro.innerHTML = '<span class="pf-listen-count"></span>' + tr(' · jedna lista odcinków ze wszystkich audycji; zagrane znikają.', ' · one list of episodes from all shows; played ones disappear.');
     dialog.append(intro);
     const bar = document.createElement('div');
     bar.className = 'pf-listen-actions pf-listen-bar';
-    const playAll = button(bar, '▶ Odtwarzaj listę', { 'data-listen': 'play', class: 'pf-listen-btn' });
-    playAll.addEventListener('click', () => { say('Włączam…'); playFrom(queue[0] && queue[0].id).then(() => dialog.close()).catch((e) => say(failText(e, 'Nie udało się odtworzyć'))); });
-    const clear = button(bar, 'Wyczyść listę', { 'data-listen': 'clear', class: 'pf-listen-btn' });
+    const playAll = button(bar, tr('▶ Odtwarzaj listę', '▶ Play the list'), { 'data-listen': 'play', class: 'pf-listen-btn' });
+    playAll.addEventListener('click', () => { say(tr('Włączam…', 'Starting…')); playFrom(queue[0] && queue[0].id).then(() => dialog.close()).catch((e) => say(failText(e, tr('Nie udało się odtworzyć', 'Could not play this')))); });
+    const clear = button(bar, tr('Wyczyść listę', 'Clear the list'), { 'data-listen': 'clear', class: 'pf-listen-btn' });
     clear.addEventListener('click', () => {
       const before = queue;
       queue = []; save(); renderList();
-      notify({ text: 'Wyczyszczono „Do posłuchania”.', action: 'Cofnij', onAction: () => { queue = before; save(); renderList(); } });
+      notify({ text: tr('Wyczyszczono „Do posłuchania”.', '“Listen later” cleared.'), action: tr('Cofnij', 'Undo'), onAction: () => { queue = before; save(); renderList(); } });
     });
     dialog.append(bar);
     const list = document.createElement('div');
@@ -382,15 +383,15 @@
     const add = document.createElement('section');
     add.className = 'pf-listen-add';
     const addTitle = document.createElement('h3');
-    addTitle.textContent = 'Dodaj odcinki';
+    addTitle.textContent = tr('Dodaj odcinki', 'Add episodes');
     add.append(addTitle);
     const pick = document.createElement('select');
     pick.className = 'pf-listen-select';
-    pick.setAttribute('aria-label', 'Audycja');
+    pick.setAttribute('aria-label', tr('Audycja', 'Show'));
     pick.disabled = true;
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = 'Wczytuję audycje…';
+    placeholder.textContent = tr('Wczytuję audycje…', 'Loading shows…');
     pick.append(placeholder);
     add.append(pick);
     const episodes = document.createElement('div');
@@ -405,19 +406,19 @@
     pick.addEventListener('change', () => {
       episodes.replaceChildren();
       if (!pick.value) return;
-      say('Pobieram odcinki…');
+      say(tr('Pobieram odcinki…', 'Loading episodes…'));
       subsonic('getAlbum', { id: pick.value }).then((res) => { say(''); renderEpisodes(episodes, (res.album && res.album.song) || []); })
-        .catch((e) => say(failText(e, 'Nie udało się pobrać odcinków', false)));
+        .catch((e) => say(failText(e, tr('Nie udało się pobrać odcinków', 'Could not load the episodes'), false)));
     });
     loadShows().then((list2) => {
       pick.replaceChildren();
       const first = document.createElement('option');
       first.value = '';
-      first.textContent = list2.length ? 'Wybierz audycję…' : 'Nie znaleziono audycji';
+      first.textContent = list2.length ? tr('Wybierz audycję…', 'Choose a show…') : tr('Nie znaleziono audycji', 'No shows found');
       pick.append(first);
       for (const show of list2) { const o = document.createElement('option'); o.value = show.id; o.textContent = show.name + (show.songCount ? ' (' + show.songCount + ')' : ''); pick.append(o); }
       pick.disabled = !list2.length;
-    }).catch((e) => { placeholder.textContent = failText(e, 'Nie udało się wczytać audycji', false); });
+    }).catch((e) => { placeholder.textContent = failText(e, tr('Nie udało się wczytać audycji', 'Could not load the shows'), false); });
 
     dialog.addEventListener('close', () => { dialog.remove(); dialog = null; statusNode = null; });
     document.body.append(dialog);
@@ -433,13 +434,13 @@
     const head = document.createElement('div');
     head.className = 'pf-listen-card-head';
     const h = document.createElement('h2');
-    h.textContent = 'Do posłuchania' + (queue.length ? ' (' + queue.length + ')' : '');
+    h.textContent = tr('Do posłuchania', 'Listen later') + (queue.length ? ' (' + queue.length + ')' : '');
     head.append(h);
-    const open = button(head, queue.length ? 'Otwórz listę' : 'Dodaj odcinki', { class: 'pf-listen-btn' });
+    const open = button(head, queue.length ? tr('Otwórz listę', 'Open the list') : tr('Dodaj odcinki', 'Add episodes'), { class: 'pf-listen-btn' });
     open.addEventListener('click', openPanel);
     if (queue.length) {
-      const play = button(head, '▶ Odtwarzaj', { class: 'pf-listen-btn' });
-      play.addEventListener('click', () => { playFrom(queue[0].id).catch((e) => notify({ text: failText(e, 'Nie udało się odtworzyć'), ms: 4000 })); });
+      const play = button(head, tr('▶ Odtwarzaj', '▶ Play'), { class: 'pf-listen-btn' });
+      play.addEventListener('click', () => { playFrom(queue[0].id).catch((e) => notify({ text: failText(e, tr('Nie udało się odtworzyć', 'Could not play this')), ms: 4000 })); });
     }
     box.append(head);
     if (queue.length) {
@@ -458,7 +459,7 @@
     } else {
       const p = document.createElement('p');
       p.className = 'pf-listen-note';
-      p.textContent = 'Jedna lista odcinków ze wszystkich audycji. Zagrane znikają, a kolejne grają same.';
+      p.textContent = tr('Jedna lista odcinków ze wszystkich audycji. Zagrane znikają, a kolejne grają same.', 'One list of episodes from all shows. Played ones disappear and the next ones start on their own.');
       box.append(p);
     }
     slot.append(box);

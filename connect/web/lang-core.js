@@ -14,6 +14,7 @@
   else root.PiterfyLangCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const MODE_KEY = 'pf-lang-mode';
   const MAX_WORD = 60, MAX_TEXT = 600, MAX_ITEMS = 2000, MAX_ALTERNATIVES = 6;
@@ -207,10 +208,10 @@
 
   // oceny: Znów / Trudne / Dobrze / Łatwe → 0 / 3 / 4 / 5
   const GRADES = [
-    { key: 'again', label: 'Znów', grade: 0 },
-    { key: 'hard', label: 'Trudne', grade: 3 },
-    { key: 'good', label: 'Dobrze', grade: 4 },
-    { key: 'easy', label: 'Łatwe', grade: 5 },
+    { key: 'again', label: tr('Znów', 'Again'), grade: 0 },
+    { key: 'hard', label: tr('Trudne', 'Hard'), grade: 3 },
+    { key: 'good', label: tr('Dobrze', 'Good'), grade: 4 },
+    { key: 'easy', label: tr('Łatwe', 'Easy'), grade: 5 },
   ];
   function gradeValue(input) {
     const found = GRADES.find((g) => g.key === input || g.label === input || g.grade === input);
@@ -281,7 +282,7 @@
   function loopLabel(state) {
     if (!state || !state.region) return '';
     const r = state.region;
-    return 'Pętla: ' + (r.kind === 'chapter' ? 'rozdział' : 'zdanie') + ' ' + r.n + ' ×' + state.plays;
+    return tr('Pętla: ', 'Loop: ') + (r.kind === 'chapter' ? tr('rozdział', 'chapter') : tr('zdanie', 'sentence')) + ' ' + r.n + ' ×' + state.plays;
   }
 
   /** Odcinek na wynik wyszukiwania/odtwarzania zdania: argumenty PiterfyLibrary.play (2 s przed zdaniem). */

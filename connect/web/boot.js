@@ -11,7 +11,10 @@
   var root = document.documentElement;
   if (window.__pfBootDone || root.hasAttribute("data-pf-boot")) return;
 
-  var self = document.currentScript, bootVersion = ((self && self.src.match(/[?&]v=([^&]+)/)) || [])[1] || "";
+  var self = document.currentScript, bootVersion = encodeURIComponent(((self && self.src.match(/[?&]v=([^&]+)/)) || [])[1] || "");
+
+  // Język (i18n.js, ~5 KB): musi być przed wszystkimi modułami, bo teksty czytają tr(…) przy ładowaniu. Także w trybie Lite.
+  try { document.write('<script src="/piterfy-ui/i18n.js?v=' + bootVersion + '"><\/script>'); } catch (e) { /* bez tego pliku strona zostaje po polsku */ }
 
   // Zgodność ze starym Safari (iPad mini 4 i inne z Safari 15): brakujące funkcje (AbortSignal.timeout, Object.hasOwn, Array.at,
   // crypto.randomUUID) dopisuje compat-core.js, ładowany synchronicznie przed resztą — tylko gdy czegoś brakuje. Bez tego pierwszy

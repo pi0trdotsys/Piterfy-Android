@@ -10,9 +10,10 @@
   else root.PiterfyTranscriptCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const MAX_SEGMENTS = 4000, MAX_TEXT = 2000, MAX_RESULTS = 30, MIN_QUERY = 2;
-  const SPECIAL = { 'ł': 'l', 'Ł': 'l', 'đ': 'd', 'Đ': 'd', 'ø': 'o', 'Ø': 'o', 'ß': 'ss', 'æ': 'ae', 'Æ': 'ae', 'œ': 'oe', 'Œ': 'oe', 'ı': 'i' };
+  const SPECIAL = { /* i18n:ok (zamiana liter do porównań) */ 'ł': 'l', /* i18n:ok (zamiana liter do porównań) */ 'Ł': 'l', 'đ': 'd', 'Đ': 'd', 'ø': 'o', 'Ø': 'o', 'ß': 'ss', 'æ': 'ae', 'Æ': 'ae', 'œ': 'oe', 'Œ': 'oe', 'ı': 'i' };
 
   const finite = (v) => (v === null || v === undefined || v === '' ? null : (Number.isFinite(Number(v)) ? Number(v) : null));
 
@@ -159,7 +160,7 @@
       const snippet = String(r.snippet == null ? '' : r.snippet).replace(/\s+/g, ' ').trim().slice(0, 400);
       if (!snippet) continue;
       const s = finite(r.s);
-      out.push({ id: String(r.id), title: String(r.title || 'Odcinek').slice(0, 160), show: String(r.show || '').slice(0, 120), s: s !== null && s >= 0 ? s : null, snippet });
+      out.push({ id: String(r.id), title: String(r.title || tr('Odcinek', 'Episode')).slice(0, 160), show: String(r.show || '').slice(0, 120), s: s !== null && s >= 0 ? s : null, snippet });
       if (out.length >= MAX_RESULTS) break;
     }
     return out;

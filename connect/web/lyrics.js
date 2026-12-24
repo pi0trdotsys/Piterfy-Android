@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.piterfyLyricsLoaded) return;
   window.piterfyLyricsLoaded = true;
   const timing = window.PiterfyLyricsTiming;
@@ -10,7 +11,7 @@
   const reduced = (() => { try { return localStorage.getItem("pf-calm") === "1"; } catch (e) { return false; } })();
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const account = () => localStorage.getItem('username') || '';
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr('. Spróbuj ponownie.', '. Try again.')));
   function current() {
     const bridged = window.PiterfyPlayback?.current();
     if (bridged) return bridged;
@@ -33,8 +34,8 @@
   }
   function controls() {
     followButton.hidden = correctionButton.hidden = !data?.synced;
-    followButton.textContent = follow ? 'Śledzenie włączone' : 'Wróć do tekstu';
-    correctionButton.textContent = 'Synchronizacja ' + (correction / 1000).toLocaleString('pl', {signDisplay:'always', minimumFractionDigits:1}) + ' s';
+    followButton.textContent = follow ? tr('Śledzenie włączone', 'Auto-scroll on') : tr('Wróć do tekstu', 'Back to current line');
+    correctionButton.textContent = tr('Synchronizacja ', 'Sync ') + (correction / 1000).toLocaleString(tr('pl', 'en-GB'), {signDisplay:'always', minimumFractionDigits:1}) + ' s';
   }
   // ── styl Apple Music: aktywna linia duża, dalsze mniejsze, przygaszone i rozmyte; karaoke wypełnia aktywną linię ──
   let anchorPos = 0, anchorAt = 0, playing = false, karaokeFrame = 0, spring = { raf: 0, pos: 0, vel: 0, target: 0 };
@@ -99,7 +100,7 @@
   }
   // ── tłumaczenie obok oryginału (POST /piterfy-api/translate; serwer cache'uje wynik) ──
   const translateOn = () => { try { return localStorage.getItem('pf-lyrics-translate') === '1'; } catch (_) { return false; } };
-  function showNote(text) { transNote = text; status.textContent = (data?.status || '') + (text ? ' · ' + text : ''); }
+  function showNote(text) { transNote = text; status.textContent = (timing.statusLabel(data?.status) || '') + (text ? ' · ' + text : ''); }
   function applyTranslation() {
     [...content.children].forEach((line, i) => {
       line.querySelector('.pf-lyric-tr')?.remove();
@@ -110,7 +111,7 @@
   function translationControls() {
     translateButton.hidden = !data;
     translateButton.setAttribute('aria-pressed', translateOn() ? 'true' : 'false');
-    translateButton.textContent = translateButton.classList.contains('busy') ? 'Tłumaczę…' : 'Tłumaczenie';
+    translateButton.textContent = translateButton.classList.contains('busy') ? tr('Tłumaczę…', 'Translating…') : tr('Tłumaczenie', 'Polish translation');
   }
   async function ensureTranslation() {
     translationControls();
@@ -128,13 +129,13 @@
       if (!response.ok) { const err = Error('http'); err.status = response.status; throw err; }
       const result = await response.json();
       if (mine !== transRequest || mineKey !== key) return;
-      if (result.skipped) { translateButton.disabled = true; translateButton.title = 'Tekst jest już po polsku'; showNote('Tekst jest już po polsku'); return; }
+      if (result.skipped) { translateButton.disabled = true; translateButton.title = tr('Tekst jest już po polsku', 'The lyrics are already in Polish'); showNote(tr('Tekst jest już po polsku', 'The lyrics are already in Polish')); return; }
       if (!Array.isArray(result.lines) || result.lines.length !== data.lines.length) throw Error('format');
       trans = result.lines; showNote(''); applyTranslation();
     } catch (e) {
       if (mine !== transRequest || mineKey !== key || e.name === 'AbortError' && !dialog.open) return;
       translateButton.disabled = true;
-      const message = e.status === 503 ? 'Tłumaczenia nie są skonfigurowane na serwerze' : 'Tłumaczenie chwilowo niedostępne';
+      const message = e.status === 503 ? tr('Tłumaczenia nie są skonfigurowane na serwerze', 'Translations are not set up on the server') : tr('Tłumaczenie chwilowo niedostępne', 'Translation temporarily unavailable');
       translateButton.title = message; showNote(message);
     } finally { clearTimeout(timeout); translateButton.classList.remove('busy'); translationControls(); }
   }
@@ -179,10 +180,10 @@
     quote.lines.forEach((line, i) => ctx.fillText(line, P, y + quote.size * 1.05 + i * quote.size * 1.22));
     y += quote.height + 36; ctx.shadowBlur = 0;
     if (hasTr) {
-      const tr = timing.fitCard(translation, (size, t) => { ctx.font = '600 ' + size + 'px ' + FONT; return ctx.measureText(t).width; },
+      const fitted = timing.fitCard(translation, (size, t) => { ctx.font = '600 ' + size + 'px ' + FONT; return ctx.measureText(t).width; },
         { width, height: Math.max(120, area.bottom - y), max: Math.round(quote.size * 0.55), min: 32, lineHeight: 1.3 });
-      ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = '600 ' + tr.size + 'px ' + FONT;
-      tr.lines.forEach((line, i) => ctx.fillText(line, P, y + tr.size * 1.0 + i * tr.size * 1.3));
+      ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = '600 ' + fitted.size + 'px ' + FONT;
+      fitted.lines.forEach((line, i) => ctx.fillText(line, P, y + fitted.size * 1.0 + i * fitted.size * 1.3));
     }
     // stopka: okładka, tytuł, wykonawca i znak Piterfy
     const base = H - P - 150;
@@ -210,25 +211,25 @@
   }
   async function shareLine() {
     const i = selectedLine(), text = i >= 0 ? (data.lines[i]?.value || '').trim() : '';
-    if (!text) { showNote(data?.synced ? 'Włącz utwór, aby wybrać linijkę' : 'Kliknij linijkę, którą chcesz udostępnić'); return; }
+    if (!text) { showNote(data?.synced ? tr('Włącz utwór, aby wybrać linijkę', 'Play the song to pick a line') : tr('Kliknij linijkę, którą chcesz udostępnić', 'Click the line you want to share')); return; }
     shareButton.classList.add('busy');
     try {
       const blob = await renderCard({ text, translation: translateOn() && trans ? trans[i] : '', title: info.title, artist: info.artist, coverId: track?.cover || track?.id });
       if (!blob) throw Error('canvas');
-      const file = new File([blob], 'piterfy-linijka.png', { type: 'image/png' });
+      const file = new File([blob], tr('piterfy-linijka.png', 'piterfy-lyric.png'), { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: info.title || 'Piterfy' }).catch(() => {}); }
       else {
         const url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       }
       showNote('');
-    } catch (e) { showNote('Nie udało się przygotować karty'); }
+    } catch (e) { showNote(tr('Nie udało się przygotować karty', 'Could not create the card')); }
     finally { shareButton.classList.remove('busy'); }
   }
 
   function render(result) {
     data = result; active = -2; picked = -1; content.replaceChildren();
-    status.textContent = result.status;
+    status.textContent = timing.statusLabel(result.status);
     result.lines.forEach(line => {
       const el = node(result.synced ? 'button' : 'p', '', content, 'pf-lyric-line');
       node('span', line.value.trim() || '♪', el, 'pf-lyric-text');
@@ -248,9 +249,9 @@
     const response = await fetch(url, { signal, credentials: local ? 'same-origin' : 'omit',
       headers: local ? {'X-ND-Authorization':'Bearer ' + localStorage.getItem('token')} : {} });
     if (response.status === 404 && !local) return null;
-    if (!response.ok) throw Error('Nie udało się pobrać tekstu.');
+    if (!response.ok) throw Error(tr('Nie udało się pobrać tekstu.', 'Could not load the lyrics.'));
     const text = await response.text();
-    if (text.length > 500000) throw Error('Tekst jest zbyt duży.');
+    if (text.length > 500000) throw Error(tr('Tekst jest zbyt duży.', 'The lyrics are too long.'));
     return JSON.parse(text);
   }
   async function load(song, refresh = false) {
@@ -260,7 +261,7 @@
     const timeout = setTimeout(() => controller.abort(), 18000);
     data = null; active = -2; picked = -1; follow = true; content.replaceChildren(); controls(); retryButton.hidden = true;
     trans = null; transNote = ''; transRequest++; transAbort?.abort(); translateButton.disabled = false; translateButton.title = ''; translateButton.classList.remove('busy'); translationControls();
-    status.textContent = 'Szukam tekstu…'; title.textContent = song.title || 'Tekst utworu';
+    status.textContent = tr('Szukam tekstu…', 'Looking for lyrics…'); title.textContent = song.title || tr('Tekst utworu', 'Lyrics');
     correction = Number(localStorage.getItem(cacheKey + ':offset')) || 0;
     try {
       let cached;
@@ -271,29 +272,29 @@
       title.textContent = [record.title, record.artist].filter(Boolean).join(' · ');
       info = { title: record.title || info.title, artist: record.artist || info.artist };
       if (/podcasts?/i.test(record.genre || '') || /(^|\/)Podcasty\//.test(record.path || '')) {
-        status.textContent = 'To odcinek podcastu. Teksty są dostępne dla muzyki.' + (window.PiterfyTranscript ? ' Jeśli odcinek ma transkrypcję, otworzysz ją przyciskiem „☰ Transkrypcja”.' : ''); return;
+        status.textContent = tr('To odcinek podcastu. Teksty są dostępne dla muzyki.', 'This is a podcast episode. Lyrics are available for music.') + (window.PiterfyTranscript ? tr(' Jeśli odcinek ma transkrypcję, otworzysz ją przyciskiem „☰ Transkrypcja”.', ' If the episode has a transcript, open it with the “☰ Transcript” button.') : ''); return;
       }
       let embedded;
       try { embedded = typeof record.lyrics === 'string' ? JSON.parse(record.lyrics) : record.lyrics; } catch (_) { embedded = null; }
       let result = timing.structured(embedded);
-      if (result) result.status = 'Tekst z Twojej biblioteki';
+      if (result) result.status = /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ 'Tekst z Twojej biblioteki';
       if (!result) {
         if (!record.title || !record.artist || !record.duration || record.duration > 3600) {
-          status.textContent = 'Brak tekstu dla tego nagrania.'; return;
+          status.textContent = tr('Brak tekstu dla tego nagrania.', 'No lyrics for this recording.'); return;
         }
         const params = new URLSearchParams({track_name:record.title, artist_name:record.artist, album_name:record.album || '', duration:record.duration});
         const found = await json('https://lrclib.net/api/get?' + params, abort.signal);
         if (request !== generation || user !== account()) return;
         if (!found || !Number.isFinite(found.duration) || Math.abs(found.duration - record.duration) > 2) {
-          status.textContent = 'Nie znaleziono tekstu dla tej wersji utworu.'; retryButton.hidden = false; return;
+          status.textContent = tr('Nie znaleziono tekstu dla tej wersji utworu.', 'No lyrics found for this version of the song.'); retryButton.hidden = false; return;
         }
-        if (found.instrumental) { status.textContent = 'Utwór instrumentalny · LRCLIB'; return; }
+        if (found.instrumental) { status.textContent = tr('Utwór instrumentalny · LRCLIB', 'Instrumental song · LRCLIB'); return; }
         result = found.syncedLyrics ? timing.parse(found.syncedLyrics) : null;
         if (!result?.lines.length) {
-          if (!found.plainLyrics?.trim()) { status.textContent = 'Brak tekstu dla tego nagrania · LRCLIB'; return; }
+          if (!found.plainLyrics?.trim()) { status.textContent = tr('Brak tekstu dla tego nagrania · LRCLIB', 'No lyrics for this recording · LRCLIB'); return; }
           result = {synced:false, offset:0, lines:found.plainLyrics.split('\n').map(value => ({value}))};
         }
-        result.status = result.synced ? 'Tekst synchronizowany · LRCLIB' : 'Tekst bez synchronizacji · LRCLIB';
+        result.status = result.synced ? /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ 'Tekst synchronizowany · LRCLIB' : /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ 'Tekst bez synchronizacji · LRCLIB';
       }
       if (request !== generation || user !== account()) return;
       render(result);
@@ -303,7 +304,7 @@
         localStorage.setItem(cacheKey, JSON.stringify({...result, at:Date.now()}));
       } catch (_) { /* Storage may be full or disabled; lyrics still work. */ }
     } catch (e) {
-      if (request === generation && dialog.open) { status.textContent = failText(e, 'Nie udało się pobrać tekstu', false); retryButton.hidden = false; }
+      if (request === generation && dialog.open) { status.textContent = failText(e, tr('Nie udało się pobrać tekstu', 'Could not load the lyrics'), false); retryButton.hidden = false; }
     } finally { clearTimeout(timeout); }
   }
   function tick() {
@@ -313,7 +314,7 @@
     if (key !== nextKey) {
       key = nextKey; track = song; info = { title: song?.title || '', artist: song?.artist || '' };
       if (song) load(song);
-      else { generation++; abort?.abort(); data = null; content.replaceChildren(); title.textContent = 'Tekst utworu'; status.textContent = 'Włącz utwór, aby zobaczyć tekst.'; controls(); }
+      else { generation++; abort?.abort(); data = null; content.replaceChildren(); title.textContent = tr('Tekst utworu', 'Lyrics'); status.textContent = tr('Włącz utwór, aby zobaczyć tekst.', 'Play a song to see its lyrics.'); controls(); }
     }
     paint(); timer = setTimeout(tick, 200);
   }
@@ -321,20 +322,20 @@
     if (!document.body) { setTimeout(boot, 300); return; }
     const css = node('link', '', document.head); css.rel = 'stylesheet'; css.href = '/piterfy-ui/lyrics.css?v=1';
     const open = button('', document.getElementById('pf-dock-tools') || document.body, () => { dialog.showModal(); key = ''; tick(); }); open.id = 'pf-lyrics-button';
-    open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h9M4 16h6"/><path d="M17 18V9l4 2"/><circle cx="15" cy="18" r="2"/></svg><span>Tekst</span>'; open.title = 'Tekst utworu';
-    dialog = node('dialog', '', document.body); dialog.id = 'pf-lyrics-dialog'; dialog.setAttribute('aria-label', 'Tekst utworu');
-    const header = node('header', '', dialog); title = node('h2', 'Tekst utworu', header);
-    button('Zamknij', header, () => dialog.close());
+    open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h9M4 16h6"/><path d="M17 18V9l4 2"/><circle cx="15" cy="18" r="2"/></svg><span>' + tr('Tekst', 'Lyrics') + '</span>'; open.title = tr('Tekst utworu', 'Lyrics');
+    dialog = node('dialog', '', document.body); dialog.id = 'pf-lyrics-dialog'; dialog.setAttribute('aria-label', tr('Tekst utworu', 'Lyrics'));
+    const header = node('header', '', dialog); title = node('h2', tr('Tekst utworu', 'Lyrics'), header);
+    button(tr('Zamknij', 'Close'), header, () => dialog.close());
     status = node('p', '', dialog, 'pf-lyrics-source'); status.setAttribute('role', 'status');
     content = node('div', '', dialog, 'pf-lyrics-content');
     ['wheel','touchmove'].forEach(type => content.addEventListener(type, () => { follow = false; stopSpring(); controls(); }, {passive:true}));
     content.addEventListener('keydown', event => { if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].includes(event.key)) {follow=false; controls();} });
     const footer = node('footer', '', dialog);
-    followButton = button('Śledzenie włączone', footer, () => {follow=true; controls(); paint(true);});
-    correctionButton = button('Synchronizacja', footer, () => {
+    followButton = button(tr('Śledzenie włączone', 'Auto-scroll on'), footer, () => {follow=true; controls(); paint(true);});
+    correctionButton = button(tr('Synchronizacja', 'Sync'), footer, () => {
       const adjustmentKey = key;
       const correctionDialog = node('dialog', '', document.body, 'pf-lyrics-adjust');
-      node('h3', 'Dopasuj synchronizację', correctionDialog);
+      node('h3', tr('Dopasuj synchronizację', 'Adjust sync'), correctionDialog);
       const change = amount => {
         if (key === adjustmentKey && track) {
           correction = Math.max(-10000, Math.min(10000, amount));
@@ -343,20 +344,20 @@
         }
         correctionDialog.close();
       };
-      button('0,5 s wcześniej', correctionDialog, () => change(correction + 500));
-      button('0,5 s później', correctionDialog, () => change(correction - 500));
-      button('Wyzeruj', correctionDialog, () => change(0));
-      button('Zamknij', correctionDialog, () => correctionDialog.close());
+      button(tr('0,5 s wcześniej', '0.5 s earlier'), correctionDialog, () => change(correction + 500));
+      button(tr('0,5 s później', '0.5 s later'), correctionDialog, () => change(correction - 500));
+      button(tr('Wyzeruj', 'Reset'), correctionDialog, () => change(0));
+      button(tr('Zamknij', 'Close'), correctionDialog, () => correctionDialog.close());
       correctionDialog.addEventListener('close', () => correctionDialog.remove()); correctionDialog.showModal();
     });
-    translateButton = button('Tłumaczenie', footer, () => {
+    translateButton = button(tr('Tłumaczenie', 'Polish translation'), footer, () => {
       try { localStorage.setItem('pf-lyrics-translate', translateOn() ? '0' : '1'); } catch (_) { /* bez zapisu działa do zamknięcia */ }
       if (transNote && !translateButton.disabled) showNote('');
       ensureTranslation();
     });
     translateButton.hidden = true; translateButton.setAttribute('aria-pressed', 'false');
-    shareButton = button('Udostępnij linijkę', footer, shareLine);
-    retryButton = button('Spróbuj ponownie', footer, () => { if (track) load(track, true); }); retryButton.hidden = true;
+    shareButton = button(tr('Udostępnij linijkę', 'Share a line'), footer, shareLine);
+    retryButton = button(tr('Spróbuj ponownie', 'Try again'), footer, () => { if (track) load(track, true); }); retryButton.hidden = true;
     dialog.addEventListener('close', () => { clearTimeout(timer); cancelAnimationFrame(karaokeFrame); karaokeFrame = 0; stopSpring(); generation++; abort?.abort(); });
   }
   boot();

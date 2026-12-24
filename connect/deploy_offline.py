@@ -3,7 +3,7 @@ from pathlib import Path
 import datetime,re,shutil,subprocess
 root=Path('/home/user/piterfy-stack');stage=root/'discover/connectserver';ui=root/'discover/navidrome-ui'
 stamp=datetime.datetime.now().strftime('%Y%m%d-%H%M%S');backup=stage/('before-offline-'+stamp);backup.mkdir()
-names=('offline-core.js','offline-sync.js','offline-sw.js','offline.html','offline-player.js','media-kind-core.js')
+names=('i18n.js','offline-core.js','offline-sync.js','offline-sw.js','offline.html','offline-player.js','media-kind-core.js')
 main=ui/'piterfy.js';caddy=root/'Caddyfile'
 targets=[*(ui/n for n in names),main,caddy];existed={p:p.exists() for p in targets}
 for p in targets:

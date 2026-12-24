@@ -12,6 +12,7 @@
   else root.PiterfyHubCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const DAY = 86400000;
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -20,10 +21,10 @@
 
   // ── układ strony startowej ────────────────────────────────────────────────────────────────────────────────────────
   const SECTIONS = ['continue', 'episodes', 'mix', 'discover', 'more'];
-  const SECTION_LABELS = { continue: 'Kontynuuj', episodes: 'Nowe odcinki', mix: 'Miks dnia', discover: 'Odkrycia', more: 'Więcej' };
-  /** Tytuły półek Navidrome/Piterfy, które lądują w sekcji „Odkrycia” (reszta nieznanych półek idzie do „Więcej”). */
-  const DISCOVER_TITLES = ['Odkryte dla Ciebie', 'Świeże odkrycia', 'Nowości od Twoich artystów'];
-  const MIX_TITLE = 'Twoje miksy';
+  const SECTION_LABELS = { continue: tr('Kontynuuj', 'Continue'), episodes: tr('Nowe odcinki', 'New episodes'), mix: tr('Miks dnia', 'Mix of the day'), discover: tr('Odkrycia', 'Discoveries'), more: tr('Więcej', 'More') };
+  /** Tytuły półek (h2 z piterfy.js i radar.js, więc tłumaczenie musi być takie samo jak tam), które lądują w sekcji „Odkrycia” (reszta nieznanych półek idzie do „Więcej”). */
+  const DISCOVER_TITLES = [tr('Odkryte dla Ciebie', 'Discovered for you'), tr('Świeże odkrycia', 'Fresh discoveries'), tr('Nowości od Twoich artystów', 'New from your artists')];
+  const MIX_TITLE = tr('Twoje miksy', 'Your mixes');
 
   const defaultLayout = () => SECTIONS.map((id) => ({ id, on: true }));
 
@@ -159,7 +160,7 @@
   const DIGEST_DEFAULT = 45;
   const DIGEST_KEY = 'pf-digest-limit';
   const normalizeDigestLimit = (v) => { if (v == null || v === '') return DIGEST_DEFAULT; const n = Number(v); return Number.isFinite(n) && DIGEST_LIMITS.includes(n) ? n : DIGEST_DEFAULT; };
-  const digestLimitLabel = (n) => (n === 0 ? 'bez limitu' : n + ' min');
+  const digestLimitLabel = (n) => (n === 0 ? tr('bez limitu', 'no limit') : n + ' min');
 
   /**
    * Kolejka z nieodsłuchanych odcinków ULUBIONYCH audycji: po jednym na audycję (zaczęty, a w braku — najnowszy z ostatnich `days` dni),
@@ -185,7 +186,7 @@
       if (!song) return;
       const st = episodeState(song, state);
       const remaining = st.duration > 0 ? Math.max(30, st.duration - st.position) : 0;
-      picks.push({ id: str(song.id), title: str(song.title) || 'Odcinek', show: str(song.artist || song.album), albumId, duration: st.duration, remaining, position: st.position, started: st.started });
+      picks.push({ id: str(song.id), title: str(song.title) || tr('Odcinek', 'Episode'), show: str(song.artist || song.album), albumId, duration: st.duration, remaining, position: st.position, started: st.started });
     });
     // odcinki bez znanej długości idą na koniec (nie wiemy, jak długie)
     picks.sort((a, b) => (a.remaining || Infinity) - (b.remaining || Infinity) || a.show.localeCompare(b.show, 'pl'));
@@ -205,13 +206,13 @@
     const n = digest ? digest.count : 0;
     if (!n) return '';
     const minutes = Math.round(num(digest.totalSec) / 60);
-    let time = minutes < 1 ? 'poniżej minuty' : minutes < 90 ? minutes + ' min' : Math.floor(minutes / 60) + ' godz.' + (minutes % 60 ? ' ' + (minutes % 60) + ' min' : '');
-    return n + ' ' + plural(n, 'odcinek', 'odcinki', 'odcinków') + ' · ok. ' + time;
+    let time = minutes < 1 ? tr('poniżej minuty', 'under a minute') : minutes < 90 ? minutes + ' min' : Math.floor(minutes / 60) + tr(' godz.', ' hr') + (minutes % 60 ? ' ' + (minutes % 60) + ' min' : '');
+    return tr(n + ' ' + plural(n, 'odcinek', 'odcinki', 'odcinków') + ' · ok. ' + time, n + (n === 1 ? ' episode' : ' episodes') + (minutes < 1 ? ' · ' : ' · about ') + time);
   }
 
   // ── strona audycji: filtry, sortowanie, etykiety ────────────────────────────────────────────────────────────────
   const FILTERS = ['all', 'unplayed', 'chapters', 'transcript'];
-  const FILTER_LABELS = { all: 'Wszystkie', unplayed: 'Nieodsłuchane', chapters: 'Z rozdziałami', transcript: 'Z transkrypcją' };
+  const FILTER_LABELS = { all: tr('Wszystkie', 'All'), unplayed: tr('Nieodsłuchane', 'Unplayed'), chapters: tr('Z rozdziałami', 'With chapters'), transcript: tr('Z transkrypcją', 'With transcript') };
   const ORDERS = ['new', 'old'];
   const showPrefsKey = (albumId) => 'pf-show-prefs:' + str(albumId);
   function normalizeShowPrefs(raw) {
@@ -252,7 +253,8 @@
     return unplayed || sortEpisodes(list, 'new')[0] || null;
   }
 
-  const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  const MONTHS = tr(['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
   /** „Dziś”, „Wczoraj”, „3 dni temu” (do tygodnia), potem „12 gru” (z rokiem dla innego roku). Dzień liczony w lokalnym czasie. */
   function dayLabel(ms, now) {
     const t = num(ms);
@@ -260,9 +262,9 @@
     const a = new Date(t), b = new Date(num(now));
     const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const diff = Math.round((startOf(b) - startOf(a)) / DAY);
-    if (diff <= 0) return 'Dziś';
-    if (diff === 1) return 'Wczoraj';
-    if (diff < 7) return diff + ' ' + plural(diff, 'dzień', 'dni', 'dni') + ' temu';
+    if (diff <= 0) return tr('Dziś', 'Today');
+    if (diff === 1) return tr('Wczoraj', 'Yesterday');
+    if (diff < 7) return tr(diff + ' ' + plural(diff, 'dzień', 'dni', 'dni') + ' temu', diff + ' days ago');
     return a.getDate() + ' ' + MONTHS[a.getMonth()] + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : '');
   }
   /** „45 min”, „1 godz. 5 min”; pusty bez czasu trwania. */
@@ -270,22 +272,23 @@
     const s = num(seconds);
     if (s <= 0) return '';
     const m = Math.max(1, Math.round(s / 60));
-    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' godz.' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+    return m < 60 ? m + ' min' : Math.floor(m / 60) + tr(' godz.', ' hr') + (m % 60 ? ' ' + (m % 60) + ' min' : '');
   }
   /** „Zostało 23 min” dla zaczętego odcinka; pusty dla niezaczętego i ukończonego. */
   function remainingLabel(st) {
     if (!st || !st.started || st.duration <= 0) return '';
     const left = Math.max(0, st.duration - st.position);
-    if (left < 60) return 'Zostało poniżej minuty';
+    if (left < 60) return tr('Zostało poniżej minuty', 'Under a minute left');
     const m = Math.round(left / 60);
-    return 'Zostało ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' godz.' + (m % 60 ? ' ' + (m % 60) + ' min' : ''));
+    return tr('Zostało ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' godz.' + (m % 60 ? ' ' + (m % 60) + ' min' : '')),
+      (m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr' + (m % 60 ? ' ' + (m % 60) + ' min' : '')) + ' left');
   }
   /** Podpis kafelka audycji: „3 nowe” (ostatni tydzień), inaczej „N odcinków”. */
   function showSubtitle(total, fresh) {
-    if (fresh > 0) return fresh + ' ' + plural(fresh, 'nowy', 'nowe', 'nowych');
-    return total + ' ' + plural(total, 'odcinek', 'odcinki', 'odcinków');
+    if (fresh > 0) return tr(fresh + ' ' + plural(fresh, 'nowy', 'nowe', 'nowych'), fresh + ' new');
+    return tr(total + ' ' + plural(total, 'odcinek', 'odcinki', 'odcinków'), total + (total === 1 ? ' episode' : ' episodes'));
   }
-  const countLabel = (n) => n + ' ' + plural(n, 'odcinek', 'odcinki', 'odcinków');
+  const countLabel = (n) => tr(n + ' ' + plural(n, 'odcinek', 'odcinki', 'odcinków'), n + (n === 1 ? ' episode' : ' episodes'));
 
   // ── opis odcinka bez HTML: akapity z tekstu i linków (render przez textContent, więc nic nie wykona się w stronie) ────────────────
   const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—', laquo: '«', raquo: '»', bdquo: '„', rdquo: '”', ldquo: '“' };

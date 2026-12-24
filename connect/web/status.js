@@ -12,6 +12,7 @@
  * pf-status-ready (moduł gotowy). Logika: status-core.js (testy: status-core.test.cjs). Bez localStorage i bez sieci wszystko działa jak dotąd. */
 (function () {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const core = window.PiterfyStatusCore;
   if (!core || window.PiterfyStatus) return;
   const root = document.documentElement;
@@ -57,8 +58,8 @@
     bar.hidden = true;
     bar.innerHTML = '<span class="pf-status-dot" aria-hidden="true"></span>' +
       '<span class="pf-status-text"><b class="pf-status-title"></b><span class="pf-status-hint"></span></span>' +
-      '<button type="button" class="pf-status-btn" data-pf-status-retry>Spróbuj ponownie</button>' +
-      '<button type="button" class="pf-status-x" data-pf-status-hide aria-label="Ukryj">×</button>';
+      '<button type="button" class="pf-status-btn" data-pf-status-retry>' + tr('Spróbuj ponownie', 'Try again') + '</button>' +
+      '<button type="button" class="pf-status-x" data-pf-status-hide aria-label="' + tr('Ukryj', 'Hide') + '">×</button>';
     (document.body || root).appendChild(bar);
     return bar;
   }
@@ -72,14 +73,14 @@
     const button = el.querySelector("[data-pf-status-retry]");
     button.hidden = !withButton;
     button.disabled = busy;
-    button.textContent = busy ? "Sprawdzam…" : "Spróbuj ponownie";
+    button.textContent = busy ? tr("Sprawdzam…", "Checking…") : tr("Spróbuj ponownie", "Try again");
     el.hidden = false;
   }
 
   function showDown() {
     if (dismissed) return;
     const text = core.barText(conn, Math.random());
-    paintBar("warn", text.title, text.hint + " Kolejna próba za " + text.retryIn + ".", true);
+    paintBar("warn", text.title, text.hint + tr(" Kolejna próba za ", " Next try in ") + text.retryIn + ".", true);
   }
 
   function hideBar() {
@@ -99,7 +100,7 @@
     clearTimeout(timer);
     busy = false;
     if (!dismissed) {
-      paintBar("ok", "Połączenie wróciło", "Odświeżam dane.", false);
+      paintBar("ok", tr("Połączenie wróciło", "Back online"), tr("Odświeżam dane.", "Refreshing."), false);
       clearTimeout(doneTimer);
       doneTimer = setTimeout(hideBar, 2500);
     }
@@ -230,8 +231,8 @@
     const opts = options || {};
     const info = infoOf(input);
     let action = "";
-    if (info.action === "login") action = '<a class="pf-status-btn" href="#/login">Zaloguj się</a>';
-    else if (info.action === "retry" && opts.retry !== false) action = '<button type="button" class="pf-status-btn" ' + (opts.retryAttr || "data-pf-status-retry") + ">Spróbuj ponownie</button>";
+    if (info.action === "login") action = '<a class="pf-status-btn" href="#/login">' + tr('Zaloguj się', 'Sign in') + '</a>';
+    else if (info.action === "retry" && opts.retry !== false) action = '<button type="button" class="pf-status-btn" ' + (opts.retryAttr || "data-pf-status-retry") + ">" + tr("Spróbuj ponownie", "Try again") + "</button>";
     return '<div class="pf-status-error" role="alert" data-tone="' + esc(info.tone) + '"><b class="pf-status-error-title">' + esc(info.title) + "</b>" +
       '<p class="pf-status-error-hint">' + esc(info.hint) + "</p>" + action + "</div>";
   }
@@ -239,10 +240,10 @@
   /** Pasek nad zapamiętanymi danymi: „Zapamiętane dane · 3 godz. temu — odświeżam…” albo, gdy odświeżenie się nie udało, z powodem. */
   function staleHtml(ageMs, failure) {
     const when = esc(core.ageLabel(ageMs));
-    if (!failure) return '<p class="pf-stale-note" role="status">Zapamiętane dane · ' + when + " — odświeżam…</p>";
+    if (!failure) return '<p class="pf-stale-note" role="status">' + tr("Zapamiętane dane · ", "Saved data · ") + when + tr(" — odświeżam…", " — refreshing…") + "</p>";
     const info = infoOf(failure);
-    return '<p class="pf-stale-note" role="status" data-failed="1">Zapamiętane dane · ' + when + " — nie udało się odświeżyć: " + esc(info.title.toLowerCase()) +
-      '. <button type="button" class="pf-status-link" data-pf-status-retry>Spróbuj ponownie</button></p>';
+    return '<p class="pf-stale-note" role="status" data-failed="1">' + tr("Zapamiętane dane · ", "Saved data · ") + when + tr(" — nie udało się odświeżyć: ", " — could not refresh: ") + esc(info.title.toLowerCase()) +
+      '. <button type="button" class="pf-status-link" data-pf-status-retry>' + tr("Spróbuj ponownie", "Try again") + '</button></p>';
   }
 
   // ── jedna forma komunikatu (toast) i stanu panelu (pusty / ładowanie / błąd) ──

@@ -1,6 +1,7 @@
 /* Two-deck crossfade. The native player remains the queue and playback authority. */
 (function (root) {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
   function seconds(value) { return Number.isFinite(Number(value)) ? clamp(Math.round(Number(value)), 1, 10) : 5; }
   function music(item) {
@@ -101,7 +102,7 @@
         job.deck.audio.src = url;
         job.deck.audio.preload = 'auto'; job.deck.audio.load();
         job.phase = 'ready';
-      } catch (_) { if (this.job === job) this.cancel('Nie udało się przygotować przejścia. Utwory zagrają kolejno.'); }
+      } catch (_) { if (this.job === job) this.cancel(tr('Nie udało się przygotować przejścia. Utwory zagrają kolejno.', 'Could not prepare the crossfade. Songs will play one after another.')); }
     }
     async start(job, duration) {
       job.phase = 'starting'; job.duration = duration; job.started = this.o.now();
@@ -117,8 +118,8 @@
         // A delayed play() must not make the fade extend beyond the outgoing track.
         job.duration = Math.min(duration, (job.audio.duration - job.audio.currentTime) / job.rate);
         if (job.duration < 0.3) { this.cancel(); return; }
-        this.o.status('Przejście → ' + (job.to.song?.title || job.to.name || 'następny utwór'));
-      } catch (_) { if (this.job === job) this.cancel('Przejście pominięte. Utwory zagrają kolejno.'); }
+        this.o.status(tr('Przejście → ', 'Crossfade → ') + (job.to.song?.title || job.to.name || tr('następny utwór', 'next song')));
+      } catch (_) { if (this.job === job) this.cancel(tr('Przejście pominięte. Utwory zagrają kolejno.', 'Crossfade skipped. Songs will play one after another.')); }
     }
     commit() {
       const job = this.job;
@@ -127,7 +128,7 @@
       job.envelope.set(0); job.deck.gain(1, job.audio.volume);
       job.audio.pause();
       try { this.o.select(job.to.uuid); }
-      catch (_) { this.cancel('Nie udało się zmienić utworu.'); }
+      catch (_) { this.cancel(tr('Nie udało się zmienić utworu.', 'Could not change the song.')); }
       return true;
     }
     tick() {
@@ -143,14 +144,14 @@
         job.deck.audio.muted = audio.muted;
         if (job.phase === 'handoff') {
           if (this.o.now() > job.deadline || job.deck.audio.ended) {
-            this.cancel('Przekazano odtwarzanie do głównego odtwarzacza.'); return;
+            this.cancel(tr('Przekazano odtwarzanie do głównego odtwarzacza.', 'Playback handed over to the main player.')); return;
           }
           if (((audio.currentSrc || audio.src) !== job.src || state.current?.uuid === job.to.uuid) && audio.readyState >= 2) {
             const position = job.deck.audio.currentTime;
             if (!job.aligned || (!audio.seeking && Math.abs(audio.currentTime - position) > 0.15 && this.o.now() - job.alignedAt > 700)) {
               job.aligned = true; job.alignedAt = this.o.now();
               audio.currentTime = position;
-              Promise.resolve(audio.play()).catch(() => { if (this.job === job) this.cancel('Kliknij odtwarzanie, aby kontynuować.'); });
+              Promise.resolve(audio.play()).catch(() => { if (this.job === job) this.cancel(tr('Kliknij odtwarzanie, aby kontynuować.', 'Click play to continue.')); });
             } else if (job.aligned && !audio.paused && !audio.seeking && audio.readyState >= 3 &&
               state.current?.uuid === job.to.uuid && Math.abs(audio.currentTime - position) <= 0.15) {
               this.cancel('', false);
@@ -162,7 +163,7 @@
         if (job.phase === 'overlap') {
           const incoming = job.deck.audio;
           if (incoming.paused || incoming.readyState < 3 || incoming.ended || audio.readyState < 3) {
-            this.cancel('Przejście pominięte z powodu buforowania.'); return;
+            this.cancel(tr('Przejście pominięte z powodu buforowania.', 'Crossfade skipped because of buffering.')); return;
           }
           const elapsed = (incoming.currentTime - job.offset) / job.rate;
           const progress = elapsed / job.duration;
@@ -170,7 +171,7 @@
           job.envelope.set(outGain); job.deck.gain(inGain, audio.volume);
           if (progress >= 1 || (audio.duration - audio.currentTime) / job.rate < 0.12) this.commit();
         } else if (job.phase === 'starting' && this.o.now() - job.started > 2500) {
-          this.cancel('Przejście pominięte. Utwory zagrają kolejno.');
+          this.cancel(tr('Przejście pominięte. Utwory zagrają kolejno.', 'Crossfade skipped. Songs will play one after another.'));
         } else if (job.phase === 'ready') {
           const remaining = (audio.duration - audio.currentTime) / audio.playbackRate;
           const length = Math.min(this.planned(state, job, config), audio.duration / audio.playbackRate / 2,

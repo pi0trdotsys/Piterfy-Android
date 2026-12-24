@@ -11,6 +11,7 @@
  * (podcasty; stany ready/pending/unavailable). Logika bez DOM: lite-captions-core.js (testy: lite-captions-core.test.cjs). */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyLiteCaptions) return;
   const core = window.PiterfyLiteCaptionsCore, tcore = window.PiterfyTranscriptCore, timing = window.PiterfyLyricsTiming;
   if (!core || !tcore || !timing) return;
@@ -60,7 +61,7 @@
   let sizeLevel = core.clampSize(read(core.SIZE_KEY)), trOn = read(core.TRANSLATE_KEY) === "1";
   let heights = [], avg = 0, from = 0, to = 0, nodes = {}, spacerTop = 0, spacerBottom = 0;
   let lastProg = 0, lastProgAt = 0, easeRaf = 0, scrollTimer = 0, lastScrollWork = 0, pendingFocus = null;
-  let tr = { id: "", state: "idle", note: "", timer: 0, abort: null, attempt: 0 };
+  let translation = { id: "", state: "idle", note: "", timer: 0, abort: null, attempt: 0 };
   const transcripts = new Map();   // id → { state: "ready", data } | { state: "none", until } | { state: "loading" }
   const lyricsMemory = new Map();  // id → wynik tekstu (kilka ostatnich utworów)
   const translations = new Map();  // id → tablica tłumaczeń piosenki albo { same: true }
@@ -131,13 +132,13 @@
     if (memory) return memory;
     let cached = null;
     try { cached = JSON.parse(read(cacheKey) || "null"); } catch (e) { cached = null; }
-    if (cached && cached.lines && Date.now() - cached.at < 7 * 86400000) { const hit = Object.assign({}, cached, { status: cached.status || "Tekst z pamięci" }); remember(lyricsMemory, id, hit, 6); return hit; }
+    if (cached && cached.lines && Date.now() - cached.at < 7 * 86400000) { const hit = Object.assign({}, cached, { status: cached.status || /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ "Tekst z pamięci" }); remember(lyricsMemory, id, hit, 6); return hit; }
     const record = await json("/api/song/" + encodeURIComponent(id), signal, true);
     if (/podcasts?/i.test(record.genre || "") || /(^|\/)Podcasty\//.test(record.path || "")) return { podcast: true };
     let embedded;
     try { embedded = typeof record.lyrics === "string" ? JSON.parse(record.lyrics) : record.lyrics; } catch (e) { embedded = null; }
     let result = timing.structured(embedded);
-    if (result) result.status = "Tekst z Twojej biblioteki";
+    if (result) result.status = /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ "Tekst z Twojej biblioteki";
     if (!result) {
       if (!record.title || !record.artist || !record.duration || record.duration > 3600) return { none: true };
       const params = new URLSearchParams({ track_name: record.title, artist_name: record.artist, album_name: record.album || "", duration: record.duration });
@@ -149,7 +150,7 @@
         if (!found.plainLyrics || !found.plainLyrics.trim()) return { none: true };
         result = { synced: false, offset: 0, lines: found.plainLyrics.split("\n").map((value) => ({ value })) };
       }
-      result.status = result.synced ? "Tekst synchronizowany · LRCLIB" : "Tekst bez synchronizacji · LRCLIB";
+      result.status = result.synced ? /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ "Tekst synchronizowany · LRCLIB" : /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ "Tekst bez synchronizacji · LRCLIB";
     }
     remember(lyricsMemory, id, result, 6);
     try {   // pamięć wspólna z oknem tekstów (pełna wersja); najwyżej 30 wpisów
@@ -163,9 +164,9 @@
   // ── ładowanie napisów bieżącego utworu ──
   function resetTrack() {
     generation += 1;
-    if (tr.timer) clearTimeout(tr.timer);
-    if (tr.abort) tr.abort();
-    tr = { id: "", state: "idle", note: "", timer: 0, abort: null, attempt: 0 };
+    if (translation.timer) clearTimeout(translation.timer);
+    if (translation.abort) translation.abort();
+    translation = { id: "", state: "idle", note: "", timer: 0, abort: null, attempt: 0 };
     rows = []; kind = "none"; loadState = "idle"; baseStatus = ""; active = -1; follow = true; held = false; lastTouch = 0;
     heights = []; avg = 0; from = 0; to = 0;
     clearList();
@@ -195,18 +196,18 @@
       if (entry.state !== "ready") return false;
       kind = "podcast";
       rows = core.transcriptRows(entry.data, null);
-      baseStatus = (entry.data.timed ? "Transkrypcja" : "Transkrypcja bez znaczników czasu · bez śledzenia") + (entry.data.language ? " · " + entry.data.language : "");
+      baseStatus = (entry.data.timed ? tr("Transkrypcja", "Transcript") : tr("Transkrypcja bez znaczników czasu · bez śledzenia", "Transcript without timestamps · no auto-scroll")) + (entry.data.language ? " · " + entry.data.language : "");
       return true;
     };
     const useLyrics = async () => {
       const result = await fetchLyrics(now.id, guard.signal);
       if (stale()) return "stale";
       if (result.podcast) return "podcast";
-      if (result.none || result.instrumental || !result.lines) { loadState = "none"; baseStatus = result.instrumental ? "Utwór instrumentalny." : ""; return "none"; }
+      if (result.none || result.instrumental || !result.lines) { loadState = "none"; baseStatus = result.instrumental ? tr("Utwór instrumentalny.", "Instrumental song.") : ""; return "none"; }
       kind = "song";
       const correction = Number(read("pf-lyrics:" + account() + ":" + now.id + ":offset")) || 0;   // poprawka synchronizacji z okna tekstów
       rows = core.lyricRows(Object.assign({}, result, { offset: (result.offset || 0) + correction }), null);
-      baseStatus = (result.status || "Tekst") + (result.synced ? "" : " · bez śledzenia");
+      baseStatus = (timing.statusLabel(result.status) || tr("Tekst", "Lyrics")) + (result.synced ? "" : tr(" · bez śledzenia", " · no auto-scroll"));
       return "ok";
     };
     (async () => {
@@ -220,8 +221,8 @@
       afterLoad();
     })().catch((e) => {
       if (stale()) return;
-      if (window.console && !(e && e.name === "AbortError")) console.warn("Piterfy Lite: napisy", e);
-      loadState = "error"; baseStatus = e && e.name === "AbortError" ? "Pobieranie trwało za długo. Spróbuj ponownie." : "";
+      if (window.console && !(e && e.name === "AbortError")) console.warn(/* i18n:ok (konsola) */ "Piterfy Lite: napisy", e);
+      loadState = "error"; baseStatus = e && e.name === "AbortError" ? tr("Pobieranie trwało za długo. Spróbuj ponownie.", "Loading took too long. Try again.") : "";
       paintStatus(); paintTools();
     }).then(finish, finish);
   }
@@ -430,7 +431,7 @@
   }
 
   // ── tłumaczenie ──
-  function setTrState(state) { tr.state = state; tr.note = core.translationText(state); paintStatus(); paintTools(); }
+  function setTrState(state) { translation.state = state; translation.note = core.translationText(state); paintStatus(); paintTools(); }
   function applyTranslationRows(list) {
     rows = core.withTranslation(rows, list);
     rebuild();
@@ -440,7 +441,7 @@
     if (known) { if (known.same) setTrState("same"); else { setTrState("ready"); applyTranslationRows(known); } return; }
     setTrState("loading");
     const guard = withTimeout(45000);
-    tr.abort = guard.abort;
+    translation.abort = guard.abort;
     try {
       const response = await fetch("/piterfy-api/translate", { method: "POST", signal: guard.signal, headers: { "Content-Type": "application/json", "X-ND-Authorization": "Bearer " + token() }, body: JSON.stringify(core.lyricsTranslateBody(songId, rows)) });
       if (mine !== generation) return;
@@ -463,9 +464,9 @@
     const data = entry && entry.data;
     if (!data) return;
     if (!tcore.needsTranslation(data.language)) { setTrState("same"); return; }
-    setTrState(tr.attempt ? "pending" : "loading");
+    setTrState(translation.attempt ? "pending" : "loading");
     const guard = withTimeout(30000);
-    tr.abort = guard.abort;
+    translation.abort = guard.abort;
     try {
       const response = await fetch(tcore.translateUrl(songId, "pl"), { cache: "no-store", signal: guard.signal, headers: { "X-ND-Authorization": "Bearer " + token() } });
       if (mine !== generation || !trOn) return;
@@ -481,10 +482,10 @@
         rebuild();
       } else if (result.status === "pending") {
         setTrState("pending");
-        const wait = tcore.nextPollMs(tr.attempt);
-        tr.attempt += 1;
+        const wait = tcore.nextPollMs(translation.attempt);
+        translation.attempt += 1;
         if (wait === null) { setTrState("unavailable"); return; }
-        tr.timer = setTimeout(() => { tr.timer = 0; if (mine === generation && trOn && shown) transcriptTranslation(mine); }, wait);
+        translation.timer = setTimeout(() => { translation.timer = 0; if (mine === generation && trOn && shown) transcriptTranslation(mine); }, wait);
       } else setTrState("unavailable");
     } catch (e) {
       if (mine !== generation || !trOn) return;
@@ -492,10 +493,10 @@
     } finally { guard.done(); }
   }
   function ensureTranslation() {
-    if (tr.timer) { clearTimeout(tr.timer); tr.timer = 0; }
-    if (tr.abort) { tr.abort(); tr.abort = null; }
-    if (!trOn || loadState !== "ready") { tr.state = "idle"; tr.note = ""; paintStatus(); paintTools(); return; }
-    tr.attempt = 0;
+    if (translation.timer) { clearTimeout(translation.timer); translation.timer = 0; }
+    if (translation.abort) { translation.abort(); translation.abort = null; }
+    if (!trOn || loadState !== "ready") { translation.state = "idle"; translation.note = ""; paintStatus(); paintTools(); return; }
+    translation.attempt = 0;
     if (kind === "song") lyricsTranslation(generation); else transcriptTranslation(generation);
   }
 
@@ -503,7 +504,7 @@
   function paintStatus() {
     if (!ui.status) return;
     const base = loadState === "ready" ? baseStatus : core.statusText(kind === "none" ? "song" : kind, loadState, baseStatus);
-    const note = trOn && tr.note ? tr.note : "";
+    const note = trOn && translation.note ? translation.note : "";
     ui.status.textContent = base && note ? base + " · " + note : base || note;
   }
   function paintTools() {
@@ -514,7 +515,7 @@
     ui.tr.hidden = !ready;
     ui.tr.setAttribute("aria-pressed", trOn ? "true" : "false");
     ui.tr.classList.toggle("pf-on", trOn);
-    ui.tr.disabled = tr.state === "same" || tr.state === "off" || tr.state === "unavailable";
+    ui.tr.disabled = translation.state === "same" || translation.state === "off" || translation.state === "unavailable";
     ui.follow.hidden = !(ready && core.hasTiming(rows) && !follow);
     ui.retry.hidden = loadState !== "error" && loadState !== "none";
     ui.list.setAttribute("data-tr", trOn ? "1" : "0");
@@ -533,16 +534,16 @@
     ui.root = container;
     ui.tools = el("div", "pf-lite-cap-tools", container);
     ui.sizeDown = tool("A−", ui.tools, () => setSize(sizeLevel - 1), "pf-lite-cap-size");
-    ui.sizeDown.setAttribute("aria-label", "Mniejszy tekst");
+    ui.sizeDown.setAttribute("aria-label", tr("Mniejszy tekst", "Smaller text"));
     ui.sizeUp = tool("A+", ui.tools, () => setSize(sizeLevel + 1), "pf-lite-cap-size");
-    ui.sizeUp.setAttribute("aria-label", "Większy tekst");
-    ui.tr = tool("Tłumaczenie PL", ui.tools, () => { trOn = !trOn; write(core.TRANSLATE_KEY, trOn ? "1" : "0"); if (!trOn) { tr.state = "idle"; tr.note = ""; } ensureTranslation(); rebuild(); paintTools(); });
-    ui.follow = tool("Śledź", ui.tools, () => { follow = true; held = false; lastTouch = 0; paintTools(); if (active >= 0) { renderWindow(active, false); scrollToIndex(active, false); } });
+    ui.sizeUp.setAttribute("aria-label", tr("Większy tekst", "Larger text"));
+    ui.tr = tool(tr("Tłumaczenie PL", "Polish translation"), ui.tools, () => { trOn = !trOn; write(core.TRANSLATE_KEY, trOn ? "1" : "0"); if (!trOn) { translation.state = "idle"; translation.note = ""; } ensureTranslation(); rebuild(); paintTools(); });
+    ui.follow = tool(tr("Śledź", "Follow"), ui.tools, () => { follow = true; held = false; lastTouch = 0; paintTools(); if (active >= 0) { renderWindow(active, false); scrollToIndex(active, false); } });
     ui.follow.hidden = true;
-    ui.retry = tool("Spróbuj ponownie", ui.tools, () => { transcripts.delete(songId); lyricsMemory.delete(songId); songId = ""; schedule(0); });
+    ui.retry = tool(tr("Spróbuj ponownie", "Try again"), ui.tools, () => { transcripts.delete(songId); lyricsMemory.delete(songId); songId = ""; schedule(0); });
     ui.retry.hidden = true;
-    const back = tool("Okładka", ui.tools, () => { if (options && options.onClose) options.onClose(); }, "pf-lite-cap-back");
-    back.setAttribute("aria-label", "Wróć do okładki");
+    const back = tool(tr("Okładka", "Cover"), ui.tools, () => { if (options && options.onClose) options.onClose(); }, "pf-lite-cap-back");
+    back.setAttribute("aria-label", tr("Wróć do okładki", "Back to the cover"));
     ui.status = el("p", "pf-lite-cap-status", container);
     ui.status.setAttribute("role", "status");
     ui.list = el("div", "pf-lite-cap-list", container);
@@ -576,7 +577,7 @@
     if (timer) { clearTimeout(timer); timer = 0; }
     if (scrollTimer) { clearTimeout(scrollTimer); scrollTimer = 0; }
     stopEase();
-    if (tr.timer) { clearTimeout(tr.timer); tr.timer = 0; }
+    if (translation.timer) { clearTimeout(translation.timer); translation.timer = 0; }
   }
   /** Utwór mógł się zmienić poza napisami (następny, kolejka): sprawdzamy od razu. */
   function refresh() { if (shown) schedule(0); }

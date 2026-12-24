@@ -5,6 +5,7 @@
  * po wyłączeniu animacji przyciskiem w nakładce rysujemy jedną nieruchomą klatkę (systemowe „ogranicz ruch” ignorujemy). */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.piterfyCanvasLoaded) return;
   const core = window.PiterfyCanvasCore;
   if (!core) return;
@@ -169,13 +170,13 @@
   function refresh() {
     song = current();
     if (!isOpen) return;
-    if (!song) { el.title.textContent = 'Nic nie gra'; el.artist.textContent = ''; el.art.removeAttribute('src'); return; }
+    if (!song) { el.title.textContent = tr('Nic nie gra', 'Nothing is playing'); el.artist.textContent = ''; el.art.removeAttribute('src'); return; }
     if (song.id !== key) {
       key = song.id;
       el.title.textContent = song.title || '';
       el.artist.textContent = song.artist || '';
       const img = coverUrl(song.cover || song.id, 600);
-      el.art.src = img; el.art.alt = song.title ? 'Okładka: ' + song.title : '';
+      el.art.src = img; el.art.alt = song.title ? tr('Okładka: ', 'Cover: ') + song.title : '';
       const id = song.id;
       t = (song.position || 0) / 1000;
       accentOf(id, coverUrl(song.cover || song.id, 64)).then((hex) => { if (key === id) { setScene(id, hex); kick(); } });
@@ -186,26 +187,26 @@
     el.bar.setAttribute('aria-valuenow', String(Math.round(dur ? Math.min(100, pos / dur * 100) : 0)));
     el.pos.textContent = clock(pos); el.dur.textContent = dur ? clock(dur) : '';
     el.play.innerHTML = song.playing ? ICON.pause : ICON.play;
-    el.play.setAttribute('aria-label', song.playing ? 'Wstrzymaj' : 'Odtwórz');
+    el.play.setAttribute('aria-label', song.playing ? tr('Wstrzymaj', 'Pause') : tr('Odtwórz', 'Play'));
     kick();
   }
 
   function build() {
     dialog = document.createElement('dialog');
     dialog.id = 'pf-canvas-dialog';
-    dialog.setAttribute('aria-label', 'Teraz gra');
+    dialog.setAttribute('aria-label', tr('Teraz gra', 'Now playing'));
     dialog.innerHTML =
       '<canvas class="pf-cv-bg" aria-hidden="true"></canvas><div class="pf-cv-scrim" aria-hidden="true"></div>' +
-      '<div class="pf-cv-top"><button type="button" class="pf-cv-btn" data-cv="radio" aria-pressed="false" aria-label="Radio z tego utworu" title="Radio z tego utworu: podobne utwory bez końca">' + ICON.radio + '</button>' +
+      '<div class="pf-cv-top"><button type="button" class="pf-cv-btn" data-cv="radio" aria-pressed="false" aria-label="' + tr('Radio z tego utworu', 'Radio from this song') + '" title="' + tr('Radio z tego utworu: podobne utwory bez końca', 'Radio from this song: similar songs without end') + '">' + ICON.radio + '</button>' +
       '<button type="button" class="pf-cv-btn" data-cv="motion"></button>' +
-      '<button type="button" class="pf-cv-btn" data-cv="close" aria-label="Zamknij" title="Zamknij (Esc)">' + ICON.close + '</button></div>' +
+      '<button type="button" class="pf-cv-btn" data-cv="close" aria-label="' + tr('Zamknij', 'Close') + '" title="' + tr('Zamknij (Esc)', 'Close (Esc)') + '">' + ICON.close + '</button></div>' +
       '<div class="pf-cv-main"><img class="pf-cv-art" alt="" decoding="async">' +
       '<div class="pf-cv-meta"><h2 class="pf-cv-title"></h2><p class="pf-cv-artist"></p></div>' +
-      '<div class="pf-cv-bar" role="slider" tabindex="0" aria-label="Postęp utworu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>' +
+      '<div class="pf-cv-bar" role="slider" tabindex="0" aria-label="' + tr('Postęp utworu', 'Song progress') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>' +
       '<div class="pf-cv-times"><span class="pf-cv-pos">0:00</span><span class="pf-cv-dur"></span></div>' +
-      '<div class="pf-cv-controls"><button type="button" class="pf-cv-btn" data-cv="previous" aria-label="Poprzedni">' + ICON.prev + '</button>' +
+      '<div class="pf-cv-controls"><button type="button" class="pf-cv-btn" data-cv="previous" aria-label="' + tr('Poprzedni', 'Previous') + '">' + ICON.prev + '</button>' +
       '<button type="button" class="pf-cv-btn pf-cv-play" data-cv="toggle"></button>' +
-      '<button type="button" class="pf-cv-btn" data-cv="next" aria-label="Następny">' + ICON.next + '</button></div></div>';
+      '<button type="button" class="pf-cv-btn" data-cv="next" aria-label="' + tr('Następny', 'Next') + '">' + ICON.next + '</button></div></div>';
     document.body.appendChild(dialog);
     canvas = dialog.querySelector('.pf-cv-bg');
     ctx = canvas.getContext('2d');
@@ -251,8 +252,8 @@
   function paintMotion() {
     el.motion.innerHTML = animate ? ICON.motion : ICON.still;
     el.motion.setAttribute('aria-pressed', animate ? 'true' : 'false');
-    el.motion.setAttribute('aria-label', animate ? 'Wyłącz animację tła' : 'Włącz animację tła');
-    el.motion.title = animate ? 'Wyłącz animację' : 'Włącz animację';
+    el.motion.setAttribute('aria-label', animate ? tr('Wyłącz animację tła', 'Turn off the background animation') : tr('Włącz animację tła', 'Turn on the background animation'));
+    el.motion.title = animate ? tr('Wyłącz animację', 'Turn off the animation') : tr('Włącz animację', 'Turn on the animation');
   }
 
   function open() {
@@ -270,8 +271,8 @@
     css.rel = 'stylesheet'; css.href = UI + 'canvas.css' + (VERSION ? '?v=' + VERSION : '');
     document.head.appendChild(css);
     button = document.createElement('button');
-    button.type = 'button'; button.id = 'pf-canvas-button'; button.title = 'Teraz gra na pełnym ekranie'; button.hidden = true;
-    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><span>Teraz gra</span>';
+    button.type = 'button'; button.id = 'pf-canvas-button'; button.title = tr('Teraz gra na pełnym ekranie', 'Now playing, full screen'); button.hidden = true;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><span>' + tr('Teraz gra', 'Now playing') + '</span>';
     button.addEventListener('click', open);
     (document.getElementById('pf-dock-tools') || document.body).appendChild(button);
     setInterval(() => { button.hidden = !current(); }, 1500);

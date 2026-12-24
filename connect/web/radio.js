@@ -5,6 +5,7 @@
  * grać coś innego, radio się wyłącza. Logika decyzji: radio-core.js (testy Node). */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyRadio) return;
   const SELF = document.currentScript;
   const VERSION = ((SELF && SELF.src.match(/[?&]v=([^&]+)/)) || [])[1];
@@ -12,7 +13,7 @@
   function boot(core) {
     const state = { on: false, label: "", known: new Set(), changedAt: 0, busy: false, cooldownUntil: 0, lastTrack: "", token: 0 };
     const account = () => localStorage.getItem("username") || "";
-    const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
+    const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr(". Spróbuj ponownie.", ". Try again.")));
     const MEMORY_KEY = "pf-radio-memory";
     const loadMemory = () => { try { return JSON.parse(localStorage.getItem(MEMORY_KEY) || "[]"); } catch (e) { return []; } };
     let memory = loadMemory();
@@ -45,9 +46,9 @@
         v: "1.16.1", c: "PiterfyRadio", f: "json",
       }, extra));
       const response = await fetch("/rest/" + command + "?" + params, { signal: AbortSignal.timeout(12000), cache: "no-store" });
-      if (!response.ok) throw new Error("Nie można pobrać biblioteki.");
+      if (!response.ok) throw new Error(tr("Nie można pobrać biblioteki.", "Could not load the library."));
       const result = (await response.json())["subsonic-response"];
-      if (!result || result.status !== "ok") throw new Error("Nie można pobrać biblioteki.");
+      if (!result || result.status !== "ok") throw new Error(tr("Nie można pobrać biblioteki.", "Could not load the library."));
       return result;
     }
     const list = (value) => (Array.isArray(value) ? value : value ? [value] : []);
@@ -74,12 +75,12 @@
       if (!chip) {
         chip = document.createElement("button");
         chip.id = "pf-radio-chip"; chip.type = "button";
-        chip.addEventListener("click", () => stop("Radio wyłączone"));
+        chip.addEventListener("click", () => stop(tr("Radio wyłączone", "Radio turned off")));
         (document.getElementById("pf-dock-tools") || document.body).appendChild(chip);
       }
       chip.textContent = state.label + " ✕";
-      chip.title = "Wyłącz radio";
-      chip.setAttribute("aria-label", state.label + ". Wyłącz radio");
+      chip.title = tr("Wyłącz radio", "Turn off the radio");
+      chip.setAttribute("aria-label", state.label + tr(". Wyłącz radio", ". Turn off the radio"));
     }
     function changed() {
       paintChip();
@@ -90,9 +91,9 @@
     // ── start i wyłączenie ──
     async function begin(label, seed, similarSongs) {
       const built = core.build(seed, similarSongs, { memory, isPodcast, rng: Math.random });
-      if (built.length < 3) throw new Error("W bibliotece jest za mało podobnych utworów na radio.");
+      if (built.length < 3) throw new Error(tr("W bibliotece jest za mało podobnych utworów na radio.", "Your library does not have enough similar songs for a radio."));
       const queue = built.slice(0, 25);
-      if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error("Odtwarzacz nie jest jeszcze gotowy.");
+      if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error(tr("Odtwarzacz nie jest jeszcze gotowy.", "The player is not ready yet."));
       state.token += 1;
       await window.PiterfyLibrary.play(queue, 0);
       state.on = true; state.label = "Radio: " + label; state.cooldownUntil = 0;
@@ -100,7 +101,7 @@
       state.changedAt = performance.now(); state.lastTrack = String(queue[0].id);
       memory = core.remember(memory, queue.map((s) => s.id)); saveMemory();
       changed();
-      toast(state.label + " — dobieram podobne z Twojej biblioteki");
+      toast(state.label + tr(" — dobieram podobne z Twojej biblioteki", ": picking similar songs from your library"));
     }
 
     function stop(message) {
@@ -113,10 +114,10 @@
     async function start(request) {
       try {
         const remote = window.PiterfyPlayback && window.PiterfyPlayback.current && window.PiterfyPlayback.current();
-        if (remote && remote.remote) throw new Error("Najpierw wybierz „Przenieś tutaj” w Connect.");
+        if (remote && remote.remote) throw new Error(tr("Najpierw wybierz „Przenieś tutaj” w Connect.", "Choose “Move here” in Connect first."));
         if (request.songId) {
           const [seedResult, others] = await Promise.all([subsonic("getSong", { id: request.songId }), similar(request.songId, 50)]);
-          await begin(request.label || (seedResult.song && seedResult.song.artist) || "utwór", seedResult.song, others);
+          await begin(request.label || (seedResult.song && seedResult.song.artist) || tr("utwór", "song"), seedResult.song, others);
         } else if (request.artistId) {
           const name = request.artistName || ((await subsonic("getArtist", { id: request.artistId })).artist || {}).name || "";
           const [near, top] = await Promise.all([similar(request.artistId, 50).catch(() => []), name ? topSongs(name, 20).catch(() => []) : []]);
@@ -125,11 +126,11 @@
         } else if (request.albumId) {
           const album = (await subsonic("getAlbum", { id: request.albumId })).album || {};
           const seed = list(album.song).find((s) => !isPodcast(s));
-          if (!seed) throw new Error("Ten album nie ma utworów na radio.");
+          if (!seed) throw new Error(tr("Ten album nie ma utworów na radio.", "This album has no songs for a radio."));
           await begin(request.label || album.name || "album", seed, await similar(seed.id, 50));
-        } else throw new Error("Nie wiem, od czego zacząć radio.");
+        } else throw new Error(tr("Nie wiem, od czego zacząć radio.", "Nothing to start the radio from."));
       } catch (error) {
-        toast(failText(error, "Nie udało się uruchomić radia"));
+        toast(failText(error, tr("Nie udało się uruchomić radia", "Could not start the radio")));
       }
     }
 
@@ -138,8 +139,8 @@
       const store = findStore();
       const song = store && store.getState().player.current && store.getState().player.current.song;
       const id = (now && now.id) || (song && (song.id || song.mediaFileId));
-      if (!id) { toast("Najpierw włącz jakiś utwór."); return Promise.resolve(); }
-      return start({ songId: id, label: (now && now.artist) || (song && song.artist) || "utwór" });
+      if (!id) { toast(tr("Najpierw włącz jakiś utwór.", "Play a song first.")); return Promise.resolve(); }
+      return start({ songId: id, label: (now && now.artist) || (song && song.artist) || tr("utwór", "song") });
     }
 
     // ── nieskończoność: dokładanie kolejnych podobnych ──
@@ -155,7 +156,7 @@
         let fresh = core.clean(merged, { exclude: inQueue, memory, isPodcast });
         if (!fresh.length) fresh = core.clean(merged, { exclude: inQueue, isPodcast });  // mała biblioteka: dopuszczamy powtórki z pamięci
         if (token !== state.token || !state.on) return;
-        if (!fresh.length) { state.cooldownUntil = performance.now() + 60000; toast("Radio nie znalazło więcej podobnych utworów"); return; }
+        if (!fresh.length) { state.cooldownUntil = performance.now() + 60000; toast(tr("Radio nie znalazło więcej podobnych utworów", "The radio found no more similar songs")); return; }
         const last = queue[queue.length - 1];
         const batch = core.order(fresh, Math.random, core.artistKey(last && last.song)).slice(0, core.BATCH);
         const records = await window.PiterfyLibrary.prefetch(batch);
@@ -180,7 +181,7 @@
       const player = store.getState().player;
       const current = player.current;
       if (!current || !current.uuid) return;
-      if (core.shouldStop(current.trackId, state.known, performance.now() - state.changedAt)) { stop("Radio wyłączone — gra coś innego"); return; }
+      if (core.shouldStop(current.trackId, state.known, performance.now() - state.changedAt)) { stop(tr("Radio wyłączone — gra coś innego", "Radio turned off: something else is playing")); return; }
       const trackId = String(current.trackId);
       if (!state.known.has(trackId)) return;  // gra obcy utwór (karencja przed wyłączeniem): nie dokładamy nic do cudzej kolejki
       if (trackId !== state.lastTrack) {  // zapamiętujemy zagrane, żeby się nie powtarzać
@@ -200,10 +201,10 @@
       if (content && !content.querySelector(".pf-radio-btn")) {
         const button = document.createElement("span");
         button.className = "group pf-radio-btn"; button.setAttribute("role", "button"); button.tabIndex = 0;
-        button.setAttribute("aria-label", "Radio z tego utworu"); button.title = "Radio z tego utworu (podobne utwory bez końca)";
+        button.setAttribute("aria-label", tr("Radio z tego utworu", "Radio from this song")); button.title = tr("Radio z tego utworu (podobne utwory bez końca)", "Radio from this song (similar songs without end)");
         button.setAttribute("aria-pressed", state.on ? "true" : "false");
         button.innerHTML = ICON;
-        const run = (event) => { event.preventDefault(); event.stopPropagation(); if (state.on) stop("Radio wyłączone"); else fromCurrent(); };
+        const run = (event) => { event.preventDefault(); event.stopPropagation(); if (state.on) stop(tr("Radio wyłączone", "Radio turned off")); else fromCurrent(); };
         button.addEventListener("click", run);
         button.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") run(event); });
         content.appendChild(button);
@@ -217,7 +218,7 @@
         row.className = "pf-radio-row"; row.dataset.pfRadioFor = key;
         const pill = document.createElement("button");
         pill.type = "button"; pill.className = "pf-radio-pill"; pill.setAttribute("data-pf-needs-net", "");
-        pill.innerHTML = ICON + "<span>" + (match[1] === "artist" ? "Radio wykonawcy" : "Radio z albumu") + "</span>";
+        pill.innerHTML = ICON + "<span>" + (match[1] === "artist" ? tr("Radio wykonawcy", "Artist radio") : tr("Radio z albumu", "Album radio")) + "</span>";
         pill.addEventListener("click", () => start(match[1] === "artist" ? { artistId: decodeURIComponent(match[2]) } : { albumId: decodeURIComponent(match[2]) }));
         row.appendChild(pill);
         hero.insertAdjacentElement("afterend", row);
@@ -228,7 +229,7 @@
     window.addEventListener("hashchange", schedule);
     schedule();
 
-    window.PiterfyRadio = { start, fromCurrent, stop: () => stop("Radio wyłączone"), active: () => state.on, label: () => state.label };
+    window.PiterfyRadio = { start, fromCurrent, stop: () => stop(tr("Radio wyłączone", "Radio turned off")), active: () => state.on, label: () => state.label };
   }
 
   if (window.PiterfyRadioCore) boot(window.PiterfyRadioCore);

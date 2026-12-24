@@ -12,6 +12,7 @@
   else root.PiterfyLiteCaptionsCore = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const RADIUS = 8;                 // wiersze wokół bieżącego (po 8 w górę i w dół = 17)
   const RESUME_MS = 6000;           // po tylu ms bez dotyku śledzenie wraca samo
@@ -132,8 +133,8 @@
     result.lines.slice(0, MAX_ROWS).forEach((line, i) => {
       const value = String((line && line.value) || "").replace(/\s+/g, " ").trim();
       const at = synced && line && finite(line.start) ? Math.max(0, (line.start - offset) / 1000) : null;
-      const tr = Array.isArray(translation) && translation[i] ? String(translation[i]).replace(/\s+/g, " ").trim() : "";
-      out.push({ t: value || "♪", tr: tr && tr !== value ? tr : "", at, who: "" });
+      const translated = Array.isArray(translation) && translation[i] ? String(translation[i]).replace(/\s+/g, " ").trim() : "";
+      out.push({ t: value || "♪", tr: translated && translated !== value ? translated : "", at, who: "" });
     });
     return out;
   }
@@ -178,22 +179,22 @@
 
   /** Krótki opis stanu do paska nad napisami. */
   function statusText(kind, state, extra) {
-    if (state === "loading") return kind === "podcast" ? "Szukam transkrypcji…" : "Szukam tekstu…";
-    if (state === "none") return extra || (kind === "podcast" ? "Dla tego odcinka nie ma transkrypcji." : "Brak tekstu dla tego nagrania.");
-    if (state === "error") return extra || "Nie udało się pobrać napisów.";
-    if (state === "idle") return "Włącz utwór, aby zobaczyć napisy.";
+    if (state === "loading") return kind === "podcast" ? tr("Szukam transkrypcji…", "Looking for a transcript…") : tr("Szukam tekstu…", "Looking for lyrics…");
+    if (state === "none") return extra || (kind === "podcast" ? tr("Dla tego odcinka nie ma transkrypcji.", "There is no transcript for this episode.") : tr("Brak tekstu dla tego nagrania.", "No lyrics for this recording."));
+    if (state === "error") return extra || tr("Nie udało się pobrać napisów.", "Could not load the captions.");
+    if (state === "idle") return tr("Włącz utwór, aby zobaczyć napisy.", "Play a song to see captions.");
     return extra || "";
   }
 
   /** Opis stanu tłumaczenia (pusty = nic do pokazania). */
   function translationText(state) {
     switch (state) {
-      case "loading": return "Tłumaczę…";
-      case "pending": return "Tłumaczenie się liczy, wróć za chwilę.";
-      case "unavailable": return "Tłumaczenie niedostępne.";
-      case "off": return "Tłumaczenia nie są skonfigurowane na serwerze.";
-      case "error": return "Tłumaczenie chwilowo niedostępne.";
-      case "same": return "To już po polsku.";
+      case "loading": return tr("Tłumaczę…", "Translating…");
+      case "pending": return tr("Tłumaczenie się liczy, wróć za chwilę.", "The translation is being prepared, check back soon.");
+      case "unavailable": return tr("Tłumaczenie niedostępne.", "Translation unavailable.");
+      case "off": return tr("Tłumaczenia nie są skonfigurowane na serwerze.", "Translations are not set up on the server.");
+      case "error": return tr("Tłumaczenie chwilowo niedostępne.", "Translation temporarily unavailable.");
+      case "same": return tr("To już po polsku.", "Already in Polish.");
       default: return "";
     }
   }

@@ -8,13 +8,14 @@
   else root.PiterfyArtistCore = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const str = (v) => (v == null ? "" : String(v));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
   /** Nazwa do porównań: małe litery, bez akcentów i znaków specjalnych, pojedyncze spacje. */
   function normName(text) {
-    return str(text).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ł/gi, "l").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return str(text).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/* i18n:ok (litery do porównań) */ /ł/gi, "l").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
 
   /** Czy wydanie z radaru jest tego wykonawcy (nazwy równe po normalizacji albo jedna zaczyna się od drugiej na granicy słowa: „X” ~ „X & Y”). */
@@ -66,14 +67,14 @@
       const year = num(a.year) || yearOf(a.created);
       items.push({
         kind: "album", id: str(a.id), title: str(a.name), coverId: str(a.coverArt || ("al-" + a.id)), year, sortKey: str(a.created || year),
-        sub: [year || "", num(a.songCount) ? num(a.songCount) + " utw." : ""].filter(Boolean).join(" · "), badge: created && now - created < fresh ? "Nowość" : "",
+        sub: [year || "", num(a.songCount) ? num(a.songCount) + tr(" utw.", " songs") : ""].filter(Boolean).join(" · "), badge: created && now - created < fresh ? tr("Nowość", "New") : "",
       });
     });
     (Array.isArray(radarItems) ? radarItems : []).forEach((r) => {
       if (!r || r.id == null || !sameArtist(r.artist, artistName) || have.has(normName(r.title))) return;
       items.push({
         kind: "new", id: str(r.id), title: str(r.title), cover: /^https:\/\//.test(str(r.cover)) ? str(r.cover) : "", year: yearOf(r.released), sortKey: str(r.released),
-        type: str(r.type), released: str(r.released), status: str(r.status), have: num(r.have), total: num(r.total), note: str(r.note), badge: "Nowość", sub: "",
+        type: str(r.type), released: str(r.released), status: str(r.status), have: num(r.have), total: num(r.total), note: str(r.note), badge: tr("Nowość", "New"), sub: "",
       });
     });
     const groups = new Map();

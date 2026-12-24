@@ -6,6 +6,7 @@
  * (uwaga pod wynikami, nigdy błąd całej karty). Tylko poza trybem Lite (loader w piterfy.js), bez API nowszych niż Safari 15. */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfySearchAll) return;
   const core = window.PiterfySearchAllCore;
   if (!core || document.documentElement.hasAttribute('data-pf-lite')) return;
@@ -68,7 +69,7 @@
     box.replaceChildren();
     const { lib, words, failed } = found;
     if (lib && lib.shows.length) {
-      const list = section(box, 'Audycje');
+      const list = section(box, tr('Audycje', 'Shows'));
       lib.shows.forEach((show) => {
         const li = el('li', '', list);
         const link = el('a', '', li);
@@ -77,13 +78,13 @@
       });
     }
     if (lib && lib.episodes.length) {
-      const list = section(box, 'Odcinki');
+      const list = section(box, tr('Odcinki', 'Episodes'));
       lib.episodes.forEach((episode) => {
         const li = el('li', '', list);
         marked(el('strong', '', li), episode.title, query);
         const meta = [episode.show, episode.duration ? clock(episode.duration) : ''].filter(Boolean).join(' · ');
         if (meta) el('em', meta, li);
-        const play = el('button', '▶ Odtwórz', li);
+        const play = el('button', tr('▶ Odtwórz', '▶ Play'), li);
         play.type = 'button';
         play.addEventListener('click', () => {
           const player = window.PiterfyLibrary;
@@ -92,7 +93,7 @@
       });
     }
     if (words && words.length) {
-      const list = section(box, 'Słówka');
+      const list = section(box, tr('Słówka', 'Words'));
       words.forEach((hit) => {
         const item = hit.item, li = el('li', '', list);
         marked(el('strong', '', li), item.word, hit.field === 'word' ? query : '');
@@ -101,7 +102,7 @@
         if (item.episode) el('small', item.episode, li);
       });
     }
-    if (failed.length) el('p', 'Nie udało się przeszukać: ' + failed.join(', ') + '. Wyniki mogą być niepełne.', box, 'pf-all-note');
+    if (failed.length) el('p', tr('Nie udało się przeszukać: ' + failed.join(', ') + '. Wyniki mogą być niepełne.', 'Could not search: ' + failed.join(', ') + '. Results may be incomplete.'), box, 'pf-all-note');
   }
 
   const requests = new WeakMap();      // karta → {abort, id}: nowe zapytanie unieważnia poprzednie
@@ -119,8 +120,8 @@
     // przerwanie przez nowsze zapytanie jest ciche (wynik i tak odrzucimy niżej), przerwanie przez limit czasu to porażka źródła
     const oops = (what) => (e) => { if (timedOut || !(e && e.name === 'AbortError')) failed.push(what); return null; };
     const [lib, items] = await Promise.all([
-      library(query, controller.signal).catch(oops('bibliotekę')),
-      vocab(controller.signal).catch(oops('słówka')),
+      library(query, controller.signal).catch(oops(tr('bibliotekę', 'library'))),
+      vocab(controller.signal).catch(oops(tr('słówka', 'words'))),
     ]);
     if (requests.get(card) !== mine) return;
     render(box, query, { lib, words: items ? core.matchWords(items, query) : [], failed });
@@ -133,7 +134,7 @@
     card.setAttribute('data-pf-all', '1');
     ensureStyles();
     const heading = card.querySelector('h2');
-    if (heading) heading.textContent = 'Szukaj w podcastach i słówkach';
+    if (heading) heading.textContent = tr('Szukaj w podcastach i słówkach', 'Search podcasts and words');
     const box = document.createElement('div');
     box.className = 'pf-all';
     box.setAttribute('aria-live', 'polite');

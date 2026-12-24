@@ -14,6 +14,7 @@
   else root.PiterfyStatusCore = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   // ── błędy po ludzku ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -21,19 +22,19 @@
   const CONNECTION_KINDS = ["offline", "network", "timeout", "unavailable"];
 
   const TEXTS = {
-    offline: ["Brak internetu", "Urządzenie nie ma teraz sieci. Pokazuję to, co zapamiętane, a gdy sieć wróci, odświeżę dane.", "retry", "warn"],
-    network: ["Nie mogę połączyć się z serwerem", "Sprawdź, czy jesteś w sieci serwera i czy serwer działa. Spróbuję ponownie automatycznie.", "retry", "warn"],
-    timeout: ["Serwer odpowiada zbyt wolno", "Połączenie jest słabe albo serwer jest zajęty. Spróbuj ponownie za chwilę.", "retry", "warn"],
-    unavailable: ["Serwer się uruchamia", "Piterfy albo Navidrome właśnie się restartuje (np. po aktualizacji). Zwykle trwa to do minuty.", "retry", "warn"],
-    auth: ["Sesja wygasła", "Zaloguj się ponownie w Piterfy.", "login", "error"],
-    forbidden: ["Brak uprawnień", "To konto nie może tego zrobić. Poproś administratora o dostęp.", "none", "error"],
-    pending: ["Te dane jeszcze się liczą", "Serwer przygotowuje je w tle — wróć za kilka minut.", "retry", "info"],
-    notfound: ["Nie znaleziono", "Tej pozycji już nie ma — mogła zostać usunięta albo przeniesiona.", "none", "error"],
-    ratelimit: ["Za dużo zapytań naraz", "Poczekaj chwilę i spróbuj ponownie.", "retry", "warn"],
-    server: ["Serwer zgłosił błąd", "To po stronie serwera, nie Twojego urządzenia. Spróbuj ponownie; jeśli się powtarza, sprawdź Statystyki → Serwer.", "retry", "error"],
-    rejected: ["Serwer nie przyjął zapytania", "Odśwież stronę. Jeśli się powtarza, zgłoś to administratorowi.", "retry", "error"],
-    format: ["Nieczytelna odpowiedź serwera", "Serwer odpowiedział w nieznanym formacie — odśwież stronę.", "retry", "error"],
-    unknown: ["Coś poszło nie tak", "Spróbuj ponownie za chwilę.", "retry", "error"],
+    offline: [tr("Brak internetu", "No internet"), tr("Urządzenie nie ma teraz sieci. Pokazuję to, co zapamiętane, a gdy sieć wróci, odświeżę dane.", "This device is offline. You are seeing saved data; it will refresh when you are back online."), "retry", "warn"],
+    network: [tr("Nie mogę połączyć się z serwerem", "Can’t reach the server"), tr("Sprawdź, czy jesteś w sieci serwera i czy serwer działa. Spróbuję ponownie automatycznie.", "Check that you are on the server’s network and that the server is running. Piterfy will keep trying."), "retry", "warn"],
+    timeout: [tr("Serwer odpowiada zbyt wolno", "The server is too slow to respond"), tr("Połączenie jest słabe albo serwer jest zajęty. Spróbuj ponownie za chwilę.", "The connection is weak or the server is busy. Try again in a moment."), "retry", "warn"],
+    unavailable: [tr("Serwer się uruchamia", "The server is starting up"), tr("Piterfy albo Navidrome właśnie się restartuje (np. po aktualizacji). Zwykle trwa to do minuty.", "Piterfy or Navidrome is restarting (after an update, for example). It usually takes up to a minute."), "retry", "warn"],
+    auth: [tr("Sesja wygasła", "Your session has expired"), tr("Zaloguj się ponownie w Piterfy.", "Sign in to Piterfy again."), "login", "error"],
+    forbidden: [tr("Brak uprawnień", "No permission"), tr("To konto nie może tego zrobić. Poproś administratora o dostęp.", "This account can’t do that. Ask the administrator for access."), "none", "error"],
+    pending: [tr("Te dane jeszcze się liczą", "This data is not ready yet"), tr("Serwer przygotowuje je w tle — wróć za kilka minut.", "The server is preparing it in the background. Come back in a few minutes."), "retry", "info"],
+    notfound: [tr("Nie znaleziono", "Not found"), tr("Tej pozycji już nie ma — mogła zostać usunięta albo przeniesiona.", "This item is gone. It may have been deleted or moved."), "none", "error"],
+    ratelimit: [tr("Za dużo zapytań naraz", "Too many requests at once"), tr("Poczekaj chwilę i spróbuj ponownie.", "Wait a moment and try again."), "retry", "warn"],
+    server: [tr("Serwer zgłosił błąd", "The server reported an error"), tr("To po stronie serwera, nie Twojego urządzenia. Spróbuj ponownie; jeśli się powtarza, sprawdź Statystyki → Serwer.", "The problem is on the server, not on your device. Try again; if it keeps happening, check Statistics → Server."), "retry", "error"],
+    rejected: [tr("Serwer nie przyjął zapytania", "The server rejected the request"), tr("Odśwież stronę. Jeśli się powtarza, zgłoś to administratorowi.", "Refresh the page. If it keeps happening, tell the administrator."), "retry", "error"],
+    format: [tr("Nieczytelna odpowiedź serwera", "Unreadable response from the server"), tr("Serwer odpowiedział w nieznanym formacie — odśwież stronę.", "The server replied in an unknown format. Refresh the page."), "retry", "error"],
+    unknown: [tr("Coś poszło nie tak", "Something went wrong"), tr("Spróbuj ponownie za chwilę.", "Try again in a moment."), "retry", "error"],
   };
 
   /** Kody błędów Subsonic/Navidrome (pole error.code w odpowiedzi „failed”). */
@@ -79,7 +80,7 @@
     const message = String(input.message || "");
     if (name === "TimeoutError" || name === "AbortError") return "timeout";   // polifill AbortSignal.timeout w Safari 15 przerywa jako AbortError
     if (name === "SyntaxError") return "format";
-    if (name === "TypeError" || /failed to fetch|load failed|networkerror|network request failed|nie można połączyć/i.test(message)) return "network";
+    if (name === "TypeError" || /* i18n:ok (wzorzec: własne komunikaty błędów sieci) */ /failed to fetch|load failed|networkerror|network request failed|nie można połączyć/i.test(message)) return "network";
     return "unknown";
   }
 
@@ -104,11 +105,11 @@
    */
   function failLine(input, what, own) {
     const info = describe(input);
-    const lead = String(what || "Nie udało się").replace(/[.\s]+$/, "");
+    const lead = String(what || tr("Nie udało się", "That did not work")).replace(/[.\s]+$/, "");
     if (info.kind !== "unknown") return lead + " — " + info.title.charAt(0).toLowerCase() + info.title.slice(1) + ".";
     const message = input && typeof input === "object" && typeof input.message === "string" ? input.message.trim() : "";
     if (own !== false && message) return message;
-    return lead + ". Spróbuj ponownie.";
+    return lead + tr(". Spróbuj ponownie.", ". Try again.");
   }
 
   /** Czy błąd z fetch warto liczyć jako „serwer nieosiągalny”: błąd sieci, przekroczenie czasu (nie ręczne przerwanie) i 502/503/504. */
@@ -172,7 +173,7 @@
   function barText(state, rand) {
     const info = describe(state.offline ? { offline: true } : { kind: "network" });
     const wait = backoffMs(state.attempt, rand);
-    return { title: info.title, hint: info.hint, button: "Spróbuj ponownie", retryIn: formatDelay(wait), wait };
+    return { title: info.title, hint: info.hint, button: tr("Spróbuj ponownie", "Try again"), retryIn: formatDelay(wait), wait };
   }
 
   /** Czy adres z tej samej domeny dotyczy API, którego stanu pilnujemy (Subsonic, natywne API Navidrome, Piterfy). */
@@ -199,7 +200,7 @@
 
   /** TypeError, więc reszta strony traktuje odrzucenie jak zwykły błąd sieci (kindOf → "network"). */
   function apiGateError() {
-    const error = new TypeError("Piterfy: usługa chwilowo nie odpowiada");
+    const error = new TypeError(tr("Piterfy: usługa chwilowo nie odpowiada", "Piterfy: the service is not responding right now"));
     error.pfGate = true;
     return error;
   }
@@ -242,12 +243,12 @@
   /** „przed chwilą”, „5 min temu”, „3 godz. temu”, „wczoraj”, „4 dni temu”. */
   function ageLabel(ageMs) {
     const m = Math.floor(Math.max(0, Number(ageMs) || 0) / 60000);
-    if (m < 1) return "przed chwilą";
-    if (m < 60) return m + " min temu";
+    if (m < 1) return tr("przed chwilą", "just now");
+    if (m < 60) return m + tr(" min temu", " min ago");
     const h = Math.floor(m / 60);
-    if (h < 24) return h + " godz. temu";
+    if (h < 24) return h + tr(" godz. temu", " hr ago");
     const d = Math.floor(h / 24);
-    return d < 2 ? "wczoraj" : d + " dni temu";
+    return d < 2 ? tr("wczoraj", "yesterday") : d + tr(" dni temu", " days ago");
   }
 
   // ── szkielety ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -276,7 +277,7 @@
     if (k === "error") {
       const info = describe(o.error), retry = info.action === "retry" && o.retry !== false;
       return { kind: k, tone: info.tone, title: info.title, hint: info.hint, role: "alert", busy: false,
-        action: info.action === "login" ? { label: "Zaloguj się", href: "#/login" } : (retry ? { label: "Spróbuj ponownie", attr: o.retryAttr || "data-pf-status-retry" } : null) };
+        action: info.action === "login" ? { label: tr("Zaloguj się", "Sign in"), href: "#/login" } : (retry ? { label: tr("Spróbuj ponownie", "Try again"), attr: o.retryAttr || "data-pf-status-retry" } : null) };
     }
     if (k === "loading") return { kind: k, tone: "info", title: String(o.title || ""), hint: "", role: "status", busy: true, lines: Math.max(1, Math.min(Number(o.lines) || 3, 8)), action: null };
     const a = o.action && o.action.label ? { label: String(o.action.label), attr: o.action.attr || "", href: o.action.href || "" } : null;
@@ -287,7 +288,7 @@
   function connectionAttr(conn) { return !conn ? "" : conn.offline ? "offline" : conn.down ? "down" : ""; }
 
   /** Krótkie „dlaczego” dla wyszarzonej akcji (title / toast). */
-  function needsNetText(attr) { return attr === "offline" ? "Wymaga sieci — urządzenie jest offline." : attr === "down" ? "Wymaga serwera — teraz nie odpowiada." : ""; }
+  function needsNetText(attr) { return attr === "offline" ? tr("Wymaga sieci — urządzenie jest offline.", "Needs a connection. This device is offline.") : attr === "down" ? tr("Wymaga serwera — teraz nie odpowiada.", "Needs the server, which is not responding right now.") : ""; }
 
   return {
     CONNECTION_KINDS, TOAST_TONES, STATE_KINDS, toastModel, stateModel, connectionAttr, needsNetText, FAIL_THRESHOLD, SNAP_PREFIX, SNAP_VERSION, SNAP_MAX_AGE_MS, SNAP_MAX_CHARS,

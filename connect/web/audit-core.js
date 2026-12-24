@@ -15,14 +15,15 @@
   else root.PiterfyAuditCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const DAY_MS = 86400000;
   const UNDO_TTL_MS = 7 * DAY_MS;
   const UNDO_CAP = 20;
   const UNDO_KEY = 'pf-audit-undo';
-  const TABS = [['duplicates', 'Duplikaty'], ['no_cover', 'Brak okładek'], ['tag_issues', 'Błędy tagów']];
+  const TABS = [['duplicates', tr('Duplikaty', 'Duplicates')], ['no_cover', tr('Brak okładek', 'Missing covers')], ['tag_issues', tr('Błędy tagów', 'Tag errors')]];
   const TYPE_LABELS = {
-    artist_variant: 'Różne zapisy wykonawcy', missing_albumartist: 'Brak wykonawcy albumu',
-    unknown_tag: 'Nieznany lub pusty tag', album_variant: 'Różne zapisy albumu',
+    artist_variant: tr('Różne zapisy wykonawcy', 'Artist spelled differently'), missing_albumartist: tr('Brak wykonawcy albumu', 'No album artist'),
+    unknown_tag: tr('Nieznany lub pusty tag', 'Unknown or empty tag'), album_variant: tr('Różne zapisy albumu', 'Album spelled differently'),
   };
   const LOSSLESS = ['flac', 'alac', 'wav', 'aiff', 'aif', 'ape', 'wv', 'tta', 'dsf'];
 
@@ -40,12 +41,12 @@
     let v = n / 1024, i = 0;
     while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
     const digits = v >= 100 ? 0 : v >= 10 ? 1 : 2;
-    return v.toFixed(digits).replace('.', ',') + ' ' + units[i];
+    return v.toFixed(digits).replace('.', tr(',', '.')) + ' ' + units[i];
   }
 
   function formatBitrate(kbps, format) {
     const f = text(format, 10).toLowerCase();
-    if (LOSSLESS.indexOf(f) >= 0) return 'bezstratny';
+    if (LOSSLESS.indexOf(f) >= 0) return tr('bezstratny', 'lossless');
     const n = num(kbps);
     return n && n > 0 ? Math.round(n) + ' kb/s' : '—';
   }
@@ -60,12 +61,12 @@
     const t = Date.parse(iso || '');
     if (!Number.isFinite(t)) return '';
     const s = Math.max(0, Math.round(((now == null ? Date.now() : now) - t) / 1000));
-    if (s < 90) return 'przed chwilą';
+    if (s < 90) return tr('przed chwilą', 'just now');
     const m = Math.round(s / 60);
-    if (m < 60) return plural(m, 'minutę', 'minuty', 'minut') + ' temu';
+    if (m < 60) return tr(plural(m, 'minutę', 'minuty', 'minut') + ' temu', m + (m === 1 ? ' minute' : ' minutes') + ' ago');
     const h = Math.round(m / 60);
-    if (h < 36) return plural(h, 'godzinę', 'godziny', 'godzin') + ' temu';
-    return plural(Math.round(h / 24), 'dzień', 'dni', 'dni') + ' temu';
+    if (h < 36) return tr(plural(h, 'godzinę', 'godziny', 'godzin') + ' temu', h + (h === 1 ? ' hour' : ' hours') + ' ago');
+    return tr(plural(Math.round(h / 24), 'dzień', 'dni', 'dni') + ' temu', Math.round(h / 24) + ' days ago');
   }
 
   // ── jakość pliku (do podpowiedzi „Zostaw”) ─────────────────────────────────
@@ -146,7 +147,7 @@
     return item.detail + ' ' + item.type + ' ' + (item.suggest ? item.suggest.from + ' ' + item.suggest.to : '');
   }
 
-  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase();
+  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/* i18n:ok (litery do porównań) */ /ł/g, 'l').replace(/* i18n:ok (litery do porównań) */ /Ł/g, 'L').toLowerCase();
 
   /** Lista dla zakładki, opcjonalnie przefiltrowana tekstem (bez wielkości liter i bez polskich znaków) i typem błędu tagu. */
   function view(model, tab, query, type) {
@@ -179,19 +180,19 @@
         return Object.assign({}, s, { status: 'previewed', actions });
       }
       case 'preview_fail':
-        return s.status === 'previewing' ? Object.assign({}, s, { status: 'error', error: failText(e.status, e.message, 'podglądu') }) : s;
+        return s.status === 'previewing' ? Object.assign({}, s, { status: 'error', error: failText(e.status, e.message, tr('podglądu', 'preview')) }) : s;
       case 'apply':
         return s.status === 'previewed' && e.confirmed === true ? Object.assign({}, s, { status: 'applying', error: '' }) : s;
       case 'apply_ok':
         return s.status === 'applying' ? Object.assign({}, s, { status: 'done', undo: text(e.undo, 200), done: list(e.done).map((a) => text(a, 400)).filter(Boolean) }) : s;
       case 'apply_fail':
-        return s.status === 'applying' ? Object.assign({}, s, { status: 'error', error: failText(e.status, e.message, 'poprawki') }) : s;
+        return s.status === 'applying' ? Object.assign({}, s, { status: 'error', error: failText(e.status, e.message, tr('poprawki', 'fix')) }) : s;
       case 'undo':
         return s.status === 'done' && s.undo ? Object.assign({}, s, { status: 'undoing', error: '' }) : s;
       case 'undo_ok':
         return s.status === 'undoing' ? Object.assign({}, IDLE, { undone: true }) : s;
       case 'undo_fail':
-        return s.status === 'undoing' ? Object.assign({}, s, { status: 'done', error: failText(e.status, e.message, 'cofnięcia') }) : s;
+        return s.status === 'undoing' ? Object.assign({}, s, { status: 'done', error: failText(e.status, e.message, tr('cofnięcia', 'undo')) }) : s;
       case 'choose_keep':   // inny „Zostaw”: stary podgląd przestaje być prawdziwy
         return s.status === 'applying' || s.status === 'previewing' || s.status === 'done' || s.status === 'undoing' ? s : Object.assign({}, IDLE, { keep: e.keep || null });
       case 'cancel':
@@ -206,18 +207,18 @@
   /** Serwer przy podglądzie powinien potwierdzić wybranego „Zostaw” (pole keep); inaczej nie ryzykujemy innej decyzji niż widzi użytkownik. */
   function keepMismatch(chosen, echoed) {
     if (!chosen) return '';
-    if (echoed == null || echoed === '') return 'Serwer nie potwierdził wybranego pliku do zostawienia (może jeszcze tego nie obsługiwać). Zastosuj poprawkę z rekomendowanym wyborem.';
-    return String(echoed) === String(chosen) ? '' : 'Serwer chce zostawić inny plik niż wybrany. Podgląd odrzucony.';
+    if (echoed == null || echoed === '') return tr('Serwer nie potwierdził wybranego pliku do zostawienia (może jeszcze tego nie obsługiwać). Zastosuj poprawkę z rekomendowanym wyborem.', 'The server did not confirm the file you chose to keep (it may not support this yet). Apply the fix with the recommended choice.');
+    return String(echoed) === String(chosen) ? '' : tr('Serwer chce zostawić inny plik niż wybrany. Podgląd odrzucony.', 'The server wants to keep a different file than the one you chose. Preview rejected.');
   }
 
   function failText(status, message, what) {
-    if (status === 403) return 'Tylko administrator może stosować poprawki.';
-    if (status === 401) return 'Zaloguj się ponownie w Piterfy.';
-    if (status === 404) return 'Serwer nie zna tej pozycji (dane mogły się zmienić) — odśwież audyt.';
-    if (status === 409) return 'Pozycja zmieniła się na serwerze — odśwież audyt i zobacz podgląd jeszcze raz.';
-    if (status === 429) return 'Za dużo poprawek naraz — poczekaj chwilę.';
-    if (status === 0 || status == null) return 'Brak połączenia z serwerem' + (what ? ' (' + what + ')' : '') + '.';
-    return text(message, 200) || 'Serwer odpowiedział błędem ' + status + '.';
+    if (status === 403) return tr('Tylko administrator może stosować poprawki.', 'Only an administrator can apply fixes.');
+    if (status === 401) return tr('Zaloguj się ponownie w Piterfy.', 'Sign in to Piterfy again.');
+    if (status === 404) return tr('Serwer nie zna tej pozycji (dane mogły się zmienić) — odśwież audyt.', 'The server does not know this item (the data may have changed). Refresh the audit.');
+    if (status === 409) return tr('Pozycja zmieniła się na serwerze — odśwież audyt i zobacz podgląd jeszcze raz.', 'The item has changed on the server. Refresh the audit and check the preview again.');
+    if (status === 429) return tr('Za dużo poprawek naraz — poczekaj chwilę.', 'Too many fixes at once. Wait a moment.');
+    if (status === 0 || status == null) return tr('Brak połączenia z serwerem', 'No connection to the server') + (what ? ' (' + what + ')' : '') + '.';
+    return text(message, 200) || tr('Serwer odpowiedział błędem ', 'The server returned error ') + status + '.';
   }
 
   /** Treści żądań. Wybór „Zostaw” (keep) wysyłamy tylko wtedy, gdy różni się od rekomendacji serwera. */
@@ -272,8 +273,8 @@
   /** Krótki opis pozycji do paska „Cofnij” i etykiet. */
   function labelFor(tab, item) {
     if (!item) return '';
-    if (tab === 'duplicates') { const k = item.tracks.find((t) => t.id === item.keep) || item.tracks[0]; return 'Duplikaty: ' + (k ? baseName(k.path) : item.id); }
-    if (tab === 'no_cover') return 'Okładka: ' + item.album + (item.artist ? ' — ' + item.artist : '');
+    if (tab === 'duplicates') { const k = item.tracks.find((t) => t.id === item.keep) || item.tracks[0]; return tr('Duplikaty: ', 'Duplicates: ') + (k ? baseName(k.path) : item.id); }
+    if (tab === 'no_cover') return tr('Okładka: ', 'Cover: ') + item.album + (item.artist ? ' — ' + item.artist : '');
     return (TYPE_LABELS[item.type] || 'Tag') + (item.suggest ? ': ' + item.suggest.from + ' → ' + item.suggest.to : '');
   }
 
