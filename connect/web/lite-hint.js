@@ -3,6 +3,7 @@
  * Lite, więc pełna wersja pobiera tylko ten mały plik. Logika bez DOM: lite-core.js (testy: lite-core.test.cjs). */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyLite) return;
   const core = window.PiterfyLiteCore;
   if (!core) return;
@@ -39,12 +40,12 @@
     const box = el("div", "", document.body);
     box.id = "pf-lite-hint";
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", "Tryb Lite");
-    const p = el("p", "", box, "Wygląda na to, że to wolne urządzenie — włączyć tryb Lite?");
-    el("small", "", p, "Prostszy wygląd, duże przyciski sterowania muzyką, głośność i napisy dotykiem, bez rozmyć i animacji. Zmienisz to w „Wygląd Piterfy”.");
-    const yes = el("button", "pf-lite-yes", box, "Włącz Lite");
+    box.setAttribute("aria-label", tr("Tryb Lite", "Lite mode"));
+    const p = el("p", "", box, tr("Wygląda na to, że to wolne urządzenie — włączyć tryb Lite?", "This looks like a slow device — turn on Lite mode?"));
+    el("small", "", p, tr("Prostszy wygląd, duże przyciski sterowania muzyką, głośność i napisy dotykiem, bez rozmyć i animacji. Zmienisz to w „Wygląd Piterfy”.", "A simpler look, large music controls, touch volume and captions, no blur or animations. You can change this in “Piterfy look”."));
+    const yes = el("button", "pf-lite-yes", box, tr("Włącz Lite", "Turn on Lite"));
     yes.type = "button";
-    const no = el("button", "", box, "Nie, dziękuję");
+    const no = el("button", "", box, tr("Nie, dziękuję", "No, thanks"));
     no.type = "button";
     const done = () => { write(core.HINT_KEY, "1"); box.remove(); style.remove(); };
     yes.addEventListener("click", () => { write(core.HINT_KEY, "1"); setLite(true); });

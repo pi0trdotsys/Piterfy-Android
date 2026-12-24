@@ -3,12 +3,13 @@
  */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.piterfyConnectLoaded) return;
   window.piterfyConnectLoaded = true;
   const id = 'web-' + crypto.randomUUID();
   const mobile = /Android|iPhone|iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
-  const name = mobile ? 'Przeglądarka mobilna' : 'Komputer · przeglądarka';
-  const here = mobile ? 'To urządzenie' : 'Ten komputer';
+  const name = mobile ? tr('Przeglądarka mobilna', 'Mobile browser') : tr('Komputer · przeglądarka', 'Computer · browser');
+  const here = mobile ? tr('To urządzenie', 'This device') : tr('Ten komputer', 'This computer');
   let store, state, enabled = false, busy = false, applying = false, lastOk = 0, applied = '', stopped = '', message = '';
   let identity = '', timer, modal, button, generation = 0, takingOver = false, resume = false, passive = '';
   let moving = null, undo = null, queued = null, volumeTimer, dock, undoButton, offline = '';
@@ -17,10 +18,10 @@
   const pauseLocal = () => { window.PiterfyDJ?.cancelNarration(); window.PiterfyCrossfade?.cancel(); audio()?.pause(); };
   const local = () => state?.owner === id;
   const safe = value => typeof value === 'string' ? value.slice(0, 512) : '';
-  const errors = { session_changed: 'Kolejka się zmieniła. Spróbuj ponownie.', transfer_pending: 'Trwa przenoszenie odtwarzania.',
-    device_offline: 'Urządzenie jest teraz niedostępne.', choose_device: 'Najpierw wybierz urządzenie.',
-    queue_limit: 'Connect obsługuje kolejki do 500 utworów.', library_tracks_only: 'Connect przenosi utwory z biblioteki.',
-    transfer_first: 'Najpierw przenieś odtwarzanie na to urządzenie.', separate_queues:'Podcasty i muzyka mają osobne kolejki. Otwórz właściwą kategorię.' };
+  const errors = { session_changed: tr('Kolejka się zmieniła. Spróbuj ponownie.', 'The queue has changed. Try again.'), transfer_pending: tr('Trwa przenoszenie odtwarzania.', 'Playback is being moved.'),
+    device_offline: tr('Urządzenie jest teraz niedostępne.', 'The device is unavailable right now.'), choose_device: tr('Najpierw wybierz urządzenie.', 'Choose a device first.'),
+    queue_limit: tr('Connect obsługuje kolejki do 500 utworów.', 'Connect supports queues of up to 500 songs.'), library_tracks_only: tr('Connect przenosi utwory z biblioteki.', 'Connect moves songs from the library.'),
+    transfer_first: tr('Najpierw przenieś odtwarzanie na to urządzenie.', 'Move playback to this device first.'), separate_queues:tr('Podcasty i muzyka mają osobne kolejki. Otwórz właściwą kategorię.', 'Podcasts and music have separate queues. Open the right category.') };
 
   function findStore() {
     if (store) return store;
@@ -60,17 +61,17 @@
 
   async function api(path, body) {
     const token = localStorage.getItem('token');
-    if (!token) throw Error('Zaloguj się w Piterfy.');
+    if (!token) throw Error(tr('Zaloguj się w Piterfy.', 'Sign in to Piterfy.'));
     const response = await fetch('/piterfy-api/connect/' + path, { method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json', 'X-ND-Authorization': 'Bearer ' + token },
       body: JSON.stringify(body), signal: AbortSignal.timeout(7000) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Error(errors[result.error] || (response.status === 401 ? 'Sesja wygasła. Zaloguj się ponownie.' : 'Connect jest chwilowo niedostępny.'));
+    if (!response.ok) throw Error(errors[result.error] || (response.status === 401 ? tr('Sesja wygasła. Zaloguj się ponownie.', 'Your session has expired. Sign in again.') : tr('Connect jest chwilowo niedostępny.', 'Connect is temporarily unavailable.')));
     return result;
   }
 
   // Nasze błędy są po polsku; techniczne („Failed to fetch”, przekroczony czas) zamieniamy na zrozumiałe zdanie.
-  const friendly = e => e.name === 'Error' ? e.message : 'Brak połączenia z serwerem.';
+  const friendly = e => e.name === 'Error' ? e.message : tr('Brak połączenia z serwerem.', 'No connection to the server.');
 
   const sameQueue = (left, right) => left.length === right.length && left.every((x, i) => x.id === right[i].id);
 
@@ -108,7 +109,7 @@
     window.PiterfyCrossfade?.cancel();
     const current = snapshot();
     const s = findStore();
-    if (!s || !current) throw Error('Uruchom odtwarzacz Piterfy, aby odbierać muzykę.');
+    if (!s || !current) throw Error(tr('Uruchom odtwarzacz Piterfy, aby odbierać muzykę.', 'Start the Piterfy player to receive music.'));
     applying = true;
     const token = generation;
     try {
@@ -123,15 +124,15 @@
             const ids = [...new Set(next.items.slice(offset, offset + 40).map(x => x.id))];
             const r = await fetch('/api/song?' + ids.map(x => 'id=' + encodeURIComponent(x)).join('&'), {
               headers: { 'X-ND-Authorization': 'Bearer ' + localStorage.getItem('token') }, signal: AbortSignal.timeout(7000) });
-            if (!r.ok) throw Error('Nie można załadować kolejki.');
+            if (!r.ok) throw Error(tr('Nie można załadować kolejki.', 'Could not load the queue.'));
             records.push(...await r.json());
           }
           if (token !== generation || !enabled) return;
-          if (performance.now() - lastOk >= 9000) throw Error('Przygotowanie kolejki trwało zbyt długo. Spróbuj ponownie.');
+          if (performance.now() - lastOk >= 9000) throw Error(tr('Przygotowanie kolejki trwało zbyt długo. Spróbuj ponownie.', 'Preparing the queue took too long. Try again.'));
           const byId = new Map(records.map(x => [x.id, x]));
           const data = {};
           next.items.forEach((x, i) => {
-            if (!byId.has(x.id)) throw Error('Utwór jest niedostępny na tym koncie.');
+            if (!byId.has(x.id)) throw Error(tr('Utwór jest niedostępny na tym koncie.', 'This song is not available on this account.'));
             data['connect_' + i] = byId.get(x.id);
           });
           pauseLocal();
@@ -145,12 +146,12 @@
           }
           const player = s.getState().player;
           if (player.queue[next.index]?.uuid !== player.current?.uuid || !audio()?.readyState)
-            throw Error('Nie udało się przygotować utworu. Spróbuj ponownie.');
+            throw Error(tr('Nie udało się przygotować utworu. Spróbuj ponownie.', 'Could not prepare the song. Try again.'));
         }
         const element = audio();
         if (token !== generation || !enabled || !local() || performance.now() - lastOk >= 9000) {
           element?.pause();
-          throw Error('Odświeżono sesję odtwarzania. Spróbuj ponownie.');
+          throw Error(tr('Odświeżono sesję odtwarzania. Spróbuj ponownie.', 'The playback session was refreshed. Try again.'));
         }
         if (Math.abs(element.currentTime * 1000 - next.position) > 1000 || previousOwner !== id) {
           window.PiterfyDJ?.cancelNarration();
@@ -162,7 +163,7 @@
         applying = false;
         if (next.playing) {
           try { if(!window.PiterfyDJ?.isNarrating())await element.play(); }
-          catch (_) { message = 'Kliknij ▶ w odtwarzaczu, aby zezwolić przeglądarce na dźwięk.'; }
+          catch (_) { message = tr('Kliknij ▶ w odtwarzaczu, aby zezwolić przeglądarce na dźwięk.', 'Click ▶ in the player to let the browser play sound.'); }
         } else pauseLocal();
       }
       applied = next.version;
@@ -178,7 +179,7 @@
     const token = generation;
     try {
       const report = !applying && !window.PiterfyCrossfade?.isHandoff() ? snapshot() : null;
-      const next = await api('poll', { device: { id, name, kind: 'web', output: 'Wyjście dźwięku przeglądarki' },
+      const next = await api('poll', { device: { id, name, kind: 'web', output: tr('Wyjście dźwięku przeglądarki', 'Browser audio output') },
         version: applied, report, stopAck: stopped });
       offline = '';
       if (token === generation && enabled) await apply(next);
@@ -197,7 +198,7 @@
     if (enabled) command(...next);
   }
 
-  const nameOf = device => device === id ? here : state?.devices.find(x => x.id === device)?.name || 'inne urządzenie';
+  const nameOf = device => device === id ? here : state?.devices.find(x => x.id === device)?.name || tr('inne urządzenie', 'another device');
 
   // Przeniesienie widać od razu („Przenoszę na: …”), a wynik oceniamy dopiero z odpowiedzi na to polecenie.
   function move(target, back = false) {
@@ -210,7 +211,7 @@
   function settleMove(next) {
     if (!moving?.sent || next.pending) return;
     const done = moving; moving = null;
-    if (next.owner !== done.to) { message = 'Nie udało się przenieść na: ' + done.name; return; }
+    if (next.owner !== done.to) { message = tr('Nie udało się przenieść na: ', 'Could not move to: ') + done.name; return; }
     if (!done.from) return;
     const offer = undo = { to: done.from };
     setTimeout(() => { if (undo === offer) { undo = null; render(); } }, 10000);
@@ -222,14 +223,14 @@
   }
 
   async function command(action, extra = {}, strict = false) {
-    if (!state || busy) {if(strict)throw Error('Poczekaj na potwierdzenie poprzedniej operacji.');return;}
+    if (!state || busy) {if(strict)throw Error(tr('Poczekaj na potwierdzenie poprzedniej operacji.', 'Wait until the previous action is confirmed.'));return;}
     busy = true;
     if (action === 'transfer' && moving) moving.sent = true;
     const token = generation;
     try {
       const next = await api('command', { action, ...extra, version: state.version, requestId: crypto.randomUUID() });
       message = '';
-      if (token === generation && enabled) await apply(next);else if(strict)throw Error('Urządzenie odtwarzania się zmieniło.');
+      if (token === generation && enabled) await apply(next);else if(strict)throw Error(tr('Urządzenie odtwarzania się zmieniło.', 'The playback device has changed.'));
       return next;
     } catch (e) { message = friendly(e);if (action === 'transfer') moving = null;if(strict)throw e; }
     finally { busy = false; render(); timer = setTimeout(poll, 100); drain(); }
@@ -260,9 +261,9 @@
   const remote = () => enabled && !!state?.owner && !local();
 
   function label() {
-    if (moving || state?.pending) return 'Przenoszę na: ' + (moving ? moving.name : nameOf(state.pending.to)) + '…';
+    if (moving || state?.pending) return tr('Przenoszę na: ', 'Moving to: ') + (moving ? moving.name : nameOf(state.pending.to)) + '…';
     if (enabled && (message || (remote() && offline))) return message || offline;   // chwilowy brak sieci nie zmienia tego, że gramy tutaj
-    return (remote() && !state.playing ? 'Wstrzymano na: ' : 'Odtwarzane na: ') + (remote() ? nameOf(state.owner) : here);
+    return (remote() && !state.playing ? tr('Wstrzymano na: ', 'Paused on: ') : tr('Odtwarzane na: ', 'Playing on: ')) + (remote() ? nameOf(state.owner) : here);
   }
 
   function node(tag, text, parent, className) {
@@ -283,7 +284,7 @@
   function render() {
     if (!button) return;
     if (button.textContent !== nowPlaying()) button.textContent = nowPlaying();
-    button.title = nowPlaying() + ' (zmień urządzenie)';
+    button.title = nowPlaying() + tr(' (zmień urządzenie)', ' (change device)');
     dock.dataset.state = moving || state?.pending ? 'moving' : enabled && (message || (remote() && offline)) ? 'error' : remote() ? 'remote' : 'local';
     undoButton.hidden = !undo;
     if (!modal?.open) return;
@@ -299,17 +300,17 @@
     const queueOpen = modal.querySelector('details')?.open;
     modal.replaceChildren();
     const header = node('div', '', modal, 'pf-connect-heading');
-    node('h2', 'Odtwarzane na…', header);
-    action(header, 'Zamknij', () => modal.close());
+    node('h2', tr('Odtwarzane na…', 'Playing on…'), header);
+    action(header, tr('Zamknij', 'Close'), () => modal.close());
     node('p', label(), modal, 'pf-connect-status').setAttribute('role', 'status');
-    if (undo) action(modal, 'Cofnij przeniesienie', () => move(undo.to, true));
+    if (undo) action(modal, tr('Cofnij przeniesienie', 'Undo the move'), () => move(undo.to, true));
     if (!enabled) {
-      node('p', 'Steruj muzyką na swoich urządzeniach lub przenieś tutaj kolejkę i pozycję utworu.', modal);
-      action(modal, 'Włącz Piterfy Connect', () => { localStorage.removeItem(OFF); enable(); });
+      node('p', tr('Steruj muzyką na swoich urządzeniach lub przenieś tutaj kolejkę i pozycję utworu.', 'Control music on your devices, or move the queue and position here.'), modal);
+      action(modal, tr('Włącz Piterfy Connect', 'Turn on Piterfy Connect'), () => { localStorage.removeItem(OFF); enable(); });
       return;
     }
     if (remote()) {
-      const row = node('label', 'Głośność: ' + nameOf(state.owner), modal, 'pf-connect-volume');
+      const row = node('label', tr('Głośność: ', 'Volume: ') + nameOf(state.owner), modal, 'pf-connect-volume');
       const range = node('input', '', row);
       range.type = 'range'; range.min = '0'; range.max = '1'; range.step = '0.05'; range.value = state.volume;
       range.dataset.focus = 'volume';
@@ -323,35 +324,35 @@
       el.className = 'pf-connect-device'; el.dataset.focus = device.id;
       if (active) el.setAttribute('aria-current', 'true');
       node('strong', nameOf(device.id), el);
-      node('small', target ? 'Przenoszę odtwarzanie…' : active ? (state.playing ? 'Gra teraz' : 'Wstrzymane') : device.online ? device.output || 'Dostępne' : 'Niedostępne', el);
+      node('small', target ? tr('Przenoszę odtwarzanie…', 'Moving playback…') : active ? (state.playing ? tr('Gra teraz', 'Playing now') : tr('Wstrzymane', 'Paused')) : device.online ? device.output || tr('Dostępne', 'Available') : tr('Niedostępne', 'Unavailable'), el);
     });
     if (state?.items.length) {
       const song = state.items[state.index];
-      node('h3', song.title || 'Bieżący utwór', modal);
+      node('h3', song.title || tr('Bieżący utwór', 'Current song'), modal);
       node('p', song.artist, modal);
       const controls = node('div', '', modal, 'pf-connect-controls');
-      action(controls, 'Poprzedni', () => act('previous'), !state.owner);
-      action(controls, state.playing ? 'Pauza' : 'Odtwarzaj', () => act(state.playing ? 'pause' : 'play'), !state.owner);
-      action(controls, 'Następny', () => act('next'), !state.owner);
+      action(controls, tr('Poprzedni', 'Previous'), () => act('previous'), !state.owner);
+      action(controls, state.playing ? tr('Pauza', 'Pause') : tr('Odtwarzaj', 'Play'), () => act(state.playing ? 'pause' : 'play'), !state.owner);
+      action(controls, tr('Następny', 'Next'), () => act('next'), !state.owner);
       const seek = node('input', '', modal);
       seek.className = 'pf-connect-seek'; seek.type = 'range'; seek.min = '0'; seek.max = String(Math.max(1, song.duration * 1000)); seek.value = state.position;
-      seek.setAttribute('aria-label', 'Pozycja utworu'); seek.disabled = !state.owner;
+      seek.setAttribute('aria-label', tr('Pozycja utworu', 'Song position')); seek.disabled = !state.owner;
       seek.addEventListener('change', () => act('seek', { position: Number(seek.value) }));
       const details = node('details', '', modal);
       details.open = !!queueOpen;
-      node('summary', 'Wspólna kolejka · ' + state.items.length, details);
+      node('summary', tr('Wspólna kolejka · ', 'Shared queue · ') + state.items.length, details);
       const queue = node('ol', '', details, 'pf-connect-queue');
       state.items.forEach((item, index) => {
         const row = node('li', '', queue);
         const el = action(row, (index === state.index ? '▶ ' : '') + (item.title || item.id) + ' · ' + item.artist,
           () => act('edit', { edit: 'select', index }), !state.owner);
         el.title = item.title + ' · ' + item.artist;
-        action(row, 'Usuń', () => act('edit', { edit: 'remove', from: index, to: index + 1 }), !state.owner);
+        action(row, tr('Usuń', 'Remove'), () => act('edit', { edit: 'remove', from: index, to: index + 1 }), !state.owner);
       });
     } else if (snapshot()?.items.length) {
-      action(modal, 'Udostępnij obecną kolejkę', () => act('adopt', { target: id, state: snapshot() }));
+      action(modal, tr('Udostępnij obecną kolejkę', 'Share the current queue'), () => act('adopt', { target: id, state: snapshot() }));
     }
-    action(modal, 'Wyłącz Connect w tej przeglądarce', () => { localStorage.setItem(OFF, '1'); disable(); });
+    action(modal, tr('Wyłącz Connect w tej przeglądarce', 'Turn off Connect in this browser'), () => { localStorage.setItem(OFF, '1'); disable(); });
     if (focus) [...modal.querySelectorAll('[data-focus]')].find(x => x.dataset.focus === focus)?.focus();
   }
 
@@ -364,11 +365,11 @@
     ['pf-canvas-button', 'pf-lyrics-button', 'pf-transcript-button', 'pf-radio-chip'].forEach(other => {
       const early = document.getElementById(other); if (early?.id === other) left.appendChild(early);   // moduł wczytał się przed nami
     });
-    undoButton = action(dock, 'Cofnij', () => move(undo.to, true)); undoButton.id = 'pf-dock-undo'; undoButton.hidden = true;
+    undoButton = action(dock, tr('Cofnij', 'Undo'), () => move(undo.to, true)); undoButton.id = 'pf-dock-undo'; undoButton.hidden = true;
     button = action(dock, label(), () => { modal.showModal(); modal.dataset.render = ''; render(); });
     button.id = 'pf-connect-button';
     document.documentElement?.setAttribute('data-pf-dock', '');
-    modal = node('dialog', '', document.body); modal.id = 'pf-connect-dialog'; modal.setAttribute('aria-label', 'Odtwarzane na');
+    modal = node('dialog', '', document.body); modal.id = 'pf-connect-dialog'; modal.setAttribute('aria-label', tr('Odtwarzane na', 'Playing on'));
     document.addEventListener('play', event => {
       if (event.target !== audio() || !enabled) return;
       // ▶ kliknięte, gdy aktywne urządzenie stoi na pauzie: gramy tutaj.
@@ -379,7 +380,7 @@
       if (message && local()) { message = ''; render(); }   // „Kliknij ▶…” spełniło swoje zadanie
       if (applying || (state?.owner && !local()) || state?.pending?.from === id) {
         pauseLocal();
-        if (!applying && !local()) { message = 'Wybierz „' + here + '”, aby słuchać tutaj.'; render(); }
+        if (!applying && !local()) { message = tr('Wybierz „' + here + '”, aby słuchać tutaj.', 'Choose “' + here + '” to listen here.'); render(); }
       }
     }, true);
     setInterval(() => {
@@ -393,13 +394,13 @@
   // A narrow same-page bridge for the lyrics view; never exposes credentials or stream URLs.
   window.PiterfyPlayback = {
     remoteQueue(){return enabled&&state?.owner&&!local()?{items:state.items,index:state.index,version:state.version}:null;},
-    editQueue(edit,body={}){if(!enabled||!state?.owner||local())return Promise.reject(Error('Urządzenie odtwarzania się zmieniło.'));if(body.expected&&body.expected!==state.version)return Promise.reject(Error('Kolejka się zmieniła.'));const {expected,...payload}=body;return command('edit',{edit,...payload},true);},
+    editQueue(edit,body={}){if(!enabled||!state?.owner||local())return Promise.reject(Error(tr('Urządzenie odtwarzania się zmieniło.', 'The playback device has changed.')));if(body.expected&&body.expected!==state.version)return Promise.reject(Error(tr('Kolejka się zmieniła.', 'The queue has changed.')));const {expected,...payload}=body;return command('edit',{edit,...payload},true);},
     deviceId() { return id; },
     canCrossfade() { return window.PiterfyDJ?.canCrossfade?.()!==false&&(!enabled || (!applying && !state?.pending && (!state?.owner || (local() && performance.now() - lastOk < 9000)))); },
     current() {
       if (enabled && state?.owner && !local()) {
         const song = state.items[state.index];
-        return song ? { ...song, position: state.position + (state.playing ? Math.min(9000, performance.now() - lastOk) * state.speed : 0), playing: state.playing, volume: state.volume, output: state.devices.find(x => x.id === state.owner)?.name || 'Inne urządzenie', remote: true } : null;
+        return song ? { ...song, position: state.position + (state.playing ? Math.min(9000, performance.now() - lastOk) * state.speed : 0), playing: state.playing, volume: state.volume, output: state.devices.find(x => x.id === state.owner)?.name || tr('Inne urządzenie', 'Another device'), remote: true } : null;
       }
       const report = snapshot();
       const song = report?.items[report.index];

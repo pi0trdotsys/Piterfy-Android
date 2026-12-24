@@ -1,5 +1,6 @@
 /* Pure timing functions, shared by the browser UI and its tests. */
 (function(root) {
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const api = {
     parse(lrc) {
       const lines = []; let offset = 0;
@@ -78,6 +79,17 @@
     INACTIVE_SCALE: 0.86,
     STYLE_ALPHA: [1, 0.56, 0.42, 0.36, 0.3, 0.26],
     STYLE_BLUR: [0, 0.5, 1.4, 2.4, 3.2, 4],
+    // Stan tekstu zapisuje się w pamięci przeglądarki razem z tekstem (wspólnej dla lyrics.js i lite-captions.js), więc zostaje po polsku;
+    // na ekran idzie przez statusLabel, żeby po zmianie języka zapisane wcześniej teksty miały opis we właściwym.
+    statusLabel(status) {
+      switch (status) {
+        case /* i18n:ok (klucz z pamięci tekstów) */ 'Tekst z Twojej biblioteki': return tr('Tekst z Twojej biblioteki', 'Lyrics from your library');
+        case /* i18n:ok (klucz z pamięci tekstów) */ 'Tekst synchronizowany · LRCLIB': return tr('Tekst synchronizowany · LRCLIB', 'Synced lyrics · LRCLIB');
+        case /* i18n:ok (klucz z pamięci tekstów) */ 'Tekst bez synchronizacji · LRCLIB': return tr('Tekst bez synchronizacji · LRCLIB', 'Unsynced lyrics · LRCLIB');
+        case /* i18n:ok (klucz z pamięci tekstów) */ 'Tekst z pamięci': return tr('Tekst z pamięci', 'Saved lyrics');
+        default: return status;
+      }
+    },
     structured(entries) {
       if (!Array.isArray(entries)) return null;
       const selected = entries.filter(x => x && Array.isArray(x.line) && x.line.some(line => typeof line?.value === 'string' && (!x.synced || Number.isFinite(line.start)))).sort((a, b) => Number(!!b.synced) - Number(!!a.synced))[0];

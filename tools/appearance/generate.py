@@ -385,15 +385,19 @@ def web_css():
 
 
 def web_js_data():
-    import json
-    themes = [dict(id=t[0], name=t[1], dark=True, accent=t[5], accent2=t[6], bg=t[7], surface=t[8], text=t[10]) for t in web_themes()]
-    icons = [dict(id=i[0], name=i[1], svg=svg_icon(i[0])) for i in C.ICONS]
+    import json, re
+    # nazwy w dwóch językach: w JSON idzie znacznik, który niżej zamienia się w wywołanie tr("polski", "angielski") z i18n.js
+    both = lambda pl, en: pl if pl == en else "\x01" + pl + "\x02" + en
+    themes = [dict(id=t[0], name=both(t[1], t[2]), dark=True, accent=t[5], accent2=t[6], bg=t[7], surface=t[8], text=t[10]) for t in web_themes()]
+    icons = [dict(id=i[0], name=both(i[1], i[2]), svg=svg_icon(i[0])) for i in C.ICONS]
     occasions = []
-    for oid, pl, _en, rule, icon, theme in C.OCCASIONS:
-        occasions.append(dict(id=oid, name=pl, rule=list(rule), icon=icon, theme=WEB_ALT.get(theme, theme) if not next(t for t in C.THEMES if t[0] == theme)[3] else theme))
+    for oid, pl, en, rule, icon, theme in C.OCCASIONS:
+        occasions.append(dict(id=oid, name=both(pl, en), rule=list(rule), icon=icon, theme=WEB_ALT.get(theme, theme) if not next(t for t in C.THEMES if t[0] == theme)[3] else theme))
     data = dict(window=C.OCCASION_WINDOW, themes=themes, icons=icons, occasions=occasions)
+    packed = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    packed = re.sub(r'"\\u0001(.*?)\\u0002(.*?)"', r'tr("\1", "\2")', packed)
     return ("  // piterfy-appearance-data:begin (wygenerowane przez tools/appearance/generate.py; nie edytuj ręcznie)\n"
-            "  const APPEARANCE_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
+            "  const APPEARANCE_DATA = " + packed + ";\n"
             "  // piterfy-appearance-data:end\n")
 
 

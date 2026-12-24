@@ -4,7 +4,7 @@
   function activeSongState(){return root.dataset.pfRoute==='utwory'?musicTracks:liked;}
   async function allLibrarySongs(){
     const owner=localStorage.getItem('username')||'';
-    if(!owner)throw Error('Zaloguj się w Piterfy.');
+    if(!owner)throw Error(tr('Zaloguj się w Piterfy.', 'Sign in to Piterfy.'));
     if(libraryCatalog.owner!==owner){libraryCatalog.owner=owner;libraryCatalog.at=0;libraryCatalog.songs=[];libraryCatalog.loading=null;}
     if(Date.now()-libraryCatalog.at<120000)return libraryCatalog.songs;
     if(libraryCatalog.loading)return libraryCatalog.loading;
@@ -13,13 +13,13 @@
       for(let offset=0;;offset+=500){
         const response=await fetch('/api/song?_start='+offset+'&_end='+(offset+500)+'&_sort=title&_order=ASC',{
           headers:{'X-ND-Authorization':'Bearer '+localStorage.getItem('token')},signal:AbortSignal.timeout(15000)});
-        if(!response.ok)throw Error('Nie udało się wczytać utworów.');
-        const batch=await response.json();if(!Array.isArray(batch))throw Error('Nieprawidłowa lista utworów.');
+        if(!response.ok)throw Error(tr('Nie udało się wczytać utworów.', 'Could not load the songs.'));
+        const batch=await response.json();if(!Array.isArray(batch))throw Error(tr('Nieprawidłowa lista utworów.', 'The song list is invalid.'));
         let added=0;
         for(const song of batch)if(song.id&&!seen.has(song.id)){seen.add(song.id);songs.push(song);added++;}
-        if(owner!==(localStorage.getItem('username')||''))throw Error('Zmieniono konto.');
+        if(owner!==(localStorage.getItem('username')||''))throw Error(tr('Zmieniono konto.', 'The account has changed.'));
         if(batch.length<500)break;
-        if(!added)throw Error('Nie udało się wczytać kolejnej strony utworów.');
+        if(!added)throw Error(tr('Nie udało się wczytać kolejnej strony utworów.', 'Could not load the next page of songs.'));
       }
       if(libraryCatalog.owner===owner){libraryCatalog.songs=songs;libraryCatalog.at=Date.now();}
       return songs;

@@ -11,6 +11,7 @@
  * Klasy komponentów Navidrome są w produkcji losowe (jss123), więc opieramy się na stałych klasach
  * Material UI, identyfikatorach react-admin i klasach odtwarzacza. */
 (function () {
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const NAME = "Piterfy";
   const GUST_URL = "/gust/";
   const UI = "/piterfy-ui/";
@@ -136,9 +137,9 @@
     scene.className = "pf-login-scene";
     scene.setAttribute("aria-hidden", "true");
     const hour = new Date().getHours();
-    const greeting = hour >= 5 && hour < 18 ? "Dzień dobry!" : "Dobry wieczór!";
+    const greeting = hour >= 5 && hour < 18 ? tr("Dzień dobry!", hour < 12 ? "Good morning!" : "Good afternoon!") : tr("Dobry wieczór!", "Good evening!");
     scene.innerHTML = `<div class="pf-login-copy"><span>PITERFY</span>
-      <strong>${greeting}<br> Czas na muzykę.</strong></div>
+      <strong>${greeting}<br> ${tr("Czas na muzykę.", "Time for music.")}</strong></div>
       <svg viewBox="0 0 380 235" focusable="false">
         <ellipse cx="192" cy="217" rx="156" ry="13" fill="#02170c" opacity=".45"/>
         <path class="pf-login-spark" d="M46 81v18m-9-9h18m278 4v22m-11-11h22m-35-67v14m-7-7h14"
@@ -187,11 +188,11 @@
     card.before(scene);
 
     const labels = {
-      idle: "Wszyscy gotowi do słuchania.",
-      waiting: "Chwila, łączymy się…",
-      denied: "Nie tym razem. Spróbuj jeszcze raz.",
-      unavailable: "Coś przerwało połączenie.",
-      success: "Jesteś! Czas na muzykę.",
+      idle: tr("Wszyscy gotowi do słuchania.", "Everyone is ready to listen."),
+      waiting: tr("Chwila, łączymy się…", "One moment, connecting…"),
+      denied: tr("Nie tym razem. Spróbuj jeszcze raz.", "Not this time. Try again."),
+      unavailable: tr("Coś przerwało połączenie.", "Something broke the connection."),
+      success: tr("Jesteś! Czas na muzykę.", "You’re in! Time for music."),
     };
     function state(value) {
       scene.dataset.state = value;
@@ -321,7 +322,7 @@
 
   // ── panel boczny: logo i „Start” nad menu ──
   // Muzyka i podcasty to osobne światy: „Ulubione” zawiera tylko polubioną muzykę, „Podcasty” tylko audycje.
-  const NAV = [["start", HOME, "Start", HOME_ICON], ["ulubione", "#/ulubione", "Ulubione", HEART_LINE], ["podcasty", "#/podcasty", "Podcasty", MIC], ["statystyki", "#/statystyki", "Statystyki", CHART], ["wrapped", "#/wrapped", "Wrapped", WRAPPED_ICON]];
+  const NAV = [["start", HOME, tr("Start", "Home"), HOME_ICON], ["ulubione", "#/ulubione", tr("Ulubione", "Liked songs"), HEART_LINE], ["podcasty", "#/podcasty", tr("Podcasty", "Podcasts"), MIC], ["statystyki", "#/statystyki", tr("Statystyki", "Statistics"), CHART], ["wrapped", "#/wrapped", "Wrapped", WRAPPED_ICON]];
 
   function sidebar() {
     document.querySelectorAll(".MuiDrawer-paper").forEach((paper) => {
@@ -333,7 +334,7 @@
         const brand = document.createElement("a");
         brand.className = "pf-brand";
         brand.href = HOME;
-        brand.setAttribute("aria-label", NAME + " — strona startowa");
+        brand.setAttribute("aria-label", NAME + tr(" — strona startowa", " — home page"));
         brand.innerHTML = LOGO + "<span>" + NAME + "</span>";
         const links = NAV.map(([name, href, label, icon]) => {
           const a = document.createElement("a");
@@ -367,8 +368,8 @@
     link.href = GUST_URL;
     link.target = "_blank";  // nowa karta — muzyka gra dalej
     link.rel = "noopener";
-    link.title = "Mój gust — podsumowanie tego, czego słuchasz (otwiera się w nowej karcie)";
-    link.innerHTML = SPARKLE + "<span>Mój gust</span>";
+    link.title = tr("Mój gust — podsumowanie tego, czego słuchasz (otwiera się w nowej karcie)", "My taste — a summary of what you listen to (opens in a new tab)");
+    link.innerHTML = SPARKLE + "<span>" + tr("Mój gust", "My taste") + "</span>";
     toolbar.insertBefore(link, userMenu || null);
   }
 
@@ -394,7 +395,7 @@
   const WARN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17v.5"></path></svg>';
   const quality = { src: "", song: null, spectrum: undefined, details: null };
-  const khz = (hz) => (hz / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 });
+  const khz = (hz) => (hz / 1000).toLocaleString(tr("pl-PL", "en-GB"), { maximumFractionDigits: 1 });
 
   function playingTrack() {
     const audio = document.querySelector("audio.music-player-audio, .react-jinke-music-player-main audio");
@@ -414,7 +415,7 @@
 
   function tier(kbps, codec) {
     const effective = kbps * (/opus|aac|m4a|mp4|ogg|vorbis/i.test(codec) ? 1.5 : 1);  // nowsze kodeki brzmią lepiej przy tym samym bitrate
-    return effective >= 256 ? "Bardzo wysoka" : effective >= 160 ? "Wysoka" : effective >= 96 ? "Normalna" : "Niska";
+    return effective >= 256 ? tr("Bardzo wysoka", "Very high") : effective >= 160 ? tr("Wysoka", "High") : effective >= 96 ? tr("Normalna", "Normal") : tr("Niska", "Low");
   }
 
   // s — dane pliku z getSong, spec — analiza widma (null: brak, {analyzed:false}: jeszcze trwa),
@@ -432,32 +433,38 @@
     if (verdict === "fake" || verdict === "transcoded") {
       kind = "fake";
       warn = "≈ MP3 " + spec.source_kbps;
-      label = tier(spec.source_kbps, "mp3") + " — fałszywa kopia";
+      label = tier(spec.source_kbps, "mp3") + tr(" — fałszywa kopia", " — fake copy");
       note = verdict === "fake"
-        ? "Dźwięk urywa się na " + cut + " — to MP3 ok. " + spec.source_kbps + " kb/s zapisane jako " + codec + ", nie prawdziwy plik bezstratny."
-        : "Dźwięk urywa się na " + cut + " — to MP3 podbite z ok. " + spec.source_kbps + " kb/s, brzmi jak ten niższy bitrate.";
+        ? tr("Dźwięk urywa się na " + cut + " — to MP3 ok. " + spec.source_kbps + " kb/s zapisane jako " + codec + ", nie prawdziwy plik bezstratny.",
+          "The sound cuts off at " + cut + " — this is an MP3 of about " + spec.source_kbps + " kb/s saved as " + codec + ", not a true lossless file.")
+        : tr("Dźwięk urywa się na " + cut + " — to MP3 podbite z ok. " + spec.source_kbps + " kb/s, brzmi jak ten niższy bitrate.",
+          "The sound cuts off at " + cut + " — this MP3 was upscaled from about " + spec.source_kbps + " kb/s and sounds like that lower bitrate.");
     } else if (verdict === "suspect") {
       kind = "doubt";
       warn = "≈ MP3 320?";
-      label = "Bezstratna? — niepewne";
-      note = "Dźwięk urywa się na " + cut + " — możliwe źródło MP3 320 albo po prostu taki mastering. Różnicy raczej nie usłyszysz.";
+      label = tr("Bezstratna? — niepewne", "Lossless? — uncertain");
+      note = tr("Dźwięk urywa się na " + cut + " — możliwe źródło MP3 320 albo po prostu taki mastering. Różnicy raczej nie usłyszysz.",
+        "The sound cuts off at " + cut + " — the source may be a 320 MP3, or it was simply mastered that way. You are unlikely to hear a difference.");
     } else if (verdict === "upsampled") {
       kind = "doubt";
       warn = "≈ CD";
-      label = "Bezstratna (jakość CD, nie hi-res)";
-      note = "Dźwięk urywa się na " + cut + " — ten „hi-res” zrobiono z płyty CD (16 bit / 44,1 kHz).";
+      label = tr("Bezstratna (jakość CD, nie hi-res)", "Lossless (CD quality, not hi-res)");
+      note = tr("Dźwięk urywa się na " + cut + " — ten „hi-res” zrobiono z płyty CD (16 bit / 44,1 kHz).",
+        "The sound cuts off at " + cut + " — this “hi-res” file was made from a CD (16 bit / 44.1 kHz).");
     } else {
       const hires = (s.bitDepth || 0) >= 24 || (s.samplingRate || 0) > 48000;
-      label = lossless ? (hires ? "Hi-Res bezstratna" : "Bezstratna") : tier(s.bitRate || 0, codec);
-      note = !spec || spec.podcast ? "" : !spec.analyzed ? "Analiza widma jeszcze trwa — nowe pliki są sprawdzane w ciągu kilku minut."
-        : lossless ? "Analiza widma: pełne pasmo" + (cut ? " (do " + cut + ")" : "") + " — prawdziwa jakość bezstratna."
-        : "Analiza widma: pasmo" + (cut ? " do " + cut : " pełne") + " — zgodne z bitrate, bez podbijania.";
+      label = lossless ? (hires ? tr("Hi-Res bezstratna", "Hi-Res lossless") : tr("Bezstratna", "Lossless")) : tier(s.bitRate || 0, codec);
+      note = !spec || spec.podcast ? "" : !spec.analyzed ? tr("Analiza widma jeszcze trwa — nowe pliki są sprawdzane w ciągu kilku minut.", "The spectrum is still being analysed — new files are checked within a few minutes.")
+        : lossless ? tr("Analiza widma: pełne pasmo" + (cut ? " (do " + cut + ")" : "") + " — prawdziwa jakość bezstratna.",
+          "Spectrum analysis: full range" + (cut ? " (up to " + cut + ")" : "") + " — true lossless quality.")
+        : tr("Analiza widma: pasmo" + (cut ? " do " + cut : " pełne") + " — zgodne z bitrate, bez podbijania.",
+          "Spectrum analysis: " + (cut ? "range up to " + cut : "full range") + " — matches the bitrate, not upscaled.");
     }
 
-    let playback = target === undefined ? "" : "Grasz oryginalny plik, bez transkodowania.";
+    let playback = target === undefined ? "" : tr("Grasz oryginalny plik, bez transkodowania.", "You are playing the original file, without transcoding.");
     if (target) {  // to, co faktycznie słyszysz, wyznacza transkodowanie
       text = target.codec.toUpperCase() + (target.kbps ? " " + target.kbps : "");
-      playback = "Serwer transkoduje z " + codec + " do " + target.codec.toUpperCase() +
+      playback = tr("Serwer transkoduje z " + codec + " do ", "The server is transcoding from " + codec + " to ") + target.codec.toUpperCase() +
         (target.kbps ? " " + target.kbps + " kb/s" : "") + ".";
       if (!LOSSLESS.has(target.codec.toLowerCase())) {
         kind = kind === "fake" ? "fake" : "lossy";
@@ -465,8 +472,8 @@
       }
     }
     const file = [codec, s.bitDepth ? s.bitDepth + " bit" : "", rate ? rate + " kHz" : "",
-      { 1: "mono", 2: "stereo" }[s.channelCount] || (s.channelCount ? s.channelCount + " kanały" : ""),
-      s.bitRate ? s.bitRate.toLocaleString("pl-PL") + " kb/s" : ""].filter(Boolean).join(" · ");
+      { 1: "mono", 2: "stereo" }[s.channelCount] || (s.channelCount ? s.channelCount + tr(" kanały", " channels") : ""),
+      s.bitRate ? s.bitRate.toLocaleString(tr("pl-PL", "en-GB")) + " kb/s" : ""].filter(Boolean).join(" · ");
     return { text: text, warn: warn, kind: kind, label: label, file: file, note: note, playback: playback };
   }
 
@@ -509,7 +516,7 @@
       badge.innerHTML = html;
       badge.className = "pf-quality pf-q-" + q.kind;
     }
-    setAttr(badge, "aria-label", ["Jakość: " + q.text + (q.warn ? " (" + q.warn + ")" : "") + ", " + q.label + ".",
+    setAttr(badge, "aria-label", [tr("Jakość: ", "Quality: ") + q.text + (q.warn ? " (" + q.warn + ")" : "") + ", " + q.label + ".",
       q.note, q.playback].filter(Boolean).join(" "));
   }
 
@@ -854,7 +861,8 @@
       if (fresh.length) {
         radio.pending.push.apply(radio.pending, fresh);
         radio.since = 2;  // pierwszy nowy utwór od razu jako następny
-        toast("Znalazłem " + fresh.length + " nowych podobnych utworów — dorzucę je do kolejki");
+        toast(tr("Znalazłem " + fresh.length + " nowych podobnych utworów — dorzucę je do kolejki",
+          "Found " + fresh.length + (fresh.length === 1 ? " new similar song — adding it to the queue" : " new similar songs — adding them to the queue")));
       }
     } catch (e) { /* serwer niedostępny albo odtwarzanie na innym urządzeniu — spróbujemy za chwilę */ }
     finally { radio.busy = false; }
@@ -872,7 +880,7 @@
     smart.memory = core ? core.remember(smart.memory, [track.id], memoryNow()) : smart.memory;
     saveSmart();
     store.dispatch({ type: "PLAYER_PLAY_NEXT", data: data });
-    toast("Nowość na serwerze: " + (track.artist || "") + " — " + (track.title || ""));
+    toast(tr("Nowość na serwerze: ", "New on the server: ") + (track.artist || "") + " — " + (track.title || ""));
     return true;
   }
 
@@ -956,8 +964,8 @@
         try { localStorage.setItem("pf-smart", smart.on ? "1" : "0"); } catch (err) { /* trudno */ }
         smart.uuid = null;
         smart.played = 0;
-        toast(smart.on ? "Inteligentne odtwarzanie włączone — dobieram różnorodnie z Twojej biblioteki, a w tle sprowadzam nowe podobne utwory"
-          : "Inteligentne odtwarzanie wyłączone");
+        toast(smart.on ? tr("Inteligentne odtwarzanie włączone — dobieram różnorodnie z Twojej biblioteki, a w tle sprowadzam nowe podobne utwory", "Smart playback is on — a varied mix from your library, with new similar songs fetched in the background")
+          : tr("Inteligentne odtwarzanie wyłączone", "Smart playback is off"));
         if (!smart.on) radioStop();
         else { button.classList.remove("pf-pop"); void button.offsetWidth; button.classList.add("pf-pop"); }
         if (smart.on) {
@@ -976,7 +984,7 @@
     }
     button.classList.toggle("pf-on", smart.on);
     setAttr(button, "aria-pressed", String(smart.on));
-    setAttr(button, "title", smart.on ? "Inteligentne odtwarzanie: włączone" : "Inteligentne odtwarzanie: różnorodne podobne utwory, także nowe spoza serwera, i gra dalej po końcu kolejki");
+    setAttr(button, "title", smart.on ? tr("Inteligentne odtwarzanie: włączone", "Smart playback: on") : tr("Inteligentne odtwarzanie: różnorodne podobne utwory, także nowe spoza serwera, i gra dalej po końcu kolejki", "Smart playback: a variety of similar songs, including new ones from outside the server, and music that goes on after the queue ends"));
   }
 
   // ── przycisk powtarzania (jak w Spotify: wyłączone → wszystko → jeden utwór) ──
@@ -985,10 +993,10 @@
   const REPEAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M17 2l4 4-4 4"></path><path d="M3 11V9a3 3 0 0 1 3-3h15"></path><path d="M7 22l-4-4 4-4"></path><path d="M21 13v2a3 3 0 0 1-3 3H3"></path></svg>';
   const REPEAT_STATES = {
-    order: { next: "orderLoop", on: false, title: "Powtarzanie: wyłączone" },
-    shufflePlay: { next: "orderLoop", on: false, title: "Powtarzanie: wyłączone (losowe odtwarzanie)" },
-    orderLoop: { next: "singleLoop", on: true, title: "Powtarzanie: cała kolejka" },
-    singleLoop: { next: "order", on: true, one: true, title: "Powtarzanie: jeden utwór" },
+    order: { next: "orderLoop", on: false, title: tr("Powtarzanie: wyłączone", "Repeat: off") },
+    shufflePlay: { next: "orderLoop", on: false, title: tr("Powtarzanie: wyłączone (losowe odtwarzanie)", "Repeat: off (shuffle)") },
+    orderLoop: { next: "singleLoop", on: true, title: tr("Powtarzanie: cała kolejka", "Repeat: whole queue") },
+    singleLoop: { next: "order", on: true, one: true, title: tr("Powtarzanie: jeden utwór", "Repeat: one song") },
   };
 
   function repeatButton() {
@@ -1021,7 +1029,7 @@
     button.classList.toggle("pf-on", state.on);
     button.classList.toggle("pf-one", !!state.one);
     setAttr(button, "aria-pressed", String(state.on));
-    setAttr(button, "title", state.title + " — kliknij, aby zmienić");
+    setAttr(button, "title", state.title + tr(" — kliknij, aby zmienić", " — click to change"));
   }
 
   function recommendedMark() {
@@ -1039,8 +1047,8 @@
       if (mark) mark.remove();
       mark = document.createElement("span");
       mark.className = "pf-rec";
-      mark.title = "Polecane przez inteligentne odtwarzanie";
-      mark.textContent = "✦ Polecane";
+      mark.title = tr("Polecane przez inteligentne odtwarzanie", "Recommended by smart playback");
+      mark.textContent = tr("✦ Polecane", "✦ Recommended");
       anchor.parentNode.insertBefore(mark, anchor);
     }
   }
@@ -1114,7 +1122,7 @@
       method: method, body: body,
       headers: { "Content-Type": "image/jpeg", "X-ND-Authorization": "Bearer " + (localStorage.getItem("token") || "") },
     }).then((r) => {
-      if (!r.ok) return r.text().then((t) => { throw new Error(t || "błąd " + r.status); });
+      if (!r.ok) return r.text().then((t) => { throw new Error(t || tr("błąd ", "error ") + r.status); });
       localStorage.setItem("pf-avatar-v", String(Date.now()));
       avatar.missing = method === "DELETE";
       update();
@@ -1129,9 +1137,9 @@
       const file = input.files[0];
       if (!file) return;
       squareJpeg(file, 512)
-        .catch(() => { throw new Error("Nie umiem otworzyć tego pliku — wybierz JPG, PNG albo WebP."); })
+        .catch(() => { throw new Error(tr("Nie umiem otworzyć tego pliku — wybierz JPG, PNG albo WebP.", "This file can’t be opened — choose a JPG, PNG or WebP.")); })
         .then((jpeg) => saveAvatar("PUT", jpeg))
-        .then(() => toast("Zdjęcie profilowe zmienione"), (e) => toast(statusApi() ? statusApi().failLine(e, "Nie udało się zmienić zdjęcia") : "Nie udało się zmienić zdjęcia: " + e.message));
+        .then(() => toast(tr("Zdjęcie profilowe zmienione", "Profile photo changed")), (e) => toast(statusApi() ? statusApi().failLine(e, tr("Nie udało się zmienić zdjęcia", "Could not change the photo")) : tr("Nie udało się zmienić zdjęcia: ", "Could not change the photo: ") + e.message));
     });
     input.click();
   }
@@ -1149,15 +1157,15 @@
       li.addEventListener("click", () => { closeMenu(); action(); });
       return li;
     };
-    const items = [item(PHOTO, avatar.missing ? "Dodaj zdjęcie profilowe" : "Zmień zdjęcie profilowe", pickAvatar)];
-    items.push(item(CHART, "Statystyki dla nerdów", () => { location.hash = "#/statystyki"; }));
+    const items = [item(PHOTO, avatar.missing ? tr("Dodaj zdjęcie profilowe", "Add a profile photo") : tr("Zmień zdjęcie profilowe", "Change profile photo"), pickAvatar)];
+    items.push(item(CHART, tr("Statystyki dla nerdów", "Statistics for nerds"), () => { location.hash = "#/statystyki"; }));
     items.push(item(WRAPPED_ICON, "Wrapped", () => { location.hash = "#/wrapped"; }));
-    items.push(item(SPARKLE, "Wygląd Piterfy: motywy, ikony i odczucia", () => { if (window.PiterfyAppearance) window.PiterfyAppearance.open(); }));
-    items.push(item(BELL_ICON, "Nowości: odcinki, albumy i odkrycia", () => { if (window.PiterfyNotify) window.PiterfyNotify.open(); }));
-    items.push(item(AUDIT_ICON, "Audyt biblioteki", () => { location.hash = "#/audyt"; }));
+    items.push(item(SPARKLE, tr("Wygląd Piterfy: motywy, ikony i odczucia", "Piterfy look: themes, icons and feel"), () => { if (window.PiterfyAppearance) window.PiterfyAppearance.open(); }));
+    items.push(item(BELL_ICON, tr("Nowości: odcinki, albumy i odkrycia", "What’s new: episodes, albums and discoveries"), () => { if (window.PiterfyNotify) window.PiterfyNotify.open(); }));
+    items.push(item(AUDIT_ICON, tr("Audyt biblioteki", "Library audit"), () => { location.hash = "#/audyt"; }));
     if (!avatar.missing) {
-      items.push(item(TRASH, "Usuń zdjęcie profilowe", () => saveAvatar("DELETE")
-        .then(() => toast("Zdjęcie profilowe usunięte"), (e) => toast(statusApi() ? statusApi().failLine(e, "Nie udało się usunąć zdjęcia") : "Nie udało się usunąć zdjęcia: " + e.message))));
+      items.push(item(TRASH, tr("Usuń zdjęcie profilowe", "Remove profile photo"), () => saveAvatar("DELETE")
+        .then(() => toast(tr("Zdjęcie profilowe usunięte", "Profile photo removed")), (e) => toast(statusApi() ? statusApi().failLine(e, tr("Nie udało się usunąć zdjęcia", "Could not remove the photo")) : tr("Nie udało się usunąć zdjęcia: ", "Could not remove the photo: ") + e.message))));
     }
     list.prepend(...items);
   }
@@ -1217,7 +1225,7 @@
   function activeSongState(){return root.dataset.pfRoute==='utwory'?musicTracks:liked;}
   async function allLibrarySongs(){
     const owner=localStorage.getItem('username')||'';
-    if(!owner)throw Error('Zaloguj się w Piterfy.');
+    if(!owner)throw Error(tr('Zaloguj się w Piterfy.', 'Sign in to Piterfy.'));
     if(libraryCatalog.owner!==owner){libraryCatalog.owner=owner;libraryCatalog.at=0;libraryCatalog.songs=[];libraryCatalog.loading=null;}
     if(Date.now()-libraryCatalog.at<120000)return libraryCatalog.songs;
     if(libraryCatalog.loading)return libraryCatalog.loading;
@@ -1226,13 +1234,13 @@
       for(let offset=0;;offset+=500){
         const response=await fetch('/api/song?_start='+offset+'&_end='+(offset+500)+'&_sort=title&_order=ASC',{
           headers:{'X-ND-Authorization':'Bearer '+localStorage.getItem('token')},signal:AbortSignal.timeout(15000)});
-        if(!response.ok)throw Error('Nie udało się wczytać utworów.');
-        const batch=await response.json();if(!Array.isArray(batch))throw Error('Nieprawidłowa lista utworów.');
+        if(!response.ok)throw Error(tr('Nie udało się wczytać utworów.', 'Could not load the songs.'));
+        const batch=await response.json();if(!Array.isArray(batch))throw Error(tr('Nieprawidłowa lista utworów.', 'The song list is invalid.'));
         let added=0;
         for(const song of batch)if(song.id&&!seen.has(song.id)){seen.add(song.id);songs.push(song);added++;}
-        if(owner!==(localStorage.getItem('username')||''))throw Error('Zmieniono konto.');
+        if(owner!==(localStorage.getItem('username')||''))throw Error(tr('Zmieniono konto.', 'The account has changed.'));
         if(batch.length<500)break;
-        if(!added)throw Error('Nie udało się wczytać kolejnej strony utworów.');
+        if(!added)throw Error(tr('Nie udało się wczytać kolejnej strony utworów.', 'Could not load the next page of songs.'));
       }
       if(libraryCatalog.owner===owner){libraryCatalog.songs=songs;libraryCatalog.at=Date.now();}
       return songs;
@@ -1321,9 +1329,9 @@
     }))).filter(Boolean) : [];
     return {
       recent: albums(recent), frequent: albums(frequent), newest: albums(newest),
-      daily: daily, mix: playlists.find((p) => p.name === "Odkrywaj"), fresh: fresh,
+      daily: daily, mix: playlists.find((p) => p.name === /* i18n:ok (nazwa playlisty z serwera) */ "Odkrywaj"), fresh: fresh,
       mixes: mixes, charts: charts, games: gameLists,
-      own: playlists.filter((p) => p.name !== "Odkrywaj" && !DAILY.test(p.name) && !isMix(p) && !isChart(p) && !isGame(p)),
+      own: playlists.filter((p) => p.name !== /* i18n:ok (nazwa playlisty z serwera) */ "Odkrywaj" && !DAILY.test(p.name) && !isMix(p) && !isChart(p) && !isGame(p)),
       artists: artists, taste: taste,
     };
   }
@@ -1343,7 +1351,7 @@
   }
 
   function playButton(name) {
-    return '<span class="pf-play" data-pf-play role="button" aria-label="Odtwórz: ' + esc(name) + '">' + PLAY + "</span>";
+    return '<span class="pf-play" data-pf-play role="button" aria-label="' + tr("Odtwórz: ", "Play: ") + esc(name) + '">' + PLAY + "</span>";
   }
 
   function tile(href, name, art, playable) {
@@ -1354,7 +1362,7 @@
   function card(href, title, sub, img, opts) {
     opts = opts || {};
     return '<a class="pf-card' + (opts.round ? " pf-round" : "") + '" href="' + esc(href) + '"><span class="pf-card-art"' +
-      (opts.art ? ' data-pf-art="' + esc(opts.art) + '"' : "") + (opts.kind ? ' data-pf-kind="' + esc(opts.kind) + '"' : "") + ">" +
+      (opts.art ? ' data-pf-art="' + esc(opts.art) + '" data-pf-art-text="' + tr("Odkrywaj", "Discover") + '"' : "") + (opts.kind ? ' data-pf-kind="' + esc(opts.kind) + '"' : "") + ">" +
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : "") +
       (opts.label ? '<span class="pf-card-label">' + esc(opts.label) + "</span>" : "") +
       (opts.round || opts.noPlay ? "" : playButton(title)) +
@@ -1366,36 +1374,39 @@
     if (!cards.length) return "";
     return '<section class="pf-sec"><div class="pf-sec-head"><div>' +
       (kicker ? '<span class="pf-sec-kicker">' + esc(kicker) + "</span>" : "") + "<h2>" + esc(title) + "</h2></div>" +
-      (more ? '<a href="' + esc(more) + '">Pokaż wszystko</a>' : "") + '</div><div class="pf-row' + (rowClass ? " " + rowClass : "") + '">' + cards.join("") + "</div></section>";
+      (more ? '<a href="' + esc(more) + '">' + tr("Pokaż wszystko", "Show all") + "</a>" : "") + '</div><div class="pf-row' + (rowClass ? " " + rowClass : "") + '">' + cards.join("") + "</div></section>";
   }
 
   window.PiterfyHomeExtras = window.PiterfyHomeExtras || [];
+  /** Playlisty odkryć nazywa serwer („Odkrywaj”, „Odkrywaj piątek”): po angielsku podmieniamy tylko ten człon. */
+  const mixName = (name) => String(name).replace(/^Odkrywaj(?= |$)/, tr("Odkrywaj", "Discover"));
+
   function renderHome(box, d) {
     const hour = new Date().getHours();
     const albumCard = (a) => card("#/album/" + a.id + "/show", a.name, a.artist || "", cover(a.coverArt));
-    const playlistCard = (p, sub, art) => card("#/playlist/" + p.id + "/show", p.name, sub, cover(p.coverArt),
-      { art: art, label: art === "daily" ? p.name.replace("Odkrywaj ", "") : "" });
-    const songs = (p) => plural(p.songCount || 0, "utwór", "utwory", "utworów");
+    const playlistCard = (p, sub, art) => card("#/playlist/" + p.id + "/show", mixName(p.name), sub, cover(p.coverArt),
+      { art: art, label: art === "daily" ? p.name.replace(/* i18n:ok (nazwa playlisty z serwera) */ "Odkrywaj ", "") : "" });
+    const songs = (p) => tr(plural(p.songCount || 0, "utwór", "utwory", "utworów"), (p.songCount || 0) + (p.songCount === 1 ? " song" : " songs"));
 
     const tiles = [];
-    if (d.daily[0]) tiles.push(tile("#/playlist/" + d.daily[0].id + "/show", d.daily[0].name,
-      '<span class="pf-tile-art pf-tile-daily">' + esc(d.daily[0].name.replace("Odkrywaj ", "")) + "</span>"));
-    if (d.mix) tiles.push(tile("#/playlist/" + d.mix.id + "/show", "Odkrywaj", '<span class="pf-tile-art pf-tile-mix">' + SPARKLE + "</span>"));
-    tiles.push(tile("#/ulubione", "Ulubione", '<span class="pf-tile-art pf-tile-liked">' + HEART + "</span>", false));
+    if (d.daily[0]) tiles.push(tile("#/playlist/" + d.daily[0].id + "/show", mixName(d.daily[0].name),
+      '<span class="pf-tile-art pf-tile-daily">' + esc(d.daily[0].name.replace(/* i18n:ok (nazwa playlisty z serwera) */ "Odkrywaj ", "")) + "</span>"));
+    if (d.mix) tiles.push(tile("#/playlist/" + d.mix.id + "/show", tr("Odkrywaj", "Discover"), '<span class="pf-tile-art pf-tile-mix">' + SPARKLE + "</span>"));
+    tiles.push(tile("#/ulubione", tr("Ulubione", "Liked songs"), '<span class="pf-tile-art pf-tile-liked">' + HEART + "</span>", false));
     d.recent.slice(0, 8 - tiles.length).forEach((a) => tiles.push(tile("#/album/" + a.id + "/show", a.name,
       '<span class="pf-tile-art"><img src="' + esc(cover(a.coverArt, 120)) + '" alt="" decoding="async" onerror="this.remove()"></span>')));
 
-    const chips = [["Muzyka", HOME, true], ["Utwory", "#/utwory"], ["Podcasty", "#/podcasty"], ["Radia", "#/radio"], ["Albumy", sidebarLink("album/all", "#/album")],
-      ["Wykonawcy", "#/artist"], ["Playlisty", "#/playlist"], ["Ulubione", "#/ulubione"]];
+    const chips = [[tr("Muzyka", "Music"), HOME, true], [tr("Utwory", "Songs"), "#/utwory"], [tr("Podcasty", "Podcasts"), "#/podcasty"], [tr("Radia", "Radio"), "#/radio"], [tr("Albumy", "Albums"), sidebarLink("album/all", "#/album")],
+      [tr("Wykonawcy", "Artists"), "#/artist"], [tr("Playlisty", "Playlists"), "#/playlist"], [tr("Ulubione", "Liked songs"), "#/ulubione"]];
 
     const t = d.taste && d.taste.totals;
     const top = d.taste && d.taste.top_artists && d.taste.top_artists[0];
     const banner = t ? '<a class="pf-banner" href="' + GUST_URL + '" target="_blank" rel="noopener">' +
       (top && top.img ? '<img class="pf-banner-img" src="' + esc(top.img) + '" alt="">' : "") +
-      '<span class="pf-banner-body"><span class="pf-banner-kicker">' + SPARKLE + "Mój gust · ostatnie " + (d.taste.period_days || 30) + " dni</span>" +
-      '<span class="pf-banner-title">' + (top ? "Najczęściej: " + esc(top.name) : "Twój gust") + "</span>" +
-      '<span class="pf-banner-stats"><b>' + t.plays + "</b> odsłuchów · <b>" + Math.round(t.minutes / 60) + "</b> godz. · <b>" +
-      t.artists + '</b> wykonawców</span><span class="pf-banner-cta">Zobacz podsumowanie ↗</span></span></a>' : "";
+      '<span class="pf-banner-body"><span class="pf-banner-kicker">' + SPARKLE + tr("Mój gust · ostatnie " + (d.taste.period_days || 30) + " dni", "My taste · last " + (d.taste.period_days || 30) + " days") + "</span>" +
+      '<span class="pf-banner-title">' + (top ? tr("Najczęściej: ", "Most played: ") + esc(top.name) : tr("Twój gust", "Your taste")) + "</span>" +
+      '<span class="pf-banner-stats"><b>' + t.plays + "</b> " + tr("odsłuchów", t.plays === 1 ? "play" : "plays") + " · <b>" + Math.round(t.minutes / 60) + "</b> " + tr("godz.", "hr") + " · <b>" +
+      t.artists + "</b> " + tr("wykonawców", t.artists === 1 ? "artist" : "artists") + '</span><span class="pf-banner-cta">' + tr("Zobacz podsumowanie ↗", "See the summary ↗") + "</span></span></a>" : "";
 
     // tematyczne miksy (Happy Mix, Dark Mix...) odświeżane przez serwer: gradientowe okładki z dużym podpisem
     const mixSlug = (name) => name.toLowerCase().replace(/\s*mix$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1404,31 +1415,31 @@
     // listy przebojów: podpis „w bibliotece X/Y” bierzemy z komentarza playlisty
     const chartSub = (p) => {
       const m = /w bibliotece (\d+)\/(\d+)/.exec(p.comment || "");
-      return m ? "W bibliotece " + m[1] + " z " + m[2] : songs(p);
+      return m ? tr("W bibliotece " + m[1] + " z " + m[2], "In your library: " + m[1] + " of " + m[2]) : songs(p);
     };
     const chartCards = (d.charts || []).map((p) => card("#/playlist/" + p.id + "/show", p.name, chartSub(p), "", { art: "mix-chart", label: p.name }));
     const gameCards = (d.games || []).map((p) => card("#/playlist/" + p.id + "/show", p.name.replace(/^Soundtrack:\s*/, ""),
       chartSub(p), "", { art: "mix-game", label: p.name.replace(/^Soundtrack:\s*/, "") }));
-    const madeForYou = (d.mix ? [playlistCard(d.mix, "Wszystko, co dla Ciebie znalazłem", "mix")] : [])
-      .concat(d.daily.slice(0, 7).map((p) => playlistCard(p, songs(p) + " · nowe dla Ciebie", "daily")));
+    const madeForYou = (d.mix ? [playlistCard(d.mix, tr("Wszystko, co dla Ciebie znalazłem", "Everything found for you"), "mix")] : [])
+      .concat(d.daily.slice(0, 7).map((p) => playlistCard(p, songs(p) + tr(" · nowe dla Ciebie", " · new for you"), "daily")));
 
     box.innerHTML =
-      '<header class="pf-home-head"><h1 class="pf-hello">' + (hour >= 5 && hour < 18 ? "Dzień dobry" : "Dobry wieczór") + "</h1>" +
+      '<header class="pf-home-head"><h1 class="pf-hello">' + (hour >= 5 && hour < 18 ? tr("Dzień dobry", hour < 12 ? "Good morning" : "Good afternoon") : tr("Dobry wieczór", "Good evening")) + "</h1>" +
       '<nav class="pf-chips">' + chips.map((c) => '<a href="' + esc(c[1]) + '"' + (c[2] ? ' aria-current="page"' : "") + ">" + c[0] + "</a>").join("") +
       "</nav></header>" +
       '<div class="pf-tiles">' + tiles.join("") + "</div>" +
-      section("Twoje miksy", "#/playlist", mixCards, "Odświeżane codziennie", "pf-row-mixes") +
-      section("Listy przebojów", "#/playlist", chartCards, "Z listy przebojów, tylko to, co masz", "pf-row-mixes") +
-      section("Soundtracki z gier", "#/playlist", gameCards, "Muzyka z najpopularniejszych gier", "pf-row-mixes") +
-      section("Odkryte dla Ciebie", "#/playlist", madeForYou, "Stworzone dla Ciebie") +
-      section("Świeże odkrycia", d.daily[0] ? "#/playlist/" + d.daily[0].id + "/show" : "",
-        d.fresh.map((s) => card("#/album/" + s.albumId + "/show", s.title, s.artist || "", cover(s.coverArt))), d.daily[0] && d.daily[0].name) +
-      section("Ostatnio słuchane", sidebarLink("recentlyPlayed", "#/album"), d.recent.map(albumCard)) +
-      section("Twoi ulubieni wykonawcy", "#/artist", d.artists.map((a) => card("#/artist/" + a.id + "/show", a.name, "Wykonawca", a.img, { round: true }))) +
+      section(tr("Twoje miksy", "Your mixes"), "#/playlist", mixCards, tr("Odświeżane codziennie", "Refreshed daily"), "pf-row-mixes") +
+      section(tr("Listy przebojów", "Charts"), "#/playlist", chartCards, tr("Z listy przebojów, tylko to, co masz", "From the charts, only what you have"), "pf-row-mixes") +
+      section(tr("Soundtracki z gier", "Game soundtracks"), "#/playlist", gameCards, tr("Muzyka z najpopularniejszych gier", "Music from the most popular games"), "pf-row-mixes") +
+      section(tr("Odkryte dla Ciebie", "Discovered for you"), "#/playlist", madeForYou, tr("Stworzone dla Ciebie", "Made for you")) +
+      section(tr("Świeże odkrycia", "Fresh discoveries"), d.daily[0] ? "#/playlist/" + d.daily[0].id + "/show" : "",
+        d.fresh.map((s) => card("#/album/" + s.albumId + "/show", s.title, s.artist || "", cover(s.coverArt))), d.daily[0] && mixName(d.daily[0].name)) +
+      section(tr("Ostatnio słuchane", "Recently played"), sidebarLink("recentlyPlayed", "#/album"), d.recent.map(albumCard)) +
+      section(tr("Twoi ulubieni wykonawcy", "Your favourite artists"), "#/artist", d.artists.map((a) => card("#/artist/" + a.id + "/show", a.name, tr("Wykonawca", "Artist"), a.img, { round: true }))) +
       banner +
-      section("Twoje playlisty", "#/playlist", d.own.map((p) => playlistCard(p, songs(p)))) +
-      section("Najczęściej słuchane", sidebarLink("mostPlayed", "#/album"), d.frequent.map(albumCard)) +
-      section("Nowe w bibliotece", sidebarLink("recentlyAdded", "#/album"), d.newest.map(albumCard));
+      section(tr("Twoje playlisty", "Your playlists"), "#/playlist", d.own.map((p) => playlistCard(p, songs(p)))) +
+      section(tr("Najczęściej słuchane", "Most played"), sidebarLink("mostPlayed", "#/album"), d.frequent.map(albumCard)) +
+      section(tr("Nowe w bibliotece", "New in your library"), sidebarLink("recentlyAdded", "#/album"), d.newest.map(albumCard));
     // moduły dokładają własne półki (np. „Nowości od Twoich artystów”): window.PiterfyHomeExtras.push((box, dane) => …)
     (window.PiterfyHomeExtras || []).forEach((extra) => { try { extra(box, d); } catch (e) { /* półka dodatkowa nie psuje strony */ } });
   }
@@ -1481,39 +1492,39 @@
     const songs = likedSongs();
     if (!songs.length) {
       const query = activeSongState().query;
-      return query ? emptyHtml("Nic nie pasuje do „" + query + "”.") :
-        root.dataset.pfRoute === "utwory" ? emptyHtml("Brak utworów muzycznych.", "Podcasty znajdziesz w osobnej kategorii.") :
-        emptyHtml("Nie masz jeszcze ulubionych utworów.", "Kliknij serduszko przy utworze — trafi tutaj.");
+      return query ? emptyHtml(tr("Nic nie pasuje do „" + query + "”.", "Nothing matches “" + query + "”.")) :
+        root.dataset.pfRoute === "utwory" ? emptyHtml(tr("Brak utworów muzycznych.", "No songs."), tr("Podcasty znajdziesz w osobnej kategorii.", "Podcasts have their own category.")) :
+        emptyHtml(tr("Nie masz jeszcze ulubionych utworów.", "You have no liked songs yet."), tr("Kliknij serduszko przy utworze — trafi tutaj.", "Click the heart next to a song and it will show up here."));
     }
     const visible=root.dataset.pfRoute==="utwory"?songs.slice(0,musicTracks.visible):songs;
-    return visible.map((s, i) => '<div class="pf-song" data-pf-song="' + esc(s.id) + '" tabindex="0" role="button" aria-label="Odtwórz: ' + esc(s.title) + '">' +
+    return visible.map((s, i) => '<div class="pf-song" data-pf-song="' + esc(s.id) + '" tabindex="0" role="button" aria-label="' + tr("Odtwórz: ", "Play: ") + esc(s.title) + '">' +
       '<span class="pf-song-n"><b>' + (i + 1) + "</b>" + PLAY + "</span>" +
       '<span class="pf-song-main"><img src="' + esc(cover(s.coverArt || (s.albumId ? "al-" + s.albumId : s.id), 80)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' +
       '<span class="pf-song-text"><span class="pf-song-title">' + esc(s.title) + '</span><span class="pf-song-artist">' + esc(s.artist) + "</span></span></span>" +
-      '<span class="pf-song-album">' + esc(s.album) + '</span><span class="pf-song-time">' + (s.duration ? clock(s.duration) : "") + "</span></div>").join("")+(root.dataset.pfRoute==="utwory"&&songs.length>visible.length?'<button type="button" class="pf-btn-ghost" data-pf-act="music-more">Pokaż kolejne 100</button>':"");
+      '<span class="pf-song-album">' + esc(s.album) + '</span><span class="pf-song-time">' + (s.duration ? clock(s.duration) : "") + "</span></div>").join("")+(root.dataset.pfRoute==="utwory"&&songs.length>visible.length?'<button type="button" class="pf-btn-ghost" data-pf-act="music-more">'+tr("Pokaż kolejne 100", "Show 100 more")+"</button>":"");
   }
 
   function renderLiked(box, d) {
     const count = d.songs.length;
     const minutes = Math.round(d.songs.reduce((sum, s) => sum + (s.duration || 0), 0) / 60);
-    const length = minutes >= 60 ? Math.floor(minutes / 60) + " godz. " + (minutes % 60) + " min" : minutes + " min";
+    const length = minutes >= 60 ? Math.floor(minutes / 60) + tr(" godz. ", " hr ") + (minutes % 60) + " min" : minutes + " min";
     box.innerHTML =
       '<header class="pf-page-head"><span class="pf-page-art pf-liked-art">' + HEART + "</span>" +
-      '<div class="pf-page-title"><span class="pf-sec-kicker">Tylko muzyka · bez podcastów</span><h1>' + (root.dataset.pfRoute==="utwory"?"Utwory":"Ulubione") + '</h1>' +
-      '<span class="pf-page-meta">' + (count ? "<b>" + plural(count, "utwór", "utwory", "utworów") + "</b> · " + length : "Pusto") + "</span></div></header>" +
+      '<div class="pf-page-title"><span class="pf-sec-kicker">' + tr("Tylko muzyka · bez podcastów", "Music only · no podcasts") + "</span><h1>" + (root.dataset.pfRoute==="utwory"?tr("Utwory", "Songs"):tr("Ulubione", "Liked songs")) + '</h1>' +
+      '<span class="pf-page-meta">' + (count ? "<b>" + tr(plural(count, "utwór", "utwory", "utworów"), count + (count === 1 ? " song" : " songs")) + "</b> · " + length : tr("Pusto", "Empty")) + "</span></div></header>" +
       '<div class="pf-actions">' +
-      '<button type="button" class="pf-btn-play" data-pf-act="liked-play"' + (count ? "" : " disabled") + ">" + PLAY + "<span>Odtwórz</span></button>" +
-      '<button type="button" class="pf-btn-ghost" data-pf-act="liked-shuffle"' + (count ? "" : " disabled") + ">" + SHUFFLE + "<span>Losowo</span></button>" +
-      (count > 8 ? '<input class="pf-filter" type="search" placeholder="Szukaj utworu" aria-label="Szukaj utworu" value="' + esc(activeSongState().query) + '">' : "") +
+      '<button type="button" class="pf-btn-play" data-pf-act="liked-play"' + (count ? "" : " disabled") + ">" + PLAY + "<span>" + tr("Odtwórz", "Play") + "</span></button>" +
+      '<button type="button" class="pf-btn-ghost" data-pf-act="liked-shuffle"' + (count ? "" : " disabled") + ">" + SHUFFLE + "<span>" + tr("Losowo", "Shuffle") + "</span></button>" +
+      (count > 8 ? '<input class="pf-filter" type="search" placeholder="' + tr("Szukaj utworu", "Search songs") + '" aria-label="' + tr("Szukaj utworu", "Search songs") + '" value="' + esc(activeSongState().query) + '">' : "") +
       '</div><div class="pf-songs">' + likedRows() + "</div>" +
-      section("Ulubione albumy", "", d.albums.map((a) => card("#/album/" + a.id + "/show", a.name, a.artist || "", cover(a.coverArt)))) +
-      section("Ulubieni wykonawcy", "", d.artists.map((a) => card("#/artist/" + a.id + "/show", a.name, "Wykonawca", cover(a.coverArt), { round: true })));
+      section(tr("Ulubione albumy", "Liked albums"), "", d.albums.map((a) => card("#/album/" + a.id + "/show", a.name, a.artist || "", cover(a.coverArt)))) +
+      section(tr("Ulubieni wykonawcy", "Liked artists"), "", d.artists.map((a) => card("#/artist/" + a.id + "/show", a.name, tr("Wykonawca", "Artist"), cover(a.coverArt), { round: true })));
   }
 
   // Odtwarza polubione utwory w kolejności (od wybranego) albo losowo — tą samą akcją, której używa sam Navidrome.
   function playSongs(songs, startId, random) {
     const store = reduxStore();
-    if (!store) { toast("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę"); return; }
+    if (!store) { toast(tr("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę", "The player is not ready yet — try again in a moment")); return; }
     if (!songs.length) return;
     const list = songs.filter(s=>!isPodcastSong(s));
     if(!list.length)return;
@@ -1536,12 +1547,12 @@
   }
 
   function renderPodcasts(box, d) {
-    box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">Podcasty</h1>' +
-      '<span class="pf-page-meta">Audycje osobno od muzyki — nie trafiają do Ulubionych, Odkrywaj ani poleceń</span></header>' +
+    box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">' + tr("Podcasty", "Podcasts") + "</h1>" +
+      '<span class="pf-page-meta">' + tr("Audycje osobno od muzyki — nie trafiają do Ulubionych, Odkrywaj ani poleceń", "Shows are kept apart from music — they never appear in Liked songs, Discover or recommendations") + "</span></header>" +
       '<div class="pf-listen-slot"></div>' +
       (d.shows.length ? '<div class="pf-grid">' + d.shows.map((a) => card("#/album/" + a.id + "/show", a.name,
-        plural(a.songCount || 0, "odcinek", "odcinki", "odcinków"), cover(a.coverArt), { noPlay: true, kind: "podcast" })).join("") + "</div>" :
-        emptyHtml("Brak podcastów.", "Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków."));
+        tr(plural(a.songCount || 0, "odcinek", "odcinki", "odcinków"), (a.songCount || 0) + (a.songCount === 1 ? " episode" : " episodes")), cover(a.coverArt), { noPlay: true, kind: "podcast" })).join("") + "</div>" :
+        emptyHtml(tr("Brak podcastów.", "No podcasts."), tr("Dodaj audycję w pliku podcasts.txt na serwerze — pojawi się tutaj po pobraniu pierwszych odcinków.", "Add a show to podcasts.txt on the server — it will appear here once the first episodes are downloaded.")));
   }
 
   // stats.js i audit.js zwracają błędy jako { error, info } (info = PiterfyStatus.describe); strona traktuje je jak odrzucone zapytanie
@@ -1597,19 +1608,19 @@
       ready: () => !!window.PiterfyHub, valid: (d) => !!(d && d.show),
       render: (box, d) => { if (window.PiterfyHub) window.PiterfyHub.renderShow(box, d); },
       sig: (d) => (d && d.sig) || "",
-      skeleton: () => listSkeleton("Audycja"),
+      skeleton: () => listSkeleton(tr("Audycja", "Show")),
     };
   }
 
   const PAGES = {
     audyt: auditPage(),
-    utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join(), skeleton: () => listSkeleton("Utwory") },
+    utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join(), skeleton: () => listSkeleton(tr("Utwory", "Songs")) },
     start: {
       state: home, ttl: 60000, load: loadHome, render: renderHome, snapshot: true,
       valid: (d) => !!(d && Array.isArray(d.recent) && Array.isArray(d.daily) && Array.isArray(d.own) && Array.isArray(d.mixes)),
     },
-    ulubione: { state: liked, ttl: 15000, load: loadLiked, render: renderLiked, skeleton: () => listSkeleton("Ulubione"), sig: (d) => d.songs.map((s) => s.id).join() + "|" + d.albums.length + "|" + d.artists.length },
-    podcasty: { state: { data: null, at: 0, loading: false }, ttl: 120000, load: loadPodcasts, render: (box, d) => (window.PiterfyHub && window.PiterfyHub.renderPodcasts ? window.PiterfyHub.renderPodcasts(box, d) : renderPodcasts(box, d)), snapshot: true, skeleton: () => listSkeleton("Podcasty", true), valid: (d) => !!(d && Array.isArray(d.shows)) },
+    ulubione: { state: liked, ttl: 15000, load: loadLiked, render: renderLiked, skeleton: () => listSkeleton(tr("Ulubione", "Liked songs")), sig: (d) => d.songs.map((s) => s.id).join() + "|" + d.albums.length + "|" + d.artists.length },
+    podcasty: { state: { data: null, at: 0, loading: false }, ttl: 120000, load: loadPodcasts, render: (box, d) => (window.PiterfyHub && window.PiterfyHub.renderPodcasts ? window.PiterfyHub.renderPodcasts(box, d) : renderPodcasts(box, d)), snapshot: true, skeleton: () => listSkeleton(tr("Podcasty", "Podcasts"), true), valid: (d) => !!(d && Array.isArray(d.shows)) },
     audycja: hubShowPage(),
     // stats.js ładuje się osobno (loader na końcu pliku), więc strona chwilę czeka, aż się pojawi.
     // #/statystyki (biblioteka, serwer) i #/wrapped czytają te same dane, każda ma własny stan.
@@ -1728,7 +1739,8 @@
     }
   }
 
-  const PAGE_TITLES = { start: "Start", ulubione: "Ulubione", utwory: "Utwory", podcasty: "Podcasty", audycja: "Podcasty", statystyki: "Statystyki", wrapped: "Wrapped", audyt: "Audyt biblioteki" };
+  const PAGE_TITLES = { start: tr("Start", "Home"), ulubione: tr("Ulubione", "Liked songs"), utwory: tr("Utwory", "Songs"), podcasty: tr("Podcasty", "Podcasts"), audycja: tr("Podcasty", "Podcasts"),
+    statystyki: tr("Statystyki", "Statistics"), wrapped: "Wrapped", audyt: tr("Audyt biblioteki", "Library audit") };
   const statusApi = () => window.PiterfyStatus || null;
 
   function skeletonFor(route, page) {
@@ -1759,7 +1771,7 @@
   function renderPageError(box, route, err) {
     const status = statusApi();
     box.innerHTML = '<header class="pf-home-head"><h1 class="pf-hello">' + esc(PAGE_TITLES[route] || NAME) + "</h1></header>" +
-      (status ? status.errorHtml(err) : '<p class="pf-empty">Nie udało się wczytać tej strony. Odśwież ją za chwilę.</p>');
+      (status ? status.errorHtml(err) : '<p class="pf-empty">' + tr("Nie udało się wczytać tej strony. Odśwież ją za chwilę.", "Could not load this page. Refresh it in a moment.") + "</p>");
   }
 
   // Serwer wrócił albo użytkownik dotknął „Spróbuj ponownie”: bieżąca strona od razu pobiera świeże dane
@@ -1941,7 +1953,7 @@
 // piterfy-status-loader-end
 
 // piterfy-connect-loader
-;(() => { const s = document.createElement("script"); s.src = "/piterfy-ui/connect.js?v=20261223-1"; document.head.appendChild(s); })();
+;(() => { const s = document.createElement("script"); s.src = "/piterfy-ui/connect.js?v=20261224-1"; document.head.appendChild(s); })();
 
 // piterfy-lyrics-loader
 ;(() => {
@@ -1954,7 +1966,7 @@
 })();
 
 // piterfy-miniplayer-loader
-;(() => { if (document.documentElement.hasAttribute('data-pf-lite')) return; const s = document.createElement('script'); s.src = '/piterfy-ui/miniplayer.js?v=20261223-1'; document.head.appendChild(s); })();
+;(() => { if (document.documentElement.hasAttribute('data-pf-lite')) return; const s = document.createElement('script'); s.src = '/piterfy-ui/miniplayer.js?v=20261224-1'; document.head.appendChild(s); })();
 
 
 
@@ -2012,8 +2024,8 @@
 ;(() => {
   if (document.documentElement.hasAttribute('data-pf-lite')) return;  // tryb Lite: bez płynnego przejścia (dodatkowy graf Web Audio obciąża słabe urządzenia)
   const core = document.createElement('script');
-  core.src = '/piterfy-ui/crossfade-core.js?v=20261104-204610';
-  core.onload = () => { const ui = document.createElement('script'); ui.src = '/piterfy-ui/crossfade.js?v=20261104-204610'; document.head.appendChild(ui); };
+  core.src = '/piterfy-ui/crossfade-core.js?v=20261224-1';
+  core.onload = () => { const ui = document.createElement('script'); ui.src = '/piterfy-ui/crossfade.js?v=20261224-1'; document.head.appendChild(ui); };
   document.head.appendChild(core);
 })();
 // piterfy-crossfade-loader-end
@@ -2212,11 +2224,11 @@
 // piterfy-lite-loader-end
 
 // piterfy-library-loader
-;(() => { const s = document.createElement('script'); s.src = '/piterfy-ui/library.js?v=20261223-1'; document.head.appendChild(s); })();
+;(() => { const s = document.createElement('script'); s.src = '/piterfy-ui/library.js?v=20261224-1'; document.head.appendChild(s); })();
 // piterfy-library-loader-end
 
 
 
 // piterfy-offline-loader
-;(() => {const core=document.createElement("script");core.src="/piterfy-ui/offline-core.js?v=20261105-085945";core.onload=()=>{const script=document.createElement("script");script.src="/piterfy-ui/offline-sync.js?v=20261105-085945";document.head.append(script);};document.head.append(core);})();
+;(() => {const core=document.createElement("script");core.src="/piterfy-ui/offline-core.js?v=20261224-1";core.onload=()=>{const script=document.createElement("script");script.src="/piterfy-ui/offline-sync.js?v=20261224-1";document.head.append(script);};document.head.append(core);})();
 // piterfy-offline-loader-end

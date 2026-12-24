@@ -484,7 +484,7 @@ test('piterfy.js: loader hub, eksport PiterfyPodcastData, strona audycji z klucz
   assert.match(src, /audycja: hubShowPage\(\)/);
   assert.match(src, /PiterfyHub\.renderPodcasts\(box, d\)/);
   assert.match(src, /page\.key \? page\.key\(\)/);
-  assert.match(src, /audycja: "Podcasty"/);
+  assert.match(src, /audycja: tr\("Podcasty", "Podcasts"\)/);
   assert.match(src, /root\.dataset\.pfRoute === "audycja" \? "podcasty"/);
   const loader = src.slice(src.indexOf('// piterfy-hub-loader\n'), src.indexOf('// piterfy-hub-loader-end'));
   assert.ok(!/data-pf-lite/.test(loader), 'hub działa także w trybie Lite');

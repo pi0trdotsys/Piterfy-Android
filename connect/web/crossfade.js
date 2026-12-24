@@ -1,6 +1,7 @@
 /* Navidrome 0.64 / navidrome-music-player 4.25 adapter. No server credentials are copied. */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyCrossfade) return;
   const core = window.PiterfyCrossfadeCore;
   if (!core) return;
@@ -44,7 +45,7 @@
     try {
       context ||= new (window.AudioContext || window.webkitAudioContext)();
       if (context.state === 'suspended') context.resume().catch(() => {});
-    } catch (_) { notice = 'Ta przeglądarka nie obsługuje płynnych przejść.'; render(); }
+    } catch (_) { notice = tr('Ta przeglądarka nie obsługuje płynnych przejść.', 'This browser does not support crossfade.'); render(); }
   }
   // Only the auxiliary deck uses this graph. Navidrome's ReplayGain graph is left intact.
   function deck(track) {
@@ -103,24 +104,24 @@
     cancel(); config.enabled = dialog.querySelector('#pf-fade-enabled').checked;
     config.seconds = core.seconds(dialog.querySelector('#pf-fade-seconds').value);
     try { localStorage.setItem(settingsKey(), JSON.stringify(config)); notice = ''; }
-    catch (_) { notice = 'Ustawienie działa do zamknięcia tej karty — przeglądarka blokuje zapis.'; }
+    catch (_) { notice = tr('Ustawienie działa do zamknięcia tej karty — przeglądarka blokuje zapis.', 'This setting works until you close the tab: the browser is blocking storage.'); }
     unlock(); render();
   }
   function render() {
     if (launcher) {
-      launcher.textContent = config.enabled ? 'Przejście · ' + config.seconds + ' s' : 'Przejścia';
-      launcher.setAttribute('aria-label', 'Płynne przejścia: ' + (config.enabled ? config.seconds + ' sekund' : 'wyłączone'));
+      launcher.textContent = config.enabled ? tr('Przejście · ', 'Crossfade · ') + config.seconds + ' s' : tr('Przejścia', 'Crossfade');
+      launcher.setAttribute('aria-label', tr('Płynne przejścia: ' + (config.enabled ? config.seconds + ' sekund' : 'wyłączone'), 'Crossfade: ' + (config.enabled ? config.seconds + (config.seconds === 1 ? ' second' : ' seconds') : 'off')));
       launcher.classList.toggle('pf-fade-active', config.enabled);
     }
     if (!dialog) return;
     dialog.querySelector('#pf-fade-enabled').checked = config.enabled;
     const range = dialog.querySelector('#pf-fade-seconds');
     range.disabled = !config.enabled; range.value = config.seconds;
-    range.setAttribute('aria-valuetext', config.seconds + ' sekund');
+    range.setAttribute('aria-valuetext', tr(config.seconds + ' sekund', config.seconds + (config.seconds === 1 ? ' second' : ' seconds')));
     dialog.querySelector('output').textContent = config.seconds + ' s';
     dialog.querySelector('.pf-fade-demo').style.setProperty('--fade', config.seconds / 10);
     dialog.querySelector('[role=status]').textContent = notice ||
-      (window.PiterfyPlayback?.current()?.remote ? 'Ustawienie dotyczy muzyki odtwarzanej w tej przeglądarce.' : 'Zapisane dla tego konta w tej przeglądarce.');
+      (window.PiterfyPlayback?.current()?.remote ? tr('Ustawienie dotyczy muzyki odtwarzanej w tej przeglądarce.', 'This setting applies to music played in this browser.') : tr('Zapisane dla tego konta w tej przeglądarce.', 'Saved for this account in this browser.'));
   }
   function open() {
     readAccount(); unlock();
@@ -128,20 +129,20 @@
       dialog = el('dialog', '', document.body, 'pf-fade-dialog');
       dialog.setAttribute('aria-labelledby', 'pf-fade-heading');
       const heading = el('div', '', dialog, 'pf-fade-heading');
-      el('h2', 'Płynne przejścia', heading).id = 'pf-fade-heading';
+      el('h2', tr('Płynne przejścia', 'Crossfade'), heading).id = 'pf-fade-heading';
       const close = el('button', '×', heading, 'pf-fade-close');
-      close.type = 'button'; close.setAttribute('aria-label', 'Zamknij ustawienia przejść'); close.onclick = () => dialog.close();
-      el('p', 'Następny utwór zaczyna grać, zanim skończy się poprzedni.', dialog, 'pf-fade-intro');
+      close.type = 'button'; close.setAttribute('aria-label', tr('Zamknij ustawienia przejść', 'Close crossfade settings')); close.onclick = () => dialog.close();
+      el('p', tr('Następny utwór zaczyna grać, zanim skończy się poprzedni.', 'The next song starts before the previous one ends.'), dialog, 'pf-fade-intro');
       const toggle = el('label', '', dialog, 'pf-fade-toggle');
-      el('span', 'Przenikanie utworów', toggle);
+      el('span', tr('Przenikanie utworów', 'Blend songs'), toggle);
       const checkbox = el('input', '', toggle); checkbox.type = 'checkbox'; checkbox.id = 'pf-fade-enabled'; checkbox.onchange = save;
-      const label = el('label', 'Długość przejścia', dialog, 'pf-fade-label'); label.htmlFor = 'pf-fade-seconds';
+      const label = el('label', tr('Długość przejścia', 'Crossfade length'), dialog, 'pf-fade-label'); label.htmlFor = 'pf-fade-seconds';
       el('output', '', label).htmlFor = 'pf-fade-seconds';
       const slider = el('input', '', dialog); slider.id = 'pf-fade-seconds'; slider.type = 'range'; slider.min = '1'; slider.max = '10'; slider.step = '1'; slider.oninput = save;
-      const ends = el('div', '', dialog, 'pf-fade-ends'); el('span', '1 s · subtelnie', ends); el('span', '10 s · długie przenikanie', ends);
-      const demo = el('div', '', dialog, 'pf-fade-demo'); demo.setAttribute('aria-hidden', 'true'); el('span', 'Bieżący utwór', demo); el('span', 'Następny', demo);
-      el('p', 'Początek kolejnego utworu nakłada się na wyciszany koniec poprzedniego. Nie usuwamy fragmentów nagrania.', dialog, 'pf-fade-help');
-      el('p', 'Dotyczy muzyki. Podcasty, radio i powtarzanie jednego utworu grają bez przejść. Przy wolnym połączeniu przejście może zostać pominięte.', dialog, 'pf-fade-help');
+      const ends = el('div', '', dialog, 'pf-fade-ends'); el('span', tr('1 s · subtelnie', '1 s · subtle'), ends); el('span', tr('10 s · długie przenikanie', '10 s · long blend'), ends);
+      const demo = el('div', '', dialog, 'pf-fade-demo'); demo.setAttribute('aria-hidden', 'true'); el('span', tr('Bieżący utwór', 'Current song'), demo); el('span', tr('Następny', 'Next'), demo);
+      el('p', tr('Początek kolejnego utworu nakłada się na wyciszany koniec poprzedniego. Nie usuwamy fragmentów nagrania.', 'The start of the next song overlaps the fading end of the previous one. No part of the recording is cut.'), dialog, 'pf-fade-help');
+      el('p', tr('Dotyczy muzyki. Podcasty, radio i powtarzanie jednego utworu grają bez przejść. Przy wolnym połączeniu przejście może zostać pominięte.', 'Applies to music. Podcasts, radio and repeating one song play without crossfade. On a slow connection it may be skipped.'), dialog, 'pf-fade-help');
       el('p', '', dialog, 'pf-fade-status').setAttribute('role', 'status');
       dialog.addEventListener('close', () => launcher?.focus());
     }
@@ -166,5 +167,5 @@
     else if (event.key === 'token' || event.key === 'username') cancel();
   });
   mount(); setInterval(mount, 1000);
-  setInterval(() => { try { engine.tick(); } catch (_) { engine.cancel('Przejście pominięte. Utwory zagrają kolejno.'); } }, 50);
+  setInterval(() => { try { engine.tick(); } catch (_) { engine.cancel(tr('Przejście pominięte. Utwory zagrają kolejno.', 'Crossfade skipped. Songs will play one after another.')); } }, 50);
 })();

@@ -11,12 +11,13 @@
  * (pod wykonawcą) i duży odtwarzacz trybu Lite (zwykły tekst i duże przyciski). Wszystko jest ciche przy błędach. */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyWhy) return;
   const core = window.PiterfyWhyCore;
   if (!core) return;
   const root = document.documentElement;
   const read = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + '. Spróbuj ponownie.'));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr('. Spróbuj ponownie.', '. Try again.')));
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const store = () => { try { return window.PiterfyLibrary && window.PiterfyLibrary.store && window.PiterfyLibrary.store(); } catch (_) { return null; } };
   const currentSong = () => { try { const s = store(); const p = s && s.getState().player; return (p && p.current && p.current.song) || null; } catch (_) { return null; } };
@@ -111,11 +112,11 @@
       await subsonic('star', { id });
       try { const lib = library(); lib && lib.feedback && lib.feedback(songInfo(id, song), 1).catch(() => {}); } catch (_) { /* zapis reakcji jest dodatkiem */ }
       buzz('success');
-      finish(id, 'Dodano do ulubionych — będzie więcej takich.');
-      notify({ text: 'Dodano do ulubionych — będzie więcej takich.', action: 'Cofnij', onAction: () => { subsonic('unstar', { id }).catch(() => {}); state.doneId = ''; schedule(); } });
+      finish(id, tr('Dodano do ulubionych — będzie więcej takich.', 'Added to Liked songs — more like this to come.'));
+      notify({ text: tr('Dodano do ulubionych — będzie więcej takich.', 'Added to Liked songs — more like this to come.'), action: tr('Cofnij', 'Undo'), onAction: () => { subsonic('unstar', { id }).catch(() => {}); state.doneId = ''; schedule(); } });
     } catch (e) {
       state.busy = false;
-      notify({ text: failText(e, 'Nie udało się zapisać', false), ms: 4000 });
+      notify({ text: failText(e, tr('Nie udało się zapisać', 'Could not save this'), false), ms: 4000 });
     }
   }
 
@@ -129,22 +130,22 @@
       if (core.lessPlan(entry) === 'rate1') {
         await subsonic('setRating', { id, rating: 1 });
         undo = () => subsonic('setRating', { id, rating: 0 }).catch(() => {});
-        text = 'Oznaczono 1★ — serwer usunie ten utwór i rzadziej poleci wykonawcę.';
+        text = tr('Oznaczono 1★ — serwer usunie ten utwór i rzadziej poleci wykonawcę.', 'Rated 1★ — the server will remove this song and recommend the artist less often.');
       } else {
         const revert = smart() && smart().dislike(id, song && song.artist);
         if (!revert) throw new Error('dislike');
         try { const lib = library(); lib && lib.feedback && lib.feedback(songInfo(id, song), -1, 'track').catch(() => {}); } catch (_) { /* jw. */ }
         undo = revert;
-        text = 'Rzadziej takie: ten utwór i wykonawca znikną z propozycji.';
+        text = tr('Rzadziej takie: ten utwór i wykonawca znikną z propozycji.', 'Less like this: this song and artist will disappear from your suggestions.');
       }
     } catch (e) {
       state.busy = false;
-      notify({ text: failText(e, 'Nie udało się zapisać', false), ms: 4000 });
+      notify({ text: failText(e, tr('Nie udało się zapisać', 'Could not save this'), false), ms: 4000 });
       return;
     }
     buzz('warn');
     finish(id, text);
-    notify({ text, action: 'Cofnij', onAction: () => { try { undo(); } catch (_) { /* brak cofnięcia */ } state.doneId = ''; schedule(); } });
+    notify({ text, action: tr('Cofnij', 'Undo'), onAction: () => { try { undo(); } catch (_) { /* brak cofnięcia */ } state.doneId = ''; schedule(); } });
     setTimeout(() => { const next = nativeControl('.next-audio'); if (next) next.click(); }, 180);   // „Mniej takich” przechodzi do następnego utworu
   }
 
@@ -169,12 +170,12 @@
     node.className = 'pf-why';
     node.setAttribute('data-host', key);
     node.setAttribute('role', 'group');
-    node.setAttribute('aria-label', 'Dlaczego to polecone');
+    node.setAttribute('aria-label', tr('Dlaczego to polecone', 'Why was this recommended'));
     const text = document.createElement('span');
     text.className = 'pf-why-text';
     const actions = document.createElement('span');
     actions.className = 'pf-why-actions';
-    for (const [act, label] of [['less', 'Mniej takich'], ['more', 'Więcej takich']]) {
+    for (const [act, label] of [['less', tr('Mniej takich', 'Less like this')], ['more', tr('Więcej takich', 'More like this')]]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pf-why-btn';

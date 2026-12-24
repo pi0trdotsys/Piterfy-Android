@@ -11,15 +11,16 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PiterfyPodcastCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const MIN_SPEED = 0.8, MAX_SPEED = 3, STEP = 0.05;
   const PRESETS = [1, 1.25, 1.5, 1.75, 2];
   const QUEUE_CAP = 100;
   const SPEED_PREFIX = 'pf-podcast-speed:';
 
-  const LETTERS = { 'ł': 'l', 'đ': 'd', 'ø': 'o', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
+  const LETTERS = { /* i18n:ok (litery do porównań) */ 'ł': 'l', 'đ': 'd', 'ø': 'o', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe' };
   function fold(text) {
     return String(text == null ? '' : text).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-      .replace(/[łđøßæœ]/g, (c) => LETTERS[c]).replace(/[^a-z0-9]+/g, ' ').trim();
+      .replace(/* i18n:ok (litery do porównań) */ /[łđøßæœ]/g, (c) => LETTERS[c]).replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
   /** Klucz audycji z odcinka: wykonawca (nazwa audycji), a gdy go nie ma — album. */
@@ -36,7 +37,7 @@
     return Number((Math.round(inRange / STEP) * STEP).toFixed(2));
   }
   /** „1×”, „1,25×”, „1,5×”. */
-  function speedLabel(value) { return String(clampSpeed(value)).replace('.', ',') + '×'; }
+  function speedLabel(value) { return String(clampSpeed(value)).replace('.', tr(',', '.')) + '×'; }
   const speedKey = (show) => SPEED_PREFIX + show;
   /** Zapisany tekst z localStorage → prędkość (zepsuty lub pusty = 1). */
   function parseSpeed(text) { return text == null || text === '' ? 1 : clampSpeed(text); }
@@ -54,7 +55,7 @@
   function entry(song, now) {
     if (!song || !song.id) return null;
     return {
-      id: String(song.id), title: String(song.title || 'Odcinek').slice(0, 200), show: String(song.artist || song.album || '').slice(0, 120),
+      id: String(song.id), title: String(song.title || tr('Odcinek', 'Episode')).slice(0, 200), show: String(song.artist || song.album || '').slice(0, 120),
       albumId: song.albumId ? String(song.albumId) : '', added: Number.isFinite(Number(now)) ? Number(now) : 0,
     };
   }
@@ -64,7 +65,7 @@
     for (const item of Array.isArray(raw) ? raw : []) {
       if (!item || !item.id || seen.has(String(item.id))) continue;
       seen.add(String(item.id));
-      out.push({ id: String(item.id), title: String(item.title || 'Odcinek').slice(0, 200), show: String(item.show || '').slice(0, 120),
+      out.push({ id: String(item.id), title: String(item.title || tr('Odcinek', 'Episode')).slice(0, 200), show: String(item.show || '').slice(0, 120),
         albumId: item.albumId ? String(item.albumId) : '', added: Number(item.added) || 0 });
       if (out.length >= cap) break;
     }

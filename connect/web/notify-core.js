@@ -15,10 +15,11 @@
   else root.PiterfyNotifyCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const GROUPS = ['episode', 'album', 'discovery'];
-  const LABELS = { episode: 'Nowe odcinki', album: 'Nowe albumy', discovery: 'Odkrycia' };
-  const SINGULAR = { episode: 'odcinek', album: 'album', discovery: 'odkrycie' };
+  const LABELS = { episode: tr('Nowe odcinki', 'New episodes'), album: tr('Nowe albumy', 'New albums'), discovery: tr('Odkrycia', 'Discoveries') };
+  const SINGULAR = { episode: tr('odcinek', 'episode'), album: 'album', discovery: tr('odkrycie', 'discovery') };
   const TARGET_TYPES = ['episode', 'album', 'playlist'];
   const FEED_LIMIT = 50;                         // tyle najwyżej zwraca serwer w jednym zapytaniu
   const MAX_ITEMS = 100;                         // tyle pamiętamy lokalnie
@@ -123,8 +124,8 @@
   /** Wpisy do listy wyciszonych: [{type, name, label}] (najpierw audycje, potem wykonawcy). */
   function mutedEntries(settings) {
     const s = settings || normalizeSettings(null);
-    return s.muted.shows.map((name) => ({ type: 'show', name, label: 'Audycja: ' + name }))
-      .concat(s.muted.artists.map((name) => ({ type: 'artist', name, label: 'Wykonawca: ' + name })));
+    return s.muted.shows.map((name) => ({ type: 'show', name, label: tr('Audycja: ', 'Show: ') + name }))
+      .concat(s.muted.artists.map((name) => ({ type: 'artist', name, label: tr('Wykonawca: ', 'Artist: ') + name })));
   }
 
   /** Lokalnie odwzorowuje łatkę z POST na ustawieniach (natychmiastowy efekt w oknie, zanim odpowie serwer). */
@@ -209,14 +210,14 @@
     const a = num(at), n = num(nowSec);
     if (!(a > 0) || !(n > 0)) return '';
     const diff = Math.max(0, n - a);
-    if (diff < 60) return 'teraz';
-    if (diff < 3600) return Math.floor(diff / 60) + ' min temu';
-    if (diff < 86400) return Math.floor(diff / 3600) + ' godz. temu';
+    if (diff < 60) return tr('teraz', 'now');
+    if (diff < 3600) return Math.floor(diff / 60) + tr(' min temu', ' min ago');
+    if (diff < 86400) return Math.floor(diff / 3600) + tr(' godz. temu', ' hr ago');
     const days = Math.floor(diff / 86400);
-    if (days === 1) return 'wczoraj';
-    if (days < 7) return days + ' dni temu';
+    if (days === 1) return tr('wczoraj', 'yesterday');
+    if (days < 7) return days + tr(' dni temu', ' days ago');
     const d = new Date(a * 1000);
-    return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+    return pad(d.getDate()) + tr('.', '/') + pad(d.getMonth() + 1) + tr('.', '/') + d.getFullYear();
   }
 
   /** Sekcje do listy: [{group, label, items}] w stałej kolejności (odcinki, albumy, odkrycia), tylko niepuste; pozycje od najnowszej. */

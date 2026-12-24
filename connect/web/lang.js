@@ -18,6 +18,7 @@
  * Wszystko jest ciche przy błędach (starszy serwer = 404 = „niedostępne”), działa w trybie Lite (duże przyciski, bez animacji) i w Safari 15. */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyLang) return;
   const core = window.PiterfyLangCore;
   if (!core) return;
@@ -29,7 +30,7 @@
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) { /* bez zapisu działa do odświeżenia */ } };
   const token = () => read('token');
   const timeoutSignal = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };   // AbortSignal.timeout dopiero od Safari 16
-  const failText = (e, what) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, false) : what + '. Spróbuj ponownie.');
+  const failText = (e, what) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, false) : what + tr('. Spróbuj ponownie.', '. Try again.'));
   const audio = () => document.querySelector('audio.music-player-audio, .react-jinke-music-player-main audio');
   const mode = () => core.modeOn(read(core.MODE_KEY));
   const el = (tag, text, parent, cls) => {
@@ -138,8 +139,8 @@
     const had = !!loop;
     loop = null; loopEpisode = '';
     paintLoop();
-    if (had && reason === 'outside') notify({ text: 'Pętla zakończona: przewinięto poza nią', ms: 4000 });
-    if (had && reason === 'episode') notify({ text: 'Pętla zakończona: zmienił się odcinek', ms: 4000 });
+    if (had && reason === 'outside') notify({ text: tr('Pętla zakończona: przewinięto poza nią', 'Loop ended: you skipped outside it'), ms: 4000 });
+    if (had && reason === 'episode') notify({ text: tr('Pętla zakończona: zmienił się odcinek', 'Loop ended: the episode changed'), ms: 4000 });
   }
   function loopTick() {
     try {
@@ -155,7 +156,7 @@
   }
   function beginLoop(api, region) {
     const playing = now();
-    if (!region || !playing) { notify({ text: 'Tej części nie da się powtarzać', ms: 3500 }); return; }
+    if (!region || !playing) { notify({ text: tr('Tej części nie da się powtarzać', 'This part cannot be repeated'), ms: 3500 }); return; }
     loopApi = api; loop = core.startLoop(region, Date.now()); loopEpisode = playing.id;
     playFrom(region.start, true);
     if (!loopTimer) loopTimer = setInterval(loopTick, 250);
@@ -164,7 +165,7 @@
   function toggleSentenceLoop(api, index) {
     if (loop && loop.region.kind === 'sentence' && loop.region.n === index + 1) { stopLoop(); return; }
     const data = api.shown && api.shown.data;
-    if (!data || !data.timed) { notify({ text: 'Bez znaczników czasu nie da się powtarzać zdań', ms: 3500 }); return; }
+    if (!data || !data.timed) { notify({ text: tr('Bez znaczników czasu nie da się powtarzać zdań', 'Sentences cannot be repeated without timestamps'), ms: 3500 }); return; }
     const playing = now();
     beginLoop(api, core.sentenceRegion(data.segments, index, playing ? playing.duration : NaN));
   }
@@ -184,7 +185,7 @@
     const playing = now();
     if (!playing || playing.id !== api.shown.id) return;
     const region = core.chapterRegion(chaptersOf(playing.id), playing.position, playing.duration);
-    if (!region) { notify({ text: 'Ten odcinek nie ma rozdziałów do powtarzania', ms: 3500 }); return; }
+    if (!region) { notify({ text: tr('Ten odcinek nie ma rozdziałów do powtarzania', 'This episode has no chapters to repeat'), ms: 3500 }); return; }
     beginLoop(api, region);
   }
 
@@ -250,7 +251,7 @@
       sheetState.lookup = result; renderSheet(api);
     }).catch((e) => {
       if (run !== lookupRun || !sheetState) return;
-      sheetState.lookup = { status: 'error', note: e && (e.status === 404 || e.status === 501) ? 'Słownik nie jest jeszcze dostępny na serwerze.' : failText(e, 'Nie udało się sprawdzić słowa') };
+      sheetState.lookup = { status: 'error', note: e && (e.status === 404 || e.status === 501) ? tr('Słownik nie jest jeszcze dostępny na serwerze.', 'The dictionary is not available on the server yet.') : failText(e, tr('Nie udało się sprawdzić słowa', 'Could not look up the word')) };
       renderSheet(api);
     });
   }
@@ -259,7 +260,7 @@
     if (!st || st.adding) return;
     const lookup = st.lookup || {};
     const translation = (lookup.status === 'ready' ? lookup.translation : '') || (st.own || '').trim();
-    if (!translation) { st.note = 'Wpisz tłumaczenie, żeby dodać słowo.'; renderSheet(api); return; }
+    if (!translation) { st.note = tr('Wpisz tłumaczenie, żeby dodać słowo.', 'Enter a translation to add the word.'); renderSheet(api); return; }
     st.adding = true; st.note = ''; renderSheet(api);
     const playing = now();
     const entry = { word: st.found.word, translation, sentence: st.seg.t, lang: st.lang, episode: api.shown.id || (playing && playing.id) || '', startMs: Math.round((Number(st.seg.s) || 0) * 1000) };
@@ -267,11 +268,11 @@
       vocab.items.push({ id: 'local-' + Date.now(), word: entry.word, translation, sentence: entry.sentence, lang: core.langCode(entry.lang, ''), episode: entry.episode, startMs: entry.startMs, added: Date.now(), due: null, interval: 0, ease: 0, reps: 0 });
       vocab.due += 1;
       if (sheetState === st) { st.adding = false; st.note = ''; renderSheet(api); }
-      notify({ text: 'Dodano do powtórek: ' + entry.word, ms: 3000 });
+      notify({ text: tr('Dodano do powtórek: ', 'Added to review: ') + entry.word, ms: 3000 });
       changed();
       loadVocab(true);                                         // prawdziwe id i terminy z serwera
     }).catch((e) => {
-      if (sheetState === st) { st.adding = false; st.note = failText(e, 'Nie udało się dodać słowa'); renderSheet(api); }
+      if (sheetState === st) { st.adding = false; st.note = failText(e, tr('Nie udało się dodać słowa', 'Could not add the word')); renderSheet(api); }
     });
   }
   function openSheet(api, index, found) {
@@ -298,20 +299,20 @@
     if (!sheet || !st) return;
     const focused = sheet.contains && document.activeElement && sheet.contains(document.activeElement) ? document.activeElement.getAttribute('data-act') : '';
     sheet.hidden = false; sheet.replaceChildren();
-    sheet.setAttribute('aria-label', 'Słowo: ' + st.found.word);
+    sheet.setAttribute('aria-label', tr('Słowo: ', 'Word: ') + st.found.word);
     const head = el('div', '', sheet, 'pf-lang-head');
     el('strong', st.found.word, head, 'pf-lang-word');
     if (st.lang) el('span', st.lang.toUpperCase(), head, 'pf-lang-tag');
-    const prev = button('◀', head, () => stepWord(api, -1), 'pf-lang-step'); prev.setAttribute('aria-label', 'Poprzednie słowo'); prev.setAttribute('data-act', 'prev');
-    const next = button('▶', head, () => stepWord(api, 1), 'pf-lang-step'); next.setAttribute('aria-label', 'Następne słowo'); next.setAttribute('data-act', 'next');
+    const prev = button('◀', head, () => stepWord(api, -1), 'pf-lang-step'); prev.setAttribute('aria-label', tr('Poprzednie słowo', 'Previous word')); prev.setAttribute('data-act', 'prev');
+    const next = button('▶', head, () => stepWord(api, 1), 'pf-lang-step'); next.setAttribute('aria-label', tr('Następne słowo', 'Next word')); next.setAttribute('data-act', 'next');
     prev.disabled = !core.neighbourWord(st.seg.t, st.found, -1, st.lang);
     next.disabled = !core.neighbourWord(st.seg.t, st.found, 1, st.lang);
-    const close = button('✕', head, () => closeSheet(api), 'pf-lang-close'); close.setAttribute('aria-label', 'Zamknij słowo'); close.setAttribute('data-act', 'close');
+    const close = button('✕', head, () => closeSheet(api), 'pf-lang-close'); close.setAttribute('aria-label', tr('Zamknij słowo', 'Close word')); close.setAttribute('data-act', 'close');
 
     const lookup = st.lookup || { status: 'loading' };
     const meaning = el('div', '', sheet, 'pf-lang-meaning');
     meaning.setAttribute('aria-live', 'polite');
-    if (lookup.status === 'loading') el('span', 'Szukam tłumaczenia…', meaning, 'pf-lang-note');
+    if (lookup.status === 'loading') el('span', tr('Szukam tłumaczenia…', 'Looking for a translation…'), meaning, 'pf-lang-note');
     else if (lookup.status === 'ready') {
       el('span', lookup.translation, meaning, 'pf-lang-translation');
       if (lookup.alternatives && lookup.alternatives.length) {
@@ -319,10 +320,10 @@
         lookup.alternatives.forEach((a) => el('span', a, alt, 'pf-lang-alt'));
       }
     } else {
-      el('span', lookup.note || 'Brak tłumaczenia tego słowa na serwerze. Możesz wpisać własne.', meaning, 'pf-lang-note');
+      el('span', lookup.note || tr('Brak tłumaczenia tego słowa na serwerze. Możesz wpisać własne.', 'The server has no translation for this word. You can enter your own.'), meaning, 'pf-lang-note');
       const own = el('input', '', meaning, 'pf-lang-own');
-      own.type = 'text'; own.placeholder = 'Własne tłumaczenie'; own.value = st.own || ''; own.autocomplete = 'off'; own.maxLength = 120;
-      own.setAttribute('aria-label', 'Własne tłumaczenie słowa');
+      own.type = 'text'; own.placeholder = tr('Własne tłumaczenie', 'Your translation'); own.value = st.own || ''; own.autocomplete = 'off'; own.maxLength = 120;
+      own.setAttribute('aria-label', tr('Własne tłumaczenie słowa', 'Your translation of the word'));
       own.addEventListener('input', () => { st.own = own.value; });
       own.addEventListener('keydown', (event) => { event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); st.own = own.value; addToVocab(api); } });
     }
@@ -332,13 +333,13 @@
     });
     const actions = el('div', '', sheet, 'pf-lang-actions');
     const owned = core.hasWord(vocab.items, st.found.word, st.lang);
-    const add = button(owned ? '✓ Na liście powtórek' : (st.adding ? 'Dodaję…' : 'Dodaj do powtórek'), actions, () => addToVocab(api), 'pf-lang-add');
+    const add = button(owned ? tr('✓ Na liście powtórek', '✓ In your review list') : (st.adding ? tr('Dodaję…', 'Adding…') : tr('Dodaj do powtórek', 'Add to review')), actions, () => addToVocab(api), 'pf-lang-add');
     add.disabled = owned || st.adding; add.setAttribute('data-act', 'add');
     const timed = !!(api.shown.data && api.shown.data.timed) && st.seg.s !== null;
     if (timed) {
-      const play = button('▶ Odtwórz zdanie', actions, () => playFrom(st.seg.s, false), 'pf-lang-play'); play.setAttribute('data-act', 'play');
+      const play = button(tr('▶ Odtwórz zdanie', '▶ Play sentence'), actions, () => playFrom(st.seg.s, false), 'pf-lang-play'); play.setAttribute('data-act', 'play');
       const looping = !!loop && loop.region.kind === 'sentence' && loop.region.n === st.index + 1;
-      const rep = button(looping ? '■ Przerwij pętlę' : '↻ Powtarzaj zdanie', actions, () => { toggleSentenceLoop(api, st.index); renderSheet(api); }, 'pf-lang-loop-btn');
+      const rep = button(looping ? tr('■ Przerwij pętlę', '■ Stop loop') : tr('↻ Powtarzaj zdanie', '↻ Repeat sentence'), actions, () => { toggleSentenceLoop(api, st.index); renderSheet(api); }, 'pf-lang-loop-btn');
       rep.setAttribute('data-act', 'loop'); rep.setAttribute('aria-pressed', String(looping));
     }
     const note = el('p', st.note || '', sheet, 'pf-lang-error'); note.setAttribute('role', 'status');
@@ -392,7 +393,7 @@
   }
   function paintReviewCount(ui) {
     const due = vocab.loaded ? Math.max(0, vocab.due) : 0;
-    ui.reviewBtn.textContent = due > 0 ? 'Powtórki (' + due + ')' : 'Powtórki';
+    ui.reviewBtn.textContent = due > 0 ? tr('Powtórki (', 'Review (') + due + ')' : tr('Powtórki', 'Review');
   }
   function toggleMode(api) {
     const next = !mode();
@@ -409,15 +410,15 @@
     ensureStyles();
     const footer = api.footer;
     const ui = { api };
-    ui.learnBtn = button('Tryb nauki', footer, () => toggleMode(ui.api), 'pf-lang-btn'); ui.learnBtn.hidden = true; ui.learnBtn.setAttribute('aria-pressed', 'false');
-    ui.sentenceBtn = button('Powtarzaj zdanie', footer, () => { const i = currentSentenceIndex(ui.api); if (i >= 0) toggleSentenceLoop(ui.api, i); else notify({ text: 'Włącz odtwarzanie tego odcinka, żeby powtarzać zdanie', ms: 3500 }); }, 'pf-lang-btn');
-    ui.chapterBtn = button('Powtarzaj rozdział', footer, () => toggleChapterLoop(ui.api), 'pf-lang-btn');
+    ui.learnBtn = button(tr('Tryb nauki', 'Learning mode'), footer, () => toggleMode(ui.api), 'pf-lang-btn'); ui.learnBtn.hidden = true; ui.learnBtn.setAttribute('aria-pressed', 'false');
+    ui.sentenceBtn = button(tr('Powtarzaj zdanie', 'Repeat sentence'), footer, () => { const i = currentSentenceIndex(ui.api); if (i >= 0) toggleSentenceLoop(ui.api, i); else notify({ text: tr('Włącz odtwarzanie tego odcinka, żeby powtarzać zdanie', 'Play this episode to repeat a sentence'), ms: 3500 }); }, 'pf-lang-btn');
+    ui.chapterBtn = button(tr('Powtarzaj rozdział', 'Repeat chapter'), footer, () => toggleChapterLoop(ui.api), 'pf-lang-btn');
     ui.sentenceBtn.hidden = ui.chapterBtn.hidden = true;
     ui.sentenceBtn.setAttribute('aria-pressed', 'false'); ui.chapterBtn.setAttribute('aria-pressed', 'false');
     ui.loopInfo = el('span', '', footer, 'pf-lang-loopinfo'); ui.loopInfo.hidden = true;
     ui.loopText = el('span', '', ui.loopInfo); ui.loopText.setAttribute('role', 'status');
-    const stop = button('✕', ui.loopInfo, () => stopLoop(), 'pf-lang-loopstop'); stop.setAttribute('aria-label', 'Zakończ pętlę');
-    ui.reviewBtn = button('Powtórki', footer, () => openReview(), 'pf-lang-btn');
+    const stop = button('✕', ui.loopInfo, () => stopLoop(), 'pf-lang-loopstop'); stop.setAttribute('aria-label', tr('Zakończ pętlę', 'End loop'));
+    ui.reviewBtn = button(tr('Powtórki', 'Review'), footer, () => openReview(), 'pf-lang-btn');
     ui.sheet = el('div', '', api.dialog, 'pf-lang-sheet'); ui.sheet.hidden = true; ui.sheet.setAttribute('role', 'group');
     api.dialog.__pfLang = ui;
     api.content.addEventListener('click', (event) => onContentClick(event, ui.api), true);
@@ -448,7 +449,7 @@
     const lib = window.PiterfyLibrary;
     if (!item.episode || !lib || !lib.play) return;
     const args = core.playArgs(item.episode, item.startMs);
-    Promise.resolve(lib.play(args.songs, args.index, args.position)).catch((e) => { if (review) { review.error = failText(e, 'Nie udało się odtworzyć'); renderReview(); } });
+    Promise.resolve(lib.play(args.songs, args.index, args.position)).catch((e) => { if (review) { review.error = failText(e, tr('Nie udało się odtworzyć', 'Could not play this')); renderReview(); } });
   }
   function highlightInto(parent, sentence, word) {
     core.highlightWord(sentence, word).forEach((part) => {
@@ -467,7 +468,7 @@
       vocab.due = Math.max(0, vocab.due - 1);
       renderReview(); changed();
       loadVocab(true).then(() => { if (review) renderReview(); });
-    }).catch((e) => { if (review) { review.pending = false; review.error = failText(e, 'Nie udało się zapisać oceny'); renderReview(); } });
+    }).catch((e) => { if (review) { review.pending = false; review.error = failText(e, tr('Nie udało się zapisać oceny', 'Could not save the rating')); renderReview(); } });
   }
   function removeItem(item) {
     if (!review || review.pending) return;
@@ -476,7 +477,7 @@
       review.pending = false;
       vocab.items = vocab.items.filter((i) => i !== item);
       renderReview(); changed(); loadVocab(true);
-    }).catch((e) => { if (review) { review.pending = false; review.error = failText(e, 'Nie udało się usunąć słowa'); renderReview(); } });
+    }).catch((e) => { if (review) { review.pending = false; review.error = failText(e, tr('Nie udało się usunąć słowa', 'Could not remove the word')); renderReview(); } });
   }
   function renderReview() {
     if (!review) return;
@@ -484,62 +485,62 @@
     body.replaceChildren();
     const due = dueNow();
     const tabs = el('div', '', body, 'pf-lang-tabs'); tabs.setAttribute('role', 'tablist');
-    [['cards', 'Karty (' + due.length + ')'], ['list', 'Moja lista (' + vocab.items.length + ')']].forEach(([key, label]) => {
+    [['cards', tr('Karty (', 'Cards (') + due.length + ')'], ['list', tr('Moja lista (', 'My list (') + vocab.items.length + ')']].forEach(([key, label]) => {
       const tab = button(label, tabs, () => { review.tab = key; review.revealed = false; renderReview(); }, 'pf-lang-tab');
       tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', String(review.tab === key));
     });
-    if (!vocab.loaded && vocab.loading) { el('p', 'Wczytuję słówka…', body, 'pf-lang-note'); return; }
+    if (!vocab.loaded && vocab.loading) { el('p', tr('Wczytuję słówka…', 'Loading words…'), body, 'pf-lang-note'); return; }
     if (!vocab.loaded && vocab.error) {
-      const err = el('p', (vocab.error.status === 404 || vocab.error.status === 501) ? 'Słówka nie są jeszcze dostępne na serwerze.' : failText(vocab.error, 'Nie udało się wczytać słówek'), body, 'pf-lang-error');
+      const err = el('p', (vocab.error.status === 404 || vocab.error.status === 501) ? tr('Słówka nie są jeszcze dostępne na serwerze.', 'Words are not available on the server yet.') : failText(vocab.error, tr('Nie udało się wczytać słówek', 'Could not load your words')), body, 'pf-lang-error');
       err.setAttribute('role', 'alert');
-      button('Spróbuj ponownie', body, () => { loadVocab(true); renderReview(); }, 'pf-lang-btn');
+      button(tr('Spróbuj ponownie', 'Try again'), body, () => { loadVocab(true); renderReview(); }, 'pf-lang-btn');
       return;
     }
     if (review.tab === 'list') {
-      if (!vocab.items.length) el('p', 'Lista jest pusta. Włącz „Tryb nauki” w transkrypcie, stuknij słowo i dodaj je do powtórek.', body, 'pf-lang-note');
+      if (!vocab.items.length) el('p', tr('Lista jest pusta. Włącz „Tryb nauki” w transkrypcie, stuknij słowo i dodaj je do powtórek.', 'Your list is empty. Turn on “Learning mode” in a transcript, tap a word and add it to review.'), body, 'pf-lang-note');
       const list = el('ul', '', body, 'pf-lang-list');
       vocab.items.forEach((item) => {
         const li = el('li', '', list);
         const text = el('span', '', li, 'pf-lang-list-text');
         el('strong', item.word, text);
         el('span', item.translation ? ' — ' + item.translation : '', text);
-        const rm = button('Usuń', li, () => removeItem(item), 'pf-lang-remove'); rm.setAttribute('aria-label', 'Usuń słowo ' + item.word); rm.disabled = !!review.pending;
+        const rm = button(tr('Usuń', 'Remove'), li, () => removeItem(item), 'pf-lang-remove'); rm.setAttribute('aria-label', tr('Usuń słowo ', 'Remove word ') + item.word); rm.disabled = !!review.pending;
       });
     } else if (!due.length) {
       const box = el('div', '', body, 'pf-lang-empty');
-      el('strong', review.session ? 'Gotowe! To wszystkie powtórki na dziś.' : 'Na dziś nie ma powtórek.', box);
-      el('p', vocab.items.length ? 'Wróć jutro albo przejrzyj całą listę.' : 'Włącz „Tryb nauki” w transkrypcie, stuknij słowo i dodaj je do powtórek.', box, 'pf-lang-note');
-      if (review.session) el('p', 'W tej sesji: ' + review.session + (review.session === 1 ? ' karta' : ' kart') + '.', box, 'pf-lang-note');
+      el('strong', review.session ? tr('Gotowe! To wszystkie powtórki na dziś.', 'Done! That is all for today.') : tr('Na dziś nie ma powtórek.', 'Nothing to review today.'), box);
+      el('p', vocab.items.length ? tr('Wróć jutro albo przejrzyj całą listę.', 'Come back tomorrow or browse the whole list.') : tr('Włącz „Tryb nauki” w transkrypcie, stuknij słowo i dodaj je do powtórek.', 'Turn on “Learning mode” in a transcript, tap a word and add it to review.'), box, 'pf-lang-note');
+      if (review.session) el('p', tr('W tej sesji: ' + review.session + (review.session === 1 ? ' karta' : ' kart') + '.', 'This session: ' + review.session + (review.session === 1 ? ' card' : ' cards') + '.'), box, 'pf-lang-note');
     } else {
       const item = due[0];
       const card = el('div', '', body, 'pf-lang-card-front');
-      el('p', 'Karta ' + (review.session + 1) + ' z ' + (review.session + due.length), card, 'pf-lang-counter');
+      el('p', tr('Karta ' + (review.session + 1) + ' z ' + (review.session + due.length), 'Card ' + (review.session + 1) + ' of ' + (review.session + due.length)), card, 'pf-lang-counter');
       const top = el('div', '', card, 'pf-lang-cardhead');
       el('strong', item.word, top, 'pf-lang-word');
       if (item.lang) el('span', item.lang.toUpperCase(), top, 'pf-lang-tag');
       if (item.sentence) highlightInto(el('p', '', card, 'pf-lang-context'), item.sentence, item.word);
       if (review.revealed) {
         el('p', item.translation || '—', card, 'pf-lang-translation').setAttribute('aria-live', 'polite');
-        const grades = el('div', '', card, 'pf-lang-grades'); grades.setAttribute('role', 'group'); grades.setAttribute('aria-label', 'Jak poszło?');
+        const grades = el('div', '', card, 'pf-lang-grades'); grades.setAttribute('role', 'group'); grades.setAttribute('aria-label', tr('Jak poszło?', 'How did it go?'));
         core.GRADES.forEach((g, i) => {
           const b = button(g.label, grades, () => gradeCard(item, g.grade), 'pf-lang-grade pf-lang-grade-' + g.key);
           b.disabled = !!review.pending; b.setAttribute('aria-keyshortcuts', String(i + 1)); b.setAttribute('title', (i + 1) + ' — ' + g.label);
         });
       } else {
-        const show = button('Pokaż tłumaczenie', card, () => { review.revealed = true; renderReview(); const b = review.body.querySelector('.pf-lang-grade-good'); if (b && b.focus) b.focus(); }, 'pf-lang-reveal');
+        const show = button(tr('Pokaż tłumaczenie', 'Show translation'), card, () => { review.revealed = true; renderReview(); const b = review.body.querySelector('.pf-lang-grade-good'); if (b && b.focus) b.focus(); }, 'pf-lang-reveal');
         show.setAttribute('aria-keyshortcuts', 'Space');
       }
-      if (item.episode) button('▶ Zdanie z odcinka', card, () => playItem(item), 'pf-lang-play');
+      if (item.episode) button(tr('▶ Zdanie z odcinka', '▶ Sentence from the episode'), card, () => playItem(item), 'pf-lang-play');
     }
     if (review.error) { const err = el('p', review.error, body, 'pf-lang-error'); err.setAttribute('role', 'alert'); }
   }
   function openReview() {
     if (review && review.dialog.open) return;
     ensureStyles();
-    const dialog = el('dialog', '', document.body, 'pf-lang-review'); dialog.id = 'pf-lang-review'; dialog.setAttribute('aria-label', 'Powtórki słówek');
+    const dialog = el('dialog', '', document.body, 'pf-lang-review'); dialog.id = 'pf-lang-review'; dialog.setAttribute('aria-label', tr('Powtórki słówek', 'Word review'));
     const header = el('header', '', dialog);
-    el('h2', 'Powtórki', header);
-    button('Zamknij', header, () => dialog.close(), 'pf-lang-btn');
+    el('h2', tr('Powtórki', 'Review'), header);
+    button(tr('Zamknij', 'Close'), header, () => dialog.close(), 'pf-lang-btn');
     const body = el('div', '', dialog, 'pf-lang-review-body');
     review = { dialog, body, tab: 'cards', revealed: false, pending: false, error: '', session: 0 };
     dialog.addEventListener('close', () => { dialog.remove(); review = null; });
@@ -563,10 +564,10 @@
     ensureStyles();
     const card = document.createElement('section');
     card.className = 'pf-lang-card';
-    el('h2', 'Nauka języków', card);
-    el('p', 'Włącz „Tryb nauki” w transkrypcie, stuknij słowo, żeby je sprawdzić, i dodaj do powtórek. Zdania i rozdziały można powtarzać w pętli.', card, 'pf-lang-note');
-    const open = button('Powtórki', card, () => openReview(), 'pf-lang-btn');
-    const sync = () => { open.textContent = vocab.loaded && vocab.due > 0 ? 'Powtórki (' + vocab.due + ')' : 'Powtórki'; };
+    el('h2', tr('Nauka języków', 'Language learning'), card);
+    el('p', tr('Włącz „Tryb nauki” w transkrypcie, stuknij słowo, żeby je sprawdzić, i dodaj do powtórek. Zdania i rozdziały można powtarzać w pętli.', 'Turn on “Learning mode” in a transcript, tap a word to look it up and add it to review. You can loop sentences and chapters.'), card, 'pf-lang-note');
+    const open = button(tr('Powtórki', 'Review'), card, () => openReview(), 'pf-lang-btn');
+    const sync = () => { open.textContent = vocab.loaded && vocab.due > 0 ? tr('Powtórki (', 'Review (') + vocab.due + ')' : tr('Powtórki', 'Review'); };
     listeners.push(() => { if (card.isConnected !== false) sync(); });
     sync();
     search.parentNode.insertBefore(card, search);

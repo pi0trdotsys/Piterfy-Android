@@ -6,6 +6,7 @@
  * potem osobne „Zastosuj poprawkę”, a „Cofnij” jest pod ręką także po przeładowaniu strony. */
 (function () {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const core = window.PiterfyAuditCore;
   if (!core || window.PiterfyAudit) return;
   const UI = '/piterfy-ui/';
@@ -50,12 +51,12 @@
     return api('').then((r) => {
       if (r.ok) {
         const model = core.parse(r.json);
-        return model ? { generated: model.generated, model } : failure({ kind: 'format' }, 'Serwer odpowiedział w nieznanym formacie.');
+        return model ? { generated: model.generated, model } : failure({ kind: 'format' }, tr('Serwer odpowiedział w nieznanym formacie.', 'The server replied in an unknown format.'));
       }
-      if (r.status === 401) return failure({ status: 401 }, 'Zaloguj się ponownie w Piterfy.');
-      if (r.status === 404) return failure({ status: 404, source: 'piterfy-api' }, 'Audyt jeszcze się nie policzył — wróć za kilka minut albo uruchom go na serwerze (--audit).');
-      if (r.status === 0) return failure({ kind: 'network' }, 'Brak połączenia z serwerem.');
-      return failure({ status: r.status, source: 'piterfy-api' }, 'Serwer nie odpowiada (' + r.status + ').');
+      if (r.status === 401) return failure({ status: 401 }, tr('Zaloguj się ponownie w Piterfy.', 'Sign in to Piterfy again.'));
+      if (r.status === 404) return failure({ status: 404, source: 'piterfy-api' }, tr('Audyt jeszcze się nie policzył — wróć za kilka minut albo uruchom go na serwerze (--audit).', 'The audit is not ready yet. Come back in a few minutes or run it on the server (--audit).'));
+      if (r.status === 0) return failure({ kind: 'network' }, tr('Brak połączenia z serwerem.', 'No connection to the server.'));
+      return failure({ status: r.status, source: 'piterfy-api' }, tr('Serwer nie odpowiada (', 'The server is not responding (') + r.status + ').');
     });
   }
 
@@ -75,7 +76,7 @@
   // ── rysowanie ──────────────────────────────────────────────────────────────
   function skeleton() {
     const line = '<div class="pf-au-card pf-skeleton pf-au-skel"></div>';
-    return '<header class="pf-home-head"><h1 class="pf-hello">Audyt biblioteki</h1></header>' + line + line + line;
+    return '<header class="pf-home-head"><h1 class="pf-hello">' + tr('Audyt biblioteki', 'Library audit') + '</h1></header>' + line + line + line;
   }
 
   const badge = (text, cls) => '<span class="pf-au-badge' + (cls ? ' ' + cls : '') + '">' + esc(text) + '</span>';
@@ -88,47 +89,47 @@
       '<label><input type="radio" name="keep-' + esc(group.id) + '" value="' + esc(t.id) + '" data-keep="' + esc(group.id) + '"' + (checked ? ' checked' : '') + (locked ? ' disabled' : '') + '>' +
       '<span class="pf-au-path">' + esc(t.path) + '</span></label>' +
       '<span class="pf-au-meta">' + badge((t.format || '?').toUpperCase()) + badge(core.formatBitrate(t.bitrate, t.format)) + badge(core.formatSize(t.size)) +
-      (t.plays ? badge(t.plays + ' odtw.') : '') + (t.starred ? badge('★', 'pf-au-star') : '') + (t.rating ? badge(t.rating + '/5') : '') +
-      (recommended ? badge('Polecane', 'pf-au-rec') : '') + '</span></li>';
+      (t.plays ? badge(t.plays + tr(' odtw.', ' plays')) : '') + (t.starred ? badge('★', 'pf-au-star') : '') + (t.rating ? badge(t.rating + '/5') : '') +
+      (recommended ? badge(tr('Polecane', 'Recommended'), 'pf-au-rec') : '') + '</span></li>';
   }
 
   function cardBody(tab, item, st) {
     if (tab === 'duplicates') {
       const chosen = st.keep || item.keep;   // st.keep: tylko nadpisanie (inny plik niż polecany), inaczej polecany
-      return '<p class="pf-au-hint">Zaznacz plik, który ma zostać. Pozostałe trafią do kosza (można je stamtąd odzyskać).</p>' +
+      return '<p class="pf-au-hint">' + tr('Zaznacz plik, który ma zostać. Pozostałe trafią do kosza (można je stamtąd odzyskać).', 'Select the file to keep. The others go to the bin (you can restore them from there).') + '</p>' +
         '<ul class="pf-au-tracks" role="list">' + item.tracks.map((t) => trackRow(item, t, chosen, st)).join('') + '</ul>';
     }
     if (tab === 'no_cover') {
-      return '<p class="pf-au-hint">Serwer spróbuje pobrać okładkę (beets fetchart) albo wyciągnąć ją z pliku. Brak okładki w ' + esc(core.plural(item.tracks, 'utworze', 'utworach', 'utworach')) + '.</p>';
+      return '<p class="pf-au-hint">' + tr('Serwer spróbuje pobrać okładkę (beets fetchart) albo wyciągnąć ją z pliku. Brak okładki w ' + esc(core.plural(item.tracks, 'utworze', 'utworach', 'utworach')) + '.', 'The server will try to download the cover (beets fetchart) or take it from the file. The cover is missing in ' + esc(item.tracks + (item.tracks === 1 ? ' song' : ' songs')) + '.') + '</p>';
     }
     return '<p class="pf-au-hint">' + esc(item.detail) + '</p>' +
-      (item.suggest ? '<p class="pf-au-suggest">Poprawka: pole <b>' + esc(item.suggest.field) + '</b>: „' + esc(item.suggest.from) + '” → „' + esc(item.suggest.to) + '”</p>'
-        : '<p class="pf-au-hint">Tylko informacja — serwer nie zna bezpiecznej poprawki, popraw ten tag ręcznie.</p>') +
-      (item.items.length ? '<p class="pf-au-hint">Dotyczy ' + esc(core.plural(item.items.length, 'utworu', 'utworów', 'utworów')) + '.</p>' : '');
+      (item.suggest ? '<p class="pf-au-suggest">' + tr('Poprawka: pole <b>' + esc(item.suggest.field) + '</b>: „' + esc(item.suggest.from) + '” → „' + esc(item.suggest.to) + '”', 'Fix: field <b>' + esc(item.suggest.field) + '</b>: “' + esc(item.suggest.from) + '” → “' + esc(item.suggest.to) + '”') + '</p>'
+        : '<p class="pf-au-hint">' + tr('Tylko informacja — serwer nie zna bezpiecznej poprawki, popraw ten tag ręcznie.', 'For information only: the server knows no safe fix, so correct this tag by hand.') + '</p>') +
+      (item.items.length ? '<p class="pf-au-hint">' + tr('Dotyczy ' + esc(core.plural(item.items.length, 'utworu', 'utworów', 'utworów')) + '.', 'Affects ' + item.items.length + (item.items.length === 1 ? ' song.' : ' songs.')) + '</p>' : '');
   }
 
   function actions(tab, item, st) {
     if (!core.fixable(tab, item)) return '';
     const id = esc(item.id);
     const btn = (act, label, cls, extra) => '<button type="button" class="pf-au-btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" data-id="' + id + '"' + (extra || '') + '>' + esc(label) + '</button>';
-    const lock = canFix() ? '' : ' disabled title="Tylko administrator może stosować poprawki"';
+    const lock = canFix() ? '' : ' disabled title="' + tr('Tylko administrator może stosować poprawki', 'Only an administrator can apply fixes') + '"';
     let html = '';
     if (st.status === 'previewed') {
-      html += '<div class="pf-au-preview" role="region" aria-label="Podgląd poprawki"><b>Co się stanie:</b><ul>' + st.actions.map((a) => '<li>' + esc(a) + '</li>').join('') + '</ul></div>' +
-        '<div class="pf-au-row">' + btn('apply', 'Zastosuj poprawkę', 'pf-au-go', lock) + btn('cancel', 'Anuluj', 'pf-au-ghost') + '</div>';
+      html += '<div class="pf-au-preview" role="region" aria-label="' + tr('Podgląd poprawki', 'Fix preview') + '"><b>' + tr('Co się stanie:', 'What will happen:') + '</b><ul>' + st.actions.map((a) => '<li>' + esc(a) + '</li>').join('') + '</ul></div>' +
+        '<div class="pf-au-row">' + btn('apply', tr('Zastosuj poprawkę', 'Apply the fix'), 'pf-au-go', lock) + btn('cancel', tr('Anuluj', 'Cancel'), 'pf-au-ghost') + '</div>';
     } else if (st.status === 'previewing') {
-      html += '<div class="pf-au-row">' + btn('noop', 'Sprawdzam…', '', ' disabled aria-busy="true"') + '</div>';
+      html += '<div class="pf-au-row">' + btn('noop', tr('Sprawdzam…', 'Checking…'), '', ' disabled aria-busy="true"') + '</div>';
     } else if (st.status === 'applying') {
-      html += '<div class="pf-au-row">' + btn('noop', 'Stosuję…', '', ' disabled aria-busy="true"') + '</div>';
+      html += '<div class="pf-au-row">' + btn('noop', tr('Stosuję…', 'Applying…'), '', ' disabled aria-busy="true"') + '</div>';
     } else if (st.status === 'done') {
-      html += '<div class="pf-au-ok" role="status"><b>Zrobione.</b>' + (st.done.length ? '<ul>' + st.done.map((a) => '<li>' + esc(a) + '</li>').join('') + '</ul>' : '') +
-        '<span class="pf-au-hint">Odśwież audyt, żeby zobaczyć aktualną listę.</span></div>' +
-        '<div class="pf-au-row">' + (st.undo ? btn('undo', 'Cofnij', 'pf-au-ghost') : '') + '</div>';
+      html += '<div class="pf-au-ok" role="status"><b>' + tr('Zrobione.', 'Done.') + '</b>' + (st.done.length ? '<ul>' + st.done.map((a) => '<li>' + esc(a) + '</li>').join('') + '</ul>' : '') +
+        '<span class="pf-au-hint">' + tr('Odśwież audyt, żeby zobaczyć aktualną listę.', 'Refresh the audit to see the current list.') + '</span></div>' +
+        '<div class="pf-au-row">' + (st.undo ? btn('undo', tr('Cofnij', 'Undo'), 'pf-au-ghost') : '') + '</div>';
     } else if (st.status === 'undoing') {
-      html += '<div class="pf-au-row">' + btn('noop', 'Cofam…', '', ' disabled aria-busy="true"') + '</div>';
+      html += '<div class="pf-au-row">' + btn('noop', tr('Cofam…', 'Undoing…'), '', ' disabled aria-busy="true"') + '</div>';
     } else {
-      if (st.undone) html += '<div class="pf-au-ok" role="status">Cofnięto.</div>';
-      html += '<div class="pf-au-row">' + btn('preview', st.status === 'error' ? 'Spróbuj ponownie' : 'Podgląd', '') + '</div>';
+      if (st.undone) html += '<div class="pf-au-ok" role="status">' + tr('Cofnięto.', 'Undone.') + '</div>';
+      html += '<div class="pf-au-row">' + btn('preview', st.status === 'error' ? tr('Spróbuj ponownie', 'Try again') : tr('Podgląd', 'Preview'), '') + '</div>';
     }
     if (st.error) html = '<div class="pf-au-err" role="alert">' + esc(st.error) + '</div>' + html;
     return html;
@@ -137,9 +138,9 @@
   function cardTitle(tab, item) {
     if (tab === 'duplicates') {
       const keep = item.tracks.find((t) => t.id === item.keep) || item.tracks[0];
-      return ['<b>' + esc(core.baseName(keep.path)) + '</b>', core.plural(item.tracks.length, 'kopia', 'kopie', 'kopii') + ' · do odzyskania ' + core.formatSize(item.wasted)];
+      return ['<b>' + esc(core.baseName(keep.path)) + '</b>', tr(core.plural(item.tracks.length, 'kopia', 'kopie', 'kopii'), item.tracks.length + (item.tracks.length === 1 ? ' copy' : ' copies')) + tr(' · do odzyskania ', ' · can free up ') + core.formatSize(item.wasted)];
     }
-    if (tab === 'no_cover') return ['<b>' + esc(item.album || 'Bez nazwy albumu') + '</b>', esc(item.artist) + (item.artist ? ' · ' : '') + core.plural(item.tracks, 'utwór', 'utwory', 'utworów')];
+    if (tab === 'no_cover') return ['<b>' + esc(item.album || tr('Bez nazwy albumu', 'Untitled album')) + '</b>', esc(item.artist) + (item.artist ? ' · ' : '') + tr(core.plural(item.tracks, 'utwór', 'utwory', 'utworów'), item.tracks + (item.tracks === 1 ? ' song' : ' songs'))];
     return ['<b>' + esc(core.TYPE_LABELS[item.type] || 'Tag') + '</b>', esc(item.suggest ? item.suggest.from + ' → ' + item.suggest.to : item.detail)];
   }
 
@@ -156,43 +157,43 @@
   function undoSection() {
     const rows = readUndo();
     if (!rows.length) return '';
-    return '<section class="pf-au-undo" aria-label="Ostatnie poprawki"><h2>Ostatnie poprawki</h2><ul>' + rows.map((r) =>
-      '<li><span>' + esc(r.label || 'Poprawka') + '<small> · można cofnąć jeszcze ' + esc(core.plural(core.undoDaysLeft(r), 'dzień', 'dni', 'dni')) + '</small></span>' +
-      '<button type="button" class="pf-au-btn pf-au-ghost" data-act="undo-token" data-token="' + esc(r.token) + '">Cofnij</button></li>').join('') + '</ul></section>';
+    return '<section class="pf-au-undo" aria-label="' + tr('Ostatnie poprawki', 'Recent fixes') + '"><h2>' + tr('Ostatnie poprawki', 'Recent fixes') + '</h2><ul>' + rows.map((r) =>
+      '<li><span>' + esc(r.label || tr('Poprawka', 'Fix')) + '<small>' + tr(' · można cofnąć jeszcze ' + esc(core.plural(core.undoDaysLeft(r), 'dzień', 'dni', 'dni')), ' · can be undone for ' + core.undoDaysLeft(r) + (core.undoDaysLeft(r) === 1 ? ' more day' : ' more days')) + '</small></span>' +
+      '<button type="button" class="pf-au-btn pf-au-ghost" data-act="undo-token" data-token="' + esc(r.token) + '">' + tr('Cofnij', 'Undo') + '</button></li>').join('') + '</ul></section>';
   }
 
   function listHtml() {
     const items = core.view(ui.model, ui.tab, ui.query, ui.tab === 'tag_issues' ? ui.type : 'all');
     if (!items.length) {
-      const empty = ui.query || ui.type !== 'all' ? 'Nic nie pasuje do filtra.' : 'Nic do poprawienia w tej kategorii. 🎉';
+      const empty = ui.query || ui.type !== 'all' ? tr('Nic nie pasuje do filtra.', 'Nothing matches the filter.') : tr('Nic do poprawienia w tej kategorii. 🎉', 'Nothing to fix in this category. 🎉');
       return '<p class="pf-au-empty">' + empty + '</p>';
     }
     const shown = items.slice(0, ui.limit);
     return '<div class="pf-au-list" role="list">' + shown.map((it) => card(ui.tab, it)).join('') + '</div>' +
-      (items.length > shown.length ? '<div class="pf-au-row"><button type="button" class="pf-au-btn pf-au-ghost" data-act="more">Pokaż więcej (' + (items.length - shown.length) + ')</button></div>' : '');
+      (items.length > shown.length ? '<div class="pf-au-row"><button type="button" class="pf-au-btn pf-au-ghost" data-act="more">' + tr('Pokaż więcej (', 'Show more (') + (items.length - shown.length) + ')</button></div>' : '');
   }
 
   function tabsHtml() {
     const c = core.counts(ui.model);
-    return '<div class="pf-au-tabs" role="tablist" aria-label="Kategorie audytu">' + core.TABS.map((t) =>
+    return '<div class="pf-au-tabs" role="tablist" aria-label="' + tr('Kategorie audytu', 'Audit categories') + '">' + core.TABS.map((t) =>
       '<button type="button" role="tab" class="pf-au-tab" data-act="tab" data-tab="' + t[0] + '" aria-selected="' + (ui.tab === t[0] ? 'true' : 'false') + '">' +
       esc(t[1]) + ' <span class="pf-au-count">' + (c[t[0]] || 0) + '</span></button>').join('') + '</div>';
   }
 
   function toolsHtml() {
     const types = ui.tab === 'tag_issues' ? core.issueTypes(ui.model) : [];
-    return '<div class="pf-au-tools"><label class="pf-au-search"><span class="pf-au-sr">Szukaj</span><input type="search" data-q placeholder="Szukaj w tej kategorii" value="' + esc(ui.query) + '" autocomplete="off"></label>' +
-      (types.length > 1 ? '<label class="pf-au-type"><span class="pf-au-sr">Rodzaj błędu</span><select data-type><option value="all">Wszystkie rodzaje</option>' +
+    return '<div class="pf-au-tools"><label class="pf-au-search"><span class="pf-au-sr">' + tr('Szukaj', 'Search') + '</span><input type="search" data-q placeholder="' + tr('Szukaj w tej kategorii', 'Search in this category') + '" value="' + esc(ui.query) + '" autocomplete="off"></label>' +
+      (types.length > 1 ? '<label class="pf-au-type"><span class="pf-au-sr">' + tr('Rodzaj błędu', 'Type of error') + '</span><select data-type><option value="all">' + tr('Wszystkie rodzaje', 'All types') + '</option>' +
         types.map((t) => '<option value="' + esc(t) + '"' + (ui.type === t ? ' selected' : '') + '>' + esc(core.TYPE_LABELS[t] || t) + '</option>').join('') + '</select></label>' : '') + '</div>';
   }
 
   function page() {
     const m = ui.model;
     const ago = core.formatAgo(m.generated);
-    const note = canFix() ? '' : '<p class="pf-au-note" role="note">Poprawki może stosować tylko administrator Navidrome. Widzisz dane tylko do odczytu (podgląd działa).</p>';
-    return '<header class="pf-home-head"><h1 class="pf-hello">Audyt biblioteki</h1><span class="pf-page-meta">' +
-      (ago ? 'Ostatnio sprawdzono ' + esc(ago) : 'Audyt biblioteki') + '</span>' +
-      '<button type="button" class="pf-au-btn pf-au-ghost pf-au-refresh" data-act="refresh"' + (ui.loading ? ' disabled aria-busy="true"' : '') + '>' + (ui.loading ? 'Odświeżam…' : 'Odśwież audyt') + '</button></header>' +
+    const note = canFix() ? '' : '<p class="pf-au-note" role="note">' + tr('Poprawki może stosować tylko administrator Navidrome. Widzisz dane tylko do odczytu (podgląd działa).', 'Only a Navidrome administrator can apply fixes. You see read-only data (the preview works).') + '</p>';
+    return '<header class="pf-home-head"><h1 class="pf-hello">' + tr('Audyt biblioteki', 'Library audit') + '</h1><span class="pf-page-meta">' +
+      (ago ? tr('Ostatnio sprawdzono ', 'Last checked ') + esc(ago) : tr('Audyt biblioteki', 'Library audit')) + '</span>' +
+      '<button type="button" class="pf-au-btn pf-au-ghost pf-au-refresh" data-act="refresh"' + (ui.loading ? ' disabled aria-busy="true"' : '') + '>' + (ui.loading ? tr('Odświeżam…', 'Refreshing…') : tr('Odśwież audyt', 'Refresh the audit')) + '</button></header>' +
       note + tabsHtml() + toolsHtml() + '<div class="pf-au-panel" role="tabpanel">' + listHtml() + '</div>' + undoSection();
   }
 
@@ -202,8 +203,8 @@
     const focus = document.activeElement;
     const keep = focus && box.contains(focus) ? { act: focus.getAttribute('data-act'), id: focus.getAttribute('data-id'), tab: focus.getAttribute('data-tab'), q: focus.hasAttribute('data-q'), start: focus.selectionStart } : null;
     box.innerHTML = ui.error && !ui.model
-      ? '<header class="pf-home-head"><h1 class="pf-hello">Audyt biblioteki</h1></header><p class="pf-au-err" role="alert">' + esc(ui.error) + '</p>' +
-        '<div class="pf-au-row"><button type="button" class="pf-au-btn" data-act="refresh">Spróbuj ponownie</button></div>'
+      ? '<header class="pf-home-head"><h1 class="pf-hello">' + tr('Audyt biblioteki', 'Library audit') + '</h1></header><p class="pf-au-err" role="alert">' + esc(ui.error) + '</p>' +
+        '<div class="pf-au-row"><button type="button" class="pf-au-btn" data-act="refresh">' + tr('Spróbuj ponownie', 'Try again') + '</button></div>'
       : page();
     if (!keep) return;
     let target = null;
@@ -246,7 +247,7 @@
         const undo = r.json.undo ? String(r.json.undo) : '';
         if (undo) writeUndo(core.undoAdd(readUndo(), { token: undo, id, label: core.labelFor(tabOf(id), item) }, Date.now()));
         dispatch(id, { type: 'apply_ok', undo, done: r.json.done });
-        toast('Poprawka zastosowana' + (undo ? ' — można ją cofnąć.' : '.'));
+        toast(tr('Poprawka zastosowana' + (undo ? ' — można ją cofnąć.' : '.'), 'Fix applied.' + (undo ? ' You can undo it.' : '')));
       } else {
         dispatch(id, { type: 'apply_fail', status: r.status, message: r.json && (r.json.error || r.json.detail) });
       }
@@ -261,13 +262,13 @@
       if (r.ok && r.json.ok !== false) {
         writeUndo(core.undoRemove(readUndo(), token));
         if (id) dispatch(id, { type: 'undo_ok' }); else draw();
-        toast('Cofnięto.');
+        toast(tr('Cofnięto.', 'Undone.'));
       } else if (r.status === 404 || r.status === 410) {   // token wygasł albo już użyty: zdejmujemy go z listy
         writeUndo(core.undoRemove(readUndo(), token));
         if (id) dispatch(id, { type: 'undo_fail', status: 404 }); else draw();
-        toast('Tego nie da się już cofnąć.');
+        toast(tr('Tego nie da się już cofnąć.', 'This can no longer be undone.'));
       } else if (id) dispatch(id, { type: 'undo_fail', status: r.status, message: r.json && (r.json.error || r.json.detail) });
-      else { draw(); toast(core.failText(r.status, r.json && r.json.error, 'cofnięcia')); }
+      else { draw(); toast(core.failText(r.status, r.json && r.json.error, tr('cofnięcia', 'undo'))); }
     });
   }
 
@@ -278,7 +279,7 @@
     load().then((d) => {
       ui.loading = false;
       if (d.model) { ui.model = d.model; ui.error = ''; ui.items = {}; ui.open = new Set(); ui.limit = PAGE; } else if (!ui.model) ui.error = d.error || '';
-      else toast(d.info ? d.info.title + '.' : (d.error || 'Nie udało się odświeżyć audytu.'));
+      else toast(d.info ? d.info.title + '.' : (d.error || tr('Nie udało się odświeżyć audytu.', 'Could not refresh the audit.')));
       draw();
     });
   }
@@ -316,7 +317,7 @@
     ui.box = box;
     // dane z routera (zapamiętane do 60 s) nie nadpisują świeższego audytu pobranego przyciskiem „Odśwież audyt”
     const newer = d && d.model && (!ui.model || (Date.parse(d.model.generated) || 0) > (Date.parse(ui.model.generated) || 0));
-    if (newer) { ui.model = d.model; ui.error = ''; ui.items = {}; } else if (!ui.model) ui.error = (d && d.error) || 'Brak danych audytu.';
+    if (newer) { ui.model = d.model; ui.error = ''; ui.items = {}; } else if (!ui.model) ui.error = (d && d.error) || tr('Brak danych audytu.', 'No audit data.');
     if (!box.getAttribute('data-au-bound')) {
       box.setAttribute('data-au-bound', '1');
       box.addEventListener('click', onClick);

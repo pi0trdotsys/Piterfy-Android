@@ -20,6 +20,7 @@
   else root.PiterfyDjCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const BPM_CONF = 0.6;          // poniżej tej pewności tempo jest ignorowane
   const KEY_CONF = 0.6;          // poniżej tej pewności tonacja jest ignorowana
@@ -97,7 +98,7 @@
    */
   function planTransition({ from, to, base }) {
     const setting = clamp(Number.isFinite(num(base)) ? Math.round(num(base)) : 5, MIN_SECONDS, MAX_SECONDS);
-    const dflt = { kind: 'default', seconds: setting, reason: 'brak pewnych cech — przejście bez zmian' };
+    const dflt = { kind: 'default', seconds: setting, reason: tr('brak pewnych cech — przejście bez zmian', 'no reliable features — crossfade unchanged') };
     const a = normalize(from), b = normalize(to);
     if (!a || !b) return dflt;
     const bpmRel = a.bpm && b.bpm ? bpmRelation(a.bpm, b.bpm) : null;
@@ -109,22 +110,22 @@
     const cap = Math.min(setting, a.outro ? Math.max(2, a.outro) : setting);
 
     if (jump !== null && jump >= ENERGY_JUMP) {
-      return { kind: 'cut', seconds: Math.min(cap, CUT_SECONDS), reason: 'duży skok energii' };
+      return { kind: 'cut', seconds: Math.min(cap, CUT_SECONDS), reason: tr('duży skok energii', 'big jump in energy') };
     }
     if (keyRel === 'clash') {
-      return { kind: 'cut', seconds: Math.min(cap, CUT_SECONDS), reason: 'kolizja tonacji' };
+      return { kind: 'cut', seconds: Math.min(cap, CUT_SECONDS), reason: tr('kolizja tonacji', 'keys clash') };
     }
     if (bpmRel === 'match' || bpmRel === 'half') {
       const beat = 60 / a.bpm;
       const beats = BEAT_BLOCKS.find((n) => n * beat <= cap + 1e-9);
-      if (beats) return { kind: 'beat', seconds: round1(beats * beat), beats, reason: 'zgodne tempo — przejście na uderzeniach' };
-      return { kind: 'beat', seconds: round1(cap), reason: 'zgodne tempo, krótkie ustawienie' };
+      if (beats) return { kind: 'beat', seconds: round1(beats * beat), beats, reason: tr('zgodne tempo — przejście na uderzeniach', 'matching tempo — crossfade on the beat') };
+      return { kind: 'beat', seconds: round1(cap), reason: tr('zgodne tempo, krótkie ustawienie', 'matching tempo, short setting') };
     }
     if (keysCompatible(keyRel)) {
-      return { kind: 'key', seconds: round1(cap), reason: 'zgodne tonacje' };
+      return { kind: 'key', seconds: round1(cap), reason: tr('zgodne tonacje', 'matching keys') };
     }
     if (bpmRel === 'far' && keyRel === null) {
-      return { kind: 'tempo', seconds: round1(Math.min(cap, Math.max(MIN_TEMPO_SECONDS, setting / 2))), reason: 'różne tempa' };
+      return { kind: 'tempo', seconds: round1(Math.min(cap, Math.max(MIN_TEMPO_SECONDS, setting / 2))), reason: tr('różne tempa', 'different tempos') };
     }
     return dflt;
   }

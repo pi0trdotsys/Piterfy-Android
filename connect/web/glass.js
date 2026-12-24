@@ -3,6 +3,7 @@
  * (localStorage pf-glass, logika w glass-core.js), sekcja w oknie „Wygląd Piterfy” (wywołuje ją library.js) i animacje z JS. */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyGlass) return;
   const core = window.PiterfyGlassCore;
   if (!core) return;
@@ -92,14 +93,14 @@
     const text = document.createElement("span");
     const title = document.createElement("strong"); title.textContent = "Liquid Glass";
     const hint = document.createElement("small");
-    hint.textContent = "Szklany, rozmyty interfejs z połyskiem i płynnymi animacjami — działa z każdym motywem";
+    hint.textContent = tr("Szklany, rozmyty interfejs z połyskiem i płynnymi animacjami — działa z każdym motywem", "A frosted glass interface with highlights and smooth animations. Works with every theme");
     text.append(title, hint); label.append(box, text); dialog.appendChild(label);
     const range = document.createElement("label");
     range.className = "pf-glass-range"; range.hidden = !state.on;
-    const caption = document.createElement("span"); caption.textContent = "Siła efektu";
+    const caption = document.createElement("span"); caption.textContent = tr("Siła efektu", "Effect strength");
     const slider = document.createElement("input");
     slider.type = "range"; slider.min = "0"; slider.max = "100"; slider.step = "5"; slider.value = String(state.level);
-    slider.setAttribute("aria-label", "Siła efektu Liquid Glass");
+    slider.setAttribute("aria-label", tr("Siła efektu Liquid Glass", "Liquid Glass effect strength"));
     const value = document.createElement("output"); value.textContent = state.level + "%";
     range.append(caption, slider, value); dialog.appendChild(range);
     box.addEventListener("change", () => { set({ on: box.checked }); range.hidden = !box.checked; });
@@ -116,9 +117,9 @@
     const box = document.createElement("input");
     box.type = "checkbox"; box.checked = coverOn();
     const text = document.createElement("span");
-    const title = document.createElement("strong"); title.textContent = "Kolory z okładki";
+    const title = document.createElement("strong"); title.textContent = tr("Kolory z okładki", "Colours from the cover");
     const hint = document.createElement("small");
-    hint.textContent = "Tło, pasek odtwarzacza i akcenty płynnie przybierają barwę grającej okładki";
+    hint.textContent = tr("Tło, pasek odtwarzacza i akcenty płynnie przybierają barwę grającej okładki", "The background, player bar and accents smoothly take on the colour of the current cover");
     text.append(title, hint); label.append(box, text); dialog.appendChild(label);
     box.addEventListener("change", () => {
       try { localStorage.setItem("pf-cover-colors", box.checked ? "1" : "0"); } catch (e) { /* bez zapisu działa do odświeżenia */ }

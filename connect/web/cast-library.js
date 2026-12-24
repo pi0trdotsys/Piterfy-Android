@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   const namespace = 'urn:x-cast:eu.prosinski.piterfy.library';
   const pageSize = 20;
 
@@ -12,7 +13,7 @@
     const tabs = navigation.filter(button => button.dataset.view);
     const title = $('library-title');
     const status = $('library-status');
-    const headings = { lyrics: 'Tekst utworu', queue: 'Kolejka', playlists: 'Playlisty' };
+    const headings = { lyrics: tr('Tekst utworu', 'Lyrics'), queue: tr('Kolejka', 'Queue'), playlists: tr('Playlisty', 'Playlists') };
     let view = '', playlistId = '', offset = 0, count = 0, senderId = '', requestId = 0;
     let timer, retryTimer, pendingReply, track, trackKey = '', lyrics = null, activeLine = -1, rowsKey = '';
     let manualScroll = false;
@@ -24,20 +25,20 @@
 
     function preview(type, options) {
       const sample = [
-        { id: 'night', title: 'Nocna panorama', subtitle: 'Piterfy Sessions', index: 0 },
-        { id: 'lights', title: 'Światła miasta', subtitle: 'Piterfy Sessions', index: 1 },
-        { id: 'dawn', title: 'Przed świtem', subtitle: 'Piterfy Sessions', index: 2 },
+        { id: 'night', title: tr('Nocna panorama', 'Night Skyline'), subtitle: 'Piterfy Sessions', index: 0 },
+        { id: 'lights', title: tr('Światła miasta', 'City Lights'), subtitle: 'Piterfy Sessions', index: 1 },
+        { id: 'dawn', title: tr('Przed świtem', 'Before Dawn'), subtitle: 'Piterfy Sessions', index: 2 },
       ];
       if (type === 'lyrics') return { synced: true, lines: [
-        { ms: 0, text: ['Nad miastem zapalają się światła', 'Światła miasta migoczą w szybach', 'Przed świtem ulice znów milkną'][track?.queueIndex ?? 0] },
-        { ms: 90000, text: 'Noc prowadzi nas przez puste ulice' },
-        { ms: 100000, text: 'Jeszcze chwila, zanim wstanie dzień' },
+        { ms: 0, text: [tr('Nad miastem zapalają się światła', 'Lights come on above the city'), tr('Światła miasta migoczą w szybach', 'City lights flicker in the windows'), tr('Przed świtem ulice znów milkną', 'Before dawn the streets fall quiet')][track?.queueIndex ?? 0] },
+        { ms: 90000, text: tr('Noc prowadzi nas przez puste ulice', 'The night leads us through empty streets') },
+        { ms: 100000, text: tr('Jeszcze chwila, zanim wstanie dzień', 'One more moment before the day begins') },
       ] };
       if (type === 'playlists') return { count: 2, rows: [
-        { id: 'drive', title: 'W drodze', subtitle: '3 utwory' },
-        { id: 'quiet', title: 'Spokojny wieczór', subtitle: '3 utwory' },
+        { id: 'drive', title: tr('W drodze', 'On the Road'), subtitle: tr('3 utwory', '3 songs') },
+        { id: 'quiet', title: tr('Spokojny wieczór', 'Quiet Evening'), subtitle: tr('3 utwory', '3 songs') },
       ] };
-      if (type === 'playlist') return { title: options.playlistId === 'drive' ? 'W drodze' : 'Spokojny wieczór', count: 3, rows: sample };
+      if (type === 'playlist') return { title: options.playlistId === 'drive' ? tr('W drodze', 'On the Road') : tr('Spokojny wieczór', 'Quiet Evening'), count: 3, rows: sample };
       if (type === 'queue') return { count: 3, rows: sample.slice(options.offset || 0).map(row => ({
         ...row, playing: row.index === track?.queueIndex,
       })) };
@@ -47,7 +48,7 @@
     function request(type, options = {}, quiet = false, reply = data => apply(type, data)) {
       const id = ++requestId;
       root.clearTimeout(timer);
-      if (!quiet) setStatus('Wczytuję…');
+      if (!quiet) setStatus(tr('Wczytuję…', 'Loading…'));
       if (!context) {
         reply(preview(type, options));
         return;
@@ -56,7 +57,7 @@
       if (!senders.some(sender => sender.id === senderId)) senderId = '';
       const sender = senderId || senders[0]?.id;
       if (!sender) {
-        setStatus('Połącz Piterfy na telefonie.');
+        setStatus(tr('Połącz Piterfy na telefonie.', 'Connect Piterfy on your phone.'));
         return;
       }
       pendingReply = reply;
@@ -64,14 +65,14 @@
         timer = root.setTimeout(() => {
           if (id === requestId) {
             pendingReply = null;
-            setStatus('Telefon nie odpowiedział. Otwórz aktualne Piterfy i spróbuj ponownie.');
+            setStatus(tr('Telefon nie odpowiedział. Otwórz aktualne Piterfy i spróbuj ponownie.', 'The phone did not respond. Open an up-to-date Piterfy and try again.'));
           }
         }, 18000);
         context.sendCustomMessage(namespace, sender, { ...options, type, requestId: id });
       } catch (_) {
         root.clearTimeout(timer);
         pendingReply = null;
-        setStatus('Brak połączenia z telefonem.');
+        setStatus(tr('Brak połączenia z telefonem.', 'No connection to the phone.'));
       }
     }
 
@@ -106,7 +107,7 @@
       const retry = () => {
         if (view !== 'lyrics' || key !== trackKey) return;
         if (attempt < 12) retryTimer = root.setTimeout(() => loadLyrics(attempt + 1), 400);
-        else setStatus('Nie udało się dopasować tekstu do bieżącego utworu. Otwórz tekst ponownie.');
+        else setStatus(tr('Nie udało się dopasować tekstu do bieżącego utworu. Otwórz tekst ponownie.', 'Could not match the lyrics to the current song. Open the lyrics again.'));
       };
 
       // Cast can advance before Android updates its player. Check the song on both
@@ -125,7 +126,7 @@
     function load(quiet = false) {
       root.clearTimeout(retryTimer);
       if (view === 'lyrics') {
-        setStatus(track ? 'Dopasowuję tekst do bieżącego utworu…' : 'Uruchom utwór, aby wyświetlić tekst.');
+        setStatus(track ? tr('Dopasowuję tekst do bieżącego utworu…', 'Matching the lyrics to the current song…') : tr('Uruchom utwór, aby wyświetlić tekst.', 'Play a song to see its lyrics.'));
         if (track) loadLyrics();
         return;
       }
@@ -180,7 +181,7 @@
     function apply(type, data) {
       if (!view) return;
       if (data.error) return setStatus(data.error);
-      if (data.previewOnly) return setStatus('W podglądzie można przeglądać listę. Odtwarzanie jest dostępne po połączeniu z telefonem.');
+      if (data.previewOnly) return setStatus(tr('W podglądzie można przeglądać listę. Odtwarzanie jest dostępne po połączeniu z telefonem.', 'You can browse the list in this preview. Playback works after connecting a phone.'));
       if (type === 'queueJump' || type === 'playlistPlay') {
         open('queue');
         return;
@@ -197,14 +198,14 @@
         activeLine = -1;
         content.scrollTop = 0;
         drawLyrics();
-        setStatus(lines.length ? '' : data.status || 'Brak tekstu dla tego utworu.');
+        setStatus(lines.length ? '' : data.status || tr('Brak tekstu dla tego utworu.', 'No lyrics for this song.'));
         return;
       }
       const rows = data.rows || [];
       const key = JSON.stringify([type, offset, rows]);
       count = data.count || 0;
       if (data.title) title.textContent = data.title;
-      setStatus(rows.length ? '' : view === 'queue' ? 'Kolejka jest pusta.' : 'Brak pozycji do wyświetlenia.');
+      setStatus(rows.length ? '' : view === 'queue' ? tr('Kolejka jest pusta.', 'The queue is empty.') : tr('Brak pozycji do wyświetlenia.', 'Nothing to show.'));
       $('library-pages').hidden = count <= pageSize;
       $('library-page').textContent = `${Math.floor(offset / pageSize) + 1} / ${Math.ceil(count / pageSize)}`;
       $('library-prev').disabled = offset === 0;
@@ -218,9 +219,9 @@
         button.className = 'library-row';
         button.type = 'button';
         const name = doc.createElement('strong');
-        name.textContent = row.title || 'Bez tytułu';
+        name.textContent = row.title || tr('Bez tytułu', 'Untitled');
         const subtitle = doc.createElement('span');
-        subtitle.textContent = row.playing ? 'Teraz odtwarzane' : row.subtitle || '';
+        subtitle.textContent = row.playing ? tr('Teraz odtwarzane', 'Now playing') : row.subtitle || '';
         if (row.playing) button.setAttribute('aria-current', 'true');
         button.append(name, subtitle);
         button.onclick = () => {

@@ -15,6 +15,7 @@
   else root.PiterfyPodcastUxCore = api;
 })(typeof window !== 'undefined' ? window : globalThis, () => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
 
   const MIN_CONFIDENCE = 0.8, MAX_CHAPTERS = 200, MAX_SEGMENTS = 60, MAX_TITLE = 120;
   const ENTRY_TOLERANCE = 1.5;     // s: tyle za początkiem segmentu liczy się jeszcze jako „weszliśmy naturalnie” (start odcinka)
@@ -191,9 +192,9 @@
   /** Tekst komunikatu po pominięciu. */
   function skipLabel(segment) {
     const kind = segment && segment.kind;
-    if (kind === 'intro') return 'Pominięto intro';
-    if (kind === 'outro') return 'Pominięto outro';
-    return 'Pominięto reklamę';
+    if (kind === 'intro') return tr('Pominięto intro', 'Intro skipped');
+    if (kind === 'outro') return tr('Pominięto outro', 'Outro skipped');
+    return tr('Pominięto reklamę', 'Ad skipped');
   }
 
 
@@ -266,8 +267,8 @@
     if (!anchor) return null;
     const back = clock(anchor.back), here = clock(anchor.here);
     return anchor.swapped
-      ? { chip: 'Do ' + back, toast: 'Wróciłeś do ' + here, action: 'Do ' + back, chipTitle: 'Skocz z powrotem do ' + back }
-      : { chip: 'Wróć do ' + back, toast: 'Przewinięto do ' + here, action: 'Wróć do ' + back, chipTitle: 'Wróć do miejsca sprzed przewinięcia (' + back + ')' };
+      ? { chip: tr('Do ', 'To ') + back, toast: tr('Wróciłeś do ', 'You are back at ') + here, action: tr('Do ', 'To ') + back, chipTitle: tr('Skocz z powrotem do ', 'Jump back to ') + back }
+      : { chip: tr('Wróć do ', 'Back to ') + back, toast: tr('Przewinięto do ', 'Skipped to ') + here, action: tr('Wróć do ', 'Back to ') + back, chipTitle: tr('Wróć do miejsca sprzed przewinięcia (', 'Go back to where you were before skipping (') + back + ')' };
   }
 
   // ── zapamiętanie w localStorage: {id: {back, here, at, swapped}}, kilka ostatnich odcinków ─────────────────────────
@@ -323,7 +324,7 @@
     if (!ads.length) return '';
     const total = ads.reduce((n, s) => n + (s.end - s.start), 0);
     const n = ads.length;
-    const word = n === 1 ? 'reklama' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'reklamy' : 'reklam';
+    const word = tr(n === 1 ? 'reklama' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'reklamy' : 'reklam', n === 1 ? 'ad' : 'ads');
     return n + ' ' + word + ' · ' + clock(total);
   }
 

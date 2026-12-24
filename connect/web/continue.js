@@ -6,6 +6,7 @@
  * logika jest w continue-core.js (testy: continue-core.test.cjs). Testowo godzinę można podmienić: window.__pfHour = 21. */
 (() => {
   "use strict";
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.__pfContinueBooted) return;
   const core = window.PiterfyContinueCore;
   if (!core) return;
@@ -13,7 +14,7 @@
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const user = () => { try { return localStorage.getItem("username") || ""; } catch (e) { return ""; } };
-  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + ". Spróbuj ponownie."));
+  const failText = (e, what, own) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, own) : ((own !== false && e && e.message) || what + tr(". Spróbuj ponownie.", ". Try again.")));
   const KEY = () => "pf-resume-" + user();
   const hourNow = () => (typeof window.__pfHour === "number" ? window.__pfHour : new Date().getHours());
 
@@ -138,18 +139,18 @@
     const badge = '<span class="pf-ct-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="pf-ct-ring-bg" cx="18" cy="18" r="15"/>' +
       (p > 0 ? '<circle class="pf-ct-ring-fg" cx="18" cy="18" r="15" stroke-dasharray="' + ring.circumference + '" stroke-dashoffset="' + ring.offset + '" transform="rotate(-90 18 18)"/>' : "") +
       "</svg>" + PLAY + "</span>";
-    const kicker = { episode: "Odcinek", album: "Album", queue: entry.source === "queue" ? "Z innego urządzenia" : "Kolejka" }[entry.kind] || "";
-    return '<div class="pf-card pf-ct-card" role="button" tabindex="0" data-ct-key="' + esc(entry.key) + '" aria-label="Kontynuuj: ' + esc(entry.title) + '">' +
+    const kicker = { episode: tr("Odcinek", "Episode"), album: "Album", queue: entry.source === "queue" ? tr("Z innego urządzenia", "From another device") : tr("Kolejka", "Queue") }[entry.kind] || "";
+    return '<div class="pf-card pf-ct-card" role="button" tabindex="0" data-ct-key="' + esc(entry.key) + '" aria-label="' + tr("Kontynuuj: ", "Continue: ") + esc(entry.title) + '">' +
       '<span class="pf-card-art"' + (entry.kind === "episode" ? ' data-pf-kind="podcast"' : "") + '><img src="' + esc(cover(entry.coverId)) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' + badge +
       '<span class="pf-ct-kicker">' + esc(kicker) + "</span>" +
-      '<button type="button" class="pf-ct-remove" data-ct-remove="' + esc(entry.key) + '" aria-label="Ukryj: ' + esc(entry.title) + '" title="Ukryj z tej listy">×</button></span>' +
+      '<button type="button" class="pf-ct-remove" data-ct-remove="' + esc(entry.key) + '" aria-label="' + tr("Ukryj: ", "Hide: ") + esc(entry.title) + '" title="' + tr("Ukryj z tej listy", "Hide from this list") + '">×</button></span>' +
       '<span class="pf-card-title">' + esc(entry.title) + '</span><span class="pf-card-sub">' + esc(sub) + "</span></div>";
   }
 
   function radioCardHtml(entry) {
-    return '<div class="pf-card pf-ct-card pf-ct-radio" role="button" tabindex="0" data-ct-radio="' + esc((entry.items || [])[entry.index || 0]) + '" aria-label="Radio z: ' + esc(entry.title) + '">' +
+    return '<div class="pf-card pf-ct-card pf-ct-radio" role="button" tabindex="0" data-ct-radio="' + esc((entry.items || [])[entry.index || 0]) + '" aria-label="' + tr("Radio z: ", "Radio from: ") + esc(entry.title) + '">' +
       '<span class="pf-card-art"><span class="pf-ct-radio-art">' + RADIO + '</span><span class="pf-ct-kicker">Radio</span></span>' +
-      '<span class="pf-card-title">Radio z ostatniego utworu</span><span class="pf-card-sub">' + esc(entry.kind === "queue" ? entry.sub : entry.title) + "</span></div>";
+      '<span class="pf-card-title">' + tr("Radio z ostatniego utworu", "Radio from your last song") + '</span><span class="pf-card-sub">' + esc(entry.kind === "queue" ? entry.sub : entry.title) + "</span></div>";
   }
 
   function shelfHtml(entries, per) {
@@ -159,7 +160,7 @@
       const radio = radioCardHtml(entries[0]);
       cards.splice(per === "evening" || per === "night" ? Math.min(1, cards.length) : cards.length, 0, radio);   // wieczorem radio zaraz za pierwszą pozycją
     }
-    return '<section class="pf-sec pf-ct" data-pf-ct><div class="pf-sec-head"><div><span class="pf-sec-kicker">Tam, gdzie skończyłeś</span><h2>Kontynuuj</h2></div></div>' +
+    return '<section class="pf-sec pf-ct" data-pf-ct><div class="pf-sec-head"><div><span class="pf-sec-kicker">' + tr("Tam, gdzie skończyłeś", "Pick up where you left off") + '</span><h2>' + tr("Kontynuuj", "Continue") + '</h2></div></div>' +
       '<div class="pf-row">' + cards.join("") + "</div></section>";
   }
 
@@ -177,7 +178,7 @@
       if (sub.textContent !== greeting.sub) sub.textContent = greeting.sub;
     }
     // miksy: karty w rzędzie „Twoje miksy” wg wag pory dnia
-    const mixes = Array.from(box.querySelectorAll(".pf-sec")).find((s) => title(s) === "Twoje miksy");
+    const mixes = Array.from(box.querySelectorAll(".pf-sec")).find((s) => title(s) === tr("Twoje miksy", "Your mixes"));
     const row = mixes && mixes.querySelector(".pf-row");
     if (row) {
       const cards = Array.from(row.children);
@@ -232,12 +233,12 @@
 
   async function resume(entry) {
     try {
-      if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.");
+      if (!window.PiterfyLibrary || !window.PiterfyLibrary.play) throw new Error(tr("Odtwarzacz nie jest jeszcze gotowy — spróbuj za chwilę.", "The player is not ready yet — try again in a moment."));
       const index = Math.min(Math.max(0, entry.index || 0), entry.items.length - 1);
       await window.PiterfyLibrary.play(entry.items.map((id) => ({ id })), index, entry.position || 0);
       if (window.PiterfyFeel && window.PiterfyFeel.tap) window.PiterfyFeel.tap();
     } catch (error) {
-      toast(failText(error, "Nie udało się wznowić odtwarzania"));
+      toast(failText(error, tr("Nie udało się wznowić odtwarzania", "Could not resume playback")));
     }
   }
 

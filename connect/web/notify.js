@@ -16,6 +16,7 @@
  * Tryb Lite (html[data-pf-lite]): duże przyciski, bez animacji, rzadsze odpytywanie. Bez składni i API nowszych niż Safari 15. */
 (() => {
   'use strict';
+  const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.PiterfyNotify) return;
   const core = window.PiterfyNotifyCore;
   if (!core) return;
@@ -29,7 +30,7 @@
   const login = () => read('username');
   const nowSec = () => Math.floor(Date.now() / 1000);
   const timeoutSignal = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };   // AbortSignal.timeout dopiero od Safari 16
-  const failText = (e, what) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, false) : what + '. Spróbuj ponownie.');
+  const failText = (e, what) => (window.PiterfyStatus ? window.PiterfyStatus.failLine(e, what, false) : what + tr('. Spróbuj ponownie.', '. Try again.'));
   const el = (tag, text, parent, cls) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -98,8 +99,8 @@
     const n = unread().length;
     if (badge) { badge.textContent = core.badgeText(n); badge.hidden = n === 0; }
     if (bell) {
-      bell.setAttribute('aria-label', n ? 'Nowości: ' + n + (n === 1 ? ' nieprzeczytana' : ' nieprzeczytanych') : 'Nowości');
-      bell.title = n ? 'Nowości (' + n + ')' : 'Nowości';
+      bell.setAttribute('aria-label', n ? tr('Nowości: ', "What's new: ") + n + tr(n === 1 ? ' nieprzeczytana' : ' nieprzeczytanych', ' unread') : tr('Nowości', "What's new"));
+      bell.title = n ? tr('Nowości (', "What's new (") + n + ')' : tr('Nowości', "What's new");
     }
   }
   /** Dokłada dzwonek do paska u góry (tuż przed menu użytkownika); bezpieczne do wołania często: nic nie robi, gdy dzwonek już jest. */
@@ -138,7 +139,7 @@
       persist();
       return true;
     }).catch((e) => {
-      state.error = e && e.status === 404 ? 'Serwer nie ma jeszcze Nowości (zaktualizuj serwer Piterfy).' : failText(e, 'Nie udało się pobrać Nowości');
+      state.error = e && e.status === 404 ? tr('Serwer nie ma jeszcze Nowości (zaktualizuj serwer Piterfy).', "The server does not have What's new yet (update the Piterfy server).") : failText(e, tr('Nie udało się pobrać Nowości', "Could not load What's new"));
       return false;
     }).then((ok) => { state.loading = null; paintBell(); render(); return ok; });
     return state.loading;
@@ -169,8 +170,8 @@
     if (route.play) {
       const lib = window.PiterfyLibrary;
       if (lib && typeof lib.play === 'function') {
-        try { Promise.resolve(lib.play([{ id: route.play }], 0)).catch((e) => toast({ text: failText(e, 'Nie udało się odtworzyć odcinka'), ms: 5000 })); }
-        catch (e) { toast({ text: failText(e, 'Nie udało się odtworzyć odcinka'), ms: 5000 }); }
+        try { Promise.resolve(lib.play([{ id: route.play }], 0)).catch((e) => toast({ text: failText(e, tr('Nie udało się odtworzyć odcinka', 'Could not play the episode')), ms: 5000 })); }
+        catch (e) { toast({ text: failText(e, tr('Nie udało się odtworzyć odcinka', 'Could not play the episode')), ms: 5000 }); }
       }
     }
     if (route.hash && location.hash !== route.hash) location.hash = route.hash;
@@ -186,7 +187,7 @@
     return request(core.settingsUrl()).then((body) => {
       state.settings = core.normalizeSettings(body); state.settingsError = '';
     }).catch((e) => {
-      state.settingsError = e && e.status === 404 ? 'Serwer nie ma jeszcze ustawień Nowości.' : failText(e, 'Nie udało się wczytać ustawień');
+      state.settingsError = e && e.status === 404 ? tr('Serwer nie ma jeszcze ustawień Nowości.', "The server does not have What's new settings yet.") : failText(e, tr('Nie udało się wczytać ustawień', 'Could not load the settings'));
     }).then(() => { paintBell(); render(); return state.settings; });
   }
   /** Zmiana ustawień: od razu w oknie, potem na serwerze; przy błędzie wraca poprzedni stan. */
@@ -199,19 +200,19 @@
     postJson(core.settingsUrl(), patch).then((body) => {
       if (body && body.groups && body.muted) state.settings = core.normalizeSettings(body);
       paintBell(); render();
-      if (doneText) toast({ text: doneText, action: undoPatch ? 'Cofnij' : undefined, onAction: undoPatch ? () => change(undoPatch, '') : undefined, ms: 6000 });
+      if (doneText) toast({ text: doneText, action: undoPatch ? tr('Cofnij', 'Undo') : undefined, onAction: undoPatch ? () => change(undoPatch, '') : undefined, ms: 6000 });
     }).catch((e) => {
-      state.settings = before; state.settingsError = failText(e, 'Nie udało się zapisać ustawień');
+      state.settings = before; state.settingsError = failText(e, tr('Nie udało się zapisać ustawień', 'Could not save the settings'));
       paintBell(); render();
     });
   }
   function mute(item) {
     const info = core.muteInfo(item);
     if (!info) return;
-    change(core.mutePatch(info.type, info.name, true), (info.type === 'show' ? 'Wyciszono audycję „' : 'Wyciszono wykonawcę „') + info.name + '”', core.mutePatch(info.type, info.name, false));
+    change(core.mutePatch(info.type, info.name, true), tr((info.type === 'show' ? 'Wyciszono audycję „' : 'Wyciszono wykonawcę „') + info.name + '”', (info.type === 'show' ? 'Show muted: “' : 'Artist muted: “') + info.name + '”'), core.mutePatch(info.type, info.name, false));
   }
 
-  const GROUP_HELP = { episode: 'Nowy odcinek ulubionej audycji', album: 'Nowy album ulubionego wykonawcy', discovery: 'Odkrycie gotowe' };
+  const GROUP_HELP = { episode: tr('Nowy odcinek ulubionej audycji', 'A new episode of a favourite show'), album: tr('Nowy album ulubionego wykonawcy', 'A new album by a favourite artist'), discovery: tr('Odkrycie gotowe', 'Discoveries are ready') };
 
   function renderItem(item, parent, now) {
     const li = el('li', '', parent, 'pf-nf-item' + (core.isRead(state.read, item.id) ? '' : ' pf-nf-new'));
@@ -221,10 +222,10 @@
     el('span', item.title, body, 'pf-nf-title');
     if (item.text) el('span', item.text, body, 'pf-nf-text');
     el('span', core.relativeTime(item.at, now), body, 'pf-nf-time');
-    if (!core.isRead(state.read, item.id)) { const dot = el('span', '', main, 'pf-nf-dot'); dot.setAttribute('aria-label', 'Nieprzeczytane'); }
+    if (!core.isRead(state.read, item.id)) { const dot = el('span', '', main, 'pf-nf-dot'); dot.setAttribute('aria-label', tr('Nieprzeczytane', 'Unread')); }
     const info = core.muteInfo(item);
     if (info) {
-      const label = info.type === 'show' ? 'Wycisz tę audycję' : 'Wycisz tego wykonawcę';
+      const label = info.type === 'show' ? tr('Wycisz tę audycję', 'Mute this show') : tr('Wycisz tego wykonawcę', 'Mute this artist');
       const m = button(label, li, () => mute(item), 'pf-nf-mute');
       m.setAttribute('aria-label', label + ': ' + info.name);
     }
@@ -233,9 +234,9 @@
   function renderList(host) {
     const now = nowSec();
     const visible = core.visibleItems(state.items, settingsNow());
-    if (state.error) { const err = el('p', state.error, host, 'pf-nf-error'); err.setAttribute('role', 'alert'); button('Spróbuj ponownie', host, () => refresh(), 'pf-nf-btn'); }
+    if (state.error) { const err = el('p', state.error, host, 'pf-nf-error'); err.setAttribute('role', 'alert'); button(tr('Spróbuj ponownie', 'Try again'), host, () => refresh(), 'pf-nf-btn'); }
     if (!visible.length) {
-      if (!state.error) el('p', state.loading ? 'Sprawdzam nowości…' : 'Brak nowości. Gdy pojawi się nowy odcinek, album lub odkrycie, zobaczysz je tutaj.', host, 'pf-nf-empty');
+      if (!state.error) el('p', state.loading ? tr('Sprawdzam nowości…', "Checking what's new…") : tr('Brak nowości. Gdy pojawi się nowy odcinek, album lub odkrycie, zobaczysz je tutaj.', 'Nothing new. New episodes, albums and discoveries will show up here.'), host, 'pf-nf-empty');
       return;
     }
     core.groupItems(visible).forEach((section) => {
@@ -263,14 +264,14 @@
       el('span', GROUP_HELP[g], text, 'pf-nf-switch-help');
     });
     const muted = core.mutedEntries(s);
-    el('h3', 'Wyciszone', host, 'pf-nf-group');
-    if (!muted.length) { el('p', s ? 'Nic nie jest wyciszone. Wyciszysz audycję albo wykonawcę przyciskiem przy powiadomieniu.' : '…', host, 'pf-nf-empty'); return; }
+    el('h3', tr('Wyciszone', 'Muted'), host, 'pf-nf-group');
+    if (!muted.length) { el('p', s ? tr('Nic nie jest wyciszone. Wyciszysz audycję albo wykonawcę przyciskiem przy powiadomieniu.', 'Nothing is muted. To mute a show or an artist, use the button next to a notification.') : '…', host, 'pf-nf-empty'); return; }
     const list = el('ul', '', host, 'pf-nf-list');
     muted.forEach((entry) => {
       const li = el('li', '', list, 'pf-nf-item');
       el('span', entry.label, li, 'pf-nf-muted-name');
-      const b = button('Odwołaj', li, () => change(core.mutePatch(entry.type, entry.name, false), ''), 'pf-nf-mute');
-      b.setAttribute('aria-label', 'Odwołaj wyciszenie: ' + entry.name);
+      const b = button(tr('Odwołaj', 'Unmute'), li, () => change(core.mutePatch(entry.type, entry.name, false), ''), 'pf-nf-mute');
+      b.setAttribute('aria-label', tr('Odwołaj wyciszenie: ', 'Unmute: ') + entry.name);
     });
   }
 
@@ -285,9 +286,9 @@
     headHost.replaceChildren();
     const n = unread().length;
     if (state.view === 'list') {
-      const all = button('Oznacz wszystkie jako przeczytane', headHost, markAll, 'pf-nf-btn'); all.disabled = n === 0;
+      const all = button(tr('Oznacz wszystkie jako przeczytane', 'Mark all as read'), headHost, markAll, 'pf-nf-btn'); all.disabled = n === 0;
     }
-    const toggle = button(state.view === 'settings' ? 'Wróć do listy' : 'Ustawienia', headHost, () => { state.view = state.view === 'settings' ? 'list' : 'settings'; if (state.view === 'settings') loadSettings(false); render(); }, 'pf-nf-btn');
+    const toggle = button(state.view === 'settings' ? tr('Wróć do listy', 'Back to the list') : tr('Ustawienia', 'Settings'), headHost, () => { state.view = state.view === 'settings' ? 'list' : 'settings'; if (state.view === 'settings') loadSettings(false); render(); }, 'pf-nf-btn');
     if (state.view !== 'settings') { const g = el('span', '', null, 'pf-nf-gear'); g.innerHTML = ICONS.gear; toggle.insertBefore(g, toggle.firstChild); }
   }
 
@@ -296,10 +297,10 @@
     loadLocal(); ensureStyles();
     state.view = 'list';
     if (!dialog) {
-      dialog = el('dialog', '', document.body, 'pf-nf-dialog'); dialog.id = 'pf-nf-dialog'; dialog.setAttribute('aria-label', 'Nowości');
+      dialog = el('dialog', '', document.body, 'pf-nf-dialog'); dialog.id = 'pf-nf-dialog'; dialog.setAttribute('aria-label', tr('Nowości', "What's new"));
       const header = el('header', '', dialog);
-      const title = el('h2', '', header); iconNode('bell', title); el('span', 'Nowości', title);
-      button('Zamknij', header, close, 'pf-nf-close');
+      const title = el('h2', '', header); iconNode('bell', title); el('span', tr('Nowości', "What's new"), title);
+      button(tr('Zamknij', 'Close'), header, close, 'pf-nf-close');
       headHost = el('div', '', dialog, 'pf-nf-tools');
       listHost = el('div', '', dialog, 'pf-nf-content');
       dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });   // kliknięcie w tło
