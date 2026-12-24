@@ -8,6 +8,10 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"
+    groups:
+      # init i analyze muszą mieć tę samą wersję: podbite w osobnych PR-ach nie przechodzą CodeQL i blokują się nawzajem
+      codeql:
+        patterns: ["github/codeql-action*"]
 
   # Zależności Gradle celowo bez Dependabota: podbicia AGP, wrappera Gradle czy Retrofit (major) wymagają ręcznej weryfikacji
   # na urządzeniu, a automatyczne PR-y uruchamiały kolejki buildów. Aktualizuj je świadomie (gradle/libs.versions.toml).
