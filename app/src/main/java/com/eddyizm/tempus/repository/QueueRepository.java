@@ -359,6 +359,11 @@ public class QueueRepository {
         dbExecutor.execute(() -> queueDao.setResumePoint(id, System.currentTimeMillis(), positionMs));
     }
 
+    /** Runs the task once every queue write requested so far is in the database. */
+    public void afterWrites(Runnable task) {
+        dbExecutor.execute(task);
+    }
+
     public Queue getLastPlayedMedia() {
         GetLastPlayedMediaThreadSafe getLastPlayedMediaThreadSafe = new GetLastPlayedMediaThreadSafe(queueDao);
         Thread thread = new Thread(getLastPlayedMediaThreadSafe);

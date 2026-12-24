@@ -13,6 +13,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.PiterfyLibraryNotify
 import androidx.media3.session.SessionError
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.repository.AutomotiveRepository
@@ -44,6 +45,10 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 private const val TAG = "MediaLibrarySessionCallback"
+
+/** Tyle czekamy po zmianie utworu, zanim odświeżymy Start: szybkie przeskakiwanie to jedno odświeżenie. */
+private const val START_REFRESH_DELAY_MS = 600L
+private val START_LISTS = listOf(ConstantsAA.HOME_ID, ConstantsAA.CONTINUE_ID)
 private const val SEARCH_LIMIT = 60
 private const val SEARCH_KEY = "search:"
 private const val VOICE_QUEUE_LIMIT = 20
@@ -115,6 +120,42 @@ class MediaLibrarySessionCallback(
         override fun onPlayerError(error: PlaybackException) {
             sendAutoError(error)
         }
+    }
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var startSession: MediaLibraryService.MediaLibrarySession? = null
+    private var startListenerPlayer: Player? = null
+
+    /** „Wznów” na Starcie pokazuje bieżący utwór: Auto pyta o listę ponownie tylko wtedy, gdy mu o zmianie powiemy, a baza ma już nowy stan. */
+    private val startListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // nowa kolejka jest w bazie bez wskazania, co z niej gra: usługa zapisuje to dopiero przy przeskoku albo pauzie
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) MediaManager.setLastPlayedTimestamp(mediaItem)
+            mainHandler.removeCallbacks(startChanged)
+            mainHandler.postDelayed(startChanged, START_REFRESH_DELAY_MS)
+        }
+    }
+
+    private val startChanged = Runnable {
+        QueueRepository().afterWrites { mainHandler.post { refreshStart() } }
+    }
+
+    private fun refreshStart() {
+        val session = startSession ?: return
+        START_LISTS.forEach {
+            loader.forget(cacheKey(it))
+            PiterfyLibraryNotify.childrenChanged(session, it)
+        }
+    }
+
+    /** Ktoś otworzył Start: od teraz pilnujemy go przy zmianach utworu (raz na odtwarzacz, bez dubli po ponownym połączeniu). */
+    private fun watchStart(session: MediaLibraryService.MediaLibrarySession) {
+        startSession = session
+        val player = session.player
+        if (startListenerPlayer === player) return
+        startListenerPlayer?.removeListener(startListener)
+        player.addListener(startListener)
+        startListenerPlayer = player
     }
 
     override fun onConnect(
@@ -351,6 +392,7 @@ class MediaLibrarySessionCallback(
         pageSize: Int,
         params: MediaLibraryService.LibraryParams?
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+        if (parentId in START_LISTS) watchStart(session)
         val offline = offline()
         Log.d(TAG, "onGetChildren parentId = $parentId page=$page pageSize=$pageSize offline=$offline")
 

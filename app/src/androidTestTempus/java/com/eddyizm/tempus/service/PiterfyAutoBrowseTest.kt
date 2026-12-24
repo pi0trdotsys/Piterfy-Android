@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import androidx.media3.session.SessionToken
+import androidx.media3.session.legacy.MediaBrowserCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
@@ -31,6 +32,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -272,6 +274,62 @@ class PiterfyAutoBrowseTest {
         waitFor("stuknięty utwór") { controller.metadata?.description?.title?.toString() == "Tytuł s2" }
         assertEquals(listOf("Tytuł s1", "Tytuł s2"), controller.queue.orEmpty().map { it.description.title.toString() })
         instrumentation.runOnMainSync { controller.transportControls.stop() }
+    }
+
+    /** Otwarty Start sam zmienia „Wznów” na to, co właśnie gra, bez ponownego łączenia i bez pauzy. */
+    @Test fun startFollowsWhatIsPlaying() {
+        val titles = AtomicReference<List<String>>(emptyList())
+        instrumentation.runOnMainSync {
+            browser.subscribe(ConstantsAA.HOME_ID, object : MediaBrowser.SubscriptionCallback() {
+                override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) =
+                    titles.set(children.map { it.description.title.toString() })
+            })
+        }
+        try {
+            checkStartFollows(titles)
+        } finally {
+            instrumentation.runOnMainSync { browser.unsubscribe(ConstantsAA.HOME_ID) }
+        }
+    }
+
+    /** To samo dla przeglądarki z biblioteki zgodności: zapisuje się na zmiany inną drogą niż systemowa. */
+    @Test fun startFollowsWhatIsPlayingForCompatBrowsers() {
+        val titles = AtomicReference<List<String>>(emptyList())
+        val ready = CountDownLatch(1)
+        lateinit var compat: MediaBrowserCompat
+        instrumentation.runOnMainSync {
+            compat = MediaBrowserCompat(context, ComponentName(context, MediaService::class.java), object : MediaBrowserCompat.ConnectionCallback() {
+                override fun onConnected() = ready.countDown()
+            }, null)
+            compat.connect()
+        }
+        try {
+            assertTrue("brak połączenia", ready.await(20, TimeUnit.SECONDS))
+            instrumentation.runOnMainSync {
+                compat.subscribe(ConstantsAA.HOME_ID, Bundle(), object : MediaBrowserCompat.SubscriptionCallback() {
+                    override fun onChildrenLoaded(parentId: String?, children: List<MediaBrowserCompat.MediaItem>?, options: Bundle?) =
+                        titles.set(children.orEmpty().map { it.description.title.toString() })
+                })
+            }
+            checkStartFollows(titles)
+        } finally {
+            instrumentation.runOnMainSync { compat.disconnect() }
+        }
+    }
+
+    private fun checkStartFollows(titles: AtomicReference<List<String>>) {
+        waitFor("Start") { titles.get().isNotEmpty() }
+        open(ConstantsAA.ALBUM_ID + "alb")
+        open(ConstantsAA.SHOW_ID + "pod")
+        val controller = MediaController(context, browser.sessionToken)
+        try {
+            listOf("s3", "s1", "e1").forEach { id ->
+                instrumentation.runOnMainSync { controller.transportControls.playFromMediaId(id, null) }
+                waitFor("„Wznów” dla $id, jest ${titles.get().firstOrNull()}") { titles.get().firstOrNull()?.contains("Tytuł $id") == true }
+            }
+        } finally {
+            instrumentation.runOnMainSync { controller.transportControls.stop() }
+        }
     }
 
     @Test fun lastPlayedEpisodeIsOnStartOnlyOnce() {

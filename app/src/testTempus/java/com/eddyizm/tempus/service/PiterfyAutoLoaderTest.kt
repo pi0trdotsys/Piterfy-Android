@@ -45,6 +45,19 @@ class PiterfyAutoLoaderTest {
         assertEquals(2, asked)
     }
 
+    @Test fun changedListIsFetchedAgainAndAnOldAnswerDoesNotComeBack() {
+        val slow = SettableFuture.create<Page>()
+        loader.load("k", 100) { slow }
+        loader.forget("k")
+        val fresh = page()
+        assertSame(fresh, done(loader.load("k", 100) { Futures.immediateFuture(fresh) }))
+        slow.set(page())   // odpowiedź sprzed zmiany
+        assertSame(fresh, done(loader.load("k", 100) { throw AssertionError("lista jest świeża") }))
+        loader.forget("k")
+        val newest = page()
+        assertSame(newest, done(loader.load("k", 100) { Futures.immediateFuture(newest) }))
+    }
+
     @Test fun pagesAskedAtOnceShareOneRequest() {
         val pending = SettableFuture.create<Page>()
         var asked = 0

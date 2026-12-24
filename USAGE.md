@@ -511,6 +511,7 @@ Piterfy runs on the phone; a portable wireless display only shows the picture th
 In both modes:
 
 - **Podcasts** shows your shows with the number of unplayed episodes, "New episodes" and "Listen later". An interrupted episode has a progress bar and starts where you stopped. The player has a speed button that is remembered per show.
+- "Resume" on Home follows what is playing: it changes a moment after the track does, without reconnecting to the car.
 - A list you opened in the last few minutes opens again at once. When the connection drops, a list loaded in the last 24 hours is shown instead of an error (after at most 4 s).
 
 Connecting a portable wireless display:

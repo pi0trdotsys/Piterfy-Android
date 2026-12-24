@@ -46,13 +46,19 @@ class PiterfyAutoLoader(
         return Futures.transform(safe, { if (it.resultCode == LibraryResult.RESULT_SUCCESS) it else stale }, MoreExecutors.directExecutor())
     }
 
+    /** Lista się zmieniła: następna prośba wczyta ją od nowa, a odpowiedź na wcześniejsze zapytanie nie wróci już do pamięci. */
+    fun forget(key: String) {
+        synchronized(running) { running.remove(key) }
+        cache.remove(key)
+    }
+
     private fun start(key: String, fetch: () -> ListenableFuture<Page>): ListenableFuture<Page> {
         val request = runCatching(fetch).getOrElse { return Futures.immediateFailedFuture(it) }
         synchronized(running) { running[key] = request }
         request.addListener({
-            synchronized(running) { if (running[key] === request) running.remove(key) }
+            val current = synchronized(running) { (running[key] === request).also { if (it) running.remove(key) } }
             val result = runCatching { Futures.getDone(request) }.getOrNull()
-            if (result != null && result.resultCode == LibraryResult.RESULT_SUCCESS) cache.put(key, result)
+            if (current && result != null && result.resultCode == LibraryResult.RESULT_SUCCESS) cache.put(key, result)
         }, MoreExecutors.directExecutor())
         return request
     }

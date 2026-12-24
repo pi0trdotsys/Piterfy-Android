@@ -25,5 +25,10 @@ class PiterfyAutoCache<V>(private val max: Int = 40, private val now: () -> Long
     }
 
     @Synchronized
+    fun remove(key: String) {
+        entries.remove(key)
+    }
+
+    @Synchronized
     fun clear() = entries.clear()
 }
