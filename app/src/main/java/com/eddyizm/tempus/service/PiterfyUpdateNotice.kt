@@ -30,7 +30,8 @@ object PiterfyUpdateNotice {
     /** false bez zgody na powiadomienia albo po wyłączeniu ich w systemie (całych lub tego kanału). */
     fun allowed(context: Context): Boolean {
         val manager = NotificationManagerCompat.from(context)
-        return manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        return manager.areNotificationsEnabled() &&
+            manager.getNotificationChannelCompat(CHANNEL)?.importance != NotificationManagerCompat.IMPORTANCE_NONE
     }
 
     /** false, gdy system nie przyjął powiadomienia. */
