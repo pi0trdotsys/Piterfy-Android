@@ -57,7 +57,7 @@ object PiterfyUpdateLogic {
         if (release == null || release.draft == true || release.prerelease == true) return null
         val tag = release.tagName ?: return null
         val version = tag.removePrefix("v").removePrefix("V")
-        if (!Regex("\\d+\\.\\d+\\.\\d+-piterfy\\.\\d+").matches(version)) return null
+        if (!VERSION.matches(version)) return null
         val asset = release.assets.firstOrNull { it.name.equals(wanted, ignoreCase = true) && allowedUrl(it.browserDownloadUrl) }
             ?: return null
         return Update(
@@ -77,6 +77,36 @@ object PiterfyUpdateLogic {
         body.orEmpty().lines().map { it.trim() }.filter { it.startsWith("- ") }
             .map { it.removePrefix("- ").replace("**", "").replace("`", "").trim() }
             .filter { it.isNotEmpty() }.take(max)
+
+    /** Zmiany z jednego wydania. */
+    data class Changes(val version: String, val items: List<String>)
+
+    private val VERSION = Regex("\\d+\\.\\d+\\.\\d+-piterfy\\.\\d+")
+
+    /**
+     * Opisy wszystkich wydań nowszych od [installed], aż do [latest], od najnowszego: każdy pod nagłówkiem „## wersja”.
+     * Gdy na liście [releases] ich nie ma, zostaje opis samego [latest].
+     */
+    fun notesSince(releases: List<LatestRelease>, installed: String?, latest: Update): String {
+        val sections = releases.filter { it.draft != true && it.prerelease != true }
+            .map { it.tagName.orEmpty().removePrefix("v").removePrefix("V") to it.body.orEmpty() }
+            .filter { (version, _) -> VERSION.matches(version) && isNewer(installed, version) && !isNewer(latest.version, version) }
+            .sortedWith { a, b -> if (isNewer(a.first, b.first)) 1 else if (isNewer(b.first, a.first)) -1 else 0 }
+        return if (sections.isEmpty()) latest.notes else sections.joinToString("\n\n") { (version, body) -> "## $version\n$body" }
+    }
+
+    /** Zmiany z [update] po wydaniach, bez tych, które [installed] już ma. */
+    fun changes(update: Update, installed: String?): List<Changes> {
+        val found = mutableListOf(update.version to StringBuilder())
+        update.notes.lines().forEach { line ->
+            val version = line.trim().removePrefix("## ").takeIf { line.startsWith("## ") && VERSION.matches(it) }
+            if (version != null) found += version to StringBuilder() else found.last().second.appendLine(line)
+        }
+        return found.filter { isNewer(installed, it.first) }.map { (version, body) ->
+            // Wydanie opisane jednym zdaniem, bez punktów, też ma być na liście.
+            Changes(version, notes(body.toString(), Int.MAX_VALUE).ifEmpty { listOfNotNull(body.lines().firstOrNull { it.isNotBlank() }?.trim()) })
+        }.filter { it.items.isNotEmpty() }
+    }
 
     /** „Później” ukrywa propozycję tej wersji na tyle czasu (ręczne sprawdzenie pokazuje ją zawsze). */
     const val LATER_MS = 24L * 60 * 60 * 1000

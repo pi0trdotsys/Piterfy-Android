@@ -80,7 +80,7 @@ The first installation on a watch needs a computer with `adb`. The steps are in 
 
 ### Update
 
-Piterfy finds new releases by itself. It downloads the file for your variant, checks its checksum, version and signature, and the system asks you to confirm. You can also check by hand in **Settings → Updates**, or turn the checks off there. In the `tempus` variant the phone can update the watch as well.
+Piterfy finds new releases by itself, also in the background, and sends one notification per version, with the changes since yours and an **Update** button. It downloads the file for your variant, checks its checksum, version and signature, and the system asks you to confirm. You can also check by hand in **Settings → Updates**, or turn the checks off there. In the `tempus` variant the phone can update the watch as well.
 
 ### Set up a server
 

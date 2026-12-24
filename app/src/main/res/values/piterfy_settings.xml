@@ -58,6 +58,6 @@
     <string name="ps_sum_androidauto_shuffle_playlists">Shuffle when you start a playlist</string>
     <string name="ps_sum_androidauto_shuffle_downloaded_tracks">Shuffle when you start downloaded tracks</string>
     <string name="ps_sum_androidauto_starred_for_made_for_you">How many starred tracks feed the Made for you mixes</string>
-    <string name="ps_sum_github_update_check">Check GitHub for a newer version now and then</string>
+    <string name="ps_sum_github_update_check">Check GitHub for a newer version, also in the background, and send a notification with the changes</string>
     <string name="ps_sum_github_update_check_now">Look for a newer version right away</string>
 </resources>

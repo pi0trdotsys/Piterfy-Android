@@ -45,11 +45,14 @@ class PiterfyUpdateDialog : DialogFragment() {
             b.updateVersions.text = getString(R.string.update_versions, PiterfyUpdateManager.installedVersionName(requireContext()), update.version)
             if (update.size > 0) b.updateSize.text = getString(R.string.update_size, "%.1f".format(update.size / 1048576.0))
             else b.updateSize.visibility = View.GONE
-            val notes = PiterfyUpdateLogic.notes(update.notes)
+            val notes = PiterfyUpdateManager.changes(requireContext(), update)
             if (notes.isEmpty()) {
                 b.updateNotesTitle.visibility = View.GONE
                 b.updateNotes.visibility = View.GONE
-            } else b.updateNotes.text = notes.joinToString("\n\n") { "•  $it" }
+            } else b.updateNotes.text = notes.joinToString("\n\n") { c ->
+                val items = c.items.joinToString("\n\n") { "•  $it" }
+                if (notes.size > 1) "${c.version}\n\n$items" else items
+            }
         }
         return MaterialAlertDialogBuilder(requireActivity())
             .setTitle(R.string.update_title)

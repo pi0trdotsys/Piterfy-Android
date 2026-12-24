@@ -14,7 +14,11 @@ import androidx.core.content.FileProvider
 import com.eddyizm.tempus.App
 import com.eddyizm.tempus.BuildConfig
 import com.eddyizm.tempus.R
+import com.eddyizm.tempus.github.models.LatestRelease
 import com.eddyizm.tempus.github.utils.PiterfyUpdateLogic.Update
+import com.eddyizm.tempus.service.PiterfyUpdateNotice
+import com.eddyizm.tempus.util.PiterfyFeedback
+import com.eddyizm.tempus.util.Preferences
 import com.google.gson.Gson
 import java.io.File
 import java.io.IOException
@@ -37,6 +41,7 @@ object PiterfyUpdateManager {
     private const val KEY_CHECKED = "checked_at"
     private const val KEY_FOUND = "found_json"
     private const val KEY_NOTIFIED = "notified"
+    private const val KEY_FAILED = "failed_at"
     private const val KEY_LATER_AT = "later_at"
     private const val KEY_LATER_VERSION = "later_version"
     const val EXTRA_OPEN_UPDATE = "piterfy_open_update"
@@ -91,17 +96,35 @@ object PiterfyUpdateManager {
     fun fetchLatestWatch(): Update? = PiterfyUpdateLogic.pickWatch(latestRelease(), BuildConfig.FLAVOR)
 
     @Throws(IOException::class)
-    private fun latestRelease(): com.eddyizm.tempus.github.models.LatestRelease? {
+    private fun latestRelease(): LatestRelease? {
         val response = App.getGithubClientInstance().releaseClient.latestRelease.execute()
         if (!response.isSuccessful) throw IOException("HTTP ${response.code()}")
         return response.body()
+    }
+
+    /** Ostatnie wydania, żeby pokazać zmiany także z pominiętych wersji. */
+    private fun recentReleases(): List<LatestRelease> {
+        val conn = URL("https://api.github.com/repos/${PiterfyUpdateLogic.REPO}/releases?per_page=50").openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 30_000
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}")
+            return conn.inputStream.reader().use { Gson().fromJson(it, Array<LatestRelease>::class.java) }.orEmpty().toList()
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /** Ręczne sprawdzenie: nowsze wydanie albo null (jesteś na bieżąco). Błąd sieci rzuca wyjątek. */
     @Throws(IOException::class)
     fun checkNow(c: Context): Update? {
         val latest = fetchLatest()
-        val newer = latest?.takeIf { PiterfyUpdateLogic.isNewer(installedVersionName(c), it.version) }
+        val installed = installedVersionName(c)
+        val newer = latest?.takeIf { PiterfyUpdateLogic.isNewer(installed, it.version) }?.let { update ->
+            // Bez listy wydań aktualizacja nadal działa, tylko pokazuje zmiany z samej najnowszej wersji.
+            runCatching { update.copy(notes = PiterfyUpdateLogic.notesSince(recentReleases(), installed, update)) }.getOrDefault(update)
+        }
         prefs(c).edit().putLong(KEY_CHECKED, System.currentTimeMillis())
             .putString(KEY_FOUND, newer?.let { Gson().toJson(it) } ?: "").apply()
         return newer
@@ -132,19 +155,48 @@ object PiterfyUpdateManager {
         }
     }
 
-    /** Zadanie w tle (najwyżej co 6 h): zwraca wydanie tylko za pierwszym razem, żeby powiadomić raz na wersję. */
-    fun backgroundCheck(c: Context): Update? {
-        if (!supported()) return null
-        val p = prefs(c)
-        val now = System.currentTimeMillis()
-        if (!PiterfyUpdateLogic.checkDue(now, p.getLong(KEY_CHECKED, 0), PiterfyUpdateLogic.BACKGROUND_EVERY_MS)) return null
-        val newer = runCatching { checkNow(c) }.getOrNull() ?: return null
-        if (newer.version == p.getString(KEY_NOTIFIED, "")) return null
-        p.edit().putString(KEY_NOTIFIED, newer.version).apply()
-        return newer
+    /** Zadanie w tle (najwyżej co 6 h); reguły są w [PiterfyUpdateWatch]. */
+    fun backgroundCheck(c: Context) {
+        if (!supported()) return
+        PiterfyUpdateWatch.check(object : PiterfyUpdateWatch.Phone {
+            private val p = prefs(c)
+            override val now = System.currentTimeMillis()
+            override val wanted get() = Preferences.isGithubUpdateEnabled()
+            override val allowed get() = PiterfyUpdateNotice.allowed(c)
+            override val inUse get() = PiterfyFeedback.foregroundActivity() != null
+            override val checkedAt get() = p.getLong(KEY_CHECKED, 0)
+            override var failedAt: Long
+                get() = p.getLong(KEY_FAILED, 0)
+                set(value) = p.edit().putLong(KEY_FAILED, value).apply()
+            override var said: String
+                get() = p.getString(KEY_NOTIFIED, "").orEmpty()
+                set(value) = p.edit().putString(KEY_NOTIFIED, value).apply()
+
+            override fun fetch() { checkNow(c) }
+            override fun newer() = hint(c)?.version.orEmpty()
+            override fun say() = hint(c)?.let { PiterfyUpdateNotice.show(c, it, changes(c, it)) } ?: false
+            override fun clear() = PiterfyUpdateNotice.clear(c)
+        })
     }
 
+    /** Zmiany od zainstalowanej wersji, od najnowszego wydania. */
+    fun changes(c: Context, update: Update): List<PiterfyUpdateLogic.Changes> = PiterfyUpdateLogic.changes(update, installedVersionName(c))
+
+    /** Użytkownik zdecydował o tej wersji w aplikacji, więc powiadomienie o niej jest zbędne. */
+    private fun markKnown(c: Context, update: Update) {
+        prefs(c).edit().putString(KEY_NOTIFIED, update.version).apply()
+        PiterfyUpdateNotice.clear(c)
+    }
+
+    /** Przycisk „Zaktualizuj” w powiadomieniu; prośba żyje tylko w procesie, więc nie wyśle jej inna aplikacja. */
+    @Volatile private var downloadRequested = false
+
+    fun requestDownload(wanted: Boolean) { downloadRequested = wanted }
+
+    fun takeDownloadRequest(): Boolean = downloadRequested.also { downloadRequested = false }
+
     fun later(c: Context, update: Update) {
+        markKnown(c, update)
         prefs(c).edit().putLong(KEY_LATER_AT, System.currentTimeMillis()).putString(KEY_LATER_VERSION, update.version).apply()
     }
 
@@ -156,6 +208,7 @@ object PiterfyUpdateManager {
     fun start(c: Context, update: Update) {
         if (state.kind == Kind.DOWNLOADING) return
         val app = c.applicationContext
+        markKnown(app, update)
         cancelled = false
         set(State(Kind.DOWNLOADING, update))
         io.execute {

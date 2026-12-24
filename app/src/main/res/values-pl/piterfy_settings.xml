@@ -58,6 +58,6 @@
     <string name="ps_sum_androidauto_shuffle_playlists">Losowa kolejność po wybraniu playlisty</string>
     <string name="ps_sum_androidauto_shuffle_downloaded_tracks">Losowa kolejność po wybraniu pobranych utworów</string>
     <string name="ps_sum_androidauto_starred_for_made_for_you">Ile ulubionych utworów zasila miksy Dla Ciebie</string>
-    <string name="ps_sum_github_update_check">Co jakiś czas sprawdzaj w GitHubie, czy jest nowsza wersja</string>
+    <string name="ps_sum_github_update_check">Sprawdzaj w GitHubie, także w tle, czy jest nowsza wersja, i wysyłaj powiadomienie z listą zmian</string>
     <string name="ps_sum_github_update_check_now">Sprawdź od razu, czy jest nowsza wersja</string>
 </resources>

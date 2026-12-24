@@ -80,7 +80,7 @@ Pierwsza instalacja na zegarku wymaga komputera z `adb`. Kroki są w [instrukcji
 
 ### Aktualizacja
 
-Piterfy sam znajduje nowe wydania. Pobiera plik Twojego wariantu, sprawdza jego sumę kontrolną, wersję i podpis, a system prosi o potwierdzenie. Możesz też sprawdzić ręcznie w **Ustawienia → Aktualizacje** albo wyłączyć tam sprawdzanie. W wariancie `tempus` telefon może zaktualizować również zegarek.
+Piterfy sam znajduje nowe wydania, także w tle, i wysyła jedno powiadomienie na wersję: ze zmianami od Twojej wersji i przyciskiem **Zaktualizuj**. Pobiera plik Twojego wariantu, sprawdza jego sumę kontrolną, wersję i podpis, a system prosi o potwierdzenie. Możesz też sprawdzić ręcznie w **Ustawienia → Aktualizacje** albo wyłączyć tam sprawdzanie. W wariancie `tempus` telefon może zaktualizować również zegarek.
 
 ### Uruchomienie serwera
 
