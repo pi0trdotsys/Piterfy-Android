@@ -15,10 +15,10 @@ publikacją wydania i raz na dobę. Wszystkie bramki da się uruchomić lokalnie
 | `ops-linux` | Testy skryptów operacyjnych na Linuksie (serwer jest udawany): `deploy`, `update`, `hosts` (adresy serwera, netwatch), `backup` (kopie, przywracanie, cron), `set-smtp`, `setup-resend`. Każdy w locale `C` i `C.UTF-8`; **wymagany**, bo runner jest zawsze dostępny | zmiany w `connect/stack/` |
 | `ops` (macOS) | `deploy` i `update` na macOS (bash 3.2, jak na Twoim Macu); **tylko informacyjny i tylko w nocnej bramce lub ręcznie** (nie na push ani PR): darmowe runnery macOS bywają zajęte, a GitHub anuluje job „not acquired by Runner” po długim staniu w kolejce, co blokowało wydania, a potem zaznaczało na czerwono bieg CI na main mimo zielonego `ci-gate`. Łapie błędy specyficzne dla macOS | noc, ręcznie |
 | `static` | `actionlint` i `shellcheck` (błędy). Raportuje, ale nie wchodzi do bramki | zawsze |
-| `ci-gate` | Zbiorczy status: przechodzi, gdy żaden z jobów `changes`, `android`, `python`, `web`, `ops-linux` nie zakończył się błędem lub anulowaniem | zawsze |
+| `ci-gate` | Zbiorczy status: przechodzi, gdy żaden z jobów `changes`, `android`, `python`, `web`, `ops-linux` nie zakończył się błędem lub anulowaniem. **Wymagany** do scalenia PR-a | zawsze |
 
 Zmiana tylko w dokumentacji (`docs/`, `*.md`) nie uruchamia żadnego z ciężkich jobów, a `ci-gate` i tak przechodzi: pominięte joby
-liczą się jako zaliczone. Dzięki temu `ci-gate` można ustawić jako wymagany status bez ryzyka, że PR z samą dokumentacją utknie.
+liczą się jako zaliczone. Dzięki temu `ci-gate` jest wymaganym statusem, a PR z samą dokumentacją nie utknie.
 
 Kolejny bieg tego samego PR zastępuje poprzedni (`concurrency`). Pushe na `main` i wydania nigdy się nie anulują. Workflow ma
 uprawnienia tylko do odczytu (`contents: read`) i nie używa sekretów, więc bezpiecznie działa też dla PR z forków. Cache Gradle zapisuje tylko
@@ -40,15 +40,16 @@ uprawnienia tylko do odczytu (`contents: read`) i nie używa sekretów, więc be
   (to jedyne miejsce, gdzie R8 i zasoby release są sprawdzane poza wydaniem). Testy instrumentalne są pomijane. Porażka zakłada
   zgłoszenie z etykietą `ci-nightly` albo dopisuje komentarz do otwartego. Można go też uruchomić ręcznie (`workflow_dispatch`).
 - **Dependabot (`.github/dependabot.yml`):** raz w tygodniu sprawdza tylko akcje GitHuba (do 5 otwartych PR). Zależności Gradle są poza
-  Dependabotem, bo podbicia AGP, wrappera Gradle czy Retrofit (major) wymagają ręcznej weryfikacji na urządzeniu.
+  Dependabotem, bo podbicia AGP, wrappera Gradle czy Retrofit (major) wymagają ręcznej weryfikacji na urządzeniu. Akcje
+  `github/codeql-action/*` przychodzą w jednym PR (grupa `codeql`), bo `init` i `analyze` muszą mieć tę samą wersję.
 - **Automatyczne scalanie (`dependabot-automerge.yml`):** PR Dependabota z podbiciem akcji (także major) scala się sam, gdy wszystkie
   pozostałe workflowy PR-a zakończyły się sukcesem (squash, gałąź usuwana). Workflow nie pobiera ani nie uruchamia kodu z PR-a. Uwaga: PR
   sprawdza `ci.yml`, ale `github_release.yml` i `nightly.yml` biegną dopiero przy wydaniu i w nocy, więc zmiana wersji akcji użytej tylko
   tam wychodzi na jaw przy najbliższym wydaniu (sprawdź wtedy log).
 - **Stary `github-pr.yml` ("PR Check"):** uruchamia `./gradlew check` na każdym PR (także przy zmianach samej dokumentacji). Zostawiony celowo:
-  `check` obejmuje coś, czego `ci.yml` nie robi (lint wariantów debug i testy jednostkowe wariantów release), a ochrona gałęzi nie jest
-  włączona, więc nie koliduje z `ci-gate`. Kosztuje ok. 5 min dodatkowego Gradle na PR; jeśli to przeszkadza, usuń plik albo dopisz
-  `lintTempusDebug lintDegoogledDebug` do jobu `android` i wtedy usuń.
+  `check` obejmuje coś, czego `ci.yml` nie robi (lint wariantów debug i testy jednostkowe wariantów release). Jego job
+  `pr-check` jest wymaganym statusem. Kosztuje ok. 5 min dodatkowego Gradle na PR; jeśli to przeszkadza, dopisz
+  `lintTempusDebug lintDegoogledDebug` do jobu `android`, wykreśl `pr-check` z ochrony gałęzi (niżej), a dopiero potem usuń plik.
 - **Szablon PR (`.github/pull_request_template.md`):** lista kontrolna z testami, dokumentacją i zrzutami ekranu.
 
 ## Te same bramki lokalnie
@@ -76,32 +77,35 @@ Testy `backup` wymagają `sqlite3`, `python3`, `tar` i `gzip` (`zstd` opcjonalni
 
 Testy DJ z prawdziwym dekoderem wymagają numpy i ffmpeg (`pip install numpy`, `brew install ffmpeg`); bez nich się pomijają.
 
-## Jak ustawić ochronę gałęzi (zrobi to właściciel repozytorium)
+## Ochrona gałęzi `main`
 
-Workflowy niczego nie zmieniają w ustawieniach repozytorium. Żeby `ci-gate` blokował merge:
+Ochrona `main` jest włączona. PR da się scalić dopiero wtedy, gdy przejdą wszystkie wymagane statusy:
 
-1. GitHub → repozytorium → **Settings → Branches → Add branch protection rule** (albo **Rules → Rulesets → New branch ruleset**).
-2. Wzorzec gałęzi: `main` (osobno ewentualnie `development`).
-3. Zaznacz **Require status checks to pass before merging**, a w polu wyszukiwania wybierz **`ci-gate`**. Status pojawia się na liście
-   dopiero po pierwszym biegu `ci.yml`. Nie dodawaj pozostałych jobów: pomijane przy zmianach samej dokumentacji nie dałyby się spełnić.
-4. Opcjonalnie **Require a pull request before merging**.
+| Status | Workflow |
+| --- | --- |
+| `ci-gate` | `ci.yml` |
+| `pr-check` | `github-pr.yml` |
+| `Analyze (java-kotlin)`, `Analyze (javascript-typescript)`, `Analyze (python)` | `codeql.yml` |
+| `lint / actionlint`, `lint / zizmor` | `lint-workflows.yml` |
 
-To samo z wiersza poleceń (zastąp gałąź, jeśli trzeba; polecenie nadpisuje istniejącą ochronę tej gałęzi):
+Gałąź PR-a nie musi zawierać najnowszego `main`, a recenzja nie jest wymagana. Force push na `main` i usunięcie tej gałęzi są
+zablokowane. Aktualna lista statusów:
 
 ```bash
-gh api -X PUT repos/pi0trdotsys/piterfy-android/branches/main/protection --input - <<'JSON'
-{
-  "required_status_checks": { "strict": false, "contexts": ["ci-gate"] },
-  "enforce_admins": false,
-  "required_pull_request_reviews": null,
-  "restrictions": null
-}
-JSON
+gh api repos/pi0trdotsys/Piterfy-Android/branches/main/protection --jq '.required_status_checks.contexts[]'
 ```
 
-**Uwaga o pracy bezpośrednio na `main`:** przy ochronie wymagającej statusu GitHub odrzuca zwykły `git push` na `main`, dopóki zmiany nie
-przejdą przez PR (administrator z `enforce_admins: false` może to obejść). Jeśli nadal pracujesz bezpośrednio na `main`, zostaw
-ochronę wyłączoną: `ci-gate` i tak uruchomi się po pushu i pokaże wynik przy commicie, a przy PR-ach działa jako bramka.
+Listę zmienia właściciel repozytorium: **Settings → Branches → `main`**. Dwie rzeczy, na które trzeba uważać:
+
+- **Nie dodawaj pozostałych jobów z `ci.yml`.** Ich wynik zbiera `ci-gate`. Nazwa joba z macierzą zależy od tego, czy się uruchomił:
+  pominięty zgłasza się jako `Python (serwer, ${{ matrix.variant }})`, a uruchomiony jako `Python (serwer, full)` i
+  `Python (serwer, minimal)`. Każda z tych nazw ustawiona jako wymagana zablokuje część PR-ów.
+- **Najpierw ochrona, potem workflow.** Zanim zmienisz nazwę wymaganego joba albo usuniesz jego plik, popraw listę statusów. Inaczej
+  PR-y będą czekać na status, który nigdy nie przyjdzie.
+
+**Praca bezpośrednio na `main`:** GitHub odrzuca zwykły `git push`, jeśli commit nie ma jeszcze zielonych wymaganych statusów.
+Administratora ochrona nie obejmuje (`enforce_admins: false`), więc właściciel może wypchnąć commit od razu, na przykład wydanie. Wtedy
+`ci-gate` uruchamia się dopiero po pushu i pokazuje wynik przy commicie.
 
 ## Czego CI nie sprawdza
 
