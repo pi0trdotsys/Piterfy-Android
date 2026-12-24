@@ -131,7 +131,7 @@ public class PodcastEpisodeBottomSheetDialog extends BottomSheetDialogFragment i
 
         TextView goToChannel = view.findViewById(R.id.go_to_channel_text_view);
         goToChannel.setOnClickListener(v -> {
-            PiterfyFeedback.info(requireContext(), "Open the channel");
+            PiterfyFeedback.info(requireContext(), getString(R.string.podcast_open_show));
             dismissBottomSheet();
         });
     }

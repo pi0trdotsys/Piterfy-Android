@@ -40,7 +40,7 @@ public class DownloadDirectoryPickerDialog extends DialogFragment {
                             Preferences.setDownloadDirectoryUri(uri.toString());
                             ExternalAudioReader.refreshCache();
 
-                            PiterfyFeedback.infoLong(requireContext(), "Download directory set:\n" + uri.toString());
+                            PiterfyFeedback.infoLong(requireContext(), getString(R.string.dldir_set_path, uri.toString()));
                         }
                     }
                 }
@@ -48,9 +48,9 @@ public class DownloadDirectoryPickerDialog extends DialogFragment {
         );
 
         return new MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Set Download Directory")
-            .setMessage("Choose a folder where downloaded songs will be stored.")
-            .setPositiveButton("Choose Folder", (dialog, which) -> {
+            .setTitle(R.string.dldir_title)
+            .setMessage(R.string.dldir_message)
+            .setPositiveButton(R.string.dldir_choose, (dialog, which) -> {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                               | Intent.FLAG_GRANT_READ_URI_PERMISSION

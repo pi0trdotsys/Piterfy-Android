@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.service;
 
+import com.eddyizm.tempus.R;
 import android.app.job.*;
 import android.content.*;
 import android.os.*;
@@ -14,6 +15,7 @@ import java.util.concurrent.Executors;
 @UnstableApi
 public final class PiterfyFavoriteDownloads extends JobService {
     private static final int JOB=72851;
+    private static final String WAITING="waiting",SERVER_ERROR="server_error",LIMIT="limit",PAUSED="paused",CHECKED="checked";
     private final Handler main=new Handler(Looper.getMainLooper());
     private JobParameters active;
     private boolean stopped;
@@ -23,7 +25,25 @@ public final class PiterfyFavoriteDownloads extends JobService {
         prefs(c).edit().putBoolean(PiterfyLibrary.account()+":enabled",enabled).apply();
         if(enabled)refreshSoon(c);else c.getSystemService(JobScheduler.class).cancel(JOB+1);
     }
-    public static String status(Context c){return prefs(c).getString(PiterfyLibrary.account()+":status","Ulubione zostaną sprawdzone przez Wi-Fi.");}
+    /** W ustawieniach leży kod stanu z liczbami, a zdanie powstaje dopiero przy wyświetlaniu, w bieżącym języku. */
+    public static String status(Context c){
+        String[] saved=prefs(c).getString(PiterfyLibrary.account()+":status","").split("\\|");
+        switch(saved[0]){
+            case WAITING:return c.getString(R.string.fav_dl_waiting);
+            case SERVER_ERROR:return c.getString(R.string.fav_dl_server_error);
+            case LIMIT:return c.getString(R.string.fav_dl_limit);
+            case PAUSED:return c.getString(R.string.fav_dl_paused);
+            case CHECKED:
+                try{int songs=Integer.parseInt(saved[1]);return c.getResources().getQuantityString(R.plurals.fav_dl_checked,songs,songs,Integer.parseInt(saved[2]));}
+                catch(RuntimeException ignored){return c.getString(R.string.fav_dl_default);}
+            default:return legacyStatus(c,saved[0]);
+        }
+    }
+    /** Starsze wersje zapisywały gotowe polskie zdanie: po polsku zostaje do następnej synchronizacji, w innym języku pokazujemy stan domyślny. */
+    private static String legacyStatus(Context c,String text){
+        boolean polish="pl".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        return polish&&text.startsWith("Ulubione")?text:c.getString(R.string.fav_dl_default);
+    }
     public static void schedule(Context c){
         JobScheduler scheduler=c.getSystemService(JobScheduler.class);
         // Bez zerowania okresu przy każdym starcie aplikacji: istniejące zadanie o tych samych parametrach zostaje.
@@ -35,7 +55,7 @@ public final class PiterfyFavoriteDownloads extends JobService {
     }
     public static void refreshSoon(Context c){
         if(Preferences.getServerId()==null||Preferences.getUser()==null||!enabled(c))return;
-        prefs(c).edit().putString(PiterfyLibrary.account()+":status","Ulubione: oczekiwanie na synchronizację przez Wi-Fi.").apply();
+        prefs(c).edit().putString(PiterfyLibrary.account()+":status",WAITING).apply();
         JobInfo.Builder job=new JobInfo.Builder(JOB+1,new ComponentName(c,PiterfyFavoriteDownloads.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED).setMinimumLatency(2000);
         if(Build.VERSION.SDK_INT>=26)job.setRequiresStorageNotLow(true);
@@ -56,7 +76,7 @@ public final class PiterfyFavoriteDownloads extends JobService {
                 if(sr.getStarred2().getSongs()!=null)for(Child song:sr.getStarred2().getSongs())
                     if(!PiterfyMedia.isPodcast(song)&&FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG,song.getId(),true))music.add(song);
                 main.post(()->batch(params,account,music,0,0));
-            }catch(Exception ignored){main.post(()->{if(valid(params,account))prefs(this).edit().putString(account+":status","Ulubione: nie udało się sprawdzić serwera. Ponowię synchronizację.").apply();finish(params,true);});}
+            }catch(Exception ignored){main.post(()->{if(valid(params,account))prefs(this).edit().putString(account+":status",SERVER_ERROR).apply();finish(params,true);});}
             finally{executor.shutdown();}
         });
         main.postDelayed(()->finish(params,true),120000);
@@ -65,14 +85,14 @@ public final class PiterfyFavoriteDownloads extends JobService {
     private void batch(JobParameters params,String account,List<Child> songs,int offset,int queued){
         if(!valid(params,account)){finish(params,false);return;}
         if(offset>=songs.size()){
-            prefs(this).edit().putString(account+":status","Ulubione: sprawdzono "+songs.size()+" utworów · dodano do pobierania: "+queued+".").apply();finish(params,false);return;
+            prefs(this).edit().putString(account+":status",CHECKED+"|"+songs.size()+"|"+queued).apply();finish(params,false);return;
         }
         if(!PiterfyOfflinePolicy.allow(this)){
-            prefs(this).edit().putString(account+":status","Ulubione: osiągnięto limit offline. Pozostałe utwory czekają na miejsce.").apply();finish(params,false);return;
+            prefs(this).edit().putString(account+":status",LIMIT).apply();finish(params,false);return;
         }
         int end=Math.min(offset+10,songs.size());
-        DownloadUtil.downloadMissing(this,songs.subList(offset,end),null,"Ulubione · automatycznie offline",count->{
-            if(count<0){prefs(this).edit().putString(account+":status","Ulubione: pobieranie wstrzymane. Sprawdź limit miejsca i połączenie.").apply();finish(params,true);return;}
+        DownloadUtil.downloadMissing(this,songs.subList(offset,end),null,getString(R.string.fav_dl_playlist),count->{
+            if(count<0){prefs(this).edit().putString(account+":status",PAUSED).apply();finish(params,true);return;}
             main.postDelayed(()->batch(params,account,songs,end,queued+count),50);
         },true);
     }

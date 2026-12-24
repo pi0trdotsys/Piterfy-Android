@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/action_more_like" android:title="Więcej takich" />
-    <item android:id="@+id/action_less_like" android:title="Mniej takich" />
+    <item android:id="@+id/action_more_like" android:title="@string/dj_more_like" />
+    <item android:id="@+id/action_less_like" android:title="@string/dj_less_like" />
     <item android:id="@+id/action_piterfy_radio" android:title="@string/piterfy_radio_menu_start" />
-    <item android:id="@+id/action_podcast_subscribe" android:title="Podcast · automatyczne pobieranie" />
-    <item android:id="@+id/action_music_queue" android:title="Wróć do kolejki muzyki" />
-    <item android:id="@+id/action_podcast_queue" android:title="Wróć do kolejki podcastów" />
+    <item android:id="@+id/action_podcast_subscribe" android:title="@string/menu_podcast_auto" />
+    <item android:id="@+id/action_music_queue" android:title="@string/menu_music_queue" />
+    <item android:id="@+id/action_podcast_queue" android:title="@string/menu_podcast_queue" />
     <item android:id="@+id/action_lan_playback" android:title="@string/lan_play_on" />
     <item
         android:id="@+id/action_open_equalizer"

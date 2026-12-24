@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.service;
 
+import com.eddyizm.tempus.R;
 import android.app.job.*;
 import android.content.*;
 import android.os.*;
@@ -72,7 +73,7 @@ public final class PiterfyPodcastDownloads extends JobService {
                 Set<String> next=new HashSet<>();for(Child song:songs)next.add(song.getId());
                 new Handler(Looper.getMainLooper()).post(()->{
                     if(stopped||active!=params||!account.equals(PiterfyLibrary.account()))return;
-                    DownloadUtil.downloadMissing(this,fresh,null,"Podcasty · subskrypcje",count->{
+                    DownloadUtil.downloadMissing(this,fresh,null,getString(R.string.podcast_auto_playlist),count->{
                         if(count<0){finish(params,true);return;}
                         for(Child song:fresh)if(!DownloadUtil.getDownloadTracker(this).isRequested(song.getId()) &&
                             !DownloadUtil.getDownloadTracker(this).isDownloaded(song.getId()) && !ExternalAudioWriter.isPending(song.getId()))next.remove(song.getId());

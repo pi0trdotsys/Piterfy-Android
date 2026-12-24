@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.util
 
+import com.eddyizm.tempus.R
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -35,7 +36,7 @@ object PiterfyLibrary {
         if (bearer.isNotBlank()) request.header("X-ND-Authorization", "Bearer $bearer")
         http.newCall(request.build()).execute().use { response ->
             if (response.code == 401) token = ""
-            check(response.isSuccessful) { "Serwer jest chwilowo niedostępny." }
+            check(response.isSuccessful) { PiterfyStrings.get(R.string.lib_err_unavailable) }
             return JSONObject(response.body?.string() ?: "{}")
         }
     }
@@ -46,7 +47,7 @@ object PiterfyLibrary {
     private fun requestAt(endpoint: String, body: JSONObject, done: Consumer<JSONObject>?, failed: Consumer<String>?) {
         val identity = account()
         val origin = runCatching { (Preferences.getServer() ?: "").toHttpUrl().newBuilder().encodedPath("/").query(null).fragment(null).build().toString().trimEnd('/') }.getOrNull()
-        if (origin == null || !origin.startsWith("https://")) { failed?.accept("Potrzebny jest adres HTTPS serwera Piterfy."); return }
+        if (origin == null || !origin.startsWith("https://")) { failed?.accept(PiterfyStrings.get(R.string.lib_err_https)); return }
         val user = Preferences.getUser(); val password = Preferences.getPassword()
         io.execute {
             try {
@@ -60,7 +61,7 @@ object PiterfyLibrary {
                 check(account() == identity)
                 if (endpoint == "library" && result.has("exploration")) prefs().edit().putString(identity, result.toString()).apply()
                 main.post { if (account() == identity) done?.accept(result) }
-            } catch (_: Exception) { main.post { if (account() == identity) failed?.accept("Nie udało się zapisać zmian. Spróbuj ponownie po połączeniu.") } }
+            } catch (_: Exception) { main.post { if (account() == identity) failed?.accept(PiterfyStrings.get(R.string.lib_err_save)) } }
         }
     }
     @JvmStatic fun refresh(done: Consumer<JSONObject>?) = request(JSONObject().put("action", "get"), done, null)

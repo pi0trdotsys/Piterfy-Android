@@ -130,18 +130,18 @@ public class PlayerLyricsFragment extends Fragment {
             }
         });
         model.getLyricsCachedState().observe(getViewLifecycleOwner(), saved -> {
-            bind.downloadLyricsButton.setText(Boolean.TRUE.equals(saved) ? "Zapisano" : "Offline");
+            bind.downloadLyricsButton.setText(Boolean.TRUE.equals(saved) ? getString(R.string.lyrics_saved) : getString(R.string.lyrics_offline));
             bind.downloadLyricsButton.setEnabled(!Boolean.TRUE.equals(saved));
         });
-        bind.downloadLyricsButton.setOnClickListener(v -> { if (model.downloadCurrentLyrics()) PiterfyFeedback.success(requireContext(), "Tekst zapisany offline"); else PiterfyFeedback.info(requireContext(), "Brak tekstu do zapisania"); });
+        bind.downloadLyricsButton.setOnClickListener(v -> { if (model.downloadCurrentLyrics()) PiterfyFeedback.success(requireContext(), getString(R.string.lyrics_saved_offline)); else PiterfyFeedback.info(requireContext(), getString(R.string.lyrics_nothing_to_save)); });
         bind.syncLyricsTapButton.setOnClickListener(v -> { model.setSyncLyricsState(true); lastActivityAt = 0; highlighted = -2; controls(); paint(true); });
         bind.lyricsSizeDownButton.setOnClickListener(v -> changeSize(-1));
         bind.lyricsSizeUpButton.setOnClickListener(v -> changeSize(1));
         bind.lyricsTimingButton.setOnClickListener(v -> {
             final String adjustmentKey = key;
             new MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Dopasuj tekst · " + String.format(Locale.getDefault(), "%+.1f s", correction / 1000.0))
-            .setItems(new String[]{"Pokaż 0,5 s wcześniej", "Pokaż 0,5 s później", "Wyzeruj korektę"}, (dialog, which) -> {
+            .setTitle(getString(R.string.lyrics_adjust_title, String.format(Locale.getDefault(), "%+.1f s", correction / 1000.0)))
+            .setItems(new String[]{getString(R.string.lyrics_earlier), getString(R.string.lyrics_later), getString(R.string.lyrics_reset)}, (dialog, which) -> {
                 if (bind == null || !key.equals(adjustmentKey)) return;
                 correction = which == 2 ? 0 : Math.max(-10000, Math.min(10000, correction + (which == 0 ? 500 : -500)));
                 requireContext().getSharedPreferences("lyrics-offset", 0).edit().putInt(key, correction).apply();
@@ -263,8 +263,8 @@ public class PlayerLyricsFragment extends Fragment {
         if (bind == null) return;
         bind.syncLyricsTapButton.setVisibility(synced ? View.VISIBLE : View.GONE);
         bind.lyricsTimingButton.setVisibility(synced ? View.VISIBLE : View.GONE);
-        bind.syncLyricsTapButton.setText(model.getSyncLyricsState() ? "Śledzenie" : "Wróć do tekstu");
-        bind.syncLyricsTapButton.setContentDescription(model.getSyncLyricsState() ? "Automatyczne śledzenie tekstu włączone" : "Wróć do bieżącej linijki tekstu");
+        bind.syncLyricsTapButton.setText(model.getSyncLyricsState() ? getString(R.string.lyrics_following) : getString(R.string.lyrics_back));
+        bind.syncLyricsTapButton.setContentDescription(model.getSyncLyricsState() ? getString(R.string.lyrics_following_cd) : getString(R.string.lyrics_back_cd));
         bind.lyricsTimingButton.setText(String.format(Locale.getDefault(), "%+.1f s", correction / 1000.0));
     }
     private void render() {

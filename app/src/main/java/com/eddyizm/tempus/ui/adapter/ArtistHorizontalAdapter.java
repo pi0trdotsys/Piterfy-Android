@@ -82,7 +82,7 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
         holder.item.artistNameTextView.setText(artist.getName());
 
         if (artist.getAlbumCount() > 0) {
-            holder.item.artistInfoTextView.setText("Album count: " + artist.getAlbumCount());
+            holder.item.artistInfoTextView.setText(holder.itemView.getContext().getString(com.eddyizm.tempus.R.string.artist_album_count, artist.getAlbumCount()));
         } else {
             holder.item.artistInfoTextView.setVisibility(View.GONE);
         }

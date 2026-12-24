@@ -24,26 +24,13 @@ The app does not provide any music itself. You need a Navidrome server or anothe
 
 ## Screenshots
 
-| Home | Library | Player | Settings |
-|---|---|---|---|
-| ![Home screen with the DJ, Discover, favourites and the player bar](docs/screenshots/android-home.png) | ![Library with folders, albums and artists](docs/screenshots/android-biblioteka.png) | ![Player with the waveform, sound quality and recommendation feedback](docs/screenshots/android-odtwarzacz.png) | ![Settings with the section of the most frequently changed options](docs/screenshots/android-ustawienia.png) |
+| Home | Library | Player |
+|---|---|---|
+| ![Home screen with the DJ, Discover, liked songs and albums](docs/screenshots/en/android-home.png) | ![Library with folders, albums and artists](docs/screenshots/en/android-library.png) | ![Player with the cover, sound quality and playback controls](docs/screenshots/en/android-player.png) |
+| **Podcasts** | **Settings** | |
+| ![Podcasts tab with shows, new episodes and the player bar](docs/screenshots/en/android-podcasts.png) | ![Settings with the section of the most frequently changed options](docs/screenshots/en/android-settings.png) | |
 
-![Piterfy in the browser: home page with the library, Discover playlists and the player bar](docs/screenshots/web-biblioteka.jpg)
-
-*The interface is available in English and Polish. The screenshots show the Polish version.*
-
-<details>
-<summary>More screenshots: podcasts, DJ, offline music and TV</summary>
-
-| Podcasts on Android | DJ in the browser |
-|---|---|
-| <img src="docs/screenshots/android-podcasty.png" alt="Podcasts tab with unfinished episodes, shows and the player bar" width="260"> | <img src="docs/screenshots/web-dj-current.jpg" alt="Piterfy DJ: ready-made blocks, mood changes and recommendation ratings" width="420"> |
-
-![Offline page in the browser: saved favourites, ready to play without a network](docs/screenshots/web-offline-current.jpg)
-
-![Preview of the Piterfy screen on a TV with Chromecast: cover art, title, artist, progress bar and controls](docs/screenshots/piterfy-tv-preview.jpg)
-
-</details>
+*Taken on a phone in December 2026, with made-up music. The Android app is available in English and Polish. The web player and the TV screen are in Polish only for now; you can see them in the [Polish README](README.pl.md#zrzuty-ekranu).*
 
 ## Features
 

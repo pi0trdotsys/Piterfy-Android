@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.util;
 
+import com.eddyizm.tempus.R;
 import androidx.media3.common.Player;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.common.util.UnstableApi;
@@ -60,7 +61,7 @@ public final class PiterfyQueues {
             for(Child song:other)if(ids.add(song.getId())&&queued.size()<500)queued.add(song);
             data.put("songs",new org.json.JSONArray(new Gson().toJson(queued)));
             prefs.edit().putString(key(!kind),data.toString()).apply();
-            PiterfyFeedback.success(App.getContext(),kind?"Dodano do osobnej kolejki muzyki":"Dodano do osobnej kolejki podcastów");
+            PiterfyFeedback.success(App.getContext(),kind?PiterfyStrings.get(R.string.queue_added_music):PiterfyStrings.get(R.string.queue_added_podcasts));
         }catch(Exception ignored){}
         return compatible;
     }

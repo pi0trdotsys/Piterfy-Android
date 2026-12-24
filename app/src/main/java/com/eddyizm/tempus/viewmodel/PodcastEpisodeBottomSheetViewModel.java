@@ -44,7 +44,7 @@ public class PodcastEpisodeBottomSheetViewModel extends AndroidViewModel {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                             if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && "ok".equals(response.body().getSubsonicResponse().getStatus())) {
-                                PiterfyFeedback.success(getApplication(), "Podcast episode deleted");
+                                PiterfyFeedback.success(getApplication(), com.eddyizm.tempus.util.PiterfyStrings.get(com.eddyizm.tempus.R.string.podcast_episode_deleted));
                             } else {
                                 Log.e(TAG, "deletePodcastEpisode failed with code: " + response.code());
                             }

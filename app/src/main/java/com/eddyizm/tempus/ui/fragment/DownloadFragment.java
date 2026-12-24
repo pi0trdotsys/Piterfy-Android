@@ -339,7 +339,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
                 );
                 Preferences.setDownloadDirectoryUri(uri.toString());
                 ExternalAudioReader.refreshCache();
-                PiterfyFeedback.info(requireContext(), "Download directory set");
+                PiterfyFeedback.info(requireContext(), getString(R.string.dldir_set));
             }
         }
     }

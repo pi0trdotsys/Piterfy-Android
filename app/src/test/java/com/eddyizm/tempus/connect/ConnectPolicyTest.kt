@@ -1,5 +1,7 @@
 package com.eddyizm.tempus.connect
 
+import com.eddyizm.tempus.R
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,12 +49,12 @@ class ConnectPolicyTest {
     }
 
     @Test fun refusalSaysWhatIsWrongAndOnlyOutagesAreTemporary() {
-        assertTrue(ConnectPolicy.refusal(503, "storage_unavailable").contains("chwilowo niedostępny"))
-        assertTrue(ConnectPolicy.refusal(502, "").contains("chwilowo niedostępny"))
-        for (reason in listOf("invalid_text", "invalid_media_type", "")) assertFalse(reason, ConnectPolicy.refusal(400, reason).contains("chwilowo"))
-        assertTrue(ConnectPolicy.refusal(400, "queue_limit").contains("500"))
-        assertTrue(ConnectPolicy.refusal(400, "separate_queues").contains("osobne kolejki"))
-        assertTrue(ConnectPolicy.refusal(401, "").contains("Zaloguj"))
+        assertEquals(R.string.connect_err_unavailable, ConnectPolicy.refusal(503, "storage_unavailable"))
+        assertEquals(R.string.connect_err_unavailable, ConnectPolicy.refusal(502, ""))
+        for (reason in listOf("invalid_text", "invalid_media_type", "")) assertEquals(reason, R.string.connect_err_bad_queue, ConnectPolicy.refusal(400, reason))
+        assertEquals(R.string.connect_err_queue_limit, ConnectPolicy.refusal(400, "queue_limit"))
+        assertEquals(R.string.connect_err_separate_queues, ConnectPolicy.refusal(400, "separate_queues"))
+        assertEquals(R.string.connect_err_sign_in, ConnectPolicy.refusal(401, ""))
     }
 
     @Test fun sharedQueueIsOfferedOnlyWhenItDiffersFromThePhone() {
