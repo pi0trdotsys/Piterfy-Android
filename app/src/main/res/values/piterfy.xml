@@ -1,4 +1,5 @@
 <resources>
+ <string name="piterfy_studio" translatable="false">NullPointer Studio</string>
  <string name="piterfy_network_error">Could not refresh. Your saved content is still available.</string>
  <string name="piterfy_retry">Retry</string>
  <string name="piterfy_play_all_results">Play all results</string>

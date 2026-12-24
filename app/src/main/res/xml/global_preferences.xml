@@ -814,5 +814,10 @@
                 android:action="android.intent.action.VIEW"
                 android:data="@string/undraw_url" />
         </Preference>
+
+        <Preference
+            app:icon="@drawable/ic_studio_mark"
+            app:selectable="false"
+            app:title="@string/piterfy_studio" />
     </com.eddyizm.tempus.util.ClickablePreferenceCategory>
 </PreferenceScreen>
