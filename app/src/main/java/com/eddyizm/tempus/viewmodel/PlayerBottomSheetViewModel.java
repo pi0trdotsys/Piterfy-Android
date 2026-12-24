@@ -1,5 +1,7 @@
 package com.eddyizm.tempus.viewmodel;
 
+import com.eddyizm.tempus.util.PiterfyStrings;
+import com.eddyizm.tempus.R;
 import android.app.Application;
 import android.content.Context;
 import android.text.TextUtils;
@@ -178,7 +180,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (TextUtils.isEmpty(songId) || owner == null) { lyricsStatus.setValue(""); return; }
         currentSongId = songId;
         observeCachedLyrics(owner, cacheKey(songId));
-        lyricsStatus.setValue("Szukam tekstu…");
+        lyricsStatus.setValue(PiterfyStrings.get(R.string.lyr_searching));
         lyricsLoader.load(media, cacheKey(songId), NetworkUtil.isOffline(), result -> {
             if (!java.util.Objects.equals(currentSongId, songId)) return;
             lyricsListLiveData.setValue(result.lines());

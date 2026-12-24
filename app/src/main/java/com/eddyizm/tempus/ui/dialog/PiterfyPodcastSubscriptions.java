@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.dialog;
 
+import com.eddyizm.tempus.R;
 import android.content.Context;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.widget.*;
@@ -16,9 +17,9 @@ public final class PiterfyPodcastSubscriptions {
     public static void show(Context context,List<AlbumID3> shows){
         LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);
         int padding=Math.round(20*context.getResources().getDisplayMetrics().density);content.setPadding(padding,padding,padding,padding);
-        TextView help=new TextView(context);help.setText("Nowe odcinki zaznaczonych audycji będą pobierane przez Wi-Fi. Przy pierwszym włączeniu pobierzemy maksymalnie 3 najnowsze odcinki. Android może opóźnić zadanie, aby oszczędzić baterię.");content.addView(help);
+        TextView help=new TextView(context);help.setText(context.getString(R.string.subs_help));content.addView(help);
         ScrollView scroll=new ScrollView(context);scroll.addView(content);
-        var dialog=new MaterialAlertDialogBuilder(context).setTitle("Subskrypcje podcastów").setView(scroll).setNegativeButton("Zamknij",null).create();
+        var dialog=new MaterialAlertDialogBuilder(context).setTitle(context.getString(R.string.subs_title)).setView(scroll).setNegativeButton(context.getString(R.string.dlg_close),null).create();
         PiterfyLibrary.request(new JSONObject(),state->{
             if(!dialog.isShowing())return;
             Set<String> selected=new HashSet<>();JSONArray array=state.optJSONArray("subscriptions");if(array!=null)for(int i=0;i<array.length();i++)selected.add(array.optString(i));
@@ -34,7 +35,7 @@ public final class PiterfyPodcastSubscriptions {
                     catch(JSONException ignored){checkbox.setEnabled(true);}
                 });
             }
-            if(shows.isEmpty())help.setText("Brak audycji. Odśwież listę podcastów i otwórz subskrypcje ponownie.");
+            if(shows.isEmpty())help.setText(context.getString(R.string.subs_empty));
         },help::setText);
         dialog.show();
     }

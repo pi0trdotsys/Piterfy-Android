@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.util.PiterfyStrings;
 import com.eddyizm.tempus.navigation.PiterfyNav;
 import android.content.ClipData;
 import com.eddyizm.tempus.util.PiterfyFeedback;
@@ -434,7 +435,7 @@ public class PlayerControllerFragment extends Fragment {
                       } catch (Exception ignored) { }
                       if (item.getItemId() == R.id.action_music_queue || item.getItemId() == R.id.action_podcast_queue) {
                           boolean found = com.eddyizm.tempus.util.PiterfyQueues.restore(item.getItemId() == R.id.action_podcast_queue, mediaBrowserListenableFuture);
-                          if (!found) PiterfyFeedback.info(requireContext(), "Ta kolejka jest jeszcze pusta");
+                          if (!found) PiterfyFeedback.info(requireContext(), PiterfyStrings.get(R.string.player_queue_empty));
                           return true;
                       }
                       if (item.getItemId() == R.id.action_piterfy_radio) {
@@ -450,16 +451,16 @@ public class PlayerControllerFragment extends Fragment {
                               boolean podcast = com.eddyizm.tempus.util.PiterfyQueues.podcast(song);
                               java.util.function.Consumer<String> message = text -> { if (isAdded()) PiterfyFeedback.infoLong(requireContext(), text); };
                               if (item.getItemId() == R.id.action_podcast_subscribe) {
-                                  if (!podcast || song.getAlbumId() == null) { message.accept("Wybierz odcinek podcastu"); return true; }
+                                  if (!podcast || song.getAlbumId() == null) { message.accept(PiterfyStrings.get(R.string.player_pick_episode)); return true; }
                                   var subscriptions = com.eddyizm.tempus.util.PiterfyLibrary.cached().optJSONArray("subscriptions");
                                   boolean enabled = false;
                                   if (subscriptions != null) for (int i = 0; i < subscriptions.length(); i++) if (song.getAlbumId().equals(subscriptions.optString(i))) enabled = true;
                                   final boolean next = !enabled;
                                   com.eddyizm.tempus.util.PiterfyLibrary.request(new org.json.JSONObject().put("action", "subscribe").put("id", song.getAlbumId()).put("enabled", next),
-                                      state -> { message.accept(next ? "Nowe odcinki będą pobierane automatycznie przez Wi-Fi" : "Wyłączono automatyczne pobieranie audycji");
+                                      state -> { message.accept(next ? PiterfyStrings.get(R.string.player_subscribed) : PiterfyStrings.get(R.string.player_unsubscribed));
                                           if (next && isAdded()) com.eddyizm.tempus.service.PiterfyPodcastDownloads.refreshSoon(requireContext()); }, message);
                               } else if (!podcast) {
-                                  com.eddyizm.tempus.ui.dialog.PiterfyFeedback.show(requireContext(), song, item.getItemId() == R.id.action_more_like ? 1 : -1, state -> message.accept("Zapisano preferencję"), message);
+                                  com.eddyizm.tempus.ui.dialog.PiterfyFeedback.show(requireContext(), song, item.getItemId() == R.id.action_more_like ? 1 : -1, state -> message.accept(PiterfyStrings.get(R.string.player_preference_saved)), message);
                               }
                           } catch (Exception ignored) { }
                           return true;
@@ -731,10 +732,11 @@ public class PlayerControllerFragment extends Fragment {
         updateTvMetadata(mediaMetadata);
         String mode = mediaMetadata.extras != null ? mediaMetadata.extras.getString("piterfySource", "") : "";
         if (mode.isEmpty()) mode = com.eddyizm.tempus.service.PiterfyDJSession.sourceLabel(mediaMetadata.extras != null ? mediaMetadata.extras.getString("id") : null);
+        String label = com.eddyizm.tempus.service.PiterfyDJSession.displayLabel(requireContext(), mode);
         TextView badge = bind.getRoot().findViewById(R.id.piterfy_playback_mode);
         if (badge != null) {
-            badge.setText(mode.equals("DJ") ? "PITERFY DJ" : mode.toUpperCase(java.util.Locale.ROOT));
-            badge.setContentDescription("Tryb odtwarzania: " + mode);
+            badge.setText(mode.equals("DJ") ? "PITERFY DJ" : label.toUpperCase(java.util.Locale.getDefault()));
+            badge.setContentDescription(getString(R.string.player_mode_cd, label));
             badge.setVisibility(mode.isEmpty() ? View.GONE : View.VISIBLE);
         }
         tintModeButtons(Preferences.isShuffleModeEnabled(), Preferences.getRepeatMode());

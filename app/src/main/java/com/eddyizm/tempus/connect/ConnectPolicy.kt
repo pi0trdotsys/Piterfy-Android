@@ -1,5 +1,8 @@
 package com.eddyizm.tempus.connect
 
+import androidx.annotation.StringRes
+import com.eddyizm.tempus.R
+
 /**
  * Piterfy: zasady wspólnego odtwarzania jak w Spotify, bez zależności od Androida (testy jednostkowe).
  * [owner] to identyfikator aktywnego urządzenia ze stanu serwera (null = nikt nie gra).
@@ -24,21 +27,22 @@ object ConnectPolicy {
     /** Kolejka z serwera do wznowienia tutaj: niepusta i inna niż ta, która już jest w odtwarzaczu. */
     fun resumeShared(shared: List<String>, local: List<String>): Boolean = shared.isNotEmpty() && shared != local
 
-    /** Odmowa serwera po ludzku. „Chwilowo niedostępny” tylko wtedy, gdy ponowienie może pomóc. */
-    fun refusal(code: Int, reason: String): String = when (reason) {
-        "session_changed" -> "Kolejka się zmieniła. Spróbuj ponownie."
-        "transfer_pending" -> "Trwa przenoszenie odtwarzania."
-        "device_offline" -> "Urządzenie jest teraz niedostępne."
-        "choose_device" -> "Najpierw wybierz urządzenie."
-        "transfer_first" -> "Najpierw przenieś odtwarzanie na to urządzenie."
-        "queue_limit" -> "Connect obsługuje kolejki do 500 utworów."
-        "separate_queues" -> "Podcasty i muzyka mają osobne kolejki. Nie dodano."
-        "library_tracks_only" -> "Connect przenosi tylko utwory z biblioteki."
-        "device_limit" -> "Na tym koncie jest już zbyt wiele urządzeń. Spróbuj za chwilę."
+    /** Odmowa serwera po ludzku (napis z zasobów). „Chwilowo niedostępny” tylko wtedy, gdy ponowienie może pomóc. */
+    @StringRes
+    fun refusal(code: Int, reason: String): Int = when (reason) {
+        "session_changed" -> R.string.connect_err_session_changed
+        "transfer_pending" -> R.string.connect_err_transfer_pending
+        "device_offline" -> R.string.connect_err_device_offline
+        "choose_device" -> R.string.connect_err_choose_device
+        "transfer_first" -> R.string.connect_err_transfer_first
+        "queue_limit" -> R.string.connect_err_queue_limit
+        "separate_queues" -> R.string.connect_err_separate_queues
+        "library_tracks_only" -> R.string.connect_err_library_only
+        "device_limit" -> R.string.connect_err_device_limit
         else -> when (code) {
-            401 -> "Zaloguj się ponownie w Piterfy."
-            400, 413 -> "Connect nie przyjął tej kolejki. Włącz inną, aby znów widzieć urządzenia."
-            else -> "Connect jest chwilowo niedostępny."
+            401 -> R.string.connect_err_sign_in
+            400, 413 -> R.string.connect_err_bad_queue
+            else -> R.string.connect_err_unavailable
         }
     }
 

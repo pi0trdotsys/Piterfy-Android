@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.fragment;
 
+import com.eddyizm.tempus.util.PiterfyStrings;
 import android.content.ComponentName;
 import com.eddyizm.tempus.util.PiterfyFeedback;
 import android.os.Bundle;
@@ -256,7 +257,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         MediaManager.getCurrentIndex(mediaBrowserListenableFuture,new com.eddyizm.tempus.interfaces.MediaIndexCallback(){ @Override public void onRecovery(int current){
             if(bind==null||index>=playerSongQueueAdapter.getItems().size()||playerSongQueueAdapter.getItem(index)!=song)return;
             List<Child> items=playerSongQueueAdapter.getItems();
-            if(index==current){com.eddyizm.tempus.util.PiterfyHaptics.reject(bind.getRoot());playerSongQueueAdapter.notifyDataSetChanged();PiterfyFeedback.info(requireContext(), "Bieżący utwór pozostaje w kolejce. Wybierz następny utwór, aby go usunąć.");return;}
+            if(index==current){com.eddyizm.tempus.util.PiterfyHaptics.reject(bind.getRoot());playerSongQueueAdapter.notifyDataSetChanged();PiterfyFeedback.info(requireContext(), PiterfyStrings.get(R.string.queue_keep_current));return;}
             if(action.equals("next")){
                 int target=com.eddyizm.tempus.util.PiterfyQueuePlan.playNextTarget(index,current,items.size());
                 if(target<0)return;
@@ -264,12 +265,12 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             }
             boolean remote=com.eddyizm.tempus.lan.LanRemoteSession.isActive();
             if(remote&&com.eddyizm.tempus.lan.LanRemoteSession.isConnect()){
-                com.eddyizm.tempus.connect.ConnectSession.removeUndoable(index,token->{if(bind!=null)com.google.android.material.snackbar.Snackbar.make(bind.getRoot(),"Usunięto: "+song.getTitle(),com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction("Cofnij",v->com.eddyizm.tempus.connect.ConnectSession.restoreRemoved(token)).show();});return;
+                com.eddyizm.tempus.connect.ConnectSession.removeUndoable(index,token->{if(bind!=null)com.google.android.material.snackbar.Snackbar.make(bind.getRoot(),PiterfyStrings.get(R.string.queue_removed,song.getTitle()),com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(R.string.song_bottom_sheet_undo,v->com.eddyizm.tempus.connect.ConnectSession.restoreRemoved(token)).show();});return;
             }
             List<String> expected=items.stream().map(Child::getId).collect(Collectors.toCollection(ArrayList::new));expected.remove(index);
             MediaManager.remove(mediaBrowserListenableFuture,items,index);playerSongQueueAdapter.notifyDataSetChanged();
-            if(!remote)com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(),"Usunięto: "+song.getTitle(),
-                ()->MediaManager.restoreQueueItem(mediaBrowserListenableFuture,song,index,expected,()->{if(bind!=null)PiterfyFeedback.info(requireContext(), "Kolejka zmieniła się. Nie przywrócono starego układu.");}));
+            if(!remote)com.eddyizm.tempus.ui.components.PiterfyUndo.show(bind.getRoot(),PiterfyStrings.get(R.string.queue_removed,song.getTitle()),
+                ()->MediaManager.restoreQueueItem(mediaBrowserListenableFuture,song,index,expected,()->{if(bind!=null)PiterfyFeedback.info(requireContext(), PiterfyStrings.get(R.string.queue_not_restored));}));
         }});
     }
 

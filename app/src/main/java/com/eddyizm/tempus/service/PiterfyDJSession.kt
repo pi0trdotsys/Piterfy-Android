@@ -42,6 +42,8 @@ class PiterfyDJSession(private val player: Player) : Player.Listener {
         @JvmStatic fun disarm(){contextPrefs().edit().remove(PiterfyLibrary.account()).remove("discovery:"+PiterfyLibrary.account()).remove("mode:"+PiterfyLibrary.account()).remove("ids:"+PiterfyLibrary.account()).apply()}
         @JvmStatic fun pauseForPreparation(){cancelAwait();instance?.let{it.stopVoice();it.player.pause()};disarm()}
         private fun armed(state:JSONObject)=contextPrefs().getString(PiterfyLibrary.account(),"")==state.optString("id")
+        /** Etykieta do pokazania. [sourceLabel] zwraca stałe wartości („DJ”, „Odkrywaj”), które porównuje kod, więc ich nie tłumaczymy. */
+        @JvmStatic fun displayLabel(context:android.content.Context,source:String):String=if(source=="Odkrywaj")context.getString(com.eddyizm.tempus.R.string.discover_title) else source
         @JvmStatic fun sourceLabel(id:String?):String{
             if(id==null)return ""
             val manual=runCatching{JSONArray(contextPrefs().getString("discovery:"+PiterfyLibrary.account(),"[]"))}.getOrDefault(JSONArray())

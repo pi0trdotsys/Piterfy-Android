@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.connect
 
+import com.eddyizm.tempus.util.PiterfyStrings
 import android.content.Context
 import com.eddyizm.tempus.util.PiterfyFeedback
 import android.os.Build
@@ -221,7 +222,7 @@ object ConnectSession {
 
     private fun report(): JSONObject? {
         val p = player?.invoke() ?: return null
-        if (p.mediaItemCount > 500) { error = "Connect obsługuje kolejki do 500 utworów."; return null }
+        if (p.mediaItemCount > 500) { error = PiterfyStrings.get(R.string.connect_err_queue_limit); return null }
         val items = JSONArray()
         for (i in 0 until p.mediaItemCount) {
             val item = p.getMediaItemAt(i)
@@ -259,7 +260,7 @@ object ConnectSession {
     @JvmStatic fun holdsSession(): Boolean = context != null && enabled && local() && (snapshot?.optJSONArray("items")?.length() ?: 0) > 0
 
     fun outputLabel(): String {
-        val phone = context?.getString(R.string.piterfy_device) ?: "Ten telefon"
+        val phone = context?.getString(R.string.piterfy_device) ?: PiterfyStrings.get(R.string.piterfy_device)
         val route = output?.destination().orEmpty()
         return if (route.isBlank() || route == phone) phone else "$phone · $route"
     }
@@ -267,7 +268,7 @@ object ConnectSession {
     private data class Login(val origin: String, val user: String, val password: String, val account: String)
     private fun login(): Login {
         val url = (Preferences.getServer() ?: "").toHttpUrl()
-        require(url.isHttps) { "Connect wymaga adresu HTTPS serwera." }
+        require(url.isHttps) { PiterfyStrings.get(R.string.connect_err_https) }
         return Login(url.newBuilder().encodedPath("/").query(null).fragment(null).build().toString().trimEnd('/'),
             Preferences.getUser() ?: "", Preferences.getPassword() ?: "", identity())
     }
@@ -278,7 +279,7 @@ object ConnectSession {
                 if (response.code == 401) token = ""
                 val reason = runCatching { JSONObject(response.body?.string().orEmpty()).optString("error") }.getOrDefault("")
                 Log.w("PiterfyConnect", "Odmowa serwera: ${response.code} $reason")
-                throw IllegalStateException(ConnectPolicy.refusal(response.code, reason))
+                throw IllegalStateException(PiterfyStrings.get(ConnectPolicy.refusal(response.code, reason)))
             }
             return JSONObject(response.body?.string() ?: "{}")
         }
@@ -287,7 +288,7 @@ object ConnectSession {
     private fun authorize(auth: Login): String {
         if (tokenAccount != auth.account || SystemClock.elapsedRealtime() - tokenAt > 1800000) token = ""
         if (token.isEmpty()) {
-            require(auth.password.isNotEmpty()) { "Connect wymaga ponownego zalogowania hasłem do Piterfy." }
+            require(auth.password.isNotEmpty()) { PiterfyStrings.get(R.string.connect_err_password) }
             val body = JSONObject().put("username", auth.user).put("password", auth.password)
             token = execute(Request.Builder().url(auth.origin + "/auth/login").post(body.toString().toRequestBody(jsonType)).build()).getString("token")
             tokenAccount = auth.account; tokenAt = SystemClock.elapsedRealtime()
@@ -297,7 +298,7 @@ object ConnectSession {
 
     private fun request(path: String, body: JSONObject, notify: Boolean, success:((JSONObject)->Unit)?=null) {
         if (busy || !enabled) return
-        val auth = try { login() } catch (e: Exception) { error = e.message ?: "Sprawdź adres serwera."; changed(); return }
+        val auth = try { login() } catch (e: Exception) { error = e.message ?: PiterfyStrings.get(R.string.connect_err_address); changed(); return }
         busy = true
         val guard = generation
         io.execute {
@@ -321,7 +322,7 @@ object ConnectSession {
                         failures = (failures + 1).coerceAtMost(5)
                         retryAt = SystemClock.elapsedRealtime() + (2000L shl failures).coerceAtMost(60_000L)
                     }
-                    error = if (e is IllegalStateException || e is IllegalArgumentException) e.message.orEmpty() else "Brak połączenia z Connect."
+                    error = if (e is IllegalStateException || e is IllegalArgumentException) e.message.orEmpty() else PiterfyStrings.get(R.string.connect_err_no_connection)
                     if (path == "command") { moving = null; volumeWanted = null }
                     if (notify) toast(error)
                     if (LanRemoteSession.isConnect()) LanRemoteSession.connectUnavailable()
@@ -448,7 +449,7 @@ object ConnectSession {
                         }
                     }
                 }
-                val songs = desired.map { records[it] ?: error("Utwór jest niedostępny na tym koncie.") }
+                val songs = desired.map { records[it] ?: error(PiterfyStrings.get(R.string.connect_err_track)) }
                 val media = songs.map { MappingUtil.mapMediaItem(it) }
                 main.post {
                     if (guard == generation && identity() == auth.account && enabled && local() && snapshot?.optString("version") == version && SystemClock.elapsedRealtime() - lastOk < 9000) {
@@ -464,7 +465,7 @@ object ConnectSession {
                 }
             } catch (_: Exception) {
                 main.post { if (guard == generation && applying == version) {
-                    applying = null; error = "Nie można przygotować kolejki na telefonie."; toast(error); changed()
+                    applying = null; error = PiterfyStrings.get(R.string.connect_err_prepare); toast(error); changed()
                 } }
             }
         }
@@ -534,8 +535,8 @@ object ConnectSession {
     }
     @JvmStatic fun speed(speed: Float) { send("speed", JSONObject().put("value", speed.toDouble())) }
     @JvmStatic fun songs(songs: List<Child>, action: String, index: Int, position: Long) {
-        if (action == "reorder") { toast("Przesuwaj utwory w kolejce pojedynczo."); return }
-        if (songs.size > 500) { toast("Connect obsługuje kolejki do 500 utworów."); return }
+        if (action == "reorder") { toast(PiterfyStrings.get(R.string.connect_err_reorder)); return }
+        if (songs.size > 500) { toast(PiterfyStrings.get(R.string.connect_err_queue_limit)); return }
         val items = JSONArray(); songs.forEach { items.put(encode(it)) }
         send("edit", JSONObject().put("edit", action).put("items", items).put("index", index).put("position", position))
     }
@@ -544,7 +545,7 @@ object ConnectSession {
     }
     @JvmStatic fun removeUndoable(index:Int,done:java.util.function.Consumer<JSONObject>){
         val state=snapshot?:return
-        if(busy){toast("Poczekaj na potwierdzenie poprzedniej operacji.");return}
+        if(busy){toast(PiterfyStrings.get(R.string.connect_err_busy));return}
         val items=state.optJSONArray("items")?:return
         if(index !in 0 until items.length()||index==state.optInt("index"))return
         val song=items.getJSONObject(index);val identity=identity()
@@ -554,10 +555,10 @@ object ConnectSession {
     }
     @JvmStatic fun restoreRemoved(token:JSONObject){
         val state=snapshot?:return
-        if(token.optString("account")!=identity()||token.optString("version")!=state.optString("version")){toast("Kolejka się zmieniła. Nie przywrócono starego układu.");return}
+        if(token.optString("account")!=identity()||token.optString("version")!=state.optString("version")){toast(PiterfyStrings.get(R.string.connect_err_not_restored));return}
         send("edit",JSONObject().put("edit","insert").put("index",token.getInt("index")).put("items",JSONArray().put(token.getJSONObject("song"))))
     }
-    @JvmStatic fun unsupported() { toast("Ta funkcja nie jest dostępna dla urządzenia Connect.") }
+    @JvmStatic fun unsupported() { toast(PiterfyStrings.get(R.string.connect_err_unsupported)) }
     private fun toast(message: String) { context?.let { PiterfyFeedback.infoLong(it, message)} }
 
     private fun encode(song: Child) = JSONObject().put("id", song.id).put("title", song.title.orEmpty().take(512))

@@ -371,7 +371,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 // this toast may be overkill...
-                PiterfyFeedback.info(requireContext(), "Search: " + query);
+                PiterfyFeedback.info(requireContext(), getString(R.string.search_started, query));
                 filterArtists(query);
                 return true;
             }

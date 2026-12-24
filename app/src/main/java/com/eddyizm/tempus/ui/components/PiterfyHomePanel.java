@@ -135,7 +135,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         if (!com.eddyizm.tempus.appearance.PiterfyAppearance.homeSmartEnabled()) greeting.setVisibility(GONE);
         addView(greeting);
         MaterialButton dj = new MaterialButton(getContext());
-        dj.setText("Piterfy DJ · Twoja audycja"); dj.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        dj.setText(getResources().getString(R.string.home_dj_card)); dj.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
         dj.setMinHeight(dp(52));
         dj.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L)); dj.setTextColor(onAccentColor);
         glassTile(dj, accentColor, true);
@@ -147,7 +147,7 @@ public final class PiterfyHomePanel extends LinearLayout implements DefaultLifec
         shortcutsParams.topMargin = space(PiterfyTokens.Space.S);  // odstęp od przycisku DJ
         addView(shortcuts, shortcutsParams);
         MaterialButton discovery = new MaterialButton(getContext());
-        discovery.setText("Odkrywaj"); discovery.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
+        discovery.setText(R.string.discover_title); discovery.setTextAppearance(R.style.TextAppearance_Piterfy_Label);
         discovery.setMinHeight(touch()); discovery.setCornerRadius(PiterfyTokens.radius(getContext(), PiterfyTokens.Radius.L));
         discovery.setTextColor(inkColor);
         glassTile(discovery, tileColor, false);

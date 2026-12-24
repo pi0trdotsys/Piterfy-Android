@@ -1,5 +1,7 @@
 package com.eddyizm.tempus.cast
 
+import com.eddyizm.tempus.util.PiterfyStrings
+import com.eddyizm.tempus.R
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -64,7 +66,7 @@ internal class PiterfyCastLibrary(private val player: Player) {
                 runCatching { source.sendMessage(namespace, body.put("requestId", id).toString()) }
             }
         }
-        fun error() = send(JSONObject().put("error", "Nie udało się wykonać tej operacji. Spróbuj ponownie."))
+        fun error() = send(JSONObject().put("error", PiterfyStrings.get(R.string.cast_error)))
 
         when (operation) {
             "queue" -> {
@@ -124,7 +126,7 @@ internal class PiterfyCastLibrary(private val player: Player) {
                         val rows = JSONArray()
                         if (operation == "playlists") {
                             val lists = data.playlists?.playlists ?: return error()
-                            lists.drop(offset).take(20).forEach { rows.put(row(it.id, it.name, "${it.songCount} utworów")) }
+                            lists.drop(offset).take(20).forEach { rows.put(row(it.id, it.name, PiterfyStrings.quantity(R.plurals.cast_tracks, it.songCount))) }
                             send(page(rows, lists.size, offset))
                             return
                         }

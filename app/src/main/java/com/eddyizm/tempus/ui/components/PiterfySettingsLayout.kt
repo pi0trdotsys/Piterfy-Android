@@ -34,10 +34,7 @@ object PiterfySettingsLayout {
         put(Group.DOWNLOADS, R.string.piterfy_prefetch_title)
         put(Group.PODCASTS, R.string.piterfy_adskip_title, R.string.piterfy_adskip_intro_title, R.string.piterfy_adskip_total_title,
             R.string.piterfy_seekback_title)
-        // literały z PiterfyPlaybackPreferences (bez zasobów)
-        map["Płynne przejścia"] = Group.PLAYBACK
-        map["Długość przejścia · sekundy"] = Group.PLAYBACK
-        map["Odkrywaj · dopasuj swój gust"] = Group.PLAYBACK
+        put(Group.PLAYBACK, R.string.play_fade_title, R.string.play_fade_length, R.string.play_discover_title)
         return map
     }
 

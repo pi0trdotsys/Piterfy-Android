@@ -44,7 +44,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                             if (response.code() == 501) {
-                                PiterfyFeedback.infoLong(getApplication(), "Podcasts are not supported by this server");
+                                PiterfyFeedback.infoLong(getApplication(), com.eddyizm.tempus.util.PiterfyStrings.get(com.eddyizm.tempus.R.string.podcast_unsupported));
                                 return;
                             }
 
@@ -54,7 +54,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
                                 String status = apiResponse.getSubsonicResponse().getStatus();
 
                                 if ("ok".equals(status)) {
-                                    PiterfyFeedback.success(getApplication(), "Podcast channel deleted");
+                                    PiterfyFeedback.success(getApplication(), com.eddyizm.tempus.util.PiterfyStrings.get(com.eddyizm.tempus.R.string.podcast_channel_deleted));
                                     //TODO refresh the UI after deleting
                                     //podcastRepository.refreshPodcasts();
                                 }
@@ -65,7 +65,7 @@ public class PodcastChannelBottomSheetViewModel extends AndroidViewModel {
 
                         @Override
                         public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                            PiterfyFeedback.error(getApplication(), "Network error: " + t.getMessage());
+                            PiterfyFeedback.error(getApplication(), com.eddyizm.tempus.util.PiterfyStrings.get(com.eddyizm.tempus.R.string.podcast_network_error));
                         }
                     });
         }

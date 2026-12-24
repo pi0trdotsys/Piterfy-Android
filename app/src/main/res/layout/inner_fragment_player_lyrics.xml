@@ -4,7 +4,7 @@
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
     android:background="@drawable/piterfy_lyrics_background" android:paddingHorizontal="@dimen/piterfy_space_20" android:paddingTop="@dimen/piterfy_space_m">
     <TextView android:id="@+id/lyrics_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:minHeight="48dp" android:gravity="center_vertical" android:textColor="@color/piterfy_on_media_hint" android:textSize="12sp" android:text="Szukam tekstu…" />
+        android:minHeight="48dp" android:gravity="center_vertical" android:textColor="@color/piterfy_on_media_hint" android:textSize="12sp" android:text="@string/lyr_searching" />
     <androidx.core.widget.NestedScrollView android:id="@+id/now_playing_song_lyrics_sroll_view"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
@@ -19,11 +19,11 @@
     </androidx.core.widget.NestedScrollView>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingVertical="@dimen/piterfy_space_s">
             <com.google.android.material.button.MaterialButton android:id="@+id/sync_lyrics_tap_button" style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="wrap_content" android:minHeight="@dimen/piterfy_touch_min" android:paddingHorizontal="@dimen/piterfy_space_xs" android:minWidth="0dp" android:textSize="12sp" android:text="Wróć do tekstu" android:visibility="gone" />
+                android:layout_width="0dp" android:layout_weight="1.4" android:layout_height="wrap_content" android:minHeight="@dimen/piterfy_touch_min" android:paddingHorizontal="@dimen/piterfy_space_xs" android:minWidth="0dp" android:textSize="12sp" android:text="@string/lyrics_back" android:visibility="gone" />
             <com.google.android.material.button.MaterialButton android:id="@+id/lyrics_timing_button" style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="@dimen/piterfy_touch_min" android:paddingHorizontal="@dimen/piterfy_space_xs" android:minWidth="0dp" android:textSize="12sp" android:layout_marginStart="@dimen/piterfy_space_6" android:text="0,0 s" android:contentDescription="Korekta synchronizacji tekstu" android:visibility="gone" />
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="@dimen/piterfy_touch_min" android:paddingHorizontal="@dimen/piterfy_space_xs" android:minWidth="0dp" android:textSize="12sp" android:layout_marginStart="@dimen/piterfy_space_6" android:text="0,0 s" android:contentDescription="@string/lyrics_offset_cd" android:visibility="gone" />
             <com.google.android.material.button.MaterialButton android:id="@+id/download_lyrics_button" style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="@dimen/piterfy_touch_min" android:paddingHorizontal="@dimen/piterfy_space_xs" android:minWidth="0dp" android:textSize="12sp" android:layout_marginStart="@dimen/piterfy_space_6" android:text="Offline" android:contentDescription="Zapisz tekst do odczytu offline" android:visibility="gone" />
+                android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="@dimen/piterfy_touch_min" android:paddingHorizontal="@dimen/piterfy_space_xs" android:minWidth="0dp" android:textSize="12sp" android:layout_marginStart="@dimen/piterfy_space_6" android:text="@string/lyrics_offline" android:contentDescription="@string/lyrics_save_cd" android:visibility="gone" />
         </LinearLayout>
         <LinearLayout android:id="@+id/lyrics_extras_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingBottom="@dimen/piterfy_space_s" android:visibility="gone">
             <com.google.android.material.button.MaterialButton android:id="@+id/translate_lyrics_button" style="@style/Widget.Material3.Button.TonalButton"

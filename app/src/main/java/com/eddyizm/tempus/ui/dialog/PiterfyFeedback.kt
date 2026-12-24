@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.dialog
 
+import com.eddyizm.tempus.R
 import android.content.Context
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.util.PiterfyLibrary
@@ -17,8 +18,8 @@ object PiterfyFeedback {
         }
         if(vote>=0){save("");return}
         val keys=listOf("track","artist","genre","energy","repetition","track")
-        MaterialAlertDialogBuilder(context).setTitle("Co nie pasuje?")
-            .setItems(arrayOf("Ten utwór","Wykonawca","Gatunek","Energia utworu","Zbyt częste powtórki","Bez podawania powodu")){_,index->save(keys[index])}
-            .setNegativeButton("Anuluj",null).show()
+        MaterialAlertDialogBuilder(context).setTitle(context.getString(R.string.fb_title))
+            .setItems(arrayOf(context.getString(R.string.fb_track),context.getString(R.string.fb_artist),context.getString(R.string.fb_genre),context.getString(R.string.fb_energy),context.getString(R.string.fb_repetition),context.getString(R.string.fb_none))){_,index->save(keys[index])}
+            .setNegativeButton(context.getString(R.string.fb_cancel),null).show()
     }
 }

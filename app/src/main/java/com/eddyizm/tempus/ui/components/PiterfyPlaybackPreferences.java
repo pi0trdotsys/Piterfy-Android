@@ -1,5 +1,6 @@
 package com.eddyizm.tempus.ui.components;
 
+import com.eddyizm.tempus.R;
 import android.content.Context;
 import androidx.preference.*;
 
@@ -13,9 +14,9 @@ public final class PiterfyPlaybackPreferences {
     public static void install(PreferenceScreen screen) {
         Context context=screen.getContext();
         var prefs=context.getSharedPreferences("piterfy_playback",0);
-        PreferenceCategory category=new com.eddyizm.tempus.util.ClickablePreferenceCategory(context,null);category.setKey("piterfy_playback_preferences");category.setTitle("Piterfy · odtwarzanie i odkrywanie");category.setOrder(-10);screen.addPreference(category);
-        SwitchPreference fade=new SwitchPreference(context);fade.setTitle("Płynne przejścia");fade.setSummary("Następny utwór zaczyna grać pod wyciszanym końcem poprzedniego. Muzyka odtwarzana na tym telefonie.");fade.setPersistent(false);fade.setChecked(prefs.getBoolean("crossfade_enabled",true));category.addPreference(fade);
-        SeekBarPreference length=new SeekBarPreference(context);length.setTitle("Długość przejścia · sekundy");length.setMin(1);length.setMax(10);length.setShowSeekBarValue(true);length.setPersistent(false);length.setValue(prefs.getInt("crossfade_seconds",5));length.setEnabled(fade.isChecked());category.addPreference(length);
+        PreferenceCategory category=new com.eddyizm.tempus.util.ClickablePreferenceCategory(context,null);category.setKey("piterfy_playback_preferences");category.setTitle(context.getString(R.string.play_category));category.setOrder(-10);screen.addPreference(category);
+        SwitchPreference fade=new SwitchPreference(context);fade.setTitle(context.getString(R.string.play_fade_title));fade.setSummary(context.getString(R.string.play_fade_summary));fade.setPersistent(false);fade.setChecked(prefs.getBoolean("crossfade_enabled",true));category.addPreference(fade);
+        SeekBarPreference length=new SeekBarPreference(context);length.setTitle(context.getString(R.string.play_fade_length));length.setMin(1);length.setMax(10);length.setShowSeekBarValue(true);length.setPersistent(false);length.setValue(prefs.getInt("crossfade_seconds",5));length.setEnabled(fade.isChecked());category.addPreference(length);
         fade.setOnPreferenceChangeListener((p,value)->{com.eddyizm.tempus.service.PiterfyCrossfade.cancelActive();prefs.edit().putBoolean("crossfade_enabled",(Boolean)value).apply();length.setEnabled((Boolean)value);return true;});
         length.setOnPreferenceChangeListener((p,value)->{com.eddyizm.tempus.service.PiterfyCrossfade.cancelActive();prefs.edit().putInt("crossfade_seconds",(Integer)value).apply();return true;});
         SwitchPreference dj=new SwitchPreference(context);dj.setTitle(com.eddyizm.tempus.R.string.piterfy_dj_transitions_title);dj.setSummary(com.eddyizm.tempus.R.string.piterfy_dj_transitions_summary);dj.setPersistent(false);dj.setChecked(prefs.getBoolean("dj_transitions_enabled",true));dj.setEnabled(fade.isChecked());category.addPreference(dj);
@@ -45,6 +46,6 @@ public final class PiterfyPlaybackPreferences {
         category.addPreference(skippedTotal);
         SwitchPreference seekBack=new SwitchPreference(context);seekBack.setTitle(com.eddyizm.tempus.R.string.piterfy_seekback_title);seekBack.setSummary(com.eddyizm.tempus.R.string.piterfy_seekback_summary);seekBack.setPersistent(false);seekBack.setChecked(prefs.getBoolean(com.eddyizm.tempus.util.PiterfySeekBackHub.ENABLED_KEY,true));category.addPreference(seekBack);
         seekBack.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(com.eddyizm.tempus.util.PiterfySeekBackHub.ENABLED_KEY,(Boolean)value).apply();return true;});
-        Preference discover=new Preference(context);discover.setTitle("Odkrywaj · dopasuj swój gust");discover.setSummary("Więcej / mniej takich i poziom eksperymentowania");discover.setOnPreferenceClickListener(p->{com.eddyizm.tempus.ui.dialog.PiterfyDiscoveryDialog.show(context,null);return true;});category.addPreference(discover);
+        Preference discover=new Preference(context);discover.setTitle(context.getString(R.string.play_discover_title));discover.setSummary(context.getString(R.string.play_discover_summary));discover.setOnPreferenceClickListener(p->{com.eddyizm.tempus.ui.dialog.PiterfyDiscoveryDialog.show(context,null);return true;});category.addPreference(discover);
     }
 }

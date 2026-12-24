@@ -391,7 +391,7 @@
     <com.eddyizm.tempus.util.ClickablePreferenceCategory
         android:key="piterfy_connect"
         android:title="Piterfy Connect"
-        android:summary="Wspólna kolejka i przekazywanie odtwarzania"
+        android:summary="@string/connect_pref_summary"
         android:icon="@drawable/ic_navigate_next" />
 
     <com.eddyizm.tempus.util.ClickablePreferenceCategory app:title="@string/settings_title_playlist">
@@ -507,8 +507,8 @@
 
         <Preference
             android:key="set_download_directory"
-            android:title="Set download folder"
-            android:summary="Choose a folder for downloaded music files"
+            android:title="@string/dldir_title"
+            android:summary="@string/dldir_summary"
             android:icon="@drawable/ic_folder"
             android:order="104"
             app:isPreferenceVisible="false" />
