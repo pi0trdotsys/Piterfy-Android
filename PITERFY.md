@@ -12,7 +12,8 @@ Zmiany Piterfy są opisane poniżej; wiele miejsc oznaczono komentarzem `Piterfy
 |---|---|
 | Identyfikator `eu.prosinski.piterfy` (instaluje się obok Tempus), wersja `4.29.0-piterfy.N` | `app/build.gradle` |
 | Nazwa „Piterfy” we wszystkich językach, w „O aplikacji” dopisek „Na bazie Tempus” | `app/src/main/res/values*/strings.xml` |
-| Ikona, logo, ekran startowy: zielone koło ze słupkami na czarnym tle | `res/drawable/ic_launcher_*.xml`, `ic_splash_logo.xml`, `logo.xml` (też w `src/degoogled`) |
+| Ikona i logo: zielone koło ze słupkami na czarnym tle | `res/drawable/ic_launcher_*.xml`, `ic_splash_logo.xml`, `logo.xml` (też w `src/degoogled`) |
+| Ekran startowy: słupki zaczynają grać (0,9 s), na dole logo NullPointer Studio (Android 12 i nowsze; starsze pokazują nieruchomy znak). Gdy animacje w systemie są wyłączone, aplikacja na nie nie czeka. Znak studia jest też na końcu „O aplikacji” | `res/drawable/splash_icon.xml`, `splash_branding.xml`, `ic_studio_mark.xml`, `res/values*/splash.xml`, `ui/activity/AppSplash.java` |
 | Paleta Material 3 z zieleni Piterfy `#1DB954` (jasna, ciemna i czarna AMOLED) | `res/values/colors.xml` |
 | Domyślnie: ciemny motyw, czarne tło, zielony akcent, bez kolorów z tapety | `util/Preferences.kt` |
 | Kafelek „Szmaragd” na ekranie wyboru motywu = zieleń Piterfy | `ui/login/LoginThemeFragment.kt`, `res/layout/fragment_login_theme.xml` |
