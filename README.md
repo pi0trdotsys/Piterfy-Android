@@ -30,7 +30,22 @@ The app does not provide any music itself. You need a Navidrome server or anothe
 | **Podcasts** | **Settings** | |
 | ![Podcasts tab with shows, new episodes and the player bar](docs/screenshots/en/android-podcasts.png) | ![Settings with the section of the most frequently changed options](docs/screenshots/en/android-settings.png) | |
 
-*Taken on a phone in December 2026, with made-up music. The Android app is available in English and Polish. The web player and the TV screen are in Polish only for now; you can see them in the [Polish README](README.pl.md#zrzuty-ekranu).*
+*Taken on a phone in December 2026, with made-up music. The Android app, the web player and the TV screen are available in English and Polish.*
+
+![Piterfy in the browser: the home page with the mix of the day and discovered playlists](docs/screenshots/en/web-home.png)
+
+<details>
+<summary>More screenshots: the DJ, offline music and the TV</summary>
+
+| DJ in the browser | Offline page |
+|---|---|
+| <img src="docs/screenshots/en/web-dj.png" alt="Piterfy DJ with ready blocks, a mood change and ratings" width="420"> | <img src="docs/screenshots/en/web-offline.png" alt="Offline page with liked songs saved in the browser" width="420"> |
+
+![Preview of the Piterfy screen on a TV with Chromecast: cover, title, artist, progress bar and controls](docs/screenshots/en/tv.png)
+
+</details>
+
+*The web and TV screenshots show the real Piterfy pages on a test page with made-up music, without the menus that come from Navidrome.*
 
 ## Features
 

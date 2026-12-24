@@ -114,7 +114,7 @@
     async function start(request) {
       try {
         const remote = window.PiterfyPlayback && window.PiterfyPlayback.current && window.PiterfyPlayback.current();
-        if (remote && remote.remote) throw new Error(tr("Najpierw wybierz „Przenieś tutaj” w Connect.", "First choose “Play here” in Connect."));
+        if (remote && remote.remote) throw new Error(tr("Najpierw wybierz „Przenieś tutaj” w Connect.", "Choose “Move here” in Connect first."));
         if (request.songId) {
           const [seedResult, others] = await Promise.all([subsonic("getSong", { id: request.songId }), similar(request.songId, 50)]);
           await begin(request.label || (seedResult.song && seedResult.song.artist) || tr("utwór", "song"), seedResult.song, others);

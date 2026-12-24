@@ -69,7 +69,8 @@
         // Pierwsza wizyta: Navidrome wziąłby język domyślny serwera (u nas polski) także w angielskiej przeglądarce.
         if (english && doc && !get("locale")) put("locale", "en");
         if (!doc || !doc.documentElement || !doc.documentElement.hasAttribute("data-pf-static")) return;
-        if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", () => translate(doc)); else translate(doc);
+        // „interactive” przychodzi przed skryptami defer, a DOMContentLoaded po nich: później nadpisalibyśmy tytuł utworu i stan, które już wpisały.
+        if (doc.readyState === "loading") doc.addEventListener("readystatechange", () => translate(doc), { once: true }); else translate(doc);
       },
     };
   }

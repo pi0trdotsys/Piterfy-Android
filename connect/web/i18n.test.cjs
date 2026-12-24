@@ -188,6 +188,18 @@ test("pierwsza wizyta: Navidrome po angielsku tylko w angielskiej stronie i tylk
   assert.equal(run("pl", {}), undefined);
 });
 
+test("strony statyczne: tłumaczenie przed skryptami strony, żeby nie nadpisać tytułu utworu ani stanu", () => {
+  const title = { textContent: "Piterfy na TV", getAttribute: (name) => (name === "data-en" ? "Piterfy on TV" : null) };
+  const events = [], html = { lang: "pl", hasAttribute: (name) => name === "data-pf-static" };
+  const doc = { readyState: "loading", documentElement: html, addEventListener: (...args) => events.push(args), querySelectorAll: (q) => (q === "[data-en]" ? [title] : []) };
+  i18n.create(memory(), { language: "en-US" }).start(doc);
+  assert.deepEqual(events.map(([name, , options]) => [name, options]), [["readystatechange", { once: true }]]);
+  events[0][1]();
+  assert.deepEqual([title.textContent, html.lang], ["Piterfy on TV", "en"]);
+  ["offline.html", "cast-receiver.html"].forEach((page) => [...read(page).matchAll(/<script\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => !tag.includes("i18n.js"))
+    .forEach((tag) => assert.match(tag, /\sdefer\s/, page + ": " + tag)));
+});
+
 test("moduły po angielsku: teksty i odmiana liczb", () => {
   const load = (language) => {
     globalThis.PiterfyI18n = i18n.create(memory(), { language });

@@ -231,7 +231,7 @@
     const opts = options || {};
     const info = infoOf(input);
     let action = "";
-    if (info.action === "login") action = '<a class="pf-status-btn" href="#/login">' + tr('Zaloguj się', 'Log in') + '</a>';
+    if (info.action === "login") action = '<a class="pf-status-btn" href="#/login">' + tr('Zaloguj się', 'Sign in') + '</a>';
     else if (info.action === "retry" && opts.retry !== false) action = '<button type="button" class="pf-status-btn" ' + (opts.retryAttr || "data-pf-status-retry") + ">" + tr("Spróbuj ponownie", "Try again") + "</button>";
     return '<div class="pf-status-error" role="alert" data-tone="' + esc(info.tone) + '"><b class="pf-status-error-title">' + esc(info.title) + "</b>" +
       '<p class="pf-status-error-hint">' + esc(info.hint) + "</p>" + action + "</div>";

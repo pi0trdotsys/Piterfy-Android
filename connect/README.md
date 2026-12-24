@@ -110,15 +110,27 @@ node --check connect/web/crossfade.js
 node --check connect/web/library.js
 node --check connect/web/dj.js
 node --test connect/web/dj-preroll.test.cjs
+node --test connect/web/i18n.test.cjs
 ./gradlew testTempusDebugUnitTest testDegoogledDebugUnitTest lintTempusRelease lintDegoogledRelease assembleTempusRelease assembleDegoogledRelease
 ```
 
 Physical Android verification confirmed lyric loading, active-line highlighting and click-to-seek. The user confirmed the lyrics view works on their phone. Browser verification covered library lyrics, click-to-seek, timing correction, manual scroll, and a 390 px viewport. Earlier tests confirmed a paused browser-to-browser Connect transfer; full Android/browser handoff remains a preview test area.
+## Languages (Polish and English)
+
+`web/i18n.js` loads before every other module (from `boot.js`, `offline.html` and `cast-receiver.html`) and picks the language: the user's choice from `localStorage` `pf-language` (`pl` or `en`), otherwise Polish for a Polish browser and English for every other one. The switch is in "Piterfy look" (Same as system / Polski / English); picking a language reloads the page and also sets Navidrome's own language. On a first visit in an English browser Navidrome starts in English too, but an existing Navidrome choice is never changed. The TV has no switch: it follows the language of the Chromecast.
+
+- Every visible text is `tr("polski", "angielski")` at the place where it is used. Static pages keep Polish in the HTML and English in `data-en` / `data-en-aria-label` and so on.
+- Plurals go inside: `tr(plural(n, "utwór", "utwory", "utworów"), n + (n === 1 ? " song" : " songs"))`.
+- Polish that is not shown to anyone (a server playlist name, a letter map) gets `/* i18n:ok (reason) */` in front of it.
+- `web/i18n.test.cjs` fails when a text lacks one language or Polish is typed outside `tr`. Home shelf titles are also comparison keys, so the test keeps one English title for each.
+- Without `i18n.js` (an old cached `boot.js`) the modules stay in Polish and keep working.
+- Texts written by the server are Polish in both languages: what the DJ says, mix names, notifications, audit details, the health report and the Wrapped listener type.
+
 ## Piterfy TV (Chromecast)
 
 The custom Google Cast receiver keeps album art, title, artist and playback position visible on the TV. Playback, transport and queue messages still use Google's Cast Application Framework. The interactive preview uses sample metadata and plays no audio.
 
-1. Publish `web/cast-receiver.html`, `web/cast-receiver.js`, `web/cast-library.js`, `web/cast-receiver.css` and `web/cast-preview-art.svg` in the same HTTPS directory. The Piterfy deployment already serves them from `/piterfy-ui/`.
+1. Publish `web/cast-receiver.html`, `web/i18n.js`, `web/cast-receiver.js`, `web/cast-library.js`, `web/cast-receiver.css` and `web/cast-preview-art.svg` in the same HTTPS directory. The Piterfy deployment already serves them from `/piterfy-ui/`.
 2. In the [Google Cast SDK Developer Console](https://cast.google.com/publish/), register a **Custom Receiver** with the URL `https://piterfy.prosinski.eu/piterfy-ui/cast-receiver.html` (no preview parameter). Register a test device for a private receiver, or publish the receiver in the console when ready. See [Google's registration guide](https://developers.google.com/cast/docs/registration).
 3. Build the Cast-enabled Android variant with `./gradlew assembleTempusRelease -PpiterfyCastReceiverId=YOUR_APP_ID`, replacing the placeholder with the eight-character ID. An ordinary build continues to use the existing Media3 receiver. The flavor without Google services does not use this option.
 4. Install on the phone, start a fresh Cast session and check an actual song change, a pause/resume, a missing cover and a return to local playback. The receiver must be able to reach the media and artwork URLs from its network.

@@ -26,7 +26,7 @@
     network: [tr("Nie mogę połączyć się z serwerem", "Can’t reach the server"), tr("Sprawdź, czy jesteś w sieci serwera i czy serwer działa. Spróbuję ponownie automatycznie.", "Check that you are on the server’s network and that the server is running. Piterfy will keep trying."), "retry", "warn"],
     timeout: [tr("Serwer odpowiada zbyt wolno", "The server is too slow to respond"), tr("Połączenie jest słabe albo serwer jest zajęty. Spróbuj ponownie za chwilę.", "The connection is weak or the server is busy. Try again in a moment."), "retry", "warn"],
     unavailable: [tr("Serwer się uruchamia", "The server is starting up"), tr("Piterfy albo Navidrome właśnie się restartuje (np. po aktualizacji). Zwykle trwa to do minuty.", "Piterfy or Navidrome is restarting (after an update, for example). It usually takes up to a minute."), "retry", "warn"],
-    auth: [tr("Sesja wygasła", "Your session has expired"), tr("Zaloguj się ponownie w Piterfy.", "Log in to Piterfy again."), "login", "error"],
+    auth: [tr("Sesja wygasła", "Your session has expired"), tr("Zaloguj się ponownie w Piterfy.", "Sign in to Piterfy again."), "login", "error"],
     forbidden: [tr("Brak uprawnień", "No permission"), tr("To konto nie może tego zrobić. Poproś administratora o dostęp.", "This account can’t do that. Ask the administrator for access."), "none", "error"],
     pending: [tr("Te dane jeszcze się liczą", "This data is not ready yet"), tr("Serwer przygotowuje je w tle — wróć za kilka minut.", "The server is preparing it in the background. Come back in a few minutes."), "retry", "info"],
     notfound: [tr("Nie znaleziono", "Not found"), tr("Tej pozycji już nie ma — mogła zostać usunięta albo przeniesiona.", "This item is gone. It may have been deleted or moved."), "none", "error"],
@@ -277,7 +277,7 @@
     if (k === "error") {
       const info = describe(o.error), retry = info.action === "retry" && o.retry !== false;
       return { kind: k, tone: info.tone, title: info.title, hint: info.hint, role: "alert", busy: false,
-        action: info.action === "login" ? { label: tr("Zaloguj się", "Log in"), href: "#/login" } : (retry ? { label: tr("Spróbuj ponownie", "Try again"), attr: o.retryAttr || "data-pf-status-retry" } : null) };
+        action: info.action === "login" ? { label: tr("Zaloguj się", "Sign in"), href: "#/login" } : (retry ? { label: tr("Spróbuj ponownie", "Try again"), attr: o.retryAttr || "data-pf-status-retry" } : null) };
     }
     if (k === "loading") return { kind: k, tone: "info", title: String(o.title || ""), hint: "", role: "status", busy: true, lines: Math.max(1, Math.min(Number(o.lines) || 3, 8)), action: null };
     const a = o.action && o.action.label ? { label: String(o.action.label), attr: o.action.attr || "", href: o.action.href || "" } : null;

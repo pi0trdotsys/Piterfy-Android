@@ -167,7 +167,7 @@
     const i18n = window.PiterfyI18n;
     if (!i18n) return;
     el("h3", tr("Język", "Language"), dialog);
-    segmented(dialog, tr("Język strony", "Page language"), tr("Zmienia też menu Navidrome i odświeża stronę", "Also changes the Navidrome menus and reloads the page"),
+    segmented(dialog, tr("Język strony", "Page language"), tr("Zmienia też menu i tabele, a potem odświeża stronę", "Also changes the menus and tables, then reloads the page"),
       [["system", tr("Jak w systemie", "Same as system")], ["pl", /* i18n:ok (nazwa języka we własnym języku) */ "Polski"], ["en", "English"]], i18n.choice(), async (value) => {
         await i18n.align(i18n.choose(value), fetch.bind(window));
         location.reload();
