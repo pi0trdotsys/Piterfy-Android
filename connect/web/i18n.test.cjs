@@ -115,9 +115,9 @@ test("żaden polski tekst nie stoi poza tr(…)", () => {
 test("strony .html: każdy polski tekst i atrybut ma angielski w data-en", () => {
   const problems = [];
   PAGES.filter((f) => f !== "playback-diagnostic.html").forEach((file) => {
-    const html = read(file).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, "");
+    const html = read(file);   // nasze pliki; w <style> i <script> tekst pomijamy niżej, po nazwie znacznika
     for (const [, tag, attributes, text] of html.matchAll(/<([a-z][\w-]*)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>([^<]*)/gi)) {
-      if (looksPolish(text) && !/\sdata-en="[^"]+"/.test(attributes)) problems.push(file + " <" + tag + "> " + text.trim().slice(0, 80));
+      if (tag !== "style" && tag !== "script" && looksPolish(text) && !/\sdata-en="[^"]+"/.test(attributes)) problems.push(file + " <" + tag + "> " + text.trim().slice(0, 80));
       for (const name of ["aria-label", "title", "placeholder", "alt"]) {
         const value = new RegExp("\\s" + name + '="([^"]*)"').exec(attributes);
         if (value && looksPolish(value[1]) && !new RegExp("\\sdata-en-" + name + '="[^"]+"').test(attributes)) problems.push(file + " " + name + ": " + value[1]);
@@ -196,7 +196,7 @@ test("strony statyczne: tłumaczenie przed skryptami strony, żeby nie nadpisać
   assert.deepEqual(events.map(([name, , options]) => [name, options]), [["readystatechange", { once: true }]]);
   events[0][1]();
   assert.deepEqual([title.textContent, html.lang], ["Piterfy on TV", "en"]);
-  ["offline.html", "cast-receiver.html"].forEach((page) => [...read(page).matchAll(/<script\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => !tag.includes("i18n.js"))
+  ["offline.html", "cast-receiver.html"].forEach((page) => read(page).split("<script").slice(1).map((rest) => rest.slice(0, rest.indexOf(">"))).filter((tag) => !tag.includes("i18n.js"))
     .forEach((tag) => assert.match(tag, /\sdefer\s/, page + ": " + tag)));
 });
 
