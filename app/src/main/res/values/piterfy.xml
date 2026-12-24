@@ -64,5 +64,10 @@
  <string name="update_notif_channel">App updates</string>
  <string name="update_notif_title">Piterfy %1$s is available</string>
  <string name="update_notif_text">Tap to download and install.</string>
+ <string name="update_notif_action">Update</string>
+ <plurals name="update_notif_more">
+  <item quantity="one">and %1$d more change</item>
+  <item quantity="other">and %1$d more changes</item>
+ </plurals>
  <string name="update_debug_build">This is a debug build and is not updated from GitHub.</string>
 </resources>

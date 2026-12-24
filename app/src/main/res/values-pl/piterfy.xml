@@ -63,5 +63,12 @@
  <string name="update_notif_channel">Aktualizacje aplikacji</string>
  <string name="update_notif_title">Dostępny Piterfy %1$s</string>
  <string name="update_notif_text">Dotknij, aby pobrać i zainstalować.</string>
+ <string name="update_notif_action">Zaktualizuj</string>
+ <plurals name="update_notif_more">
+  <item quantity="one">i jeszcze %1$d zmiana</item>
+  <item quantity="few">i jeszcze %1$d zmiany</item>
+  <item quantity="many">i jeszcze %1$d zmian</item>
+  <item quantity="other">i jeszcze %1$d zmiany</item>
+ </plurals>
  <string name="update_debug_build">To wersja deweloperska, nie aktualizuje się z GitHuba.</string>
 </resources>

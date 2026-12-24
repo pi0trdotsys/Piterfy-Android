@@ -1154,19 +1154,23 @@ public class MainActivity extends BaseActivity {
             PiterfyUpdateLogic.Update update = PiterfyUpdateManager.INSTANCE.autoCheck(getApplicationContext());
             if (update == null || update.getVersion().equals(promptedUpdateVersion)) return;
             runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || update.getVersion().equals(promptedUpdateVersion)) return;
                 promptedUpdateVersion = update.getVersion();
                 PiterfyUpdateDialog.show(this, update);
             });
         });
     }
 
-    /** Dotknięcie powiadomienia o aktualizacji otwiera okno aktualizacji. */
+    /** Dotknięcie powiadomienia o aktualizacji otwiera okno aktualizacji, a przycisk „Zaktualizuj” zaczyna też pobieranie. */
     private void openUpdateFromIntent(Intent intent) {
         if (intent == null || !intent.getBooleanExtra(PiterfyUpdateManager.EXTRA_OPEN_UPDATE, false)) return;
         intent.removeExtra(PiterfyUpdateManager.EXTRA_OPEN_UPDATE);
         PiterfyUpdateLogic.Update update = PiterfyUpdateManager.INSTANCE.hint(getApplicationContext());
-        if (update != null) PiterfyUpdateDialog.show(this, update);
+        boolean download = PiterfyUpdateManager.INSTANCE.takeDownloadRequest();
+        if (update == null) return;
+        promptedUpdateVersion = update.getVersion();  // to samo okno nie ma wracać po zamknięciu
+        if (download) PiterfyUpdateManager.INSTANCE.start(this, update);
+        PiterfyUpdateDialog.show(this, update);
     }
 
     private void checkConnectionType() {
