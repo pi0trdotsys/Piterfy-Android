@@ -5,6 +5,8 @@ import android.app.LocaleManager;
 import android.os.Build;
 import android.os.LocaleList;
 
+import androidx.annotation.RequiresApi;
+
 import java.util.Locale;
 
 /**
@@ -28,6 +30,7 @@ public final class RestoredLanguage {
     }
 
     /** Czy ekran jest w innym języku niż wybrany, a bez wyboru: niż telefon. */
+    @RequiresApi(Build.VERSION_CODES.O)
     static boolean outdated(Locale screen, Locale expected) {
         return screen != null && expected != null && !screen.stripExtensions().equals(expected.stripExtensions());
     }
