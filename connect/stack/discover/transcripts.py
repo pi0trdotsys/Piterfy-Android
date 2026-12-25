@@ -138,7 +138,8 @@ def seg(start, end, text, who=None):
 # ── parsery formatów (zwracają surowe segmenty) ──────────────────────────────────────
 
 CUE_TIME = re.compile(r"((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)")
-VOICE = re.compile(r"<v(?:\.[^\s>]+)*\s+([^>]+)>", re.I)
+# kropka nie należy do klasy: inaczej „.a.a.a…” dzieli się na bardzo wiele sposobów i jedna linia blokuje proces
+VOICE = re.compile(r"<v(?:\.[^\s>.]+)*\s+([^>]+)>", re.I)
 TAGS = re.compile(r"<[^>]+>")
 
 
