@@ -144,6 +144,13 @@ class Cues(unittest.TestCase):
         self.assertEqual(rows[2]["who"], "SPEAKER_01")
         self.assertNotIn("<v", rows[0]["t"])
 
+    def test_vtt_voice_class_and_a_broken_tag_that_must_not_hang(self):
+        cue = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n"
+        self.assertEqual(tr.parse_cues(cue + "<v.loud.first Ala Nowak>Cześć")[0]["who"], "Ala Nowak")
+        started = time.monotonic()
+        tr.parse_cues(cue + "<v" + ".a" * 5000)        # 58 znaków blokowało kiedyś proces na 26 sekund
+        self.assertLess(time.monotonic() - started, 2)
+
     def test_srt_with_comma_times_and_wrapped_lines(self):
         rows = tr.parse_cues(SRT_SPOTIFY)
         self.assertEqual(rows[0]["s"], 0.11)
