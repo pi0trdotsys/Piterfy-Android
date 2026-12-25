@@ -7,10 +7,12 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import com.eddyizm.tempus.appearance.PiterfyAppIcon
+import com.eddyizm.tempus.util.PiterfyFeedback
 
 /**
  * Piterfy: raz na kilkanaście godzin ustawia ikonę zgodnie z dniem okolicznościowym, także gdy aplikacja jest zamknięta
- * (o północy zaczyna się albo kończy okno święta). Zmiana działa bez zamykania aplikacji (DONT_KILL_APP).
+ * (o północy zaczyna się albo kończy okno święta). Gdy aplikacja jest na ekranie, nic nie robi: mimo DONT_KILL_APP Android
+ * zamyka okno otwarte ze starej ikony, a po zejściu z ekranu ikonę i tak zmienia BaseActivity.onStop.
  */
 class PiterfyAppearanceJob : JobService() {
     companion object {
@@ -29,6 +31,7 @@ class PiterfyAppearanceJob : JobService() {
     }
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (PiterfyFeedback.appVisible()) return false
         try { PiterfyAppIcon.apply(applicationContext) } catch (_: RuntimeException) { /* następnym razem */ }
         return false
     }

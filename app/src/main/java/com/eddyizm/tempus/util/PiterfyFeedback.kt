@@ -48,12 +48,20 @@ object PiterfyFeedback {
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var foreground: WeakReference<Activity>? = null
+    private var started = 0
     private var installed = false
     private var pendingAfterRestart = 0
 
     /** Aktywność aplikacji, która jest teraz na ekranie, albo null (wtedy komunikat spadłby na zapasowy toast). */
     @JvmStatic
     fun foregroundActivity(): Activity? = foreground?.get()
+
+    /**
+     * Czy któryś ekran aplikacji jest widoczny, także pod systemowym oknem (np. prośbą o zgodę), gdy [foregroundActivity] jest
+     * null. Wołać w wątku głównym.
+     */
+    @JvmStatic
+    fun appVisible(): Boolean = started > 0
 
     /** Zapamiętuje wierzchnią aktywność, żeby komunikat z kontekstu aplikacji (np. [com.eddyizm.tempus.App.getContext]) też trafił na pasek. */
     @JvmStatic
@@ -72,8 +80,8 @@ object PiterfyFeedback {
             }
             override fun onActivityPaused(activity: Activity) { if (foreground?.get() === activity) foreground = null }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-            override fun onActivityStarted(activity: Activity) = Unit
-            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivityStarted(activity: Activity) { started++ }
+            override fun onActivityStopped(activity: Activity) { started-- }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })

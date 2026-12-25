@@ -76,9 +76,11 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         // Piterfy: ikona okolicznościowa zmienia się, gdy aplikacja schodzi z ekranu (zmiana launchera potrafi ją zamknąć)
-        try { com.eddyizm.tempus.appearance.PiterfyAppIcon.apply(this); } catch (RuntimeException ignored) { }
+        // Obrót ekranu i przejście do innego ekranu aplikacji też wołają onStop, ale aplikacja zostaje wtedy widoczna.
         releaseBrowser();
         super.onStop();
+        if (isChangingConfigurations() || com.eddyizm.tempus.util.PiterfyFeedback.appVisible()) return;
+        try { com.eddyizm.tempus.appearance.PiterfyAppIcon.apply(this); } catch (RuntimeException ignored) { }
     }
 
     private void checkBatteryOptimization() {
