@@ -262,6 +262,7 @@ public class MainActivity extends BaseActivity {
         setUpEdgeToEdge(this);
         fixUpEdgeToEdge();
         super.onCreate(savedInstanceState);
+        com.eddyizm.tempus.util.RestoredLanguage.correct(this);
 
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         View view = bind.getRoot();
