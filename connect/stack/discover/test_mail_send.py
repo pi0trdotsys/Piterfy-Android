@@ -162,3 +162,56 @@ class Cli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EnvFile(unittest.TestCase):
+    """Alert dysku na hoście czyta ustawienia poczty z .env stosu, żeby wysyłać tak jak kontenery (np. przez Resend)."""
+
+    ENV = """# komentarz
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=465
+SMTP_USER=resend
+SMTP_PASSWORD="re_tajny_klucz"
+export MAIL_FROM_ADDR='piterfy@prosinski.eu'
+MAIL_REPLY_TO=
+NAVIDROME_PASSWORD=nie-dla-poczty
+MSMTPRC=/config/msmtprc
+DISCOVER_MAIL_TO=ja@example.com
+"""
+
+    def test_reads_only_mail_settings_and_strips_quotes(self):
+        values = mail_send.read_env_file(write(self.ENV))
+        self.assertEqual(values["SMTP_HOST"], "smtp.resend.com")
+        self.assertEqual(values["SMTP_PASSWORD"], "re_tajny_klucz")
+        self.assertEqual(values["MAIL_FROM_ADDR"], "piterfy@prosinski.eu")
+        self.assertEqual(values["DISCOVER_MAIL_TO"], "ja@example.com")
+        self.assertNotIn("NAVIDROME_PASSWORD", values)
+        self.assertNotIn("MSMTPRC", values)          # ścieżka z kontenera nie pasuje do hosta
+        self.assertNotIn("MAIL_REPLY_TO", values)    # pusta wartość nie nadpisuje
+
+    def test_missing_file_is_empty(self):
+        self.assertEqual(mail_send.read_env_file("/nie/ma/.env"), {})
+
+    def test_cli_sends_through_env_file_instead_of_msmtprc(self):
+        server = mock.MagicMock()
+        server.__enter__.return_value = server
+        with mock.patch("smtplib.SMTP_SSL", return_value=server) as ssl_smtp, mock.patch("smtplib.SMTP") as plain:
+            env_file = write(self.ENV + "SMTP_TLS=on\nSMTP_TLS_STARTTLS=off\n")
+            code = mail_send.main(["--subject", "⚠️ Dysk", "--msmtprc", str(write(MSMTPRC)), "--env-file", str(env_file)],
+                                  io.StringIO("Zajętość 91%"), {})
+        self.assertEqual(code, 0)
+        plain.assert_not_called()
+        self.assertEqual(ssl_smtp.call_args[0][:2], ("smtp.resend.com", 465))
+        server.login.assert_called_once_with("resend", "re_tajny_klucz")
+        sent = server.send_message.call_args[0][0]
+        self.assertIn("piterfy@prosinski.eu", sent["From"])
+        self.assertEqual(sent["To"], "ja@example.com")
+
+    def test_process_environment_wins_over_env_file(self):
+        server = mock.MagicMock()
+        server.__enter__.return_value = server
+        with mock.patch("smtplib.SMTP", return_value=server) as plain:
+            code = mail_send.main(["--subject", "x", "--to", "a@b.pl", "--msmtprc", "/nie/ma", "--env-file", str(write(self.ENV))],
+                                  io.StringIO("t"), {"SMTP_HOST": "lokalny.example", "SMTP_PORT": "25"})
+        self.assertEqual(code, 0)
+        self.assertEqual(plain.call_args[0][:2], ("lokalny.example", 25))
