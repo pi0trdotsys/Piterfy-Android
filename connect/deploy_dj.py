@@ -11,7 +11,7 @@ import sys
 root = Path('/home/user/piterfy-stack')
 stage = root/'discover/connectserver'
 config = json.loads(subprocess.check_output(['docker','inspect','piterfy-discover']))[0]
-allowed = ('NAVIDROME_', 'SLSKD_', 'LASTFM_', 'SMTP_', 'TELEGRAM_', 'DISCOVER_MAIL_TO', 'MSMTPRC')
+allowed = ('NAVIDROME_', 'SLSKD_', 'LASTFM_', 'SMTP_', 'MAIL_', 'PITERFY_', 'TELEGRAM_', 'DISCOVER_MAIL_TO', 'MSMTPRC')
 env = [entry for entry in config['Config']['Env'] if entry.split('=',1)[0].startswith(allowed)]
 private = root/'.dj-runtime.env'
 private.touch(mode=0o600, exist_ok=True); os.chmod(private, 0o600)
