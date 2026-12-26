@@ -120,6 +120,39 @@ def send(subject, text, html, to, conf, env=None, timeout=30):
     return message
 
 
+ENV_FILE_PREFIXES = ("SMTP_", "MAIL_", "PITERFY_")
+ENV_FILE_KEYS = ("DISCOVER_MAIL_TO",)
+
+
+def read_env_file(path):
+    """Ustawienia poczty z pliku `.env` stosu (te same, których używają kontenery): tylko SMTP_*, MAIL_*, PITERFY_* i DISCOVER_MAIL_TO.
+
+    Plik nie jest wykonywany jak skrypt powłoki: czytamy linie `KLUCZ=wartość` (opcjonalnie `export `, wartość w cudzysłowach albo bez),
+    pomijamy komentarze i puste wartości. Brak pliku to pusty słownik. Dzięki temu skrypty na hoście (alert dysku) wysyłają tak samo
+    jak kontenery, np. przez Resend po `ops/set-smtp.sh`, zamiast przez stare konto z `~/.msmtprc`.
+    """
+    values = {}
+    path = Path(path) if path else None
+    if path is None or not path.is_file():
+        return values
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export "):].strip()
+        if not (key.startswith(ENV_FILE_PREFIXES) or key in ENV_FILE_KEYS):
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if value:
+            values[key] = value
+    return values
+
+
 # ── wiersz poleceń: `python3 mail_send.py --subject T [--level warn] [--label Dysk] < treść` (np. dla skryptów powłoki na hoście) ──
 
 def main(argv=None, stdin=None, env=None):
@@ -129,13 +162,18 @@ def main(argv=None, stdin=None, env=None):
 
     env = os.environ if env is None else env
     parser = argparse.ArgumentParser(description="Wyślij mail Piterfy (jednolity szablon) z treścią ze standardowego wejścia.")
-    parser.add_argument("--to", default=env.get("DISCOVER_MAIL_TO", ""))
+    parser.add_argument("--to", default=None)
     parser.add_argument("--subject", required=True)
     parser.add_argument("--level", default="info", choices=["ok", "info", "warn", "crit"])
     parser.add_argument("--label", default="Powiadomienie")
     parser.add_argument("--msmtprc", default=env.get("MSMTPRC") or str(Path.home() / ".msmtprc"))
+    parser.add_argument("--env-file", default=env.get("PITERFY_ENV_FILE") or None,
+                        help="plik .env stosu: SMTP_*, MAIL_*, PITERFY_* i DISCOVER_MAIL_TO z niego (zmienne środowiska mają pierwszeństwo)")
     parser.add_argument("--dry-run", action="store_true", help="tylko wypisz temat i długość, nic nie wysyłaj")
     args = parser.parse_args(argv)
+    if args.env_file:
+        env = {**read_env_file(args.env_file), **{k: v for k, v in env.items() if v}}
+    args.to = args.to or env.get("DISCOVER_MAIL_TO", "")
     body = (stdin if stdin is not None else sys.stdin).read()
     if not args.to:
         print("brak adresu: podaj --to albo ustaw DISCOVER_MAIL_TO", file=sys.stderr)
