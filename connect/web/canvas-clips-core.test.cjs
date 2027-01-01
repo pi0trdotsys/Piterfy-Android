@@ -33,7 +33,7 @@ test("dodatkowe języki: rozpoznanie i motywy", () => {
   assert.deepEqual(D.themesOf("die Welt", "de"), []);
 });
 test("fałszywi znajomi nie dają obrazu", () => {
-  for (const w of ["wrong", "impressed", "oczywiście", "zabawki", "tłumaczę", "partyzant", "żarcie", "drogie", "słony", "niebezpieczny", "blokada", "drogi", "I care", "season", "samo", "mistake", "Sunday", "różnica", "świeci", "wolno", "laser", "last", "lata", "single", "training", "started", "diet", "żarty", "szybko", "wodzu", "metropolia", "nice", "carry", "", null]) assert.deepEqual(t(w), [], String(w));
+  for (const w of ["wrong", "marzec", "sens", "impressed", "oczywiście", "zabawki", "tłumaczę", "partyzant", "żarcie", "drogie", "słony", "niebezpieczny", "blokada", "drogi", "I care", "season", "samo", "mistake", "Sunday", "różnica", "świeci", "wolno", "laser", "last", "lata", "single", "training", "started", "diet", "żarty", "szybko", "wodzu", "metropolia", "nice", "carry", "", null]) assert.deepEqual(t(w), [], String(w));
 });
 test("plan: ciągły, trzyma najkrótszy czas, powtarzalny", () => {
   const rows = L([10, "deszcz"], [12, "słońce"], [20, "słońce"], [30, "okno"], [50, ""], [70, "droga"]);

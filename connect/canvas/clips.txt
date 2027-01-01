@@ -1,4 +1,4 @@
-# Ujęcia Canvasu: nazwa | początek (s) | środek kadru w poziomie (0–1) | powiększenie | spowolnienie | nagranie na coverr.co
+# Ujęcia Canvasu: nazwa | początek (s) | środek kadru w poziomie (0–1) | powiększenie | spowolnienie | nagranie na coverr.co albo abstract.py (liczone wzorem)
 # Licencja Coverr pozwala używać i przerabiać, ale nie rozprowadzać samych plików: klipy nie trafiają do repozytorium.
 miasto 3 0.62 1 1 gloomy-city-at-night-6099
 okno 0.4 0.5 1 1 raindrops-on-the-window-7102
@@ -73,3 +73,17 @@ ulica-noc 7 0.5 1 1 asian-man-stands-in-the-street-at-night-5550
 wiadukt 11 0.45 1 1 train-going-through-a-tunnel-2526
 wydmy 4 0.55 1 1 pink-desert-190
 zapalka 2 0.57 1 1 lighting-a-match-4274
+wodospad-las 1 0.55 1 1 waterfall-in-a-rainforest-8763
+wodospad-tecza 0.2 0.28 1 1 waterfall-near-a-rainbow-9900
+jezioro-gory 3 0.35 1 1 mountains-in-lake-tekapo-new-zealand-5006
+serpentyna 10 0.55 1 1 curvy-mountain-road-9336
+fale-dron 1 0.62 1 1 drone-footage-of-waves-at-a-beach-5600
+basen 2 0.33 1 1 slow-motion-waterfall-7808
+porsche 7.5 0.5 1 1 parking-a-white-porsche-5544
+auto-reflektory 5 0.45 1 1 nissan-300zx-headlights-open-up-9414
+auto-wnetrze 7 0.5 1 1 rotating-shot-of-a-retro-car-9006
+abstrakcja-neon 0 0.5 1 1 abstract.py
+abstrakcja-zloto 0 0.5 1 1 abstract.py
+abstrakcja-tunel 0 0.5 1 1 abstract.py
+abstrakcja-zorza 0 0.5 1 1 abstract.py
+abstrakcja-tusz 0 0.5 1 1 abstract.py

@@ -14,7 +14,13 @@
    "miasto-noc",
    "surf",
    "mgla",
-   "droga-gory"
+   "droga-gory",
+   "wodospad-las",
+   "jezioro-gory",
+   "serpentyna",
+   "abstrakcja-zloto",
+   "abstrakcja-zorza",
+   "abstrakcja-tusz"
   ]
  },
  "langs": {
@@ -306,7 +312,8 @@
    "clips": [
     "samolot-skrzydlo",
     "samolot",
-    "ptak"
+    "ptak",
+    "fale-dron"
    ]
   },
   "ptak": {
@@ -600,7 +607,8 @@
     "okno",
     "parasol",
     "kwiat-deszcz",
-    "neon-wnetrze"
+    "neon-wnetrze",
+    "wodospad-tecza"
    ]
   },
   "okno": {
@@ -950,7 +958,10 @@
     "turkus",
     "blask",
     "surf",
-    "burza"
+    "burza",
+    "wodospad-las",
+    "jezioro-gory",
+    "fale-dron"
    ]
   },
   "slonce": {
@@ -1128,7 +1139,8 @@
     "chmury-burza",
     "niebo-czas",
     "mgla",
-    "samolot-skrzydlo"
+    "samolot-skrzydlo",
+    "serpentyna"
    ]
   },
   "niebo": {
@@ -1212,7 +1224,9 @@
     "niebo-czas",
     "palmy",
     "ptak",
-    "zachod"
+    "zachod",
+    "jezioro-gory",
+    "abstrakcja-zorza"
    ]
   },
   "gwiazdy": {
@@ -1300,7 +1314,8 @@
    "clips": [
     "iskry",
     "bokeh",
-    "blask"
+    "blask",
+    "abstrakcja-zorza"
    ]
   },
   "noc": {
@@ -1439,7 +1454,9 @@
     "neon-bok",
     "miasto-noc",
     "bokeh",
-    "drzewo-mgla"
+    "drzewo-mgla",
+    "auto-reflektory",
+    "abstrakcja-zorza"
    ]
   },
   "swiatlo": {
@@ -1538,7 +1555,9 @@
     "neon-bok",
     "miasto-noc",
     "blask",
-    "swiece"
+    "swiece",
+    "auto-reflektory",
+    "abstrakcja-tunel"
    ]
   },
   "miasto": {
@@ -1918,7 +1937,11 @@
     "auto-zachod",
     "neon-auto",
     "droga",
-    "droga-gory"
+    "droga-gory",
+    "serpentyna",
+    "porsche",
+    "auto-reflektory",
+    "auto-wnetrze"
    ]
   },
   "bieg": {
@@ -2043,7 +2066,8 @@
     "bieg",
     "para-bieg",
     "taniec-ulica",
-    "metro-pedzi"
+    "metro-pedzi",
+    "abstrakcja-tunel"
    ]
   },
   "taniec": {
@@ -2133,7 +2157,8 @@
     "taniec-twarz",
     "taniec-pole",
     "taniec-slonce",
-    "taniec-ulica"
+    "taniec-ulica",
+    "abstrakcja-neon"
    ]
   },
   "koncert": {
@@ -2244,7 +2269,10 @@
    "clips": [
     "koncert",
     "tlum",
-    "taniec-graffiti"
+    "taniec-graffiti",
+    "basen",
+    "abstrakcja-neon",
+    "abstrakcja-tunel"
    ]
   },
   "muzyka": {
@@ -2384,7 +2412,9 @@
    "clips": [
     "gitara",
     "pianino",
-    "koncert"
+    "koncert",
+    "abstrakcja-neon",
+    "abstrakcja-tusz"
    ]
   },
   "milosc": {
@@ -2914,7 +2944,8 @@
     "iskry",
     "ognisko",
     "zapalka",
-    "czaszka-ogien"
+    "czaszka-ogien",
+    "abstrakcja-neon"
    ]
   },
   "swieca": {
@@ -3243,7 +3274,8 @@
     "czaszka",
     "kwiat",
     "czaszka-ogien",
-    "czaszka-kwiat"
+    "czaszka-kwiat",
+    "abstrakcja-tusz"
    ]
   },
   "gory": {
@@ -3331,7 +3363,9 @@
    "clips": [
     "szczyty",
     "gory",
-    "wiadukt"
+    "wiadukt",
+    "jezioro-gory",
+    "serpentyna"
    ]
   },
   "pustynia": {
@@ -3534,7 +3568,8 @@
    "clips": [
     "droga-snieg",
     "snieg",
-    "szczyty"
+    "szczyty",
+    "abstrakcja-zorza"
    ]
   },
   "wolnosc": {
@@ -3642,7 +3677,10 @@
     "konie",
     "latawiec",
     "motocykle",
-    "ptak"
+    "ptak",
+    "wodospad-tecza",
+    "serpentyna",
+    "fale-dron"
    ]
   },
   "las": {
@@ -3743,7 +3781,9 @@
    "clips": [
     "slonce",
     "drzewo-mgla",
-    "mgla"
+    "mgla",
+    "wodospad-las",
+    "wodospad-tecza"
    ]
   },
   "lato": {
@@ -3843,7 +3883,9 @@
    "clips": [
     "palmy",
     "turkus",
-    "surf"
+    "surf",
+    "jezioro-gory",
+    "basen"
    ]
   },
   "tesknota": {
@@ -3969,7 +4011,259 @@
     "lustro",
     "okno",
     "pustynia",
-    "rudowlosa"
+    "rudowlosa",
+    "wodospad-las",
+    "abstrakcja-tusz"
+   ]
+  },
+  "sen": {
+   "name": "Sny i marzenia",
+   "en": "Dreams",
+   "stems": [
+    "marze",
+    "marzy",
+    "śnił",
+    "śnię",
+    "śnią",
+    "dream",
+    "imagin"
+   ],
+   "not": [
+    "marzec"
+   ],
+   "words": [
+    "sen",
+    "snu",
+    "snem",
+    "sny",
+    "snach",
+    "snów",
+    "śni",
+    "śnisz",
+    "magic",
+    "trip",
+    "high"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "sueñ",
+      "soñ"
+     ],
+     "words": [
+      "magia"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "rêv"
+     ],
+     "words": [
+      "songe",
+      "magie"
+     ]
+    },
+    "de": {
+     "stems": [
+      "traum",
+      "träum"
+     ],
+     "words": [
+      "magie"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "sonh"
+     ],
+     "words": [
+      "magia"
+     ]
+    },
+    "it": {
+     "stems": [
+      "sogn"
+     ],
+     "words": [
+      "magia"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "мечт"
+     ],
+     "words": [
+      "сон",
+      "сны",
+      "сне",
+      "снах",
+      "снится",
+      "магия"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "夢",
+      "幻"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "꿈"
+     ]
+    }
+   },
+   "clips": [
+    "abstrakcja-neon",
+    "abstrakcja-zloto",
+    "abstrakcja-tunel",
+    "abstrakcja-zorza",
+    "abstrakcja-tusz"
+   ]
+  },
+  "pieniadze": {
+   "name": "Pieniądze i luksus",
+   "en": "Money and luxury",
+   "stems": [
+    "pienią",
+    "pienięd",
+    "bogat",
+    "bogact",
+    "złot",
+    "milion",
+    "luksus",
+    "diament",
+    "money",
+    "millionaire",
+    "diamond",
+    "luxur"
+   ],
+   "words": [
+    "kasa",
+    "kasę",
+    "kasy",
+    "forsa",
+    "hajs",
+    "hajsu",
+    "hajsem",
+    "szmal",
+    "cash",
+    "rich",
+    "gold",
+    "golden",
+    "dollar",
+    "dollars",
+    "bling"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "diner",
+      "millon",
+      "diamant",
+      "lujo"
+     ],
+     "words": [
+      "oro",
+      "plata",
+      "rico",
+      "rica",
+      "billete",
+      "billetes"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "diamant",
+      "million",
+      "luxe"
+     ],
+     "words": [
+      "argent",
+      "thune",
+      "thunes",
+      "riche",
+      "or",
+      "fric"
+     ]
+    },
+    "de": {
+     "stems": [
+      "geld",
+      "diamant",
+      "million",
+      "luxus"
+     ],
+     "words": [
+      "gold",
+      "reich"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "dinheir",
+      "diamant",
+      "milion",
+      "luxo"
+     ],
+     "words": [
+      "ouro",
+      "rico",
+      "rica",
+      "grana"
+     ]
+    },
+    "it": {
+     "stems": [
+      "diamant",
+      "milion",
+      "lusso"
+     ],
+     "words": [
+      "soldi",
+      "oro",
+      "ricco",
+      "ricca",
+      "denaro"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "деньг",
+      "бриллиант",
+      "миллион",
+      "золот"
+     ],
+     "words": [
+      "бабки",
+      "богат"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "お金",
+      "ダイヤ",
+      "黄金"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "다이아",
+      "황금"
+     ],
+     "words": [
+      "돈",
+      "돈을",
+      "돈이"
+     ]
+    }
+   },
+   "clips": [
+    "basen",
+    "porsche",
+    "auto-reflektory",
+    "auto-wnetrze",
+    "abstrakcja-zloto"
    ]
   }
  },
@@ -4338,6 +4632,76 @@
    "n": "zapałka",
    "en": "match",
    "f": "zapalka.88fd4c38"
+  },
+  "wodospad-las": {
+   "n": "wodospad w dżungli",
+   "en": "jungle waterfall",
+   "f": "wodospad-las.df11a9f0"
+  },
+  "wodospad-tecza": {
+   "n": "wodospad i tęcza",
+   "en": "waterfall and rainbow",
+   "f": "wodospad-tecza.e5ec74ed"
+  },
+  "jezioro-gory": {
+   "n": "turkusowe jezioro",
+   "en": "turquoise lake",
+   "f": "jezioro-gory.912fe425"
+  },
+  "serpentyna": {
+   "n": "droga nad chmurami",
+   "en": "road above the clouds",
+   "f": "serpentyna.18da2b85"
+  },
+  "fale-dron": {
+   "n": "wybrzeże z lotu ptaka",
+   "en": "coast from above",
+   "f": "fale-dron.4f8c2f28"
+  },
+  "basen": {
+   "n": "willa z basenem",
+   "en": "villa with a pool",
+   "f": "basen.853f43e2"
+  },
+  "porsche": {
+   "n": "białe Porsche",
+   "en": "white Porsche",
+   "f": "porsche.41a4d464"
+  },
+  "auto-reflektory": {
+   "n": "auto w neonach",
+   "en": "car in neon light",
+   "f": "auto-reflektory.dafc5e6c"
+  },
+  "auto-wnetrze": {
+   "n": "czerwone wnętrze auta",
+   "en": "red car interior",
+   "f": "auto-wnetrze.f6b8f494"
+  },
+  "abstrakcja-neon": {
+   "n": "neonowa ciecz",
+   "en": "neon liquid",
+   "f": "abstrakcja-neon.4b5f246d"
+  },
+  "abstrakcja-zloto": {
+   "n": "płynne złoto",
+   "en": "liquid gold",
+   "f": "abstrakcja-zloto.63c46779"
+  },
+  "abstrakcja-tunel": {
+   "n": "świetlny tunel",
+   "en": "light tunnel",
+   "f": "abstrakcja-tunel.1d16b6f2"
+  },
+  "abstrakcja-zorza": {
+   "n": "zorza",
+   "en": "aurora",
+   "f": "abstrakcja-zorza.62ca7c58"
+  },
+  "abstrakcja-tusz": {
+   "n": "tusz w wodzie",
+   "en": "ink in water",
+   "f": "abstrakcja-tusz.1b36162c"
   }
  }
 }
