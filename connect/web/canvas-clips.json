@@ -690,7 +690,8 @@
    "clips": [
     "okno",
     "pociag",
-    "neon-papieros"
+    "neon-papieros",
+    "firana"
    ]
   },
   "burza": {
@@ -1073,7 +1074,8 @@
     "zachod",
     "surf",
     "para-laka",
-    "mikrofon-slonce"
+    "mikrofon-slonce",
+    "wlosy-zachod"
    ]
   },
   "chmury": {
@@ -1463,7 +1465,8 @@
     "nissan-fiolet",
     "auto-drzwi",
     "miasto-wiezowce",
-    "parking-noc"
+    "parking-noc",
+    "oczy-blekit"
    ]
   },
   "swiatlo": {
@@ -1566,7 +1569,8 @@
     "auto-reflektory",
     "abstrakcja-tunel",
     "koncert-fiolet",
-    "twarz-neon"
+    "twarz-neon",
+    "usmiech-lampa"
    ]
   },
   "miasto": {
@@ -2292,7 +2296,8 @@
     "dredy-szampan",
     "barber",
     "neon-zebra",
-    "koncert-fiolet"
+    "koncert-fiolet",
+    "portret-garderoba"
    ]
   },
   "muzyka": {
@@ -2596,7 +2601,11 @@
     "para-laka",
     "przytulenie",
     "para-bieg",
-    "kwiat-deszcz"
+    "kwiat-deszcz",
+    "portret-garderoba",
+    "usmiech-lampa",
+    "usmiech-blekit",
+    "szminka"
    ]
   },
   "twarz": {
@@ -2731,7 +2740,12 @@
     "dredy-lustro",
     "neon-szelki",
     "dredy-okulary",
-    "twarz-neon"
+    "twarz-neon",
+    "oczy-blekit",
+    "portret-garderoba",
+    "usmiech-lampa",
+    "usmiech-blekit",
+    "szminka"
    ]
   },
   "kwiat": {
@@ -3709,7 +3723,8 @@
     "wodospad-tecza",
     "serpentyna",
     "fale-dron",
-    "auto-czerwone"
+    "auto-czerwone",
+    "wlosy-zachod"
    ]
   },
   "las": {
@@ -3914,7 +3929,8 @@
     "turkus",
     "surf",
     "jezioro-gory",
-    "basen"
+    "basen",
+    "usmiech-blekit"
    ]
   },
   "tesknota": {
@@ -4043,7 +4059,9 @@
     "rudowlosa",
     "wodospad-las",
     "abstrakcja-tusz",
-    "parking-noc"
+    "parking-noc",
+    "wlosy-zachod",
+    "firana"
    ]
   },
   "sen": {
@@ -4149,7 +4167,9 @@
     "abstrakcja-tunel",
     "abstrakcja-zorza",
     "abstrakcja-tusz",
-    "twarz-neon"
+    "twarz-neon",
+    "oczy-blekit",
+    "firana"
    ]
   },
   "pieniadze": {
@@ -4933,6 +4953,41 @@
    "n": "samotnie na parkingu",
    "en": "alone in a parking lot",
    "f": "parking-noc.35dfb7c3"
+  },
+  "oczy-blekit": {
+   "n": "oczy w błękicie",
+   "en": "eyes in blue light",
+   "f": "oczy-blekit.30b68dad"
+  },
+  "portret-garderoba": {
+   "n": "uśmiech w garderobie",
+   "en": "smile in the dressing room",
+   "f": "portret-garderoba.5980d47f"
+  },
+  "usmiech-lampa": {
+   "n": "uśmiech przy lampie",
+   "en": "smile by the ring light",
+   "f": "usmiech-lampa.54493c08"
+  },
+  "usmiech-blekit": {
+   "n": "uśmiech i loki",
+   "en": "smile and curls",
+   "f": "usmiech-blekit.b5098d06"
+  },
+  "wlosy-zachod": {
+   "n": "włosy o zachodzie",
+   "en": "hair at sunset",
+   "f": "wlosy-zachod.bff0c6cc"
+  },
+  "firana": {
+   "n": "za firaną",
+   "en": "behind the curtain",
+   "f": "firana.72fcc0dd"
+  },
+  "szminka": {
+   "n": "różowa szminka",
+   "en": "pink lipstick",
+   "f": "szminka.a29238ce"
   }
  }
 }
