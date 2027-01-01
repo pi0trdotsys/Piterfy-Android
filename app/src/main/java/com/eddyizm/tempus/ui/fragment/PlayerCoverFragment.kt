@@ -11,10 +11,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -26,6 +29,7 @@ import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerCoverBinding
+import com.eddyizm.tempus.glide.CustomGlideRequest
 import com.eddyizm.tempus.model.Download
 import com.eddyizm.tempus.service.MediaManager
 import com.eddyizm.tempus.lan.LanRemoteSession
@@ -58,6 +62,7 @@ class PlayerCoverFragment : Fragment() {
     private var queueItems by mutableStateOf<List<Child>>(emptyList())
     private var localQueue: List<Child> = emptyList()
     private var currentPlayingIndex by mutableIntStateOf(0)
+    private var filmMode by mutableStateOf(false)
     private var isRadioStation by mutableStateOf(false)
     private var radioStationArtworkUri by mutableStateOf<Uri?>(null)
     private var radioStationCoverArtId by mutableStateOf<String?>(null)
@@ -71,35 +76,38 @@ class PlayerCoverFragment : Fragment() {
         binding.nowPlayingArtworkPager.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                NowPlayingArtworkPager(
-                    queue = queueItems,
-                    currentIndex = currentPlayingIndex,
-                    isRadio = isRadioStation,
-                    radioArtworkUri = radioStationArtworkUri,
-                    radioCoverArtId = radioStationCoverArtId,
-                    onPageSelected = pageSelected@ { page ->
-                        if (page in queueItems.indices) {
-                            if (LanRemoteSession.isActive()) {
-                                if (LanRemoteSession.queueIsCurrent()) LanRemoteSession.routeEdit("select", page, page)
-                                return@pageSelected
-                            }
-                            currentPlayingIndex = page
-                            val browser = mediaBrowser
-                            if (browser != null && browser.mediaItemCount > 0 && page in 0 until browser.mediaItemCount) {
-                                browser.seekToDefaultPosition(page)
-                                browser.play()
-                            } else {
-                                mediaBrowserListenableFuture?.let { future ->
-                                    MediaManager.startQueue(future, queueItems, page)
+                // filmowy Canvas: okładka jest niewidoczna, ale gesty na niej działają (alfę samego widoku zmienia lot okładki)
+                Box(Modifier.alpha(if (filmMode) 0f else 1f)) {
+                    NowPlayingArtworkPager(
+                        queue = queueItems,
+                        currentIndex = currentPlayingIndex,
+                        isRadio = isRadioStation,
+                        radioArtworkUri = radioStationArtworkUri,
+                        radioCoverArtId = radioStationCoverArtId,
+                        onPageSelected = pageSelected@ { page ->
+                            if (page in queueItems.indices) {
+                                if (LanRemoteSession.isActive()) {
+                                    if (LanRemoteSession.queueIsCurrent()) LanRemoteSession.routeEdit("select", page, page)
+                                    return@pageSelected
+                                }
+                                currentPlayingIndex = page
+                                val browser = mediaBrowser
+                                if (browser != null && browser.mediaItemCount > 0 && page in 0 until browser.mediaItemCount) {
+                                    browser.seekToDefaultPosition(page)
+                                    browser.play()
+                                } else {
+                                    mediaBrowserListenableFuture?.let { future ->
+                                        MediaManager.startQueue(future, queueItems, page)
+                                    }
                                 }
                             }
-                        }
-                    },
-                    onCoverClick = {
-                        toggleOverlayVisibility(true)
-                    },
-                    onDoubleTapSeek = { zone -> seekBy(zone) }
-                )
+                        },
+                        onCoverClick = {
+                            toggleOverlayVisibility(true)
+                        },
+                        onDoubleTapSeek = { zone -> seekBy(zone) }
+                    )
+                }
             }
         }
 
@@ -125,6 +133,7 @@ class PlayerCoverFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         handler.removeCallbacksAndMessages(null)
+        filmCoverId = null
         bind = null
     }
 
@@ -141,6 +150,7 @@ class PlayerCoverFragment : Fragment() {
                 mediaBrowser?.let { updatePlaybackState(it.mediaMetadata, it.currentMediaItemIndex) }
             }
         }
+        playerBottomSheetViewModel.getCanvasFilm().observe(viewLifecycleOwner) { showFilmCover() }
         playerBottomSheetViewModel.getLiveMedia().observe(viewLifecycleOwner) { song ->
             if (!LanRemoteSession.isActive() && song != null && queueItems.isNotEmpty()) {
                 val idx = queueItems.indexOfFirst { it.id == song.id }
@@ -149,6 +159,21 @@ class PlayerCoverFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private var filmCoverId: String? = null
+
+    /** Filmowy Canvas: duża okładka znika (gesty na niej działają dalej), a jej mała wersja staje nad tytułem. */
+    private fun showFilmCover() {
+        val binding = bind ?: return
+        val film = playerBottomSheetViewModel.getCanvasFilm().value == true
+        filmMode = film
+        binding.nowPlayingFilmCover.visibility = if (film) View.VISIBLE else View.GONE
+        if (!film) return
+        val cover = mediaBrowser?.mediaMetadata?.extras?.getString("coverArtId")
+        if (cover == filmCoverId && binding.nowPlayingFilmCover.drawable != null) return
+        filmCoverId = cover
+        CustomGlideRequest.Builder.from(requireContext(), cover, CustomGlideRequest.ResourceType.Song).build().into(binding.nowPlayingFilmCover)
     }
 
     private fun initTapButtonHideTransition() {
@@ -303,6 +328,7 @@ class PlayerCoverFragment : Fragment() {
     }
 
     private fun updatePlaybackState(mediaMetadata: MediaMetadata, itemIndex: Int) {
+        showFilmCover()
         if (LanRemoteSession.isActive()) return
         val extras = mediaMetadata.extras
         val isRadio = extras != null && Constants.MEDIA_TYPE_RADIO == extras.getString("type")

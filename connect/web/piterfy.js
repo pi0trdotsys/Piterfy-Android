@@ -1983,7 +1983,9 @@
   const version = Math.floor(Date.now()/6e5);
   const core = document.createElement('script');
   core.src = '/piterfy-ui/lyrics-core.js?v=' + version;
-  core.onload = () => { const ui = document.createElement('script'); ui.src = '/piterfy-ui/lyrics.js?v=' + version; document.head.appendChild(ui); };
+  core.onload = () => ['lyrics-source.js', 'lyrics.js'].forEach((name) => {   // źródło tekstu służy też Canvasowi; async=false pilnuje kolejności
+    const ui = document.createElement('script'); ui.async = false; ui.src = '/piterfy-ui/' + name + '?v=' + version; document.head.appendChild(ui);
+  });
   document.head.appendChild(core);
 })();
 
@@ -2110,7 +2112,9 @@
   const v = "?v=" + (m ? m[1] : "1");
   const core = document.createElement('script');
   core.src = '/piterfy-ui/canvas-core.js' + v;
-  core.onload = () => { const ui = document.createElement('script'); ui.src = '/piterfy-ui/canvas.js' + v; document.head.appendChild(ui); };
+  core.onload = () => ['canvas-clips-core.js', 'canvas.js'].forEach((name) => {   // bez canvas-clips-core.js zostaje sama animacja
+    const ui = document.createElement('script'); ui.async = false; ui.src = '/piterfy-ui/' + name + v; document.head.appendChild(ui);
+  });
   document.head.appendChild(core);
 })();
 // piterfy-canvas-loader-end

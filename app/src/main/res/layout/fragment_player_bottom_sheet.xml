@@ -10,6 +10,14 @@
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
+    <!-- Piterfy: filmowy Canvas — krótkie klipy dobrane do tekstu utworu (nad animacją, pod przyciemnieniem) -->
+    <com.eddyizm.tempus.ui.components.PiterfyCanvasVideoView
+        android:id="@+id/player_canvas_video"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="noHideDescendants"
+        android:visibility="gone" />
+
     <!-- Piterfy: Liquid Glass — rozmyta okładka jako tło pełnego odtwarzacza (widoczna tylko przy włączonym szkle, gdy nie ma Canvasa) -->
     <ImageView
         android:id="@+id/player_glass_backdrop"

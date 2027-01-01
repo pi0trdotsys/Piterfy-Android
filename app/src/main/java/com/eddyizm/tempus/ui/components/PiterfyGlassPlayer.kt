@@ -105,6 +105,10 @@ object PiterfyGlassPlayer {
         }
     }
 
+    /** Filmowy Canvas zmienił ujęcie albo zniknął: rozmycie karty trzeba nagrać od nowa. */
+    @JvmStatic
+    fun backdropChanged() { current?.get()?.coverChanged() }
+
     /** Ładuje okładkę do tła; na Androidzie poniżej 12 w bardzo małej rozdzielczości (rozciągnięta wygląda jak rozmycie). */
     @JvmStatic
     fun loadBackdrop(image: ImageView, model: Any?) {
@@ -332,6 +336,8 @@ object PiterfyGlassPlayer {
         /** Źródło rozmycia karty: animowany Canvas, gdy jest widoczny, w przeciwnym razie rozmyta okładka (statyczna, więc z pamięcią podręczną). */
         private fun blurSource(): View? {
             sourceOverride?.let { card.blurStatic = true; return it }
+            val film = root.rootView.findViewById<View>(R.id.player_canvas_video)
+            if (film != null && film.visibility == View.VISIBLE) { card.blurStatic = true; return film.findViewById(R.id.player_canvas_poster) }   // plakat ujęcia: rozmywamy raz na klip
             val canvas = root.rootView.findViewById<View>(R.id.player_canvas_view)
             if (canvas != null && canvas.visibility == View.VISIBLE) { card.blurStatic = false; return canvas }
             val image = backdropImage()

@@ -29,3 +29,5 @@ app/degoogled/
 *.p12
 *.keystore
 *.jks
+# klipy Canvasu (licencja: bez rozprowadzania plików)
+/connect/canvas/out/

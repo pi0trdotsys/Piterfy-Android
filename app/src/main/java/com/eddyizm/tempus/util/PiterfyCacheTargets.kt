@@ -23,6 +23,9 @@ object PiterfyCacheTargets {
     const val GLIDE_DIR = "cache"
     const val VOICE_DIR = "piterfy-dj-voice"
 
+    /** Klipy filmowego Canvasu ([PiterfyCanvasClips]). */
+    const val CANVAS_DIR = "canvas-clips"
+
     private const val TRANSCRIPT_MAX_AGE_DAYS = 90L
     private const val TRANSCRIPT_MAX_MB = 30L
     private const val VOICE_MAX_MB = 30L
@@ -56,6 +59,7 @@ object PiterfyCacheTargets {
             Target(File(cache, VOICE_DIR), Policy(maxAgeMs = DAY, maxBytes = VOICE_MAX_MB * MB, keepNewerMs = 2 * MINUTE)),
             Target(cache, Policy(maxAgeMs = HOUR, keepNewerMs = HOUR)) { it.name.startsWith("dj-") && it.name.endsWith(".wav") },
             Target(File(cache, "wrapped"), Policy(maxAgeMs = WRAPPED_MAX_AGE_DAYS * DAY, keepNewerMs = HOUR)),
+            Target(File(cache, CANVAS_DIR), Policy(maxBytes = PiterfyCanvasStore.LIMIT, keepNewerMs = HOUR)),
             Target(File(cache, "updates"), Policy(maxAgeMs = UPDATES_MAX_AGE_DAYS * DAY, keepNewerMs = DAY)),
         )
     }

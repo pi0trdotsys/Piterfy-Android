@@ -87,6 +87,9 @@ jobs:
           node --check connect/web/boot.js
           node --check connect/web/canvas-core.js
           node --check connect/web/canvas.js
+          node --check connect/web/canvas-clips-core.js
+          node --check connect/web/lyrics-source.js
+          node --test connect/web/canvas-clips-core.test.cjs connect/web/lyrics-source.test.cjs
           node --check connect/web/glass-core.js
           node --check connect/web/glass.js
           node --check connect/web/morph.js

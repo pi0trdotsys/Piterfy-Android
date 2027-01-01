@@ -28,6 +28,14 @@ http://{$PITERFY_HOST:localhost} {
 		header Cache-Control "no-cache"
 		file_server
 	}
+	# Klipy filmowego Canvasu: skrót treści w nazwie, więc przeglądarka trzyma je bez terminu; private, żeby Cloudflare nie buforował wideo.
+	# Nagłówek tylko dla istniejących plików: brak pliku nie może zostać zapamiętany na rok.
+	handle_path /piterfy-ui/klipy/* {
+		root * /srv/piterfy-ui/klipy
+		@clip file
+		header @clip Cache-Control "private, max-age=31536000, immutable"
+		file_server
+	}
 	handle_path /piterfy-ui/* {
 		root * /srv/piterfy-ui
 		header Cache-Control "no-cache"

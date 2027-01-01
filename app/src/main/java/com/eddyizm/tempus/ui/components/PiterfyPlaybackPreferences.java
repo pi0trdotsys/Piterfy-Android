@@ -11,6 +11,9 @@ public final class PiterfyPlaybackPreferences {
     public static final String CANVAS_KEY="canvas_enabled";
     /** Canvas (animowane tlo pelnego odtwarzacza) jest domyslnie wlaczony. */
     public static boolean isCanvasEnabled(Context context){return context.getSharedPreferences(FILE,0).getBoolean(CANVAS_KEY,true);}
+    /** Filmy zamiast animacji; domyslnie wylaczone, bo zuzywaja wiecej baterii i danych. */
+    public static final String CANVAS_FILM_KEY="canvas_film";
+    public static boolean isCanvasFilm(Context context){return isCanvasEnabled(context)&&context.getSharedPreferences(FILE,0).getBoolean(CANVAS_FILM_KEY,false);}
     public static void install(PreferenceScreen screen) {
         Context context=screen.getContext();
         var prefs=context.getSharedPreferences("piterfy_playback",0);
@@ -26,7 +29,11 @@ public final class PiterfyPlaybackPreferences {
         SwitchPreference wave=new SwitchPreference(context);wave.setTitle(com.eddyizm.tempus.R.string.piterfy_dj_wave_title);wave.setSummary(com.eddyizm.tempus.R.string.piterfy_dj_wave_summary);wave.setPersistent(false);wave.setChecked(prefs.getBoolean("dj_energy_wave",false));wave.setEnabled(energy.isChecked());category.addPreference(wave);
         energy.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean("dj_energy_enabled",(Boolean)value).apply();wave.setEnabled((Boolean)value);return true;});
         wave.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean("dj_energy_wave",(Boolean)value).apply();return true;});
-        SwitchPreference canvas=new SwitchPreference(context);canvas.setTitle(com.eddyizm.tempus.R.string.settings_canvas_title);canvas.setSummary(com.eddyizm.tempus.R.string.settings_canvas_summary);canvas.setPersistent(false);canvas.setChecked(isCanvasEnabled(context));canvas.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(CANVAS_KEY,(Boolean)value).apply();return true;});category.addPreference(canvas);
+        androidx.preference.ListPreference canvas=new androidx.preference.ListPreference(context);canvas.setKey("piterfy_canvas_mode");canvas.setPersistent(false);canvas.setTitle(R.string.settings_canvas_title);canvas.setDialogTitle(R.string.settings_canvas_title);
+        canvas.setEntries(new CharSequence[]{context.getString(R.string.canvas_mode_film),context.getString(R.string.canvas_mode_animation),context.getString(R.string.canvas_mode_off)});canvas.setEntryValues(new CharSequence[]{"film","animation","off"});
+        canvas.setValue(isCanvasFilm(context)?"film":isCanvasEnabled(context)?"animation":"off");
+        canvas.setSummaryProvider(p->"film".equals(canvas.getValue())?context.getString(R.string.canvas_film_note,canvas.getEntry()):canvas.getEntry());
+        canvas.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(CANVAS_KEY,!"off".equals(value)).putBoolean(CANVAS_FILM_KEY,"film".equals(value)).apply();return true;});category.addPreference(canvas);
         // Start i praca bez serwera (wszystkie domyslnie wlaczone): belka stanu, przeskok na pobrane, przygotowanie nastepnych utworow, szkielety
         SwitchPreference banner=new SwitchPreference(context);banner.setTitle(com.eddyizm.tempus.R.string.piterfy_conn_banner_title);banner.setSummary(com.eddyizm.tempus.R.string.piterfy_conn_banner_summary);banner.setPersistent(false);banner.setChecked(prefs.getBoolean(com.eddyizm.tempus.util.PiterfyConnectionPrefs.BANNER,true));category.addPreference(banner);
         banner.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(com.eddyizm.tempus.util.PiterfyConnectionPrefs.BANNER,(Boolean)value).apply();com.eddyizm.tempus.util.PiterfyConnectionMonitor.refreshBanner();return true;});

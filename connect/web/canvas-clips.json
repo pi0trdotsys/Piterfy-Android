@@ -1,0 +1,4343 @@
+{
+ "v": 1,
+ "calm": {
+  "name": "Spokojne",
+  "en": "Calm",
+  "clips": [
+   "zachod",
+   "blask",
+   "bokeh",
+   "wydmy",
+   "palmy",
+   "niebo-czas",
+   "turkus",
+   "miasto-noc",
+   "surf",
+   "mgla",
+   "droga-gory"
+  ]
+ },
+ "langs": {
+  "ja": {
+   "chars": [
+    "ぁ",
+    "ヿ"
+   ],
+   "anywhere": true
+  },
+  "ko": {
+   "chars": [
+    "가",
+    "힣"
+   ]
+  },
+  "ru": {
+   "chars": [
+    "Ѐ",
+    "ӿ"
+   ]
+  },
+  "es": {
+   "detect": [
+    "que",
+    "el",
+    "los",
+    "una",
+    "con",
+    "pero",
+    "del",
+    "y",
+    "en",
+    "por",
+    "cuando",
+    "está",
+    "eres",
+    "más",
+    "muy",
+    "yo",
+    "porque"
+   ],
+   "skip": [
+    "las",
+    "sea",
+    "niebla",
+    "noción",
+    "nociones",
+    "sama"
+   ]
+  },
+  "pt": {
+   "detect": [
+    "que",
+    "não",
+    "você",
+    "uma",
+    "eu",
+    "meu",
+    "com",
+    "mais",
+    "é",
+    "em",
+    "minha",
+    "quando",
+    "isso",
+    "um",
+    "por"
+   ],
+   "skip": [
+    "fala",
+    "fale",
+    "sea",
+    "las"
+   ]
+  },
+  "fr": {
+   "detect": [
+    "je",
+    "les",
+    "des",
+    "est",
+    "pas",
+    "une",
+    "dans",
+    "c'est",
+    "j'ai",
+    "qui",
+    "pour",
+    "suis",
+    "mais",
+    "nous",
+    "vous",
+    "avec",
+    "elle",
+    "et",
+    "que"
+   ],
+   "skip": [
+    "car",
+    "train",
+    "ride",
+    "las",
+    "raid"
+   ]
+  },
+  "de": {
+   "detect": [
+    "ich",
+    "und",
+    "nicht",
+    "das",
+    "ist",
+    "ein",
+    "wir",
+    "mir",
+    "dich",
+    "du",
+    "auf",
+    "wenn",
+    "es",
+    "auch",
+    "sind",
+    "den",
+    "der"
+   ],
+   "skip": [
+    "die",
+    "noch",
+    "nochmal",
+    "nochmals",
+    "mist",
+    "las"
+   ]
+  },
+  "it": {
+   "detect": [
+    "che",
+    "non",
+    "di",
+    "il",
+    "per",
+    "sono",
+    "una",
+    "con",
+    "questo",
+    "più",
+    "della",
+    "è",
+    "io",
+    "gli",
+    "anche",
+    "nel"
+   ],
+   "skip": [
+    "las"
+   ]
+  }
+ },
+ "themes": {
+  "samolot": {
+   "name": "Lot",
+   "en": "Flight",
+   "stems": [
+    "pilot",
+    "samolot",
+    "lotnisk",
+    "skrzyd",
+    "przestrze",
+    "airplane",
+    "flying",
+    "wings"
+   ],
+   "words": [
+    "plane",
+    "planes"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "avion",
+      "avión",
+      "aeropuert"
+     ],
+     "words": [
+      "volar",
+      "vuelo",
+      "vuela",
+      "vuelas",
+      "vuelan",
+      "volando",
+      "volamos",
+      "alas",
+      "ala"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "avion",
+      "aéroport",
+      "envol"
+     ],
+     "words": [
+      "vol",
+      "voler",
+      "vole",
+      "volent",
+      "aile",
+      "ailes"
+     ]
+    },
+    "de": {
+     "stems": [
+      "flugzeug",
+      "flughafen",
+      "flügel"
+     ],
+     "words": [
+      "fliegen",
+      "fliege",
+      "fliegt",
+      "flieg",
+      "fliegst"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "avião",
+      "aeroporto"
+     ],
+     "words": [
+      "voar",
+      "voando",
+      "voo",
+      "voa",
+      "asas",
+      "asa"
+     ]
+    },
+    "it": {
+     "stems": [
+      "aeroport"
+     ],
+     "words": [
+      "aereo",
+      "aerei",
+      "volare",
+      "volo",
+      "vola",
+      "volando",
+      "ali"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "самолет",
+      "самолёт",
+      "крыл",
+      "аэропорт",
+      "полёт",
+      "полет"
+     ],
+     "words": [
+      "лечу",
+      "летим",
+      "летит",
+      "лететь",
+      "полечу",
+      "улечу"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "飛行機",
+      "飛び",
+      "飛ん",
+      "飛べ",
+      "翼"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "비행기",
+      "날개",
+      "날아"
+     ]
+    }
+   },
+   "clips": [
+    "samolot-skrzydlo",
+    "samolot",
+    "ptak"
+   ]
+  },
+  "ptak": {
+   "name": "Ptaki",
+   "en": "Birds",
+   "stems": [
+    "ptak",
+    "ptas",
+    "piór",
+    "gołęb",
+    "wron",
+    "bird",
+    "feather"
+   ],
+   "not": [
+    "wrong"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "pájar",
+      "pajar",
+      "palom",
+      "golondrin",
+      "gaviot"
+     ],
+     "words": [
+      "ave",
+      "aves",
+      "águila",
+      "pluma",
+      "plumas"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "oiseau",
+      "hirondelle",
+      "colombe"
+     ],
+     "words": [
+      "plume",
+      "plumes"
+     ]
+    },
+    "de": {
+     "stems": [
+      "vogel",
+      "vögel"
+     ],
+     "words": [
+      "taube",
+      "tauben",
+      "feder",
+      "federn"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "pássar",
+      "passarinh",
+      "pomba"
+     ],
+     "words": [
+      "gaivota"
+     ]
+    },
+    "it": {
+     "stems": [
+      "uccell",
+      "gabbian",
+      "colomb"
+     ],
+     "words": [
+      "piuma",
+      "piume"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "птиц",
+      "птич",
+      "чайк",
+      "лебед"
+     ],
+     "words": [
+      "голубь",
+      "голуби"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "鳥",
+      "羽ば",
+      "羽根"
+     ]
+    }
+   },
+   "clips": [
+    "ptak",
+    "latawiec"
+   ]
+  },
+  "mgla": {
+   "name": "Mgła",
+   "en": "Fog",
+   "stems": [
+    "mgł",
+    "mgieł",
+    "opar",
+    "foggy"
+   ],
+   "words": [
+    "fog",
+    "mist",
+    "misty"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "niebla",
+      "neblin",
+      "brum"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "brouillard",
+      "brume"
+     ]
+    },
+    "de": {
+     "stems": [
+      "nebel"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "neblina",
+      "névoa"
+     ]
+    },
+    "it": {
+     "stems": [
+      "nebbia"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "туман"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "霧"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "안개"
+     ]
+    }
+   },
+   "clips": [
+    "mgla",
+    "drzewo-mgla",
+    "droga-gory"
+   ]
+  },
+  "deszcz": {
+   "name": "Deszcz",
+   "en": "Rain",
+   "stems": [
+    "deszcz",
+    "kałuż",
+    "mokr",
+    "wilgo",
+    "ulew",
+    "łzy",
+    "łez",
+    "rain",
+    "puddle",
+    "tears",
+    "parasol",
+    "umbrella"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "lluvi",
+      "llov",
+      "lluev",
+      "lágrim",
+      "lagrim",
+      "llor",
+      "mojad",
+      "aguacer",
+      "charc",
+      "paraguas"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "pleu",
+      "pluie",
+      "larme",
+      "mouill",
+      "parapluie",
+      "averse"
+     ]
+    },
+    "de": {
+     "stems": [
+      "regen",
+      "träne",
+      "weine",
+      "geweint",
+      "pfütz"
+     ],
+     "words": [
+      "nass",
+      "weinst",
+      "weint"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "chuva",
+      "chov",
+      "lágrima",
+      "chora",
+      "molhad"
+     ],
+     "words": [
+      "choro"
+     ]
+    },
+    "it": {
+     "stems": [
+      "piogg",
+      "piov",
+      "piang",
+      "lacrim",
+      "bagnat",
+      "ombrell"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "дожд",
+      "ливень",
+      "слез",
+      "слёз",
+      "плач",
+      "мокр"
+     ],
+     "words": [
+      "лужи",
+      "лужа",
+      "лужам"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "雨",
+      "涙",
+      "泣"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "빗속",
+      "빗물",
+      "빗소리",
+      "소나기",
+      "눈물",
+      "우산"
+     ],
+     "words": [
+      "비",
+      "비가",
+      "비는",
+      "비를",
+      "비에"
+     ]
+    }
+   },
+   "clips": [
+    "neon-deszcz",
+    "snieg",
+    "okno",
+    "parasol",
+    "kwiat-deszcz",
+    "neon-wnetrze"
+   ]
+  },
+  "okno": {
+   "name": "Okno",
+   "en": "Window",
+   "stems": [
+    "okn",
+    "okien",
+    "szyb",
+    "window"
+   ],
+   "not": [
+    "szybk",
+    "szybc"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "ventan",
+      "cristal"
+     ],
+     "words": [
+      "vidrio",
+      "vidrios"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "fenêtre"
+     ],
+     "words": [
+      "vitre",
+      "vitres"
+     ]
+    },
+    "de": {
+     "stems": [
+      "fenster"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "janela"
+     ],
+     "words": [
+      "vidro"
+     ]
+    },
+    "it": {
+     "stems": [
+      "finestr"
+     ],
+     "words": [
+      "vetro",
+      "vetri"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "окн",
+      "окон",
+      "окош",
+      "стекл"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "窓"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "창문",
+      "창밖"
+     ]
+    }
+   },
+   "clips": [
+    "okno",
+    "pociag",
+    "neon-papieros"
+   ]
+  },
+  "burza": {
+   "name": "Burza",
+   "en": "Storm",
+   "stems": [
+    "burz",
+    "wiatr",
+    "wichur",
+    "sztorm",
+    "piorun",
+    "storm",
+    "thunder"
+   ],
+   "words": [
+    "wind",
+    "winds",
+    "windy"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "torment",
+      "tempest",
+      "relámpag",
+      "huracán",
+      "trueno"
+     ],
+     "words": [
+      "viento",
+      "vientos",
+      "rayo",
+      "rayos"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "orage",
+      "tempête",
+      "tonnerre"
+     ],
+     "words": [
+      "vent",
+      "vents",
+      "foudre"
+     ]
+    },
+    "de": {
+     "stems": [
+      "sturm",
+      "stürm",
+      "gewitter"
+     ],
+     "words": [
+      "donner",
+      "blitz",
+      "blitze",
+      "winde"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "tempestade",
+      "furacão",
+      "relâmpago",
+      "trovão"
+     ],
+     "words": [
+      "vento",
+      "ventos",
+      "raio",
+      "raios"
+     ]
+    },
+    "it": {
+     "stems": [
+      "tempest",
+      "temporal",
+      "fulmin",
+      "tuono"
+     ],
+     "words": [
+      "vento"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "ветер",
+      "ветр",
+      "шторм",
+      "молни"
+     ],
+     "words": [
+      "буря",
+      "бури",
+      "бурю",
+      "гроза",
+      "грозы",
+      "грозу",
+      "гром"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "嵐",
+      "風",
+      "雷",
+      "稲妻"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "바람",
+      "폭풍",
+      "번개",
+      "천둥"
+     ]
+    }
+   },
+   "clips": [
+    "burza",
+    "chmury-burza",
+    "fale"
+   ]
+  },
+  "morze": {
+   "name": "Morze",
+   "en": "Sea",
+   "stems": [
+    "morz",
+    "mórz",
+    "ocean",
+    "plaż",
+    "falach",
+    "waves",
+    "shore",
+    "beach",
+    "water"
+   ],
+   "words": [
+    "fala",
+    "fale",
+    "sea",
+    "wod"
+   ],
+   "not": [
+    "wodz"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "océan",
+      "marea"
+     ],
+     "words": [
+      "mar",
+      "mares",
+      "playa",
+      "playas",
+      "ola",
+      "olas",
+      "agua",
+      "aguas",
+      "orilla",
+      "barco"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "océan"
+     ],
+     "words": [
+      "mer",
+      "mers",
+      "plage",
+      "plages",
+      "vague",
+      "vagues",
+      "eau",
+      "eaux",
+      "rivage"
+     ]
+    },
+    "de": {
+     "stems": [
+      "ozean",
+      "strand",
+      "küste"
+     ],
+     "words": [
+      "meer",
+      "meere",
+      "meeres",
+      "wellen",
+      "welle",
+      "wasser",
+      "ufer"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "praia"
+     ],
+     "words": [
+      "mar",
+      "mares",
+      "onda",
+      "ondas",
+      "água",
+      "águas"
+     ]
+    },
+    "it": {
+     "stems": [
+      "spiagg"
+     ],
+     "words": [
+      "mare",
+      "onda",
+      "onde",
+      "acqua"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "океан",
+      "берег",
+      "пляж",
+      "цунами"
+     ],
+     "words": [
+      "море",
+      "моря",
+      "морю",
+      "морем",
+      "волна",
+      "волны",
+      "волну",
+      "волной",
+      "волнах",
+      "волн",
+      "вода",
+      "воды",
+      "воду",
+      "воде",
+      "водой"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "海",
+      "波",
+      "渚"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "바다",
+      "파도",
+      "해변"
+     ]
+    }
+   },
+   "clips": [
+    "fale",
+    "turkus",
+    "blask",
+    "surf",
+    "burza"
+   ]
+  },
+  "slonce": {
+   "name": "Słońce",
+   "en": "Sun",
+   "stems": [
+    "słoń",
+    "słon",
+    "świt",
+    "promie",
+    "sunshine",
+    "sunlight",
+    "sunrise",
+    "sunset",
+    "zachód"
+   ],
+   "words": [
+    "sun"
+   ],
+   "not": [
+    "słoni",
+    "słony",
+    "słona",
+    "słone",
+    "sunday"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "amanec",
+      "atardec",
+      "solead"
+     ],
+     "words": [
+      "sol",
+      "soles"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "soleil",
+      "crépuscul"
+     ],
+     "words": [
+      "aube",
+      "aurore"
+     ]
+    },
+    "de": {
+     "stems": [
+      "sonne"
+     ],
+     "words": [
+      "morgenrot"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "amanhec",
+      "ensolarad"
+     ],
+     "words": [
+      "sol"
+     ]
+    },
+    "it": {
+     "stems": [
+      "tramont"
+     ],
+     "words": [
+      "sole",
+      "alba"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "солн",
+      "рассвет",
+      "закат"
+     ],
+     "words": [
+      "луч",
+      "лучи",
+      "лучами"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "太陽",
+      "日差し",
+      "朝日",
+      "夕日",
+      "夕焼け",
+      "夜明け"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "태양",
+      "햇살",
+      "햇빛"
+     ]
+    }
+   },
+   "clips": [
+    "slonce",
+    "auto-zachod",
+    "zachod",
+    "surf",
+    "para-laka"
+   ]
+  },
+  "chmury": {
+   "name": "Chmury",
+   "en": "Clouds",
+   "stems": [
+    "chmur",
+    "obłok",
+    "cloud"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "nublad"
+     ],
+     "words": [
+      "nube",
+      "nubes"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "nuage"
+     ]
+    },
+    "de": {
+     "stems": [
+      "wolke"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "nuve",
+      "nublad"
+     ]
+    },
+    "it": {
+     "stems": [
+      "nuvol"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "облак"
+     ],
+     "words": [
+      "туча",
+      "тучи",
+      "туч",
+      "тучами"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "雲"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "구름"
+     ]
+    }
+   },
+   "clips": [
+    "chmury-burza",
+    "niebo-czas",
+    "mgla",
+    "samolot-skrzydlo"
+   ]
+  },
+  "niebo": {
+   "name": "Niebo",
+   "en": "Sky",
+   "stems": [
+    "nieb",
+    "skies",
+    "heaven"
+   ],
+   "words": [
+    "sky"
+   ],
+   "not": [
+    "niebezp"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "celest"
+     ],
+     "words": [
+      "cielo",
+      "cielos"
+     ]
+    },
+    "fr": {
+     "words": [
+      "ciel",
+      "cieux"
+     ]
+    },
+    "de": {
+     "stems": [
+      "himmel"
+     ]
+    },
+    "pt": {
+     "words": [
+      "céu",
+      "céus"
+     ]
+    },
+    "it": {
+     "words": [
+      "cielo",
+      "cieli"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "небес"
+     ],
+     "words": [
+      "небо",
+      "неба",
+      "небе",
+      "небу",
+      "небом"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "青空",
+      "夜空",
+      "大空",
+      "空を",
+      "空に",
+      "空が",
+      "空の",
+      "空へ"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "하늘"
+     ]
+    }
+   },
+   "clips": [
+    "niebo-czas",
+    "palmy",
+    "ptak",
+    "zachod"
+   ]
+  },
+  "gwiazdy": {
+   "name": "Gwiazdy i iskry",
+   "en": "Stars and sparks",
+   "stems": [
+    "gwiazd",
+    "iskr",
+    "spark"
+   ],
+   "words": [
+    "star",
+    "stars"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "estrell",
+      "lucer"
+     ],
+     "words": [
+      "chispa",
+      "chispas",
+      "cometa"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "étoile",
+      "étincel"
+     ]
+    },
+    "de": {
+     "stems": [
+      "sternschnupp",
+      "funke"
+     ],
+     "words": [
+      "stern",
+      "sterne",
+      "sternen"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "estrela",
+      "faísca"
+     ]
+    },
+    "it": {
+     "stems": [
+      "scintill"
+     ],
+     "words": [
+      "stella",
+      "stelle"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "звезд",
+      "звёзд",
+      "искр"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "星"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "별빛",
+      "별들"
+     ],
+     "words": [
+      "별",
+      "별이",
+      "별을",
+      "별은",
+      "별처럼"
+     ]
+    }
+   },
+   "clips": [
+    "iskry",
+    "bokeh",
+    "blask"
+   ]
+  },
+  "noc": {
+   "name": "Noc",
+   "en": "Night",
+   "stems": [
+    "noc",
+    "ciemn",
+    "mrok",
+    "księżyc",
+    "night",
+    "midnight",
+    "tonight",
+    "dark",
+    "moonlight"
+   ],
+   "words": [
+    "moon"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "luna",
+      "medianoche",
+      "madrugad",
+      "oscur",
+      "sombra",
+      "anochec"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "obscur",
+      "ténèbr"
+     ],
+     "words": [
+      "nuit",
+      "nuits",
+      "minuit",
+      "lune",
+      "sombre",
+      "ombre",
+      "ombres"
+     ]
+    },
+    "de": {
+     "stems": [
+      "nacht",
+      "nächt",
+      "mitternacht",
+      "dunkel",
+      "schatten"
+     ],
+     "words": [
+      "mond",
+      "mondlicht"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "noite",
+      "madrugada",
+      "escur",
+      "sombra"
+     ],
+     "words": [
+      "lua"
+     ]
+    },
+    "it": {
+     "stems": [
+      "oscur",
+      "mezzanotte",
+      "ombra"
+     ],
+     "words": [
+      "notte",
+      "notti",
+      "luna",
+      "buio"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "ноч",
+      "полноч",
+      "тьм",
+      "темн",
+      "тёмн",
+      "темно"
+     ],
+     "words": [
+      "луна",
+      "луны",
+      "луной",
+      "луне",
+      "луну",
+      "тень",
+      "тени"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "夜",
+      "闇",
+      "月明",
+      "月夜",
+      "満月"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "어둠",
+      "어두",
+      "달빛",
+      "밤하늘",
+      "밤새",
+      "오늘밤"
+     ],
+     "words": [
+      "밤",
+      "밤이",
+      "밤에",
+      "밤을",
+      "밤은",
+      "달",
+      "달이",
+      "달을"
+     ]
+    }
+   },
+   "clips": [
+    "neon-auto",
+    "miasto-gora",
+    "ulica-noc",
+    "neon-bok",
+    "miasto-noc",
+    "bokeh",
+    "drzewo-mgla"
+   ]
+  },
+  "swiatlo": {
+   "name": "Światła",
+   "en": "Lights",
+   "stems": [
+    "światł",
+    "neon",
+    "blask",
+    "lśni",
+    "glow"
+   ],
+   "words": [
+    "light",
+    "lights"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "brill",
+      "farol",
+      "neón"
+     ],
+     "words": [
+      "luz",
+      "luces"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "lumi",
+      "brill",
+      "néon"
+     ],
+     "words": [
+      "lueur",
+      "lueurs"
+     ]
+    },
+    "de": {
+     "stems": [
+      "licht",
+      "leucht",
+      "strahl",
+      "latern"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "brilh"
+     ],
+     "words": [
+      "luz",
+      "luzes"
+     ]
+    },
+    "it": {
+     "stems": [
+      "brill"
+     ],
+     "words": [
+      "luce",
+      "luci"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "свет",
+      "неон",
+      "фонар"
+     ],
+     "words": [
+      "огни",
+      "огней",
+      "огнями"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "光",
+      "灯",
+      "輝",
+      "照ら"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "빛",
+      "불빛",
+      "조명"
+     ]
+    }
+   },
+   "clips": [
+    "bokeh",
+    "neon-bok",
+    "miasto-noc",
+    "blask",
+    "swiece"
+   ]
+  },
+  "miasto": {
+   "name": "Miasto",
+   "en": "City",
+   "stems": [
+    "miast",
+    "mieśc",
+    "ulic",
+    "blok",
+    "city",
+    "street",
+    "town"
+   ],
+   "not": [
+    "blokad"
+   ],
+   "notWords": [
+    "miasteczk"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "ciudad",
+      "callej",
+      "barrio"
+     ],
+     "words": [
+      "calle",
+      "calles",
+      "esquina"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "boulevard",
+      "trottoir",
+      "quartier"
+     ],
+     "words": [
+      "ville",
+      "villes",
+      "rue",
+      "rues"
+     ]
+    },
+    "de": {
+     "stems": [
+      "stadt",
+      "städt",
+      "straße",
+      "strasse"
+     ],
+     "words": [
+      "gasse",
+      "gassen"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "cidade",
+      "favela",
+      "bairro"
+     ],
+     "words": [
+      "rua",
+      "ruas",
+      "esquina"
+     ]
+    },
+    "it": {
+     "stems": [
+      "periferi",
+      "quartier"
+     ],
+     "words": [
+      "città",
+      "piazza"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "город",
+      "улиц",
+      "район",
+      "квартал"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "街",
+      "都会",
+      "東京"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "도시",
+      "거리"
+     ]
+    }
+   },
+   "clips": [
+    "miasto-noc",
+    "miasto-zlote",
+    "miasto",
+    "miasto-gora",
+    "taniec-ulica",
+    "ulica-noc"
+   ]
+  },
+  "kolej": {
+   "name": "Kolej",
+   "en": "Trains",
+   "stems": [
+    "pociąg",
+    "tramwaj",
+    "stacj",
+    "peron",
+    "subway",
+    "station"
+   ],
+   "words": [
+    "metro",
+    "train",
+    "trains"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "ferrocarril"
+     ],
+     "words": [
+      "tren",
+      "trenes",
+      "estación",
+      "vagón"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "métro",
+      "wagon"
+     ],
+     "words": [
+      "gare",
+      "gares",
+      "trains",
+      "quai"
+     ]
+    },
+    "de": {
+     "stems": [
+      "bahnhof"
+     ],
+     "words": [
+      "zug",
+      "züge",
+      "gleis",
+      "gleise"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "metrô"
+     ],
+     "words": [
+      "trem",
+      "trens",
+      "estação"
+     ]
+    },
+    "it": {
+     "stems": [
+      "stazion"
+     ],
+     "words": [
+      "treno",
+      "treni",
+      "binario",
+      "binari"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "поезд",
+      "вокзал",
+      "станци",
+      "перрон",
+      "трамва"
+     ],
+     "words": [
+      "метро"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "電車",
+      "列車",
+      "駅"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "기차",
+      "지하철"
+     ]
+    }
+   },
+   "clips": [
+    "metro-berlin",
+    "metro",
+    "wiadukt",
+    "metro-pedzi",
+    "pociag"
+   ]
+  },
+  "droga": {
+   "name": "Droga",
+   "en": "Road",
+   "stems": [
+    "drog",
+    "dróg",
+    "samochod",
+    "autostrad",
+    "jadę",
+    "jedzie",
+    "jechać",
+    "kierownic",
+    "podróż",
+    "road",
+    "drive",
+    "driving",
+    "highway",
+    "riding"
+   ],
+   "words": [
+    "car",
+    "cars",
+    "ride"
+   ],
+   "not": [
+    "drogocen"
+   ],
+   "notWords": [
+    "drogi",
+    "drogie",
+    "drogim",
+    "drogich",
+    "drogiego",
+    "drogiej"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "carreter",
+      "autopist",
+      "camin",
+      "viaj"
+     ],
+     "words": [
+      "coche",
+      "coches",
+      "carro",
+      "carros",
+      "moto",
+      "motos",
+      "ruta",
+      "manejar",
+      "conducir"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "autoroute",
+      "voiture",
+      "chemin",
+      "voyag",
+      "conduir"
+     ],
+     "words": [
+      "route",
+      "routes",
+      "bagnole",
+      "rouler",
+      "roule"
+     ]
+    },
+    "de": {
+     "stems": [
+      "autobahn",
+      "reise"
+     ],
+     "words": [
+      "auto",
+      "autos",
+      "fahren",
+      "fahre",
+      "fährt",
+      "fahr",
+      "fährst"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "estrada",
+      "caminh",
+      "viage",
+      "viaja",
+      "dirig"
+     ],
+     "words": [
+      "carro",
+      "carros",
+      "moto",
+      "motos"
+     ]
+    },
+    "it": {
+     "stems": [
+      "strad",
+      "viaggi",
+      "macchin"
+     ],
+     "words": [
+      "guidare",
+      "guido"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "машин",
+      "шоссе",
+      "трасс"
+     ],
+     "words": [
+      "дорога",
+      "дороги",
+      "дорогу",
+      "дороге",
+      "дорогам",
+      "дорог",
+      "путь",
+      "пути",
+      "еду",
+      "едем",
+      "едет",
+      "ехать"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "道",
+      "旅",
+      "ドライブ"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "드라이브",
+      "여행"
+     ],
+     "words": [
+      "길",
+      "길을",
+      "길이",
+      "길은",
+      "길에",
+      "길로"
+     ]
+    }
+   },
+   "clips": [
+    "motocykle",
+    "neon-wnetrze",
+    "droga-snieg",
+    "auto-zachod",
+    "neon-auto",
+    "droga",
+    "droga-gory"
+   ]
+  },
+  "bieg": {
+   "name": "Bieg",
+   "en": "Running",
+   "stems": [
+    "biegn",
+    "biegł",
+    "biec",
+    "ucieka",
+    "uciec",
+    "uciek",
+    "goni",
+    "running",
+    "runaway",
+    "escape",
+    "chase",
+    "chasing"
+   ],
+   "words": [
+    "run"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "escap",
+      "huye",
+      "huyo",
+      "huir",
+      "huyend",
+      "persig"
+     ],
+     "words": [
+      "corre",
+      "corro",
+      "corres",
+      "corren",
+      "correr",
+      "corriendo",
+      "corramos"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "échapp",
+      "poursui"
+     ],
+     "words": [
+      "courir",
+      "cours",
+      "courent",
+      "courais",
+      "fuir",
+      "fuis",
+      "fuit",
+      "fuite"
+     ]
+    },
+    "de": {
+     "stems": [
+      "renne",
+      "flieh",
+      "flucht"
+     ],
+     "words": [
+      "laufen",
+      "laufe",
+      "läuft",
+      "lauf"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "fugi"
+     ],
+     "words": [
+      "correr",
+      "corre",
+      "corro",
+      "correndo",
+      "fugir"
+     ]
+    },
+    "it": {
+     "stems": [
+      "scapp",
+      "fugg"
+     ],
+     "words": [
+      "correre",
+      "corro",
+      "corri",
+      "corre",
+      "correndo"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "бег",
+      "беж",
+      "убег",
+      "убеж"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "走",
+      "駆け",
+      "逃げ"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "달려",
+      "달리",
+      "뛰어",
+      "도망"
+     ]
+    }
+   },
+   "clips": [
+    "bieg",
+    "para-bieg",
+    "taniec-ulica",
+    "metro-pedzi"
+   ]
+  },
+  "taniec": {
+   "name": "Taniec",
+   "en": "Dance",
+   "stems": [
+    "tańc",
+    "tańcz",
+    "tancz",
+    "taniec",
+    "parkie",
+    "danc"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "bail",
+      "danz",
+      "perre",
+      "reggaet",
+      "cader",
+      "cumbia",
+      "bachata",
+      "salsa",
+      "merengue",
+      "muével",
+      "muevel"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "danse",
+      "dansai",
+      "dansé"
+     ],
+     "words": [
+      "dansons",
+      "dansant"
+     ]
+    },
+    "de": {
+     "stems": [
+      "tanz",
+      "tänz"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "danç",
+      "rebol",
+      "samba"
+     ],
+     "words": [
+      "baile",
+      "bailes"
+     ]
+    },
+    "it": {
+     "stems": [
+      "balla",
+      "danza"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "танц",
+      "дэнс"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "踊",
+      "ダンス"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "춤",
+      "댄스"
+     ]
+    }
+   },
+   "clips": [
+    "taniec-plaza",
+    "taniec-graffiti",
+    "taniec",
+    "taniec-twarz",
+    "taniec-pole",
+    "taniec-slonce",
+    "taniec-ulica"
+   ]
+  },
+  "koncert": {
+   "name": "Koncert",
+   "en": "Concert",
+   "stems": [
+    "tłum",
+    "koncert",
+    "impre",
+    "zabaw",
+    "party",
+    "crowd"
+   ],
+   "words": [
+    "club"
+   ],
+   "not": [
+    "impress",
+    "zabawk",
+    "zabawek",
+    "tłumacz",
+    "partyk",
+    "partyz"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "parrand",
+      "discotec",
+      "conciert"
+     ],
+     "words": [
+      "fiesta",
+      "fiestas",
+      "rumba",
+      "disco"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "soirée",
+      "concert"
+     ],
+     "words": [
+      "fête",
+      "fêtes",
+      "foule"
+     ]
+    },
+    "de": {
+     "stems": [
+      "konzert"
+     ],
+     "words": [
+      "feiern",
+      "feier",
+      "disco"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "festa",
+      "multid"
+     ],
+     "words": [
+      "balada",
+      "show"
+     ]
+    },
+    "it": {
+     "stems": [
+      "concert",
+      "discotec"
+     ],
+     "words": [
+      "festa",
+      "feste",
+      "folla"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "вечерин",
+      "тусов",
+      "толп",
+      "концерт",
+      "праздник"
+     ],
+     "words": [
+      "клуб",
+      "клубе",
+      "клубы"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "祭",
+      "パーティ"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "파티",
+      "축제"
+     ]
+    }
+   },
+   "clips": [
+    "koncert",
+    "tlum",
+    "taniec-graffiti"
+   ]
+  },
+  "muzyka": {
+   "name": "Muzyka",
+   "en": "Music",
+   "stems": [
+    "gitar",
+    "pianin",
+    "fortepian",
+    "piosenk",
+    "śpiew",
+    "muzyk",
+    "melodi",
+    "guitar",
+    "piano",
+    "music",
+    "melody"
+   ],
+   "words": [
+    "song",
+    "songs",
+    "sing",
+    "singing"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "cancion",
+      "canción",
+      "músic",
+      "melod",
+      "tambor"
+     ],
+     "words": [
+      "canta",
+      "canto",
+      "cantar",
+      "cantando",
+      "cantan",
+      "ritmo",
+      "ritmos"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "musique",
+      "chanson",
+      "mélodi",
+      "guitar"
+     ],
+     "words": [
+      "chante",
+      "chanter",
+      "chantent",
+      "chantons",
+      "chant",
+      "refrain"
+     ]
+    },
+    "de": {
+     "stems": [
+      "musik",
+      "gitarre",
+      "klavier",
+      "melodie"
+     ],
+     "words": [
+      "lied",
+      "lieder",
+      "singen",
+      "singe",
+      "singt"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "música",
+      "canção",
+      "canções",
+      "violão",
+      "guitarra"
+     ],
+     "words": [
+      "canta",
+      "cantar",
+      "canto",
+      "cantando"
+     ]
+    },
+    "it": {
+     "stems": [
+      "music",
+      "canzon",
+      "chitarr",
+      "melodi"
+     ],
+     "words": [
+      "canta",
+      "canto",
+      "cantare",
+      "cantiamo",
+      "cantando"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "музык",
+      "песн",
+      "песен",
+      "гитар",
+      "мелоди"
+     ],
+     "words": [
+      "пою",
+      "поёт",
+      "поет",
+      "петь"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "歌",
+      "音楽",
+      "メロディ",
+      "ギター"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "노래",
+      "음악",
+      "기타",
+      "멜로디"
+     ]
+    }
+   },
+   "clips": [
+    "gitara",
+    "pianino",
+    "koncert"
+   ]
+  },
+  "milosc": {
+   "name": "Miłość",
+   "en": "Love",
+   "stems": [
+    "miłoś",
+    "miłos",
+    "kocha",
+    "pocałun",
+    "całuj",
+    "przytul",
+    "serc",
+    "kiss",
+    "heart"
+   ],
+   "words": [
+    "love",
+    "loved",
+    "lover",
+    "lovers",
+    "loving"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "amor",
+      "enamor",
+      "corazon",
+      "corazón",
+      "abraz",
+      "cariñ",
+      "pasión"
+     ],
+     "words": [
+      "amo",
+      "amar",
+      "amarte",
+      "ama",
+      "besar",
+      "besarte",
+      "beso",
+      "besos",
+      "besa",
+      "besas",
+      "bésame",
+      "besando"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "amour",
+      "embrass",
+      "cœur",
+      "coeur",
+      "câlin"
+     ],
+     "words": [
+      "aime",
+      "aimes",
+      "aimer",
+      "aimé",
+      "aiment",
+      "aimerai",
+      "baiser",
+      "baisers"
+     ]
+    },
+    "de": {
+     "stems": [
+      "verlieb",
+      "küss",
+      "umarm"
+     ],
+     "words": [
+      "liebe",
+      "lieben",
+      "liebst",
+      "liebt",
+      "geliebt",
+      "herz",
+      "herzen",
+      "herzens",
+      "kuss"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "amor",
+      "apaixon",
+      "beij",
+      "coraç",
+      "abraç",
+      "paixão"
+     ],
+     "words": [
+      "amo",
+      "amar"
+     ]
+    },
+    "it": {
+     "stems": [
+      "amor",
+      "innamor",
+      "bacia",
+      "abbracc"
+     ],
+     "words": [
+      "amo",
+      "amare",
+      "ami",
+      "bacio",
+      "baci",
+      "cuore",
+      "cuori"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "любов",
+      "любл",
+      "любим",
+      "влюб",
+      "сердц",
+      "поцел",
+      "целу",
+      "обним",
+      "обня"
+     ],
+     "words": [
+      "любви",
+      "любить",
+      "любит",
+      "люби"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "愛",
+      "恋",
+      "キス",
+      "抱きしめ"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "사랑",
+      "심장",
+      "키스"
+     ]
+    }
+   },
+   "clips": [
+    "pocalunek",
+    "para-laka",
+    "przytulenie",
+    "para-bieg",
+    "kwiat-deszcz"
+   ]
+  },
+  "twarz": {
+   "name": "Twarze",
+   "en": "Faces",
+   "stems": [
+    "oczy",
+    "oczu",
+    "oczach",
+    "oczami",
+    "twarz",
+    "włos",
+    "spojrz",
+    "eyes"
+   ],
+   "words": [
+    "face",
+    "hair"
+   ],
+   "not": [
+    "oczywi"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "sonris",
+      "mirada",
+      "rostro",
+      "cabello"
+     ],
+     "words": [
+      "ojos",
+      "ojitos",
+      "cara",
+      "labios",
+      "boca",
+      "pelo"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "visage",
+      "cheveu",
+      "lèvre"
+     ],
+     "words": [
+      "yeux",
+      "regard",
+      "regards",
+      "sourire"
+     ]
+    },
+    "de": {
+     "stems": [
+      "gesicht",
+      "lächel"
+     ],
+     "words": [
+      "augen",
+      "haare",
+      "haar",
+      "lippen",
+      "blick",
+      "blicke"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "sorri",
+      "cabelo"
+     ],
+     "words": [
+      "olhos",
+      "olhar",
+      "rosto",
+      "boca"
+     ]
+    },
+    "it": {
+     "stems": [
+      "sorris",
+      "capell",
+      "sguard"
+     ],
+     "words": [
+      "occhi",
+      "viso",
+      "volto",
+      "labbra",
+      "bocca"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "глаз",
+      "взгляд",
+      "улыб",
+      "волос"
+     ],
+     "words": [
+      "лицо",
+      "лица",
+      "лице",
+      "лицом",
+      "губы",
+      "губ"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "瞳",
+      "顔",
+      "笑顔",
+      "横顔"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "얼굴",
+      "눈빛",
+      "눈동자",
+      "미소"
+     ]
+    }
+   },
+   "clips": [
+    "rudowlosa",
+    "droga",
+    "ulica-noc",
+    "lustro",
+    "taniec-twarz"
+   ]
+  },
+  "kwiat": {
+   "name": "Kwiaty",
+   "en": "Flowers",
+   "stems": [
+    "kwiat",
+    "kwitn",
+    "róż",
+    "flower",
+    "bloom"
+   ],
+   "words": [
+    "rose",
+    "roses"
+   ],
+   "not": [
+    "różn"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "florec",
+      "jardín",
+      "jardin",
+      "pétalo"
+     ],
+     "words": [
+      "flor",
+      "flores",
+      "rosa",
+      "rosas"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "fleur",
+      "pétale",
+      "jardin"
+     ]
+    },
+    "de": {
+     "stems": [
+      "blume",
+      "blüte"
+     ],
+     "words": [
+      "rosen",
+      "garten"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "jardim"
+     ],
+     "words": [
+      "flor",
+      "flores",
+      "rosa",
+      "rosas"
+     ]
+    },
+    "it": {
+     "stems": [
+      "giardin"
+     ],
+     "words": [
+      "fiore",
+      "fiori",
+      "rosa",
+      "rose"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "цветы",
+      "цветок",
+      "цветоч",
+      "букет"
+     ],
+     "words": [
+      "роза",
+      "розы",
+      "розу",
+      "роз"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "花",
+      "華",
+      "桜",
+      "薔薇"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "꽃",
+      "장미"
+     ]
+    }
+   },
+   "clips": [
+    "kwiat-deszcz",
+    "czaszka-kwiat"
+   ]
+  },
+  "ogien": {
+   "name": "Ogień",
+   "en": "Fire",
+   "stems": [
+    "ogień",
+    "ogni",
+    "płom",
+    "płon",
+    "pali",
+    "spal",
+    "żar",
+    "fire",
+    "burn",
+    "flame"
+   ],
+   "not": [
+    "żart",
+    "żarł",
+    "palic",
+    "ogniw",
+    "żarc"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "fuego",
+      "quem",
+      "incend",
+      "ardien",
+      "hoguera",
+      "candela",
+      "ceniza"
+     ],
+     "words": [
+      "arde",
+      "arder",
+      "ardo",
+      "ardes"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "flamme",
+      "brûl",
+      "incendi",
+      "braise",
+      "cendre"
+     ],
+     "words": [
+      "feu",
+      "feux"
+     ]
+    },
+    "de": {
+     "stems": [
+      "feuer",
+      "flamme",
+      "brenn",
+      "verbrenn",
+      "gebrann"
+     ],
+     "words": [
+      "asche",
+      "glut"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "fogo",
+      "queim",
+      "incêndi"
+     ],
+     "words": [
+      "arde"
+     ]
+    },
+    "it": {
+     "stems": [
+      "fiamm",
+      "brucia",
+      "brucio",
+      "incend",
+      "cenere"
+     ],
+     "words": [
+      "fuoco",
+      "fuochi"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "пожар",
+      "пламен",
+      "сгор",
+      "костёр",
+      "костер"
+     ],
+     "words": [
+      "огонь",
+      "огня",
+      "огнем",
+      "огнём",
+      "огне",
+      "пламя",
+      "горит",
+      "горю",
+      "горим",
+      "гореть",
+      "горят",
+      "жар"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "炎",
+      "燃",
+      "焔",
+      "火の"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "불꽃",
+      "불타",
+      "타올",
+      "타오"
+     ]
+    }
+   },
+   "clips": [
+    "iskry",
+    "ognisko",
+    "zapalka",
+    "czaszka-ogien"
+   ]
+  },
+  "swieca": {
+   "name": "Świece",
+   "en": "Candles",
+   "stems": [
+    "modl",
+    "candle"
+   ],
+   "words": [
+    "świeca",
+    "świece",
+    "świecy",
+    "świec",
+    "pray"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "plegaria"
+     ],
+     "words": [
+      "vela",
+      "velas",
+      "rezo",
+      "rezar",
+      "reza",
+      "rezando",
+      "oración"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "bougie",
+      "chandelle",
+      "prière"
+     ],
+     "words": [
+      "prie",
+      "prier"
+     ]
+    },
+    "de": {
+     "stems": [
+      "kerze",
+      "gebet"
+     ],
+     "words": [
+      "beten",
+      "bete"
+     ]
+    },
+    "pt": {
+     "words": [
+      "vela",
+      "velas",
+      "rezar",
+      "rezo",
+      "oração"
+     ]
+    },
+    "it": {
+     "stems": [
+      "candel",
+      "preghier"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "свеч",
+      "молитв"
+     ],
+     "words": [
+      "молюсь"
+     ]
+    }
+   },
+   "clips": [
+    "swiece",
+    "zapalka"
+   ]
+  },
+  "dym": {
+   "name": "Dym",
+   "en": "Smoke",
+   "stems": [
+    "papieros",
+    "dymu",
+    "dymie",
+    "dymem",
+    "zapałk",
+    "smoke",
+    "cigarette"
+   ],
+   "words": [
+    "dym"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "cigarr",
+      "fumar",
+      "fumand"
+     ],
+     "words": [
+      "humo",
+      "fumo",
+      "fuma"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "clope",
+      "cigar",
+      "fumée"
+     ],
+     "words": [
+      "fume",
+      "fumer"
+     ]
+    },
+    "de": {
+     "stems": [
+      "rauch",
+      "zigarett"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "fumaça",
+      "cigarr"
+     ],
+     "words": [
+      "fumar",
+      "fumo"
+     ]
+    },
+    "it": {
+     "stems": [
+      "sigarett",
+      "fumar"
+     ],
+     "words": [
+      "fumo",
+      "fuma"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "дым",
+      "сигарет"
+     ],
+     "words": [
+      "курю",
+      "курить",
+      "курит"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "煙",
+      "タバコ",
+      "煙草"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "담배"
+     ]
+    }
+   },
+   "clips": [
+    "neon-papieros",
+    "zapalka",
+    "neon-deszcz"
+   ]
+  },
+  "strach": {
+   "name": "Strach",
+   "en": "Fear",
+   "stems": [
+    "śmier",
+    "umier",
+    "strach",
+    "diab",
+    "demon",
+    "duchy",
+    "trup",
+    "grób",
+    "death",
+    "devil",
+    "ghost",
+    "skull",
+    "kill"
+   ],
+   "words": [
+    "dead",
+    "die",
+    "dying",
+    "fear"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "muert",
+      "infierno",
+      "fantasm",
+      "calaver",
+      "diabl"
+     ],
+     "words": [
+      "morir",
+      "muero",
+      "mueres",
+      "murió",
+      "miedo",
+      "miedos",
+      "sangre",
+      "matar"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "diable",
+      "fantôme",
+      "enfer",
+      "cauchemar"
+     ],
+     "words": [
+      "mort",
+      "mourir",
+      "meurs",
+      "meurt",
+      "mourrai",
+      "morts",
+      "peur",
+      "peurs",
+      "sang"
+     ]
+    },
+    "de": {
+     "stems": [
+      "sterbe",
+      "stirb",
+      "teufel",
+      "dämon"
+     ],
+     "words": [
+      "tod",
+      "tot",
+      "hölle",
+      "angst",
+      "geister",
+      "blut"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "morre",
+      "morri",
+      "fantasm",
+      "inferno"
+     ],
+     "words": [
+      "morte",
+      "medo",
+      "medos",
+      "sangue"
+     ]
+    },
+    "it": {
+     "stems": [
+      "fantasm",
+      "diavol",
+      "inferno"
+     ],
+     "words": [
+      "morte",
+      "morire",
+      "muoio",
+      "muori",
+      "paura",
+      "paure",
+      "sangue"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "смерт",
+      "умер",
+      "умир",
+      "страх",
+      "страш",
+      "дьявол",
+      "демон",
+      "призрак"
+     ],
+     "words": [
+      "умру",
+      "боюсь",
+      "кровь",
+      "крови",
+      "ад",
+      "аду"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "死",
+      "悪魔",
+      "地獄",
+      "亡霊"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "죽음",
+      "죽어",
+      "죽을",
+      "악마",
+      "지옥"
+     ]
+    }
+   },
+   "clips": [
+    "czaszka",
+    "kwiat",
+    "czaszka-ogien",
+    "czaszka-kwiat"
+   ]
+  },
+  "gory": {
+   "name": "Góry",
+   "en": "Mountains",
+   "stems": [
+    "góry",
+    "góra",
+    "górach",
+    "górami",
+    "szczyt",
+    "skał",
+    "mountain"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "montañ",
+      "cordiller"
+     ],
+     "words": [
+      "cumbre",
+      "cima",
+      "sierra"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "montagne",
+      "falaise"
+     ],
+     "words": [
+      "sommet",
+      "sommets"
+     ]
+    },
+    "de": {
+     "stems": [
+      "gipfel"
+     ],
+     "words": [
+      "berg",
+      "berge",
+      "bergen"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "montanha"
+     ],
+     "words": [
+      "serra"
+     ]
+    },
+    "it": {
+     "stems": [
+      "montagn"
+     ],
+     "words": [
+      "monte",
+      "monti",
+      "vetta"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "вершин"
+     ],
+     "words": [
+      "горы",
+      "гора",
+      "гору",
+      "горах",
+      "горами",
+      "скала",
+      "скалы"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "山"
+     ]
+    }
+   },
+   "clips": [
+    "szczyty",
+    "gory",
+    "wiadukt"
+   ]
+  },
+  "pustynia": {
+   "name": "Pustynia",
+   "en": "Desert",
+   "stems": [
+    "pustyn",
+    "piasek",
+    "piask",
+    "wydm",
+    "desert"
+   ],
+   "words": [
+    "sand"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "desiert"
+     ],
+     "words": [
+      "arena",
+      "arenas",
+      "duna",
+      "dunas"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "désert"
+     ],
+     "words": [
+      "sable",
+      "dune",
+      "dunes"
+     ]
+    },
+    "de": {
+     "stems": [
+      "wüste"
+     ]
+    },
+    "pt": {
+     "words": [
+      "deserto",
+      "areia"
+     ]
+    },
+    "it": {
+     "words": [
+      "deserto",
+      "sabbia"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "пустын"
+     ],
+     "words": [
+      "песок",
+      "песка",
+      "песком",
+      "песке"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "砂漠"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "사막"
+     ]
+    }
+   },
+   "clips": [
+    "wydmy",
+    "pustynia"
+   ]
+  },
+  "zima": {
+   "name": "Zima",
+   "en": "Winter",
+   "stems": [
+    "śnieg",
+    "zima",
+    "zimą",
+    "zimn",
+    "zimow",
+    "mróz",
+    "mroź",
+    "snow",
+    "winter"
+   ],
+   "words": [
+    "zimy",
+    "cold",
+    "ice"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "inviern",
+      "nevad",
+      "congel",
+      "helad",
+      "escarcha"
+     ],
+     "words": [
+      "nieve",
+      "hielo",
+      "frío",
+      "fría",
+      "frio",
+      "fria"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "hiver",
+      "neige"
+     ],
+     "words": [
+      "froid",
+      "froide",
+      "glace"
+     ]
+    },
+    "de": {
+     "stems": [
+      "schnee"
+     ],
+     "words": [
+      "kalt",
+      "kalte",
+      "kälte",
+      "eis",
+      "frost",
+      "frieren"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "inverno",
+      "congel",
+      "gelad"
+     ],
+     "words": [
+      "neve",
+      "frio",
+      "fria",
+      "gelo"
+     ]
+    },
+    "it": {
+     "stems": [
+      "gelid",
+      "ghiacc"
+     ],
+     "words": [
+      "inverno",
+      "neve",
+      "freddo",
+      "fredda"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "зим",
+      "снег",
+      "снеж",
+      "холод",
+      "мороз",
+      "ледян"
+     ],
+     "words": [
+      "лёд",
+      "лед",
+      "льда"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "雪",
+      "冬",
+      "氷",
+      "凍"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "겨울",
+      "얼음",
+      "차가",
+      "눈꽃"
+     ]
+    }
+   },
+   "clips": [
+    "droga-snieg",
+    "snieg",
+    "szczyty"
+   ]
+  },
+  "wolnosc": {
+   "name": "Wolność",
+   "en": "Freedom",
+   "stems": [
+    "wolnoś",
+    "wolny",
+    "wolna",
+    "wolni",
+    "freedom",
+    "horse"
+   ],
+   "words": [
+    "konie",
+    "koni",
+    "free",
+    "wild"
+   ],
+   "not": [
+    "wolniej"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "libert",
+      "cabalg",
+      "salvaj"
+     ],
+     "words": [
+      "libre",
+      "libres",
+      "caballo",
+      "caballos"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "liberté",
+      "sauvage"
+     ],
+     "words": [
+      "libre",
+      "libres",
+      "cheval",
+      "chevaux"
+     ]
+    },
+    "de": {
+     "stems": [
+      "freiheit"
+     ],
+     "words": [
+      "frei",
+      "pferd",
+      "pferde"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "liberdade",
+      "selvage"
+     ],
+     "words": [
+      "livre",
+      "livres",
+      "cavalo",
+      "cavalos"
+     ]
+    },
+    "it": {
+     "stems": [
+      "libertà",
+      "cavall",
+      "selvagg"
+     ],
+     "words": [
+      "libero",
+      "libera",
+      "liberi"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "свобод"
+     ],
+     "words": [
+      "конь",
+      "кони",
+      "коней"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "自由"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "자유"
+     ]
+    }
+   },
+   "clips": [
+    "konie",
+    "latawiec",
+    "motocykle",
+    "ptak"
+   ]
+  },
+  "las": {
+   "name": "Las",
+   "en": "Forest",
+   "stems": [
+    "lesie",
+    "drzew",
+    "forest",
+    "woods"
+   ],
+   "words": [
+    "las",
+    "lasu",
+    "lasem",
+    "lasy",
+    "lasach",
+    "tree",
+    "trees"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "bosque",
+      "selva",
+      "jungla"
+     ],
+     "words": [
+      "árbol",
+      "arbol",
+      "árboles",
+      "arboles"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "forêt"
+     ],
+     "words": [
+      "arbre",
+      "arbres"
+     ]
+    },
+    "de": {
+     "stems": [
+      "wälder"
+     ],
+     "words": [
+      "wald",
+      "walde",
+      "baum",
+      "bäume"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "floresta",
+      "árvore",
+      "selva"
+     ]
+    },
+    "it": {
+     "stems": [
+      "foresta",
+      "alber"
+     ],
+     "words": [
+      "bosco",
+      "boschi"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "дерев"
+     ],
+     "words": [
+      "лес",
+      "леса",
+      "лесу",
+      "лесом",
+      "лесах"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "森"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "숲"
+     ],
+     "words": [
+      "나무"
+     ]
+    }
+   },
+   "clips": [
+    "slonce",
+    "drzewo-mgla",
+    "mgla"
+   ]
+  },
+  "lato": {
+   "name": "Lato",
+   "en": "Summer",
+   "stems": [
+    "palm",
+    "wakacj",
+    "summer",
+    "paradise",
+    "tropic"
+   ],
+   "words": [
+    "lato",
+    "latem",
+    "raj",
+    "raju"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "verano",
+      "paraís",
+      "trópic",
+      "vacacion",
+      "caribe"
+     ],
+     "words": [
+      "calor",
+      "isla"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "vacance",
+      "paradis",
+      "tropi",
+      "palmier"
+     ],
+     "words": [
+      "chaleur"
+     ]
+    },
+    "de": {
+     "stems": [
+      "sommer",
+      "paradies",
+      "urlaub"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "verão",
+      "paraíso",
+      "tropic"
+     ],
+     "words": [
+      "calor"
+     ]
+    },
+    "it": {
+     "stems": [
+      "paradis",
+      "tropic"
+     ],
+     "words": [
+      "estate",
+      "caldo"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "пальм",
+      "тропи"
+     ],
+     "words": [
+      "лето",
+      "летом",
+      "жара",
+      "рай",
+      "раю"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "夏",
+      "楽園"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "여름",
+      "낙원"
+     ]
+    }
+   },
+   "clips": [
+    "palmy",
+    "turkus",
+    "surf"
+   ]
+  },
+  "tesknota": {
+   "name": "Tęsknota",
+   "en": "Longing",
+   "stems": [
+    "tęskn",
+    "samotn",
+    "znikam",
+    "smut",
+    "żal",
+    "lonely",
+    "alone",
+    "goodbye",
+    "żegna"
+   ],
+   "words": [
+    "sama",
+    "sam",
+    "miss"
+   ],
+   "more": {
+    "es": {
+     "stems": [
+      "soledad",
+      "solit",
+      "extrañ",
+      "nostalg",
+      "trist",
+      "olvid",
+      "ausencia"
+     ],
+     "words": [
+      "sola",
+      "adiós",
+      "adios"
+     ]
+    },
+    "fr": {
+     "stems": [
+      "solitude",
+      "nostalgi",
+      "trist"
+     ],
+     "words": [
+      "seul",
+      "seule",
+      "seuls",
+      "adieu",
+      "manque",
+      "manques"
+     ]
+    },
+    "de": {
+     "stems": [
+      "einsam",
+      "allein",
+      "vermiss",
+      "sehnsucht",
+      "traurig"
+     ],
+     "words": [
+      "abschied"
+     ]
+    },
+    "pt": {
+     "stems": [
+      "saudade",
+      "solidão",
+      "sozinh",
+      "trist"
+     ],
+     "words": [
+      "adeus"
+     ]
+    },
+    "it": {
+     "stems": [
+      "solitudin",
+      "nostalg",
+      "trist"
+     ],
+     "words": [
+      "sola",
+      "addio",
+      "manchi"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "одинок",
+      "одиноч",
+      "скуча",
+      "груст",
+      "тоск",
+      "прощай",
+      "прощан",
+      "печал",
+      "разлук"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "寂し",
+      "淋し",
+      "孤独",
+      "さよなら",
+      "一人ぼっち"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "외로",
+      "그리워",
+      "그리움",
+      "쓸쓸"
+     ]
+    }
+   },
+   "clips": [
+    "postac",
+    "neon-deszcz",
+    "lustro",
+    "okno",
+    "pustynia",
+    "rudowlosa"
+   ]
+  }
+ },
+ "clips": {
+  "auto-zachod": {
+   "n": "stare auto o zachodzie",
+   "en": "old car at sunset",
+   "f": "auto-zachod.c8076791"
+  },
+  "bieg": {
+   "n": "bieg pustą drogą",
+   "en": "running down an empty road",
+   "f": "bieg.1d0947ee"
+  },
+  "blask": {
+   "n": "słońce na wodzie",
+   "en": "sunlight on water",
+   "f": "blask.716b52cd"
+  },
+  "bokeh": {
+   "n": "rozmyte światła aut",
+   "en": "blurred car lights",
+   "f": "bokeh.bd5710ce"
+  },
+  "burza": {
+   "n": "wzburzone morze",
+   "en": "rough sea",
+   "f": "burza.c6ef8233"
+  },
+  "chmury-burza": {
+   "n": "burzowe chmury",
+   "en": "storm clouds",
+   "f": "chmury-burza.db2b87c4"
+  },
+  "czaszka": {
+   "n": "czaszka o zmierzchu",
+   "en": "skull at dusk",
+   "f": "czaszka.b8b38658"
+  },
+  "czaszka-kwiat": {
+   "n": "czaszka z kwiatem",
+   "en": "skull with a flower",
+   "f": "czaszka-kwiat.97e09e0b"
+  },
+  "czaszka-ogien": {
+   "n": "czaszka przy płomieniu",
+   "en": "skull by a flame",
+   "f": "czaszka-ogien.694ae357"
+  },
+  "droga": {
+   "n": "kobieta w aucie",
+   "en": "woman in a car",
+   "f": "droga.e0af0805"
+  },
+  "droga-gory": {
+   "n": "droga w górach",
+   "en": "mountain road",
+   "f": "droga-gory.42f3eae5"
+  },
+  "droga-snieg": {
+   "n": "zakręt w śniegu",
+   "en": "snowy bend",
+   "f": "droga-snieg.3ff819a0"
+  },
+  "drzewo-mgla": {
+   "n": "drzewo we mgle",
+   "en": "tree in the fog",
+   "f": "drzewo-mgla.7d230332"
+  },
+  "fale": {
+   "n": "spienione fale",
+   "en": "foaming waves",
+   "f": "fale.0d5cc854"
+  },
+  "gitara": {
+   "n": "gitarzysta",
+   "en": "guitarist",
+   "f": "gitara.83b4ec1e"
+  },
+  "gory": {
+   "n": "skalne wieże",
+   "en": "rock towers",
+   "f": "gory.a520126a"
+  },
+  "iskry": {
+   "n": "iskry z ogniska",
+   "en": "bonfire sparks",
+   "f": "iskry.76fe5a3d"
+  },
+  "koncert": {
+   "n": "koncert",
+   "en": "live show",
+   "f": "koncert.dc386043"
+  },
+  "konie": {
+   "n": "dzikie konie",
+   "en": "wild horses",
+   "f": "konie.2407678a"
+  },
+  "kwiat": {
+   "n": "spojrzenie czaszki",
+   "en": "skull gaze",
+   "f": "kwiat.82087887"
+  },
+  "kwiat-deszcz": {
+   "n": "czerwony kwiat w deszczu",
+   "en": "red flower in the rain",
+   "f": "kwiat-deszcz.373f972f"
+  },
+  "latawiec": {
+   "n": "latawiec",
+   "en": "kite",
+   "f": "latawiec.5abe37f7"
+  },
+  "lustro": {
+   "n": "kobieta w półmroku",
+   "en": "woman in half-light",
+   "f": "lustro.55c66ff6"
+  },
+  "metro": {
+   "n": "niebieskie metro",
+   "en": "blue subway",
+   "f": "metro.f9721064"
+  },
+  "metro-berlin": {
+   "n": "metro w Berlinie",
+   "en": "Berlin subway",
+   "f": "metro-berlin.1ad9fd3c"
+  },
+  "metro-pedzi": {
+   "n": "pędzące metro",
+   "en": "speeding subway",
+   "f": "metro-pedzi.0a7cb769"
+  },
+  "mgla": {
+   "n": "mgła nad lasem",
+   "en": "fog over a forest",
+   "f": "mgla.773eec1e"
+  },
+  "miasto": {
+   "n": "wieżowiec o zmroku",
+   "en": "skyscraper at dusk",
+   "f": "miasto.10c0d95b"
+  },
+  "miasto-gora": {
+   "n": "nocne ulice z góry",
+   "en": "night streets from above",
+   "f": "miasto-gora.cfde47cc"
+  },
+  "miasto-noc": {
+   "n": "wieżowce nocą",
+   "en": "skyscrapers at night",
+   "f": "miasto-noc.ca7efae2"
+  },
+  "miasto-zlote": {
+   "n": "miasto o świcie",
+   "en": "city at dawn",
+   "f": "miasto-zlote.3ec32431"
+  },
+  "motocykle": {
+   "n": "motocykliści",
+   "en": "motorcyclists",
+   "f": "motocykle.4c9e0b9b"
+  },
+  "neon-auto": {
+   "n": "neonowe auto",
+   "en": "neon car",
+   "f": "neon-auto.3f5a227a"
+  },
+  "neon-bok": {
+   "n": "auto w neonach",
+   "en": "car in neon light",
+   "f": "neon-bok.ccc1da55"
+  },
+  "neon-deszcz": {
+   "n": "parasol w fiolecie",
+   "en": "umbrella in violet light",
+   "f": "neon-deszcz.beca5ae1"
+  },
+  "neon-papieros": {
+   "n": "papieros w aucie",
+   "en": "cigarette in a car",
+   "f": "neon-papieros.0e6526eb"
+  },
+  "neon-wnetrze": {
+   "n": "neonowa kierownica",
+   "en": "neon steering wheel",
+   "f": "neon-wnetrze.58f1277d"
+  },
+  "niebo-czas": {
+   "n": "turkusowe niebo",
+   "en": "turquoise sky",
+   "f": "niebo-czas.2f16da2e"
+  },
+  "ognisko": {
+   "n": "ognisko",
+   "en": "bonfire",
+   "f": "ognisko.426784eb"
+  },
+  "okno": {
+   "n": "krople na szybie",
+   "en": "raindrops on a window",
+   "f": "okno.4b54af27"
+  },
+  "palmy": {
+   "n": "palmy o zmierzchu",
+   "en": "palm trees at dusk",
+   "f": "palmy.e37cff2a"
+  },
+  "para-bieg": {
+   "n": "biegnąca para",
+   "en": "running couple",
+   "f": "para-bieg.525d117c"
+  },
+  "para-laka": {
+   "n": "para na łące",
+   "en": "couple in a meadow",
+   "f": "para-laka.295ae03d"
+  },
+  "parasol": {
+   "n": "różowy parasol",
+   "en": "pink umbrella",
+   "f": "parasol.59c50968"
+  },
+  "pianino": {
+   "n": "pianino",
+   "en": "upright piano",
+   "f": "pianino.4c48973c"
+  },
+  "pocalunek": {
+   "n": "para w objęciach",
+   "en": "couple embracing",
+   "f": "pocalunek.f83b1b11"
+  },
+  "pociag": {
+   "n": "okno pociągu",
+   "en": "train window",
+   "f": "pociag.b86a434c"
+  },
+  "postac": {
+   "n": "samotna postać",
+   "en": "lone figure",
+   "f": "postac.803e755e"
+  },
+  "przytulenie": {
+   "n": "przytulenie na plaży",
+   "en": "hug on the beach",
+   "f": "przytulenie.cd96ec68"
+  },
+  "ptak": {
+   "n": "ptak na niebie",
+   "en": "bird in the sky",
+   "f": "ptak.00f339be"
+  },
+  "pustynia": {
+   "n": "ludzie na wydmie",
+   "en": "people on a dune",
+   "f": "pustynia.79f054bf"
+  },
+  "rudowlosa": {
+   "n": "rudowłosa dziewczyna",
+   "en": "red-haired girl",
+   "f": "rudowlosa.798d3074"
+  },
+  "samolot": {
+   "n": "skrzydło nad chmurami",
+   "en": "wing above the clouds",
+   "f": "samolot.9d9f3b59"
+  },
+  "samolot-skrzydlo": {
+   "n": "skrzydło nad ziemią",
+   "en": "wing above the land",
+   "f": "samolot-skrzydlo.d90ff703"
+  },
+  "slonce": {
+   "n": "słońce między drzewami",
+   "en": "sun between the trees",
+   "f": "slonce.095a5ca5"
+  },
+  "snieg": {
+   "n": "krople na wodzie",
+   "en": "drops on water",
+   "f": "snieg.f4f2dff2"
+  },
+  "surf": {
+   "n": "surferzy o świcie",
+   "en": "surfers at dawn",
+   "f": "surf.10503dda"
+  },
+  "swiece": {
+   "n": "świece",
+   "en": "candles",
+   "f": "swiece.4cd233d5"
+  },
+  "szczyty": {
+   "n": "górskie szczyty",
+   "en": "mountain peaks",
+   "f": "szczyty.d9e89a95"
+  },
+  "taniec": {
+   "n": "tancerz",
+   "en": "dancer",
+   "f": "taniec.69fea66c"
+  },
+  "taniec-graffiti": {
+   "n": "taniec przy graffiti",
+   "en": "dancing by graffiti",
+   "f": "taniec-graffiti.697ef72f"
+  },
+  "taniec-plaza": {
+   "n": "taniec na plaży",
+   "en": "dancing on the beach",
+   "f": "taniec-plaza.65635a3d"
+  },
+  "taniec-pole": {
+   "n": "taniec w trawie",
+   "en": "dancing in the grass",
+   "f": "taniec-pole.86f49ec1"
+  },
+  "taniec-slonce": {
+   "n": "taniec w smudze słońca",
+   "en": "dancing in a sunbeam",
+   "f": "taniec-slonce.3f142e6a"
+  },
+  "taniec-twarz": {
+   "n": "taniec, zbliżenie",
+   "en": "dance close-up",
+   "f": "taniec-twarz.af179a9f"
+  },
+  "taniec-ulica": {
+   "n": "taniec na ulicy",
+   "en": "street dance",
+   "f": "taniec-ulica.ae6d3650"
+  },
+  "tlum": {
+   "n": "tłum pod sceną",
+   "en": "crowd by the stage",
+   "f": "tlum.9416a6e1"
+  },
+  "turkus": {
+   "n": "turkusowa woda",
+   "en": "turquoise water",
+   "f": "turkus.15133d7e"
+  },
+  "ulica-noc": {
+   "n": "chłopak nocą",
+   "en": "boy at night",
+   "f": "ulica-noc.d4311b91"
+  },
+  "wiadukt": {
+   "n": "pociąg na wiadukcie",
+   "en": "train on a viaduct",
+   "f": "wiadukt.fe939552"
+  },
+  "wydmy": {
+   "n": "różowe wydmy",
+   "en": "pink dunes",
+   "f": "wydmy.f24b0819"
+  },
+  "zachod": {
+   "n": "zachód słońca",
+   "en": "sunset",
+   "f": "zachod.a3219053"
+  },
+  "zapalka": {
+   "n": "zapałka",
+   "en": "match",
+   "f": "zapalka.88fd4c38"
+  }
+ }
+}

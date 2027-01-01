@@ -3,6 +3,7 @@
     <item android:id="@+id/action_more_like" android:title="@string/dj_more_like" />
     <item android:id="@+id/action_less_like" android:title="@string/dj_less_like" />
     <item android:id="@+id/action_piterfy_radio" android:title="@string/piterfy_radio_menu_start" />
+    <item android:id="@+id/action_canvas_clip" android:title="@string/canvas_change_clip" android:visible="false" />
     <item android:id="@+id/action_podcast_subscribe" android:title="@string/menu_podcast_auto" />
     <item android:id="@+id/action_music_queue" android:title="@string/menu_music_queue" />
     <item android:id="@+id/action_podcast_queue" android:title="@string/menu_podcast_queue" />

@@ -2,12 +2,14 @@
  * generowana animacja w tle jak w teledysku (montaż ujęć z ID utworu i koloru okładki: canvas-core.js — cięcia, przejścia, kamera), okładka, tytuł, pasek postępu
  * i przyciski. Utwór czytamy z window.PiterfyPlayback (obsługuje też odtwarzanie na innym urządzeniu), a gdy go nie ma —
  * z adresu elementu audio. Animacja idzie tylko, gdy nakładka jest otwarta, karta widoczna i muzyka gra;
- * po wyłączeniu animacji przyciskiem w nakładce rysujemy jedną nieruchomą klatkę (systemowe „ogranicz ruch” ignorujemy). */
+ * po wyłączeniu animacji w nakładce rysujemy jedną nieruchomą klatkę (systemowe „ogranicz ruch” ignorujemy).
+ * Tło „Filmy” (na razie do włączenia ręcznie, pf-canvas-bg=film): zamiast animacji nieme, pionowe pętle dobrane do tekstu utworu
+ * (canvas-clips-core.js, słownik canvas-clips.json, pliki w /piterfy-ui/klipy/). Gdy klipu, słownika albo tekstu nie ma, zostaje animacja lub spokojna pętla. */
 (() => {
   'use strict';
   const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.piterfyCanvasLoaded) return;
-  const core = window.PiterfyCanvasCore;
+  const core = window.PiterfyCanvasCore, films = window.PiterfyCanvasClips;
   if (!core) return;
   window.piterfyCanvasLoaded = true;
 
@@ -27,12 +29,14 @@
     radio: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
     motion: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/></svg>',
     still: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/></svg>',
+    film: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 9v6l4.5-3z" fill="currentColor"/></svg>',
   };
 
   let dialog, canvas, ctx, button;
   const el = {};
   let key = '', song = null, scenes = { cur: null, prev: null, prevT: 0, since: 0 }, accentFor = {};
-  let animate = stored('pf-canvas', '1') !== '0', t = 0, last = 0, raf = 0, isOpen = false, timer = 0;
+  let background = films ? films.background(stored('pf-canvas-bg', null), stored('pf-canvas', '1')) : stored('pf-canvas', '1') === '0' ? 'off' : 'anim';
+  let t = 0, last = 0, raf = 0, isOpen = false, timer = 0;
 
   function current() {
     const bridged = window.PiterfyPlayback && window.PiterfyPlayback.current();
@@ -150,11 +154,11 @@
   }
 
   const playing = () => !!(song && song.playing);
-  const wantsMotion = () => animate; // celowo bez systemowego „ogranicz ruch” (np. wyłączone animacje w Windowsie): wyłączasz przyciskiem w rogu
+  const wantsMotion = () => background !== 'off'; // celowo bez systemowego „ogranicz ruch” (np. wyłączone animacje w Windowsie): wyłączasz przyciskiem w rogu
 
   function frame(now) {
     raf = 0;
-    if (!isOpen || document.hidden) return;
+    if (!isOpen || document.hidden || film.visible) return;   // pod filmem nie ma czego rysować
     const dt = last ? Math.min(0.25, (now - last) / 1000) : 0;
     if (now - last >= 1000 / core.FPS - 3) {
       if (playing() && wantsMotion()) t += dt;
@@ -166,11 +170,166 @@
   }
   function kick() { if (isOpen && !raf) { last = 0; raf = requestAnimationFrame(frame); } }
 
+  // ── filmy ──
+  // Dwa elementy wideo na zmianę: nowy klip ładuje się pod spodem i dopiero gotowy zastępuje poprzedni. Klip pobieramy w całości (ok. 1 MB) do pamięci,
+  // więc pętla nie zależy od sieci ani od odczytu fragmentów, którego stare Safari wymaga przy wideo.
+  const FILM_FADE_MS = 900, KEEP_CLIPS = 4, FETCH_MS = 20000, PRELOAD_MS = 15000;
+  const film = { engine: null, data: null, loading: null, token: 0, song: '', lines: null, offset: 0, podcast: false, shots: [], at: -1, front: 0, clip: '', visible: false, urls: new Map(), abort: null };
+  const picksKey = () => 'pf-canvas-picks:' + (localStorage.getItem('username') || '');
+  const allPicks = () => { try { return JSON.parse(stored(picksKey(), '{}')) || {}; } catch (e) { return {}; } };
+  const single = () => stored('pf-canvas-single', '0') === '1' || films.metered(navigator.connection);
+  const filmOn = () => background === 'film' && !!film.engine && !film.podcast;
+  const fileOf = (clip, ext) => UI + 'klipy/' + film.data.clips[clip].f + ext;
+
+  function dictionary() {
+    if (!film.loading) {
+      film.loading = fetch(UI + 'canvas-clips.json' + (VERSION ? '?v=' + VERSION : '')).then((r) => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); })
+        .then((data) => { film.data = data; film.engine = films.create(data); })
+        .catch(() => { film.loading = null; });   // następne otwarcie spróbuje ponownie, teraz zostaje animacja
+    }
+    return film.loading;
+  }
+
+  /** Adres klipu w pamięci; trzymamy kilka ostatnich, a zwalniamy tylko te, których nie pokazuje żaden element wideo. */
+  function clipUrl(clip) {
+    let entry = film.urls.get(clip);
+    if (entry) { film.urls.delete(clip); film.urls.set(clip, entry); return entry.ready; }
+    entry = { url: '' };
+    entry.ready = fetch(fileOf(clip, '.mp4'), { signal: AbortSignal.timeout(FETCH_MS) }).then((r) => { if (!r.ok) throw Error('HTTP ' + r.status); return r.blob(); })
+      .then((blob) => (entry.url = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' }))));
+    entry.ready.catch(() => film.urls.delete(clip));
+    film.urls.set(clip, entry);
+    for (const [name, old] of film.urls) {
+      if (film.urls.size <= KEEP_CLIPS) break;
+      if (!old.url || el.videos.some((v) => v.src === old.url)) continue;
+      URL.revokeObjectURL(old.url); film.urls.delete(name);
+    }
+    return entry.ready;
+  }
+
+  function filmMotion() {
+    el.videos.forEach((v, i) => {
+      if (i === film.front && film.visible && isOpen && !document.hidden && playing()) v.play().catch(() => { /* np. oszczędzanie energii w iPhonie: zostaje kadr */ });
+      else if (!v.paused) v.pause();
+    });
+  }
+
+  function hideFilm() {
+    film.token++; film.clip = ''; film.at = -1; film.visible = false;
+    el.videos.forEach((v) => { v.classList.remove('on'); v.pause(); });
+    kick();
+  }
+
+  async function showClip(clip) {
+    if (clip === film.clip) return;
+    film.clip = clip;
+    const token = ++film.token, back = 1 - film.front, v = el.videos[back], old = el.videos[film.front];
+    try {
+      const url = await clipUrl(clip);
+      if (token !== film.token || !isOpen) return;
+      await new Promise((resolve, reject) => { v.onloadeddata = resolve; v.onerror = () => reject(Error('wideo')); v.src = url; v.load(); setTimeout(() => reject(Error('czas')), 8000); });
+      if (token !== film.token || !isOpen) return;
+      film.front = back; film.visible = true;
+      v.classList.add('on'); old.classList.remove('on');
+      filmMotion();
+      if (playing()) { old.play().catch(() => {}); setTimeout(() => { if (el.videos[film.front] !== old) old.pause(); }, FILM_FADE_MS); }   // stary klip rusza się jeszcze, gdy znika
+    } catch (e) {
+      if (token === film.token) { film.clip = ''; film.retryAt = performance.now() + 20000; if (!film.visible) kick(); }   // poprzedni klip albo animacja zostaje; spróbujemy później
+    }
+  }
+
+  function planFilm() {
+    film.at = -1;
+    film.shots = film.engine.plan(film.lines, (song && song.duration || 0) * 1000, { seed: film.song, single: single(), picks: allPicks()[film.song] });
+  }
+
+  /** Nowy utwór: poprzedni klip (albo animacja) gra, aż przyjdzie tekst i powstanie plan; bez tekstu zostaje spokojna pętla. */
+  async function filmSong() {
+    const id = song.id;
+    film.abort?.abort(); film.abort = new AbortController();
+    film.song = id; film.lines = null; film.offset = 0; film.podcast = false; film.shots = []; film.at = -1; film.retryAt = 0;
+    const abort = film.abort, source = window.PiterfyLyricsSource, timer2 = setTimeout(() => abort.abort(), 18000);
+    try {
+      const found = source ? await source.load({ id }, { signal: abort.signal }) : null;
+      if (film.song !== id || abort !== film.abort) return;
+      film.podcast = !!(found && found.podcast);
+      film.lines = found && found.result ? found.result.lines : [];
+      film.offset = found && found.result && found.result.synced ? Number(found.result.offset) || 0 : 0;
+    } catch (e) { if (film.song !== id || abort !== film.abort) return; film.lines = []; }   // bez tekstu: spokojna pętla
+    finally { clearTimeout(timer2); }
+    if (isOpen && film.engine) { planFilm(); filmTick(); }
+  }
+
+  function filmTick() {
+    if (background === 'film' && !film.engine) return;
+    if (background === 'film' && song && film.song !== song.id) filmSong();   // przed filmOn(): nowy utwór kasuje znacznik podcastu
+    const on = filmOn();
+    dialog.classList.toggle('pf-cv-film', on);
+    if (!on || !song) { if (film.visible || film.clip) hideFilm(); return; }
+    if (!film.shots.length) return;
+    const source = window.PiterfyLyricsSource, now = (song.position || 0) + film.offset + (source ? source.correction(film.song) : 0), at = films.shotAt(film.shots, now);
+    const shot = film.shots[at], next = film.shots[at + 1];
+    if (at !== film.at) { film.at = at; paintSheet(); }
+    if (shot.clip !== film.clip && performance.now() >= (film.retryAt || 0)) showClip(shot.clip);
+    if (next && film.visible && film.clip === shot.clip && next.start - now < PRELOAD_MS) clipUrl(next.clip).catch(() => {});   // następny klip czeka gotowy
+    filmMotion();
+  }
+
+  // ── wybór tła i ujęć ──
+  function setBackground(value) {
+    background = value;
+    try { localStorage.setItem('pf-canvas-bg', value); localStorage.setItem('pf-canvas', value === 'off' ? '0' : '1'); } catch (e) { /* bez zapamiętywania */ }
+    if (value === 'film') dictionary().then(() => { if (isOpen) { film.song = ''; filmTick(); paintSheet(); if (!film.engine) el.note.textContent = tr('Nie udało się wczytać filmów. Gra animacja.', 'Could not load the videos. Showing the animation.'); } });
+    else filmTick();
+    paintMotion(); paintSheet(); kick();
+  }
+
+  const english = tr('polski', 'English') === 'English';   // nazwy ujęć i motywów są w słowniku, w obu językach
+  const clipName = (clip) => (english ? film.data.clips[clip].en : film.data.clips[clip].n);
+
+  function pick(clip) {
+    const shot = film.shots[film.at];
+    if (!shot) return;
+    try { localStorage.setItem(picksKey(), JSON.stringify(films.withPick(allPicks(), film.song, clip ? shot.id : '', clip))); } catch (e) { /* bez zapamiętywania */ }
+    planFilm(); film.retryAt = 0; filmTick();
+    el.note.textContent = clip ? tr('Zapamiętane: ', 'Saved: ') + clipName(clip) + '.' : tr('Wrócił dobór automatyczny.', 'Automatic choice is back.');
+  }
+
+  function paintSheet() {
+    if (!el.sheet || el.sheet.hidden) return;
+    const on = filmOn(), shot = on ? film.shots[film.at] : null;
+    el.sheet.querySelectorAll('[data-bg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bg === background)));
+    el.sheet.querySelector('[data-single]').setAttribute('aria-pressed', String(stored('pf-canvas-single', '0') === '1'));
+    el.sheet.querySelector('.pf-cv-films').hidden = !on;
+    el.why.textContent = !shot ? '' : (shot.word ? tr('„', '“') + shot.word + '”: ' : shot.theme === films.CALM ? tr('Spokojne ujęcie: ', 'Calm clip: ') : tr('Główny motyw tekstu: ', 'Main theme of the lyrics: ')) + clipName(shot.clip);
+    if (on && !el.grid.childElementCount) paintGrid();
+    for (const b of el.grid.children) b.setAttribute('aria-pressed', String(!!shot && b.dataset.clip === shot.clip));
+  }
+
+  function paintGrid() {
+    if (!el.theme.options.length) {
+      el.theme.add(new Option(tr('Wszystkie (', 'All (') + Object.keys(film.data.clips).length + ')', ''));
+      for (const k of Object.keys(film.data.themes)) el.theme.add(new Option((english ? film.data.themes[k].en : film.data.themes[k].name) + ' (' + film.data.themes[k].clips.length + ')', k));
+    }
+    el.grid.textContent = '';
+    for (const clip of el.theme.value ? film.engine.clipsOf(el.theme.value) : Object.keys(film.data.clips)) {
+      const b = document.createElement('button'), img = document.createElement('img'), name = document.createElement('span');
+      b.type = 'button'; b.dataset.clip = clip; name.textContent = clipName(clip);
+      img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = fileOf(clip, '.jpg');
+      b.append(img, name); el.grid.appendChild(b);
+    }
+  }
+
+  function toggleSheet(show) {
+    el.sheet.hidden = !show; el.motion.setAttribute('aria-expanded', String(show)); el.note.textContent = '';
+    if (show) { paintSheet(); el.sheet.querySelector('[data-bg][aria-pressed="true"]').focus(); } else el.motion.focus();
+  }
+
   // ── dane i widok ──
   function refresh() {
     song = current();
     if (!isOpen) return;
-    if (!song) { el.title.textContent = tr('Nic nie gra', 'Nothing is playing'); el.artist.textContent = ''; el.art.removeAttribute('src'); return; }
+    if (!song) { el.title.textContent = tr('Nic nie gra', 'Nothing is playing'); el.artist.textContent = ''; el.art.removeAttribute('src'); hideFilm(); return; }
     if (song.id !== key) {
       key = song.id;
       el.title.textContent = song.title || '';
@@ -188,6 +347,7 @@
     el.pos.textContent = clock(pos); el.dur.textContent = dur ? clock(dur) : '';
     el.play.innerHTML = song.playing ? ICON.pause : ICON.play;
     el.play.setAttribute('aria-label', song.playing ? tr('Wstrzymaj', 'Pause') : tr('Odtwórz', 'Play'));
+    if (films) filmTick();
     kick();
   }
 
@@ -196,7 +356,8 @@
     dialog.id = 'pf-canvas-dialog';
     dialog.setAttribute('aria-label', tr('Teraz gra', 'Now playing'));
     dialog.innerHTML =
-      '<canvas class="pf-cv-bg" aria-hidden="true"></canvas><div class="pf-cv-scrim" aria-hidden="true"></div>' +
+      '<canvas class="pf-cv-bg" aria-hidden="true"></canvas>' +
+      '<video class="pf-cv-video" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>'.repeat(2) + '<div class="pf-cv-scrim" aria-hidden="true"></div>' +
       '<div class="pf-cv-top"><button type="button" class="pf-cv-btn" data-cv="radio" aria-pressed="false" aria-label="' + tr('Radio z tego utworu', 'Radio from this song') + '" title="' + tr('Radio z tego utworu: podobne utwory bez końca', 'Radio from this song: similar songs without end') + '">' + ICON.radio + '</button>' +
       '<button type="button" class="pf-cv-btn" data-cv="motion"></button>' +
       '<button type="button" class="pf-cv-btn" data-cv="close" aria-label="' + tr('Zamknij', 'Close') + '" title="' + tr('Zamknij (Esc)', 'Close (Esc)') + '">' + ICON.close + '</button></div>' +
@@ -206,7 +367,13 @@
       '<div class="pf-cv-times"><span class="pf-cv-pos">0:00</span><span class="pf-cv-dur"></span></div>' +
       '<div class="pf-cv-controls"><button type="button" class="pf-cv-btn" data-cv="previous" aria-label="' + tr('Poprzedni', 'Previous') + '">' + ICON.prev + '</button>' +
       '<button type="button" class="pf-cv-btn pf-cv-play" data-cv="toggle"></button>' +
-      '<button type="button" class="pf-cv-btn" data-cv="next" aria-label="' + tr('Następny', 'Next') + '">' + ICON.next + '</button></div></div>';
+      '<button type="button" class="pf-cv-btn" data-cv="next" aria-label="' + tr('Następny', 'Next') + '">' + ICON.next + '</button></div></div>' +
+      '<section class="pf-cv-sheet" aria-label="' + tr('Tło odtwarzacza', 'Player background') + '" hidden><div class="pf-cv-head"><h3>' + tr('Tło odtwarzacza', 'Player background') + '</h3><button type="button" class="pf-cv-btn" data-cv="sheet" aria-label="' + tr('Zamknij ustawienia tła', 'Close background settings') + '">' + ICON.close + '</button></div>' +
+      '<div class="pf-cv-seg" role="group" aria-label="' + tr('Rodzaj tła', 'Background type') + '"><button type="button" data-bg="film">' + tr('Filmy', 'Videos') + '</button><button type="button" data-bg="anim">' + tr('Animacja', 'Animation') + '</button><button type="button" data-bg="off">' + tr('Bez ruchu', 'Still') + '</button></div>' +
+      '<p class="pf-cv-note" role="status"></p>' +
+      '<div class="pf-cv-films" hidden><p class="pf-cv-why"></p><div class="pf-cv-row"><button type="button" class="pf-cv-chip" data-cv="swap">' + tr('Zmień ujęcie', 'Change clip') + '</button>' +
+      '<button type="button" class="pf-cv-chip" data-single aria-pressed="false">' + tr('Jedna pętla na utwór', 'One loop per song') + '</button><button type="button" class="pf-cv-chip" data-cv="auto">' + tr('Dobierz od nowa', 'Pick again') + '</button></div>' +
+      '<select class="pf-cv-theme" aria-label="' + tr('Motyw', 'Theme') + '"></select><div class="pf-cv-grid" role="group" aria-label="' + tr('Ujęcia', 'Clips') + '"></div></div></section>';
     document.body.appendChild(dialog);
     canvas = dialog.querySelector('.pf-cv-bg');
     ctx = canvas.getContext('2d');
@@ -214,7 +381,11 @@
       art: dialog.querySelector('.pf-cv-art'), title: dialog.querySelector('.pf-cv-title'), artist: dialog.querySelector('.pf-cv-artist'),
       bar: dialog.querySelector('.pf-cv-bar'), pos: dialog.querySelector('.pf-cv-pos'), dur: dialog.querySelector('.pf-cv-dur'),
       play: dialog.querySelector('[data-cv="toggle"]'), motion: dialog.querySelector('[data-cv="motion"]'),
+      videos: [...dialog.querySelectorAll('.pf-cv-video')], sheet: dialog.querySelector('.pf-cv-sheet'), note: dialog.querySelector('.pf-cv-note'), why: dialog.querySelector('.pf-cv-why'),
+      theme: dialog.querySelector('.pf-cv-theme'), grid: dialog.querySelector('.pf-cv-grid'),
     });
+    el.videos.forEach((v) => { v.muted = true; v.defaultMuted = true; });
+    el.sheet.querySelector('[data-bg="film"]').hidden = !films;
     paintMotion();
     const paintRadio = () => {
       const button = dialog.querySelector('[data-cv="radio"]'), radio = window.PiterfyRadio;
@@ -226,12 +397,27 @@
       const b = e.target.closest('[data-cv]');
       if (!b) return;
       const act = b.dataset.cv, pb = window.PiterfyPlayback;
-      if (act === 'close') dialog.close();
+      if (act === 'close') { dialog.close(); stop(); }
       else if (act === 'radio') { const radio = window.PiterfyRadio; if (radio) { if (radio.active()) radio.stop(); else radio.fromCurrent(); } }
-      else if (act === 'motion') { animate = !animate; try { localStorage.setItem('pf-canvas', animate ? '1' : '0'); } catch (e2) { /* bez zapamiętywania */ } paintMotion(); kick(); }
+      else if (act === 'motion') toggleSheet(el.sheet.hidden);
+      else if (act === 'sheet') toggleSheet(false);
+      else if (act === 'swap') { const shot = film.shots[film.at]; if (shot) pick(film.engine.nextClip(shot)); }
+      else if (act === 'auto') pick(null);
       else if (pb && (act === 'previous' || act === 'next')) { pb.control(act); setTimeout(refresh, 250); }
       else if (pb && act === 'toggle') { pb.control(song && song.playing ? 'pause' : 'play'); setTimeout(refresh, 150); }
     });
+    el.sheet.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.bg) setBackground(b.dataset.bg);
+      else if (b.dataset.clip) pick(b.dataset.clip);
+      else if ('single' in b.dataset) {
+        try { localStorage.setItem('pf-canvas-single', stored('pf-canvas-single', '0') === '1' ? '0' : '1'); } catch (e2) { /* bez zapamiętywania */ }
+        planFilm(); filmTick(); paintSheet();
+      }
+    });
+    el.theme.addEventListener('change', () => { paintGrid(); paintSheet(); });
+    dialog.addEventListener('cancel', (e) => { if (!el.sheet.hidden) { e.preventDefault(); toggleSheet(false); } });   // Esc zamyka najpierw ustawienia
     el.bar.addEventListener('click', (e) => {
       const dur = (song && song.duration || 0) * 1000;
       if (!dur || !window.PiterfyPlayback) return;
@@ -245,15 +431,22 @@
       window.PiterfyPlayback.seek(Math.max(0, (song.position || 0) + (e.key === 'ArrowRight' ? 5000 : -5000)));
       setTimeout(refresh, 150);
     });
-    dialog.addEventListener('close', () => { isOpen = false; clearInterval(timer); cancelAnimationFrame(raf); raf = 0; });
+    dialog.addEventListener('close', () => { if (!dialog.open) stop(); });   // zdarzenie bywa opóźnione i mogłoby trafić w ponownie otwarte okno
     addEventListener('resize', resize);
   }
 
   function paintMotion() {
-    el.motion.innerHTML = animate ? ICON.motion : ICON.still;
-    el.motion.setAttribute('aria-pressed', animate ? 'true' : 'false');
-    el.motion.setAttribute('aria-label', animate ? tr('Wyłącz animację tła', 'Turn off the background animation') : tr('Włącz animację tła', 'Turn on the background animation'));
-    el.motion.title = animate ? tr('Wyłącz animację', 'Turn off the animation') : tr('Włącz animację', 'Turn on the animation');
+    el.motion.innerHTML = background === 'film' ? ICON.film : background === 'anim' ? ICON.motion : ICON.still;
+    el.motion.setAttribute('aria-expanded', String(!el.sheet.hidden));
+    el.motion.setAttribute('aria-label', tr('Tło odtwarzacza', 'Player background'));
+    el.motion.title = tr('Tło odtwarzacza: ', 'Player background: ') + (background === 'film' ? tr('filmy', 'videos') : background === 'anim' ? tr('animacja', 'animation') : tr('bez ruchu', 'still'));
+  }
+
+  function stop() {
+    if (!isOpen) return;
+    isOpen = false; clearInterval(timer); cancelAnimationFrame(raf); raf = 0;
+    film.abort?.abort(); film.abort = null; film.song = ''; film.shots = []; el.sheet.hidden = true;
+    hideFilm();
   }
 
   function open() {
@@ -262,6 +455,7 @@
     isOpen = true; key = '';
     dialog.showModal();
     resize();
+    if (background === 'film' && !film.engine) dictionary().then(() => { if (isOpen) refresh(); });
     refresh();
     timer = setInterval(refresh, 400);
   }
@@ -276,7 +470,7 @@
     button.addEventListener('click', open);
     (document.getElementById('pf-dock-tools') || document.body).appendChild(button);
     setInterval(() => { button.hidden = !current(); }, 1500);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+    document.addEventListener('visibilitychange', () => { if (isOpen && el.videos) filmMotion(); if (!document.hidden) kick(); });
   }
 
   if (document.body) mountButton(); else document.addEventListener('DOMContentLoaded', mountButton);

@@ -15,6 +15,19 @@
         app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Piterfy: filmowy Canvas — mała okładka nad tytułem, gdy film zajmuje miejsce dużej -->
+    <ImageView
+        android:id="@+id/now_playing_film_cover"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:background="@drawable/piterfy_round4"
+        android:clipToOutline="true"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
     <Button
         android:id="@+id/now_playing_tap_button"
         style="@style/Widget.Material3.Button.TonalButton.Icon"

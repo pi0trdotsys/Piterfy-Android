@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_canvas_title">Canvas</string>
-    <string name="settings_canvas_summary">An animated backdrop behind the full-screen player, drawn from the cover colours. It pauses when the player is collapsed or the music is paused, and stays still in battery saver.</string>
+    <string name="settings_canvas_title">Player background (Canvas)</string>
+    <string name="settings_canvas_summary">Films, an animation in the cover colours, or nothing behind the full-screen player. It moves only while the player is open and music plays, and stays still in battery saver.</string>
+    <string name="canvas_mode_film">Films matched to the lyrics</string>
+    <string name="canvas_mode_animation">Animation</string>
+    <string name="canvas_mode_off">Off</string>
+    <string name="canvas_film_note">%1$s. Short clips come from your Piterfy server; on mobile data one clip plays per track.</string>
+    <string name="canvas_change_clip">Change clip</string>
+    <string name="canvas_clip_changed">Clip: %1$s</string>
+    <string name="canvas_clip_language">en</string>
 </resources>

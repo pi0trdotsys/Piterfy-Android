@@ -3,8 +3,8 @@
   const tr = globalThis.PiterfyI18n ? globalThis.PiterfyI18n.tr : (pl) => pl;
   if (window.piterfyLyricsLoaded) return;
   window.piterfyLyricsLoaded = true;
-  const timing = window.PiterfyLyricsTiming;
-  if (!timing) return;
+  const timing = window.PiterfyLyricsTiming, source = window.PiterfyLyricsSource;
+  if (!timing || !source) return;
   let dialog, title, status, content, followButton, correctionButton, retryButton, translateButton, shareButton;
   let picked = -1, info = { title: '', artist: '' }, trans = null, transNote = '', transRequest = 0, transAbort;
   let key = '', track = null, data = null, abort, generation = 0, active = -2, follow = true, correction = 0, timer;
@@ -245,64 +245,25 @@
     });
     controls(); if (result.synced) styleLines(-1); paint(true); ensureTranslation();
   }
-  async function json(url, signal, local = false) {
-    const response = await fetch(url, { signal, credentials: local ? 'same-origin' : 'omit',
-      headers: local ? {'X-ND-Authorization':'Bearer ' + localStorage.getItem('token')} : {} });
-    if (response.status === 404 && !local) return null;
-    if (!response.ok) throw Error(tr('Nie udało się pobrać tekstu.', 'Could not load the lyrics.'));
-    const text = await response.text();
-    if (text.length > 500000) throw Error(tr('Tekst jest zbyt duży.', 'The lyrics are too long.'));
-    return JSON.parse(text);
-  }
   async function load(song, refresh = false) {
     abort?.abort(); abort = new AbortController();
     const controller = abort;
-    const request = ++generation, user = account(), cacheKey = 'pf-lyrics:' + user + ':' + song.id;
+    const request = ++generation, user = account();
     const timeout = setTimeout(() => controller.abort(), 18000);
     data = null; active = -2; picked = -1; follow = true; content.replaceChildren(); controls(); retryButton.hidden = true;
     trans = null; transNote = ''; transRequest++; transAbort?.abort(); translateButton.disabled = false; translateButton.title = ''; translateButton.classList.remove('busy'); translationControls();
     status.textContent = tr('Szukam tekstu…', 'Looking for lyrics…'); title.textContent = song.title || tr('Tekst utworu', 'Lyrics');
-    correction = Number(localStorage.getItem(cacheKey + ':offset')) || 0;
+    correction = source.correction(song.id);
     try {
-      let cached;
-      try { cached = !refresh && JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (_) { /* Ignore damaged cache entries. */ }
-      if (cached?.lines && Date.now() - cached.at < 7 * 86400000) { render(cached); return; }
-      const record = await json('/api/song/' + encodeURIComponent(song.id), abort.signal, true);
+      const found = await source.load(song, { signal: abort.signal, refresh, onRecord: record => {
+        if (request !== generation) return;
+        title.textContent = [record.title, record.artist].filter(Boolean).join(' · ');
+        info = { title: record.title || info.title, artist: record.artist || info.artist };
+      } });
       if (request !== generation || user !== account()) return;
-      title.textContent = [record.title, record.artist].filter(Boolean).join(' · ');
-      info = { title: record.title || info.title, artist: record.artist || info.artist };
-      if (/podcasts?/i.test(record.genre || '') || /(^|\/)Podcasty\//.test(record.path || '')) {
-        status.textContent = tr('To odcinek podcastu. Teksty są dostępne dla muzyki.', 'This is a podcast episode. Lyrics are available for music.') + (window.PiterfyTranscript ? tr(' Jeśli odcinek ma transkrypcję, otworzysz ją przyciskiem „☰ Transkrypcja”.', ' If the episode has a transcript, open it with the “☰ Transcript” button.') : ''); return;
-      }
-      let embedded;
-      try { embedded = typeof record.lyrics === 'string' ? JSON.parse(record.lyrics) : record.lyrics; } catch (_) { embedded = null; }
-      let result = timing.structured(embedded);
-      if (result) result.status = /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ 'Tekst z Twojej biblioteki';
-      if (!result) {
-        if (!record.title || !record.artist || !record.duration || record.duration > 3600) {
-          status.textContent = tr('Brak tekstu dla tego nagrania.', 'No lyrics for this recording.'); return;
-        }
-        const params = new URLSearchParams({track_name:record.title, artist_name:record.artist, album_name:record.album || '', duration:record.duration});
-        const found = await json('https://lrclib.net/api/get?' + params, abort.signal);
-        if (request !== generation || user !== account()) return;
-        if (!found || !Number.isFinite(found.duration) || Math.abs(found.duration - record.duration) > 2) {
-          status.textContent = tr('Nie znaleziono tekstu dla tej wersji utworu.', 'No lyrics found for this version of the song.'); retryButton.hidden = false; return;
-        }
-        if (found.instrumental) { status.textContent = tr('Utwór instrumentalny · LRCLIB', 'Instrumental song · LRCLIB'); return; }
-        result = found.syncedLyrics ? timing.parse(found.syncedLyrics) : null;
-        if (!result?.lines.length) {
-          if (!found.plainLyrics?.trim()) { status.textContent = tr('Brak tekstu dla tego nagrania · LRCLIB', 'No lyrics for this recording · LRCLIB'); return; }
-          result = {synced:false, offset:0, lines:found.plainLyrics.split('\n').map(value => ({value}))};
-        }
-        result.status = result.synced ? /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ 'Tekst synchronizowany · LRCLIB' : /* i18n:ok (stan zapisany w pamięci tekstów, napis: timing.statusLabel) */ 'Tekst bez synchronizacji · LRCLIB';
-      }
-      if (request !== generation || user !== account()) return;
-      render(result);
-      try {
-        const keys = Object.keys(localStorage).filter(k => k.startsWith('pf-lyrics:') && !k.endsWith(':offset'));
-        if (keys.length >= 30) localStorage.removeItem(keys[0]);
-        localStorage.setItem(cacheKey, JSON.stringify({...result, at:Date.now()}));
-      } catch (_) { /* Storage may be full or disabled; lyrics still work. */ }
+      if (found.podcast) status.textContent = tr('To odcinek podcastu. Teksty są dostępne dla muzyki.', 'This is a podcast episode. Lyrics are available for music.') + (window.PiterfyTranscript ? tr(' Jeśli odcinek ma transkrypcję, otworzysz ją przyciskiem „☰ Transkrypcja”.', ' If the episode has a transcript, open it with the “☰ Transcript” button.') : '');
+      else if (found.result) render(found.result);
+      else { status.textContent = found.status; retryButton.hidden = !found.retry; }
     } catch (e) {
       if (request === generation && dialog.open) { status.textContent = failText(e, tr('Nie udało się pobrać tekstu', 'Could not load the lyrics'), false); retryButton.hidden = false; }
     } finally { clearTimeout(timeout); }

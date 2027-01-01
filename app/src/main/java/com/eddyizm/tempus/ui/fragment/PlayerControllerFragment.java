@@ -410,6 +410,7 @@ public class PlayerControllerFragment extends Fragment {
                       if (selected != null) currentPodcast = com.eddyizm.tempus.util.PiterfyQueues.podcast(menuChild);
                   } catch (Exception ignored) { localSong = false; }
                   popup.getMenu().findItem(R.id.action_more_like).setVisible(localSong && !currentPodcast);
+                  popup.getMenu().findItem(R.id.action_canvas_clip).setVisible(Boolean.TRUE.equals(playerBottomSheetViewModel.getCanvasFilm().getValue()));
                   popup.getMenu().findItem(R.id.action_less_like).setVisible(localSong && !currentPodcast);
                   popup.getMenu().findItem(R.id.action_podcast_subscribe).setVisible(localSong && currentPodcast);
                   // Piterfy: „Do posłuchania” przy odcinku podcastu
@@ -433,6 +434,12 @@ public class PlayerControllerFragment extends Fragment {
                           var currentChild = currentItem != null ? com.eddyizm.tempus.util.MappingUtil.mapToChild(currentItem) : null;
                           if (com.eddyizm.tempus.ui.components.PiterfyPodcastControls.handleMenu(this, v, item, currentChild)) return true;
                       } catch (Exception ignored) { }
+                      if (item.getItemId() == R.id.action_canvas_clip) {
+                          PlayerBottomSheetFragment sheet = sheetFragment();
+                          String clip = sheet == null ? null : sheet.nextCanvasClip();
+                          if (clip != null) PiterfyFeedback.info(requireContext(), getString(R.string.canvas_clip_changed, clip));
+                          return true;
+                      }
                       if (item.getItemId() == R.id.action_music_queue || item.getItemId() == R.id.action_podcast_queue) {
                           boolean found = com.eddyizm.tempus.util.PiterfyQueues.restore(item.getItemId() == R.id.action_podcast_queue, mediaBrowserListenableFuture);
                           if (!found) PiterfyFeedback.info(requireContext(), PiterfyStrings.get(R.string.player_queue_empty));

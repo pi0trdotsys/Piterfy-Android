@@ -161,6 +161,9 @@ jobs:
         run: python -m unittest discover -s connect/server -p 'test_*.py'
       - name: Testy raportów mailowych
         run: python -m unittest discover -s connect/discovery -p 'test_*.py'
+
+      - name: Canvas deployment tests
+        run: python -m unittest discover -s connect/canvas -p 'test_*.py'
       - name: Testy DJ z prawdziwym dekoderem faktycznie biegną (full)
         if: matrix.variant == 'full'
         working-directory: connect/stack/discover

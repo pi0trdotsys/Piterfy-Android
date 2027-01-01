@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_canvas_title">Canvas</string>
-    <string name="settings_canvas_summary">Animowane tło pod pełnoekranowym odtwarzaczem, rysowane w kolorach okładki. Zatrzymuje się, gdy odtwarzacz jest zwinięty albo muzyka stoi, i nie rusza się w trybie oszczędzania energii.</string>
+    <string name="settings_canvas_title">Tło odtwarzacza (Canvas)</string>
+    <string name="settings_canvas_summary">Filmy, animacja w kolorach okładki albo zwykłe tło pod pełnoekranowym odtwarzaczem. Rusza się tylko przy otwartym odtwarzaczu i grającej muzyce, a w trybie oszczędzania energii stoi.</string>
+    <string name="canvas_mode_film">Filmy dobrane do tekstu</string>
+    <string name="canvas_mode_animation">Animacja</string>
+    <string name="canvas_mode_off">Wyłączone</string>
+    <string name="canvas_film_note">%1$s. Krótkie klipy pochodzą z Twojego serwera Piterfy; przy danych komórkowych gra jeden klip na utwór.</string>
+    <string name="canvas_change_clip">Zmień ujęcie</string>
+    <string name="canvas_clip_changed">Ujęcie: %1$s</string>
+    <string name="canvas_clip_language">pl</string>
 </resources>

@@ -1,0 +1,1154 @@
+{
+ "data": {
+  "calm": {
+   "clips": [
+    "mgla",
+    "zachod"
+   ]
+  },
+  "langs": {
+   "ja": {
+    "chars": [
+     "ぁ",
+     "ヿ"
+    ],
+    "anywhere": true
+   },
+   "es": {
+    "detect": [
+     "que",
+     "con",
+     "en",
+     "por"
+    ],
+    "skip": [
+     "car"
+    ]
+   },
+   "fr": {
+    "detect": [
+     "que",
+     "je",
+     "dans"
+    ]
+   }
+  },
+  "themes": {
+   "noc": {
+    "stems": [
+     "noc",
+     "night"
+    ],
+    "words": [
+     "moon"
+    ],
+    "more": {
+     "es": {
+      "stems": [
+       "luna"
+      ]
+     },
+     "ja": {
+      "stems": [
+       "夜"
+      ]
+     },
+     "fr": {
+      "words": [
+       "ombre"
+      ]
+     }
+    },
+    "clips": [
+     "neon",
+     "miasto",
+     "bokeh"
+    ]
+   },
+   "deszcz": {
+    "stems": [
+     "deszcz",
+     "łzy"
+    ],
+    "words": [
+     "rain"
+    ],
+    "more": {
+     "es": {
+      "stems": [
+       "lluvi"
+      ]
+     },
+     "ja": {
+      "stems": [
+       "雨"
+      ]
+     }
+    },
+    "clips": [
+     "okno",
+     "parasol"
+    ]
+   },
+   "droga": {
+    "stems": [
+     "drog",
+     "jadę"
+    ],
+    "words": [
+     "car"
+    ],
+    "not": [
+     "drogocen"
+    ],
+    "notWords": [
+     "drogi"
+    ],
+    "clips": [
+     "auto"
+    ]
+   },
+   "taniec": {
+    "stems": [
+     "tańc",
+     "danc"
+    ],
+    "more": {
+     "es": {
+      "words": [
+       "baile"
+      ]
+     }
+    },
+    "clips": [
+     "taniec",
+     "plaza",
+     "neon"
+    ]
+   }
+  },
+  "clips": {
+   "mgla": {
+    "n": "mgla",
+    "f": "mgla"
+   },
+   "zachod": {
+    "n": "zachod",
+    "f": "zachod"
+   },
+   "neon": {
+    "n": "neon",
+    "f": "neon"
+   },
+   "miasto": {
+    "n": "miasto",
+    "f": "miasto"
+   },
+   "bokeh": {
+    "n": "bokeh",
+    "f": "bokeh"
+   },
+   "okno": {
+    "n": "okno",
+    "f": "okno"
+   },
+   "parasol": {
+    "n": "parasol",
+    "f": "parasol"
+   },
+   "auto": {
+    "n": "auto",
+    "f": "auto"
+   },
+   "taniec": {
+    "n": "taniec",
+    "f": "taniec"
+   },
+   "plaza": {
+    "n": "plaza",
+    "f": "plaza"
+   }
+  }
+ },
+ "cases": [
+  {
+   "name": "zwykły",
+   "seed": "abc",
+   "duration": 200000,
+   "lines": [
+    {
+     "start": 5000,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 12300,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 19600,
+     "value": "don't dance"
+    },
+    {
+     "start": 26900,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 34200,
+     "value": ""
+    },
+    {
+     "start": 41500,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 48800,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 56100,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 63400,
+     "value": "don't dance"
+    },
+    {
+     "start": 70700,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 78000,
+     "value": ""
+    },
+    {
+     "start": 85300,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 92600,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 99900,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 107200,
+     "value": "don't dance"
+    },
+    {
+     "start": 114500,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 121800,
+     "value": ""
+    },
+    {
+     "start": 129100,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 136400,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 143700,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 151000,
+     "value": "don't dance"
+    },
+    {
+     "start": 158300,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 165600,
+     "value": ""
+    },
+    {
+     "start": 172900,
+     "value": "moonlight, moon"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 4650,
+     "clip": "zachod",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 4650,
+     "end": 19250,
+     "clip": "bokeh",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "nocą"
+    },
+    {
+     "start": 19250,
+     "end": 41150,
+     "clip": "neon",
+     "id": "taniec#0",
+     "theme": "taniec",
+     "word": "dance"
+    },
+    {
+     "start": 41150,
+     "end": 55750,
+     "clip": "miasto",
+     "id": "noc#1",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 55750,
+     "end": 84950,
+     "clip": "parasol",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 84950,
+     "end": 99550,
+     "clip": "bokeh",
+     "id": "noc#2",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 99550,
+     "end": 128750,
+     "clip": "okno",
+     "id": "deszcz#1",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 128750,
+     "end": 143350,
+     "clip": "neon",
+     "id": "noc#3",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 143350,
+     "end": 172550,
+     "clip": "parasol",
+     "id": "deszcz#2",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 172550,
+     "end": 200000,
+     "clip": "miasto",
+     "id": "noc#4",
+     "theme": "noc",
+     "word": "moon"
+    }
+   ]
+  },
+  {
+   "name": "inny utwór",
+   "seed": "zażółć",
+   "duration": 200000,
+   "lines": [
+    {
+     "start": 5000,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 12300,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 19600,
+     "value": "don't dance"
+    },
+    {
+     "start": 26900,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 34200,
+     "value": ""
+    },
+    {
+     "start": 41500,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 48800,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 56100,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 63400,
+     "value": "don't dance"
+    },
+    {
+     "start": 70700,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 78000,
+     "value": ""
+    },
+    {
+     "start": 85300,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 92600,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 99900,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 107200,
+     "value": "don't dance"
+    },
+    {
+     "start": 114500,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 121800,
+     "value": ""
+    },
+    {
+     "start": 129100,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 136400,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 143700,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 151000,
+     "value": "don't dance"
+    },
+    {
+     "start": 158300,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 165600,
+     "value": ""
+    },
+    {
+     "start": 172900,
+     "value": "moonlight, moon"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 4650,
+     "clip": "mgla",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 4650,
+     "end": 19250,
+     "clip": "bokeh",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "nocą"
+    },
+    {
+     "start": 19250,
+     "end": 41150,
+     "clip": "neon",
+     "id": "taniec#0",
+     "theme": "taniec",
+     "word": "dance"
+    },
+    {
+     "start": 41150,
+     "end": 55750,
+     "clip": "miasto",
+     "id": "noc#1",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 55750,
+     "end": 84950,
+     "clip": "okno",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 84950,
+     "end": 99550,
+     "clip": "bokeh",
+     "id": "noc#2",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 99550,
+     "end": 128750,
+     "clip": "parasol",
+     "id": "deszcz#1",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 128750,
+     "end": 143350,
+     "clip": "neon",
+     "id": "noc#3",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 143350,
+     "end": 172550,
+     "clip": "okno",
+     "id": "deszcz#2",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 172550,
+     "end": 200000,
+     "clip": "miasto",
+     "id": "noc#4",
+     "theme": "noc",
+     "word": "moon"
+    }
+   ]
+  },
+  {
+   "name": "ręczne wybory",
+   "seed": "abc",
+   "duration": 200000,
+   "lines": [
+    {
+     "start": 5000,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 12300,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 19600,
+     "value": "don't dance"
+    },
+    {
+     "start": 26900,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 34200,
+     "value": ""
+    },
+    {
+     "start": 41500,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 48800,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 56100,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 63400,
+     "value": "don't dance"
+    },
+    {
+     "start": 70700,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 78000,
+     "value": ""
+    },
+    {
+     "start": 85300,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 92600,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 99900,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 107200,
+     "value": "don't dance"
+    },
+    {
+     "start": 114500,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 121800,
+     "value": ""
+    },
+    {
+     "start": 129100,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 136400,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 143700,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 151000,
+     "value": "don't dance"
+    },
+    {
+     "start": 158300,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 165600,
+     "value": ""
+    },
+    {
+     "start": 172900,
+     "value": "moonlight, moon"
+    }
+   ],
+   "picks": {
+    "noc#0": "auto",
+    "deszcz#1": "nieznany",
+    "spokoj#0": "bokeh"
+   },
+   "shots": [
+    {
+     "start": 0,
+     "end": 4650,
+     "clip": "bokeh",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 4650,
+     "end": 19250,
+     "clip": "auto",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "nocą"
+    },
+    {
+     "start": 19250,
+     "end": 41150,
+     "clip": "neon",
+     "id": "taniec#0",
+     "theme": "taniec",
+     "word": "dance"
+    },
+    {
+     "start": 41150,
+     "end": 55750,
+     "clip": "miasto",
+     "id": "noc#1",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 55750,
+     "end": 84950,
+     "clip": "parasol",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 84950,
+     "end": 99550,
+     "clip": "bokeh",
+     "id": "noc#2",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 99550,
+     "end": 128750,
+     "clip": "okno",
+     "id": "deszcz#1",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 128750,
+     "end": 143350,
+     "clip": "neon",
+     "id": "noc#3",
+     "theme": "noc",
+     "word": "moon"
+    },
+    {
+     "start": 143350,
+     "end": 172550,
+     "clip": "parasol",
+     "id": "deszcz#2",
+     "theme": "deszcz",
+     "word": "deszczu"
+    },
+    {
+     "start": 172550,
+     "end": 200000,
+     "clip": "miasto",
+     "id": "noc#4",
+     "theme": "noc",
+     "word": "moon"
+    }
+   ]
+  },
+  {
+   "name": "jedna pętla",
+   "seed": "abc",
+   "duration": 200000,
+   "lines": [
+    {
+     "start": 5000,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 12300,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 19600,
+     "value": "don't dance"
+    },
+    {
+     "start": 26900,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 34200,
+     "value": ""
+    },
+    {
+     "start": 41500,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 48800,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 56100,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 63400,
+     "value": "don't dance"
+    },
+    {
+     "start": 70700,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 78000,
+     "value": ""
+    },
+    {
+     "start": 85300,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 92600,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 99900,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 107200,
+     "value": "don't dance"
+    },
+    {
+     "start": 114500,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 121800,
+     "value": ""
+    },
+    {
+     "start": 129100,
+     "value": "moonlight, moon"
+    },
+    {
+     "start": 136400,
+     "value": "Nocą jadę"
+    },
+    {
+     "start": 143700,
+     "value": "w DESZCZU"
+    },
+    {
+     "start": 151000,
+     "value": "don't dance"
+    },
+    {
+     "start": 158300,
+     "value": "drogi przyjacielu"
+    },
+    {
+     "start": 165600,
+     "value": ""
+    },
+    {
+     "start": 172900,
+     "value": "moonlight, moon"
+    }
+   ],
+   "single": true,
+   "shots": [
+    {
+     "start": 0,
+     "end": 200000,
+     "clip": "bokeh",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": ""
+    }
+   ]
+  },
+  {
+   "name": "bez tekstu",
+   "seed": "7",
+   "duration": 61234,
+   "lines": [],
+   "shots": [
+    {
+     "start": 0,
+     "end": 61234,
+     "clip": "mgla",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    }
+   ]
+  },
+  {
+   "name": "bez czasów",
+   "seed": "7",
+   "duration": 61234,
+   "lines": [
+    {
+     "value": "Tańczę w deszczu"
+    },
+    {
+     "value": "łzy"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 61234,
+     "clip": "okno",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": ""
+    }
+   ]
+  },
+  {
+   "name": "bez długości",
+   "seed": "q",
+   "duration": 0,
+   "lines": [
+    {
+     "start": 0,
+     "value": "noc"
+    },
+    {
+     "start": 9000,
+     "value": "drogocenny car"
+    },
+    {
+     "start": 30000,
+     "value": "rain"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 8650,
+     "clip": "mgla",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 8650,
+     "end": 29650,
+     "clip": "auto",
+     "id": "droga#0",
+     "theme": "droga",
+     "word": "car"
+    },
+    {
+     "start": 29650,
+     "end": 45000,
+     "clip": "okno",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "rain"
+    }
+   ]
+  },
+  {
+   "name": "przerwa i koniec",
+   "seed": "q",
+   "duration": 60000,
+   "lines": [
+    {
+     "start": 4350,
+     "value": "noc"
+    },
+    {
+     "start": 12000,
+     "value": "♪"
+    },
+    {
+     "start": 30000,
+     "value": "rain"
+    },
+    {
+     "start": 57000,
+     "value": "noc"
+    },
+    {
+     "start": 70000,
+     "value": "car"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 4000,
+     "clip": "mgla",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 4000,
+     "end": 12000,
+     "clip": "neon",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "noc"
+    },
+    {
+     "start": 12000,
+     "end": 29650,
+     "clip": "zachod",
+     "id": "spokoj#1",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 29650,
+     "end": 60000,
+     "clip": "okno",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "rain"
+    }
+   ]
+  },
+  {
+   "name": "hiszpański",
+   "seed": "es",
+   "duration": 90000,
+   "lines": [
+    {
+     "start": 9000,
+     "value": "Lluvia en la ciudad"
+    },
+    {
+     "start": 20000,
+     "value": "car con noc"
+    },
+    {
+     "start": 40000,
+     "value": "baile que bailen"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 8650,
+     "clip": "zachod",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 8650,
+     "end": 19650,
+     "clip": "parasol",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "lluvia"
+    },
+    {
+     "start": 19650,
+     "end": 39650,
+     "clip": "miasto",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "noc"
+    },
+    {
+     "start": 39650,
+     "end": 90000,
+     "clip": "plaza",
+     "id": "taniec#0",
+     "theme": "taniec",
+     "word": "baile"
+    }
+   ]
+  },
+  {
+   "name": "japoński",
+   "seed": "ja",
+   "duration": 90000,
+   "lines": [
+    {
+     "start": 9000,
+     "value": "あの雨のなか"
+    },
+    {
+     "start": 30000,
+     "value": "きっと夜は baile"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 8650,
+     "clip": "mgla",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 8650,
+     "end": 29650,
+     "clip": "okno",
+     "id": "deszcz#0",
+     "theme": "deszcz",
+     "word": "あの雨のなか"
+    },
+    {
+     "start": 29650,
+     "end": 90000,
+     "clip": "miasto",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "きっと夜は"
+    }
+   ]
+  },
+  {
+   "name": "francuski z apostrofem",
+   "seed": "fr",
+   "duration": 90000,
+   "lines": [
+    {
+     "start": 9000,
+     "value": "je suis dans l'ombre"
+    },
+    {
+     "start": 30000,
+     "value": "lluvia dans la rue"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 8650,
+     "clip": "zachod",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 8650,
+     "end": 90000,
+     "clip": "neon",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "l'ombre"
+    }
+   ]
+  },
+  {
+   "name": "obce słowo w polskim tekście",
+   "seed": "pl",
+   "duration": 90000,
+   "lines": [
+    {
+     "start": 9000,
+     "value": "luna i lluvia to dla mnie tylko jakieś dziwne obce słowa"
+    },
+    {
+     "start": 30000,
+     "value": "ale noc zna je wszystkie"
+    }
+   ],
+   "shots": [
+    {
+     "start": 0,
+     "end": 29650,
+     "clip": "zachod",
+     "id": "spokoj#0",
+     "theme": "spokoj",
+     "word": ""
+    },
+    {
+     "start": 29650,
+     "end": 90000,
+     "clip": "bokeh",
+     "id": "noc#0",
+     "theme": "noc",
+     "word": "noc"
+    }
+   ]
+  }
+ ]
+}

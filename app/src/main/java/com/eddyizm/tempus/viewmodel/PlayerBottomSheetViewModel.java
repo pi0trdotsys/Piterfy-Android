@@ -80,6 +80,11 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private boolean lyricsSyncState = true;
     private final com.eddyizm.tempus.util.PiterfyLyricsLoader lyricsLoader = new com.eddyizm.tempus.util.PiterfyLyricsLoader();
     private final MutableLiveData<String> lyricsStatus = new MutableLiveData<>("");
+    /** Piterfy: pod odtwarzaczem gra filmowy Canvas, więc duża okładka ustępuje miejsca małej. */
+    private final MutableLiveData<Boolean> canvasFilm = new MutableLiveData<>(false);
+    public LiveData<Boolean> getCanvasFilm() { return canvasFilm; }
+    public void setCanvasFilm(boolean visible) { if (!java.util.Objects.equals(canvasFilm.getValue(), visible)) canvasFilm.setValue(visible); }
+    public String getLyricsSongId() { return currentSongId; }
     public LiveData<String> getLyricsStatus() { return lyricsStatus; }
     private String cacheKey(String id) { return Preferences.getServer() + "|" + Preferences.getUser() + "|" + id; }
     public void setSyncLyricsState(boolean follow) { lyricsSyncState = follow; }

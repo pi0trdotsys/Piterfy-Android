@@ -1,3 +1,4 @@
 <resources>
     <item name="tag_link_original_color" type="id" />
+    <item name="player_canvas_poster" type="id" />
 </resources>
