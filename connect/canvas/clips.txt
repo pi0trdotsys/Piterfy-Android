@@ -1,4 +1,4 @@
-# Ujęcia Canvasu: nazwa | początek (s) | środek kadru w poziomie (0–1) | powiększenie | spowolnienie | nagranie na coverr.co albo mixkit.co (mixkit/…, tylko Free License), albo abstract.py (liczone wzorem)
+# Ujęcia Canvasu: nazwa | początek (s) | środek kadru w poziomie (0–1 albo śledzenie sekunda:środek,…) | powiększenie | spowolnienie | nagranie na coverr.co albo mixkit.co (mixkit/…, tylko Free License), albo abstract.py (liczone wzorem)
 # Licencja Coverr pozwala używać i przerabiać, ale nie rozprowadzać samych plików: klipy nie trafiają do repozytorium.
 miasto 3 0.62 1 1 gloomy-city-at-night-6099
 okno 0.4 0.5 1 1 raindrops-on-the-window-7102
@@ -90,3 +90,8 @@ abstrakcja-tusz 0 0.5 1 1 abstract.py
 dredy-lustro 6.5 0.63 1 1.3 mixkit/black-man-singing-in-the-mirror-101300
 dredy-szampan 18.85 0.56 1 1.4 mixkit/a-young-cheerful-black-man-with-dreadlocks-opens-a-champagne-51526
 dredy-breakdance 0.3 0.58 1 1 mixkit/man-with-dreadlocks-breakdancing-449
+barber 4.9 0:0.33,1.2:0.35,2.1:0.54,3.1:0.70,4.2:0.60,4.8:0.48 1 1.5 mixkit/young-man-singing-and-dancing-in-a-barbershop-40623
+neon-szelki 0.5 0.74 1 1 mixkit/pair-of-young-men-with-urban-style-40622
+neon-zebra 2.6 0.39 1 1 mixkit/pair-of-young-men-with-urban-style-40622
+dredy-okulary 0 0.66 1 1.9 mixkit/a-young-black-man-with-dreadlocks-and-glasses-looking-at-50612
+auto-czerwone 0.3 0.2 1 1.8 mixkit/a-red-sports-car-traveling-along-a-curvy-asphalt-road-52427

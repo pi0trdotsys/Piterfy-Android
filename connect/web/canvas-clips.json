@@ -1456,7 +1456,8 @@
     "bokeh",
     "drzewo-mgla",
     "auto-reflektory",
-    "abstrakcja-zorza"
+    "abstrakcja-zorza",
+    "neon-szelki"
    ]
   },
   "swiatlo": {
@@ -1941,7 +1942,8 @@
     "serpentyna",
     "porsche",
     "auto-reflektory",
-    "auto-wnetrze"
+    "auto-wnetrze",
+    "auto-czerwone"
    ]
   },
   "bieg": {
@@ -2159,7 +2161,8 @@
     "taniec-slonce",
     "taniec-ulica",
     "abstrakcja-neon",
-    "dredy-breakdance"
+    "dredy-breakdance",
+    "barber"
    ]
   },
   "koncert": {
@@ -2274,7 +2277,9 @@
     "basen",
     "abstrakcja-neon",
     "abstrakcja-tunel",
-    "dredy-szampan"
+    "dredy-szampan",
+    "barber",
+    "neon-zebra"
    ]
   },
   "muzyka": {
@@ -2417,7 +2422,8 @@
     "koncert",
     "abstrakcja-neon",
     "abstrakcja-tusz",
-    "dredy-lustro"
+    "dredy-lustro",
+    "barber"
    ]
   },
   "milosc": {
@@ -2707,7 +2713,9 @@
     "ulica-noc",
     "lustro",
     "taniec-twarz",
-    "dredy-lustro"
+    "dredy-lustro",
+    "neon-szelki",
+    "dredy-okulary"
    ]
   },
   "kwiat": {
@@ -3684,7 +3692,8 @@
     "ptak",
     "wodospad-tecza",
     "serpentyna",
-    "fale-dron"
+    "fale-dron",
+    "auto-czerwone"
    ]
   },
   "las": {
@@ -4268,7 +4277,9 @@
     "auto-reflektory",
     "auto-wnetrze",
     "abstrakcja-zloto",
-    "dredy-szampan"
+    "dredy-szampan",
+    "neon-zebra",
+    "auto-czerwone"
    ]
   },
   "rap": {
@@ -4367,7 +4378,11 @@
    "clips": [
     "dredy-lustro",
     "dredy-szampan",
-    "dredy-breakdance"
+    "dredy-breakdance",
+    "barber",
+    "neon-szelki",
+    "neon-zebra",
+    "dredy-okulary"
    ]
   }
  },
@@ -4821,6 +4836,31 @@
    "n": "breakdance",
    "en": "breakdance",
    "f": "dredy-breakdance.aa46f2c2"
+  },
+  "barber": {
+   "n": "raper u barbera",
+   "en": "rapper at the barbershop",
+   "f": "barber.0b9b0ae2"
+  },
+  "neon-szelki": {
+   "n": "w neonach",
+   "en": "in neon light",
+   "f": "neon-szelki.f4cfeec5"
+  },
+  "neon-zebra": {
+   "n": "łańcuch i neony",
+   "en": "chain and neon lights",
+   "f": "neon-zebra.f5b093b8"
+  },
+  "dredy-okulary": {
+   "n": "spojrzenie zza okularów",
+   "en": "gaze through glasses",
+   "f": "dredy-okulary.ec6ad725"
+  },
+  "auto-czerwone": {
+   "n": "czerwone auto na serpentynie",
+   "en": "red car on a mountain road",
+   "f": "auto-czerwone.2c1e4fb9"
   }
  }
 }

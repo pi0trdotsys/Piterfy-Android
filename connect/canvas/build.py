@@ -16,11 +16,23 @@ def ffmpeg(*args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], stdin=subprocess.DEVNULL, check=True)
 
 
+def pan(center):
+    """Środek kadru: stały („0.5”) albo śledzenie ruchu („0:0.3,2:0.6” = sekunda nagrania po początku : środek), jako wyrażenie ffmpeg."""
+    if ":" not in center:
+        return center
+    keys = [tuple(map(float, k.split(":"))) for k in center.split(",")]
+    out = str(keys[-1][1])
+    for (t0, c0), (t1, c1) in reversed(list(zip(keys, keys[1:]))):
+        k = f"((t-{t0})/{t1 - t0:.3f})"
+        out = f"if(lt(t\\,{t1})\\,{c0}+({c1 - c0:.4f})*{k}*{k}*(3-2*{k})\\,{out})"
+    return f"if(lt(t\\,{keys[0][0]})\\,{keys[0][1]}\\,{out})"
+
+
 def build(row, raw):
     name, start, center, zoom, slow, _ = row
     zoom, slow = float(zoom), float(slow)
     size = f"trunc(min(iw\\,ih*9/16)*{zoom}/2)*2:trunc(min(iw*16/9\\,ih)*{zoom}/2)*2"
-    graph = (f"[0:v]crop={size}:min(max(iw*{center}-ow/2\\,0)\\,iw-ow):(ih-oh)/2,scale=720:1280:flags=lanczos,setpts={slow}*(PTS-STARTPTS),"
+    graph = (f"[0:v]crop={size}:min(max(iw*({pan(center)})-ow/2\\,0)\\,iw-ow):(ih-oh)/2,scale=720:1280:flags=lanczos,setpts={slow}*(PTS-STARTPTS),"
              "fps=25,format=yuv420p,setsar=1,split[a][b];[a]trim=1:7,setpts=PTS-STARTPTS[A];[b]trim=0:1,setpts=PTS-STARTPTS[B];"
              "[A][B]xfade=transition=fade:duration=1:offset=5,format=yuv420p[v]")
     with tempfile.TemporaryDirectory() as tmp:
