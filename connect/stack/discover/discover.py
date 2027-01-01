@@ -167,6 +167,7 @@ import podcast_taste  # noqa: E402  (nauka gustu w podcastach i dobór nowych ka
 import diskrun  # noqa: E402  (budżet miejsca na dysku: prognoza „pełny za ~N dni” i automatyczne sprzątanie do kosza)
 import upgrade_run  # noqa: E402  (upgrade jakości: lepsza wersja ulubionych utworów o słabej jakości, domyślnie wyłączony)
 import translate  # noqa: E402  (tłumaczenia tekstów piosenek: rejestruje POST /piterfy-api/translate w profile_api)
+import song_import  # noqa: E402  (import list utworów, np. ze Spotify: playlista z biblioteki i lista braków)
 import radar  # noqa: E402  (radar nowości: nowe wydania wykonawców z biblioteki + „Dociągnij” przez slskd)
 import notify_events  # noqa: E402  (kanał zdarzeń „nowości”: nowy odcinek/album, odkrycie gotowe; trasy GET /piterfy-api/notify/…)
 import yearago  # noqa: E402  (miks „Rok temu o tej porze” ze scrobbli Last.fm)
@@ -2198,6 +2199,50 @@ def all_native_songs(nd):
         start += 500
 
 
+class PlaylistClient:
+    """Natywne API Navidrome z uprawnieniami właściciela tokenu (`Bearer …`): biblioteka i playlisty importu (song_import.py)."""
+
+    def __init__(self, auth, user=""):
+        self.headers, self.user = {"x-nd-authorization": auth}, user
+
+    def native(self, path, **params):
+        return http("GET", f"{NAVIDROME_URL}/api/{path}", params=params, headers=self.headers)
+
+    def songs(self):
+        return [s for s in all_native_songs(self) if not podcasts.is_podcast(s)]
+
+    def create(self, name, comment):
+        return http("POST", f"{NAVIDROME_URL}/api/playlist", body={"name": name, "comment": comment, "public": False}, headers=self.headers)["id"]
+
+    def add(self, playlist_id, song_ids):
+        http("POST", f"{NAVIDROME_URL}/api/playlist/{urllib.parse.quote(playlist_id, safe='')}/tracks", body={"ids": song_ids},
+             headers=self.headers, timeout=60)
+
+    def exists(self, playlist_id):
+        try:
+            return bool(self.native(f"playlist/{urllib.parse.quote(playlist_id, safe='')}"))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False
+            raise
+
+
+def refresh_imports(state):
+    """Dopełnia playlisty z importu list (Spotify…) utworami, które doszły do biblioteki. Co pół godziny i tylko, gdy są braki."""
+    if time.time() - state.get("imports_checked", 0) < 1800:
+        return
+    state["imports_checked"] = time.time()
+
+    def client():
+        login = http("POST", f"{NAVIDROME_URL}/auth/login", body={"username": NAVIDROME_USER, "password": NAVIDROME_PASSWORD})
+        return PlaylistClient(f"Bearer {login['token']}", NAVIDROME_USER)
+
+    try:
+        song_import.refresh(DATA_DIR, client, log)
+    except Exception as e:  # import list nie może zatrzymać pętli
+        log(f"Import list: {e}")
+
+
 def notify_store():
     """Wspólny magazyn zdarzeń „nowości” (DATA_DIR/notify-events.json); trasy HTTP czytają ten sam plik."""
     return notify_events.Events(DATA_DIR / "notify-events.json")
@@ -2757,6 +2802,7 @@ def main():
     import profile_api  # zdjęcia profilowe Piterfy — mały serwer w tle, do którego Caddy kieruje /piterfy-api/
     profile_api.start(NAVIDROME_URL, DATA_DIR / "avatars", log)
     radar.register_routes(profile_api, DATA_DIR, log)  # GET /piterfy-api/radar, POST /piterfy-api/radar/fetch
+    song_import.register_routes(profile_api, DATA_DIR, PlaylistClient, log)  # GET/POST /piterfy-api/import, POST …/check, …/remove
     import peaks_api  # fala dźwięku do paska postępu: GET /piterfy-api/peaks/<id> (liczy ją kontener beets)
     peaks_api.register_routes(profile_api, MUSIC_DIR, log)
     import djfeatures_api  # cechy audio dla trybu DJ: POST /piterfy-api/features (tempo, tonacja, energia; liczy je kontener beets)
@@ -2795,6 +2841,7 @@ def main():
         refresh_games(state)
         refresh_radar(state)
         refresh_yearago(state)
+        refresh_imports(state)
         refresh_stats(state)
         refresh_containers(state)  # co tydzień: czy są nowsze obrazy kontenerów (tylko informacja; trafia do podsumowania tygodnia)
         refresh_weekly(state)  # raz w tygodniu: podsumowanie na mail i Telegram (weekly.py)

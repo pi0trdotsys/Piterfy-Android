@@ -583,6 +583,10 @@ odczycie, więc zdarzenia nie zależą od tego, czy ktoś był wtedy online):
 
 Błąd w magazynie zdarzeń nigdy nie zatrzymuje odkrywania, podcastów ani radaru (każdy hak jest osłonięty).
 
+## Import listy utworów (Spotify)
+
+`song_import.py` obsługuje stronę „Import ze Spotify” (`#/import`): `GET /piterfy-api/import`, `POST /piterfy-api/import` `{"text","name"}`, `…/check` i `…/remove` `{"id"}`. Czyta CSV z Exportify, `YourLibrary.json` i `Playlist1.json` z danych konta Spotify oraz wiersze „Wykonawca - Tytuł”. Dopasowanie: ISRC, ten sam tytuł, a na końcu podobny tytuł tego samego wykonawcy przy zgodnej długości (bez mieszania wersji live, remix, slowed). Playlista powstaje na koncie zalogowanego użytkownika. Listy i braki leżą w `song-imports.json`, a pętla główna co pół godziny dopisuje do playlist utwory, które doszły do biblioteki. Moduł niczego nie pobiera.
+
 ## Audyt biblioteki
 
 Raz na dobę discover przegląda utwory z Navidrome (tylko odczyt) i szuka trzech rzeczy: **duplikatów** (ten sam utwór w kilku plikach, np. FLAC i MP3 albo pobrany dwa razy; wersje live, remix, acoustic i instrumental to osobne utwory), **albumów bez okładki** oraz **błędnych tagów** (ten sam wykonawca lub album zapisany na kilka sposobów, album rozbity na kilka albumów, wpisy „Unknown”). Wynik leży w `audit.json` i jest pod `GET /piterfy-api/audit` dla strony „Audyt biblioteki”.

@@ -27,6 +27,8 @@
     '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z"></path></svg>';
   const BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  const IMPORT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
   const AUDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2M8.5 11l1.8 1.8L13.6 9.4"></path></svg>';
   const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
@@ -1162,6 +1164,7 @@
     items.push(item(WRAPPED_ICON, "Wrapped", () => { location.hash = "#/wrapped"; }));
     items.push(item(SPARKLE, tr("Wygląd Piterfy: motywy, ikony i odczucia", "Piterfy look: themes, icons and feel"), () => { if (window.PiterfyAppearance) window.PiterfyAppearance.open(); }));
     items.push(item(BELL_ICON, tr("Nowości: odcinki, albumy i odkrycia", "What’s new: episodes, albums and discoveries"), () => { if (window.PiterfyNotify) window.PiterfyNotify.open(); }));
+    items.push(item(IMPORT_ICON, tr("Import ze Spotify", "Import from Spotify"), () => { location.hash = "#/import"; }));
     items.push(item(AUDIT_ICON, tr("Audyt biblioteki", "Library audit"), () => { location.hash = "#/audyt"; }));
     if (!avatar.missing) {
       items.push(item(TRASH, tr("Usuń zdjęcie profilowe", "Remove profile photo"), () => saveAvatar("DELETE")
@@ -1593,6 +1596,24 @@
     };
   }
 
+  // „Import ze Spotify” (#/import): song-import.js ładuje się osobno, jak audyt
+  function importPage() {
+    return {
+      state: { data: null, at: 0, loading: false }, ttl: 600000,
+      load: () => new Promise((resolve, reject) => {
+        let tries = 0;
+        const timer = setInterval(() => {
+          if (window.PiterfySongImport) { clearInterval(timer); resolve(window.PiterfySongImport.load().then(failOnError)); }
+          else if (++tries > 150) { clearInterval(timer); reject(new Error("song-import.js")); }
+        }, 100);
+      }),
+      ready: () => !!window.PiterfySongImport, valid: (d) => !!(d && !d.error && d.imports),
+      render: (box) => { if (window.PiterfySongImport) window.PiterfySongImport.render(box); },
+      sig: (d) => (d && d.sig) || "",
+      skeleton: () => listSkeleton(tr("Import ze Spotify", "Import from Spotify")),
+    };
+  }
+
   // „Audycja” (#/audycja/<id>): strona jednej audycji z hub.js (filtry, lista odcinków z postępem, szczegóły); hub.js ładuje się osobno, więc strona chwilę czeka
   function hubShowPage() {
     return {
@@ -1614,6 +1635,7 @@
 
   const PAGES = {
     audyt: auditPage(),
+    import: importPage(),
     utwory: { state: musicTracks, ttl:120000, load:loadMusicTracks, render:renderLiked, sig:d=>d.songs.map(s=>s.id).join(), skeleton: () => listSkeleton(tr("Utwory", "Songs")) },
     start: {
       state: home, ttl: 60000, load: loadHome, render: renderHome, snapshot: true,
@@ -1740,7 +1762,7 @@
   }
 
   const PAGE_TITLES = { start: tr("Start", "Home"), ulubione: tr("Ulubione", "Liked songs"), utwory: tr("Utwory", "Songs"), podcasty: tr("Podcasty", "Podcasts"), audycja: tr("Podcasty", "Podcasts"),
-    statystyki: tr("Statystyki", "Statistics"), wrapped: "Wrapped", audyt: tr("Audyt biblioteki", "Library audit") };
+    statystyki: tr("Statystyki", "Statistics"), wrapped: "Wrapped", audyt: tr("Audyt biblioteki", "Library audit"), import: tr("Import ze Spotify", "Import from Spotify") };
   const statusApi = () => window.PiterfyStatus || null;
 
   function skeletonFor(route, page) {
@@ -2188,6 +2210,14 @@
   window.PiterfyDefer.route(/^#\/audyt(\/|\?|$)/, () => load("audit-core.js", () => load("audit.js")));   // Lite: dopiero na stronie Audyt
 })();
 // piterfy-audit-loader-end
+// piterfy-import-loader
+;(() => {
+  const m = document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/);
+  const v = "?v=" + (m ? m[1] : "1");
+  const load = (name, next) => { const el = document.createElement("script"); el.src = "/piterfy-ui/" + name + v; if (next) el.onload = next; document.head.appendChild(el); };
+  window.PiterfyDefer.route(/^#\/import(\/|\?|$)/, () => load("song-import-core.js", () => load("song-import.js")));   // dopiero na tej stronie
+})();
+// piterfy-import-loader-end
 
 // piterfy-glass-loader
 ;(() => {
