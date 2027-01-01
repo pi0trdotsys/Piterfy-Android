@@ -35,7 +35,8 @@ LOOSE_RATIO = 0.88
 PLAYLIST_CHUNK = 200
 COMMENT = "Import listy utworów do Piterfy"
 VARIANTS = {"live", "remix", "rmx", "slowed", "sped", "nightcore", "acoustic", "akustycznie", "instrumental", "karaoke", "cover", "demo", "edit",
-            "mix", "reverb", "acapella", "koncert", "unplugged", "orchestral", "symphonic", "8d", "extended", "vip", "bootleg", "mashup"}
+            "mix", "reverb", "acapella", "koncert", "unplugged", "orchestral", "symphonic", "8d", "extended", "vip", "bootleg", "mashup",
+            "rework", "flip", "inst", "alternative", "alternate", "refix", "redux", "dub", "club", "session", "sessions", "stripped", "piano", "8bit"}
 TITLE_COLUMNS = ("track name", "track", "title", "song", "song name", "tytul", "utwor", "nazwa utworu")
 ARTIST_COLUMNS = ("artist name(s)", "artist names", "artist name", "artist", "artists", "wykonawca", "artysta")
 ALBUM_COLUMNS = ("album name", "album", "album title")

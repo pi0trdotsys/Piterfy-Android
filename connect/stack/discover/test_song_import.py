@@ -62,7 +62,8 @@ class Matching(unittest.TestCase):
         self.assertEqual(self.found([("Shallow", "Lady Gaga", 215), ("Bohemian Rhapsody", "Queen", 354)], songs), ["a", "b"])
 
     def test_never_another_version(self):
-        for title in ("Song (Live)", "Song - Remix", "Song (Slowed)", "Song (Acoustic)"):
+        for title in ("Song (Live)", "Song - Remix", "Song (Slowed)", "Song (Acoustic)", "Song (Boaz van de Beatz Rework)", "Song (Xotix Flip)",
+                      "Song (Inst)", "Song (Alternative Version)"):
             self.assertEqual(self.found([("Song", "A", 200)], [song("x", title, "A", 200)]), [], title)
             self.assertEqual(self.found([(title, "A", 200)], [song("x", "Song", "A", 200)]), [], title)
 
