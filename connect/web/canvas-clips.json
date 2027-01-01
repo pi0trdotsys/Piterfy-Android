@@ -608,7 +608,8 @@
     "parasol",
     "kwiat-deszcz",
     "neon-wnetrze",
-    "wodospad-tecza"
+    "wodospad-tecza",
+    "nissan-fiolet"
    ]
   },
   "okno": {
@@ -1071,7 +1072,8 @@
     "auto-zachod",
     "zachod",
     "surf",
-    "para-laka"
+    "para-laka",
+    "mikrofon-slonce"
    ]
   },
   "chmury": {
@@ -1457,7 +1459,11 @@
     "drzewo-mgla",
     "auto-reflektory",
     "abstrakcja-zorza",
-    "neon-szelki"
+    "neon-szelki",
+    "nissan-fiolet",
+    "auto-drzwi",
+    "miasto-wiezowce",
+    "parking-noc"
    ]
   },
   "swiatlo": {
@@ -1558,7 +1564,9 @@
     "blask",
     "swiece",
     "auto-reflektory",
-    "abstrakcja-tunel"
+    "abstrakcja-tunel",
+    "koncert-fiolet",
+    "twarz-neon"
    ]
   },
   "miasto": {
@@ -1667,7 +1675,8 @@
     "miasto",
     "miasto-gora",
     "taniec-ulica",
-    "ulica-noc"
+    "ulica-noc",
+    "miasto-wiezowce"
    ]
   },
   "kolej": {
@@ -1943,7 +1952,10 @@
     "porsche",
     "auto-reflektory",
     "auto-wnetrze",
-    "auto-czerwone"
+    "auto-czerwone",
+    "porsche-turbo",
+    "porsche-gt3",
+    "auto-drzwi"
    ]
   },
   "bieg": {
@@ -2279,7 +2291,8 @@
     "abstrakcja-tunel",
     "dredy-szampan",
     "barber",
-    "neon-zebra"
+    "neon-zebra",
+    "koncert-fiolet"
    ]
   },
   "muzyka": {
@@ -2423,7 +2436,9 @@
     "abstrakcja-neon",
     "abstrakcja-tusz",
     "dredy-lustro",
-    "barber"
+    "barber",
+    "mikrofon-slonce",
+    "koncert-fiolet"
    ]
   },
   "milosc": {
@@ -2715,7 +2730,8 @@
     "taniec-twarz",
     "dredy-lustro",
     "neon-szelki",
-    "dredy-okulary"
+    "dredy-okulary",
+    "twarz-neon"
    ]
   },
   "kwiat": {
@@ -4026,7 +4042,8 @@
     "pustynia",
     "rudowlosa",
     "wodospad-las",
-    "abstrakcja-tusz"
+    "abstrakcja-tusz",
+    "parking-noc"
    ]
   },
   "sen": {
@@ -4131,7 +4148,8 @@
     "abstrakcja-zloto",
     "abstrakcja-tunel",
     "abstrakcja-zorza",
-    "abstrakcja-tusz"
+    "abstrakcja-tusz",
+    "twarz-neon"
    ]
   },
   "pieniadze": {
@@ -4279,7 +4297,11 @@
     "abstrakcja-zloto",
     "dredy-szampan",
     "neon-zebra",
-    "auto-czerwone"
+    "auto-czerwone",
+    "porsche-turbo",
+    "porsche-gt3",
+    "nissan-fiolet",
+    "auto-drzwi"
    ]
   },
   "rap": {
@@ -4382,7 +4404,12 @@
     "barber",
     "neon-szelki",
     "neon-zebra",
-    "dredy-okulary"
+    "dredy-okulary",
+    "porsche-turbo",
+    "nissan-fiolet",
+    "mikrofon-slonce",
+    "miasto-wiezowce",
+    "parking-noc"
    ]
   }
  },
@@ -4861,6 +4888,51 @@
    "n": "czerwone auto na serpentynie",
    "en": "red car on a mountain road",
    "f": "auto-czerwone.2c1e4fb9"
+  },
+  "porsche-turbo": {
+   "n": "białe porsche turbo",
+   "en": "white porsche turbo",
+   "f": "porsche-turbo.b92c9751"
+  },
+  "porsche-gt3": {
+   "n": "porsche ze spojlerem",
+   "en": "porsche with a rear wing",
+   "f": "porsche-gt3.34b8b46b"
+  },
+  "nissan-fiolet": {
+   "n": "sportowe auto w fiolecie",
+   "en": "sports car in purple light",
+   "f": "nissan-fiolet.c5955fd3"
+  },
+  "auto-drzwi": {
+   "n": "auto z czerwonym wnętrzem",
+   "en": "car with a red interior",
+   "f": "auto-drzwi.fca6e765"
+  },
+  "mikrofon-slonce": {
+   "n": "mikrofon o zachodzie",
+   "en": "microphone at sunset",
+   "f": "mikrofon-slonce.780ecb9a"
+  },
+  "koncert-fiolet": {
+   "n": "scena w światłach",
+   "en": "stage lights",
+   "f": "koncert-fiolet.b53f0d2a"
+  },
+  "miasto-wiezowce": {
+   "n": "wieżowce nocą",
+   "en": "skyscrapers at night",
+   "f": "miasto-wiezowce.99e5d4c9"
+  },
+  "twarz-neon": {
+   "n": "twarz w neonach",
+   "en": "face in neon light",
+   "f": "twarz-neon.6491f9cf"
+  },
+  "parking-noc": {
+   "n": "samotnie na parkingu",
+   "en": "alone in a parking lot",
+   "f": "parking-noc.35dfb7c3"
   }
  }
 }
