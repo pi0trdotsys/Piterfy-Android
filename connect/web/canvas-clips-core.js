@@ -12,6 +12,7 @@
   const LEAD_MS = 350;            // obraz wchodzi odrobinę przed wersem
   const GAP_MS = 8000;            // dłuższa przerwa bez słów wraca do spokojnego ujęcia
   const TAIL_MS = 4000;           // pod sam koniec już nie zmieniamy
+  const CAPTION_MS = 10000;       // tyle najdłużej stoi jedna linijka tekstu na filmie
   const MAX_PICKS = 300;
 
   /** FNV-1a 32 bit po jednostkach UTF-16, jak w canvas-core.js. */
@@ -148,6 +149,21 @@
 
   const shotAt = (shots, ms) => { let k = 0; for (let i = 0; i < shots.length; i++) if (shots[i].start <= ms) k = i; return k; };
 
+  /**
+   * Linijka tekstu na filmie: {text, until}, until = kiedy sprawdzić ponownie (null: już się nie zmieni). Znika w przerwie instrumentalnej
+   * (pusty wers, same nutki albo CAPTION_MS bez następnego). Tekst bez czasów nie daje linijki. Port: PiterfyCanvasPlan.caption.
+   */
+  function caption(lines, ms) {
+    const timed = (lines || []).filter((l) => Number.isFinite(l.start));
+    let at = -1;
+    for (let i = 0; i < timed.length; i++) if (timed[i].start <= ms) at = i;
+    const line = timed[at], next = timed[at + 1] ? timed[at + 1].start : null;
+    if (!line) return { text: "", until: next };
+    const end = line.start + CAPTION_MS;
+    if (!words(line.value).length || ms >= end) return { text: "", until: next };
+    return { text: String(line.value).trim(), until: next === null ? end : Math.min(next, end) };
+  }
+
   /** Zapis ręcznych wyborów {utwór: {"motyw#n": klip}}; clip=null czyści utwór. Najdawniej zmieniane utwory odpadają. */
   function withPick(saved, song, id, clip) {
     const out = Object.assign({}, saved), mine = Object.assign({}, out[song]);
@@ -164,5 +180,5 @@
   /** Oszczędna transmisja: przy danych komórkowych i „oszczędzaniu danych” jedna pętla. Safari nie mówi, jaka to sieć, więc tam decyduje ustawienie. */
   const metered = (c) => !!c && (c.saveData === true || c.type === "cellular");
 
-  return { CALM, HOLD_MS, INTRO_HOLD_MS, LEAD_MS, create, shotAt, withPick, background, metered, hash32 };
+  return { CALM, HOLD_MS, INTRO_HOLD_MS, LEAD_MS, create, shotAt, caption, withPick, background, metered, hash32 };
 });

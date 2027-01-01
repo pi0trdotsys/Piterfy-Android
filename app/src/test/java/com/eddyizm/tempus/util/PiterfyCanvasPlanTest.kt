@@ -52,6 +52,21 @@ class PiterfyCanvasPlanTest {
         assertTrue(lib.themes.isEmpty())
     }
 
+    @Test fun captionFollowsTheLyricsAndDisappearsInBreaks() {
+        fun l(start: Long?, text: String) = PiterfyCanvasPlan.Line(start, text)
+        val lines = listOf(l(5000, " Pada deszcz "), l(8000, "nad miastem"), l(30000, "♪"), l(40000, "koniec"))
+        fun at(ms: Long) = PiterfyCanvasPlan.caption(lines, ms).let { it.text to it.until }
+        assertEquals("" to 5000L, at(0))
+        assertEquals("Pada deszcz" to 8000L, at(5000))
+        assertEquals("nad miastem" to 18000L, at(8000))      // długa przerwa: linijka nie stoi do następnego wersu
+        assertEquals("" to 30000L, at(18000))
+        assertEquals("" to 40000L, at(31000))
+        assertEquals("koniec" to 50000L, at(40000))
+        assertEquals("" to null, at(50000))
+        assertEquals("" to null, PiterfyCanvasPlan.caption(listOf(l(null, "bez czasów")), 1000).let { it.text to it.until })
+        assertEquals("" to null, PiterfyCanvasPlan.caption(emptyList(), 0).let { it.text to it.until })
+    }
+
     @Test fun shotLookupNextClipAndPicks() {
         val lib = library()
         val shots = lib.plan(listOf(PiterfyCanvasPlan.Line(10000, "noc")), 60000, "q")

@@ -18,9 +18,13 @@ import com.eddyizm.tempus.util.PiterfyStrings
  * miejscach zmienia klip. Gdy serwer nie ma filmów albo klipu nie da się pobrać, [onVisible] nie przychodzi i gra zwykła animacja.
  * Tylko wątek główny.
  */
-class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val onVisible: (Boolean) -> Unit) {
+class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val onVisible: (Boolean) -> Unit,
+                        private val onCaption: (String) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private val later = Runnable { update() }
+    private val captionLater = Runnable { caption() }
+    private var captions = false
+    private var captionShown = ""
     private val context: Context = view.context
     private var library: PiterfyCanvasPlan.Library? = null
     private var enabled = false
@@ -48,6 +52,21 @@ class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val on
         if (value) begin() else hide()
     }
 
+    /** Linijka tekstu na filmie (osobny przełącznik w ustawieniach). */
+    fun setCaptions(value: Boolean) {
+        captions = value
+        caption()
+    }
+
+    private fun caption() {
+        main.removeCallbacks(captionLater)
+        val line = if (captions && visible && open) PiterfyCanvasPlan.caption(lines.orEmpty(), now()) else null
+        val text = line?.text.orEmpty()
+        if (text != captionShown) { captionShown = text; onCaption(text) }
+        val until = line?.until ?: return
+        if (running) main.postDelayed(captionLater, (until - now()).coerceIn(16, TICK_MS))
+    }
+
     fun setSong(id: String?, duration: Long) {
         if (song == id) return
         song = id
@@ -61,6 +80,7 @@ class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val on
         retryAt = 0
         loading = null
         token++
+        caption()
         if (id == null) hide() else begin()
     }
 
@@ -117,6 +137,7 @@ class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val on
 
     private fun update() {
         main.removeCallbacks(later)
+        caption()
         val lib = library
         if (!enabled || !open || lib == null || shots.isEmpty()) return
         val at = PiterfyCanvasPlan.shotAt(shots, now())
@@ -163,6 +184,7 @@ class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val on
                 view.alpha = 0f
                 view.animate().alpha(1f).setDuration(if (PiterfyMotion.enabled()) 500L else 0L).start()
                 onVisible(true)
+                caption()
             }
             PiterfyGlassPlayer.backdropChanged()
         }
@@ -178,6 +200,7 @@ class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val on
         view.animate().cancel()
         view.visibility = View.GONE
         if (visible) { visible = false; onVisible(false); PiterfyGlassPlayer.backdropChanged() }
+        caption()
     }
 
     /** „Zmień ujęcie”: następny klip tego samego motywu, zapamiętany dla utworu. Zwraca nazwę nowego ujęcia. */
@@ -200,6 +223,7 @@ class PiterfyCanvasFilm(private val view: PiterfyCanvasVideoView, private val on
         enabled = false
         token++
         main.removeCallbacks(later)
+        main.removeCallbacks(captionLater)
         view.clear()
     }
 

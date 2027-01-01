@@ -15,6 +15,7 @@ object PiterfyCanvasPlan {
     private const val LEAD_MS = 350L          // obraz wchodzi odrobinę przed wersem
     private const val GAP_MS = 8000L          // dłuższa przerwa bez słów wraca do spokojnego ujęcia
     private const val TAIL_MS = 4000L         // pod sam koniec już nie zmieniamy
+    private const val CAPTION_MS = 10000L     // tyle najdłużej stoi jedna linijka tekstu na filmie
     private const val MAX_PICKS = 300
     private val WORD = Regex("[\\p{L}']+")
     private val FILE = Regex("[a-z0-9-]{1,60}\\.[0-9a-f]{8}")   // nazwa pliku trafia do ścieżki i adresu, więc tylko taka
@@ -131,6 +132,20 @@ object PiterfyCanvasPlan {
 
         /** Następne ujęcie tego samego motywu („Zmień ujęcie”). */
         fun nextClip(shot: Shot): String = clipsOf(shot.theme).let { it[(it.indexOf(shot.clip) + 1) % it.size] }
+    }
+
+    /** Linijka tekstu na filmie i chwila, w której trzeba sprawdzić ponownie (null = już się nie zmieni). */
+    data class Caption(val text: String, val until: Long?)
+
+    /** Bieżący wers; znika w przerwie instrumentalnej (pusty wers, same nutki albo [CAPTION_MS] bez następnego). Tekst bez czasów nie daje linijki. */
+    fun caption(lines: List<Line>, ms: Long): Caption {
+        val timed = lines.filter { it.start != null }
+        val at = timed.indexOfLast { it.start!! <= ms }
+        val next = timed.getOrNull(at + 1)?.start
+        val line = timed.getOrNull(at) ?: return Caption("", next)
+        val end = line.start!! + CAPTION_MS
+        if (words(line.value).isEmpty() || ms >= end) return Caption("", next)
+        return Caption(line.value.trim(), if (next == null) end else minOf(next, end))
     }
 
     fun shotAt(shots: List<Shot>, ms: Long): Int = shots.indexOfLast { it.start <= ms }.coerceAtLeast(0)

@@ -54,6 +54,7 @@ Sama aplikacja nie dostarcza żadnej muzyki. Potrzebujesz serwera Navidrome albo
 - **Podcasty.** Mają osobny katalog i kolejkę, a każdy odcinek pamięta miejsce, w którym przerwano słuchanie. Android może pobierać nowe odcinki subskrybowanych audycji. Transkrypcje, rozdziały i pomijanie reklam działają tam, gdzie są dane.
 - **Radio.** 18 polskich i zagranicznych stacji jest gotowych do słuchania. Możesz je edytować i usuwać.
 - **Odtwarzacz.** Zsynchronizowane teksty, płynne przejścia o ustawianej długości i edycja kolejki. Android pokazuje bieżące wyjście dźwięku, a strona ma pływający mini-odtwarzacz w obsługiwanych przeglądarkach.
+- **Filmowy Canvas.** W tle odtwarzacza, na Androidzie i na stronie, mogą grać krótkie klipy bez dźwięku dobrane do słów utworu: deszcz, neony, morze albo taniec. Rozumie teksty w 10 językach, pokazuje bieżącą linijkę nad tytułem, a klip możesz zmienić samodzielnie. Wymaga serwera Piterfy i domyślnie jest wyłączony: włączysz go w **Ustawienia → Tło odtwarzacza (Canvas)**.
 - **Zegarek, telewizor i samochód.** Osobna aplikacja na Wear OS, ekran pod pilota na Google TV, Chromecast i Android Auto.
 - **Statystyki i Wrapped.** Podsumowanie dowolnego niedawnego miesiąca lub roku oraz sprawdzenie, ile plików bezstratnych jest naprawdę bezstratnych.
 - **Twój wygląd.** 17 motywów i 11 ikon aplikacji, które mogą same zmieniać się w szczególne dni.

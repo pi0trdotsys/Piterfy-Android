@@ -150,6 +150,7 @@ public class PlayerBottomSheetFragment extends Fragment {
         if (coverMorph != null) { coverMorph.end(); coverMorph = null; }
         if (canvasFilm != null) { canvasFilm.release(); canvasFilm = null; }
         playerBottomSheetViewModel.setCanvasFilm(false);
+        playerBottomSheetViewModel.setCanvasCaption("");
         sidePanel = null;
         sideTabs = null;
         sideTabsReady = false;
@@ -177,7 +178,8 @@ public class PlayerBottomSheetFragment extends Fragment {
     private String canvasSongId;       // null dla radia i podcastow
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener canvasPrefsListener =
             (prefs, key) -> { if (com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.CANVAS_KEY.equals(key)
-                    || com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.CANVAS_FILM_KEY.equals(key)) updateCanvas(); };
+                    || com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.CANVAS_FILM_KEY.equals(key)
+                    || com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.CANVAS_LYRICS_KEY.equals(key)) updateCanvas(); };
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener lyricsOffsetListener = (prefs, key) -> feedCanvasLyrics();
 
     private void initCanvasFilm() {
@@ -185,6 +187,9 @@ public class PlayerBottomSheetFragment extends Fragment {
         canvasFilm = new com.eddyizm.tempus.ui.components.PiterfyCanvasFilm(bind.playerCanvasVideo, visible -> {
             playerBottomSheetViewModel.setCanvasFilm(visible);
             updateCanvasRunning();   // animacja pod filmem stoi
+            return kotlin.Unit.INSTANCE;
+        }, line -> {
+            playerBottomSheetViewModel.setCanvasCaption(line);
             return kotlin.Unit.INSTANCE;
         });
         playerBottomSheetViewModel.getLyricsStatus().observe(getViewLifecycleOwner(), status -> feedCanvasLyrics());
@@ -209,7 +214,23 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     /** Piterfy: przesunięcie panelu (0 = zwinięty, 1 = rozwinięty) -> lot okładki z mini odtwarzacza na jej duże miejsce. */
     public void onSheetSlide(float slideOffset) {
+        hideBodyUnderMini(slideOffset <= 0f);
         if (coverMorph != null) coverMorph.onSlide(slideOffset);
+    }
+
+    private static final android.graphics.Rect NOTHING = new android.graphics.Rect(0, 0, 0, 0);
+
+    /**
+     * Zwinięty panel pokazuje tylko mini odtwarzacz. Pełny odtwarzacz zaczyna się w tym samym miejscu, więc przez szkło mini odtwarzacza
+     * i przy jego zaokrąglonych rogach przebijały napisy (jakość, BPM) i film. Przycięcie nie rusza widoczności ani alfy, bo nimi rządzą
+     * Canvas i lot okładki.
+     */
+    private void hideBodyUnderMini(boolean collapsed) {
+        if (bind == null) return;
+        for (View layer : new View[]{bind.playerCanvasView, bind.playerCanvasVideo, bind.playerGlassBackdrop, bind.playerCanvasScrim,
+                bind.getRoot().findViewById(R.id.player_body_layout), sidePanel}) {
+            if (layer != null && (layer.getClipBounds() != null) != collapsed) layer.setClipBounds(collapsed ? NOTHING : null);
+        }
     }
 
     public void onSheetStateChanged(int state) {
@@ -257,6 +278,7 @@ public class PlayerBottomSheetFragment extends Fragment {
                     com.eddyizm.tempus.util.PiterfyCanvasScene.INSTANCE.hexOf(ambient, com.eddyizm.tempus.util.PiterfyAmbient.DEFAULT));
         }
         if (canvasFilm != null) {
+            canvasFilm.setCaptions(com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.isCanvasLyrics(requireContext()));
             canvasFilm.setSong(canvasActive ? canvasSongId : null, canvasDurationMs);
             canvasFilm.setEnabled(canvasActive && com.eddyizm.tempus.ui.components.PiterfyPlaybackPreferences.isCanvasFilm(requireContext()));
             feedCanvasLyrics();

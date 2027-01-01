@@ -8,5 +8,7 @@
     <string name="canvas_film_note">%1$s. Short clips come from your Piterfy server; on mobile data one clip plays per track.</string>
     <string name="canvas_change_clip">Change clip</string>
     <string name="canvas_clip_changed">Clip: %1$s</string>
+    <string name="canvas_lyrics_title">Lyrics on the film (Canvas)</string>
+    <string name="canvas_lyrics_summary">The current line above the title, when the track has timed lyrics.</string>
     <string name="canvas_clip_language">en</string>
 </resources>

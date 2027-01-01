@@ -14,6 +14,9 @@ public final class PiterfyPlaybackPreferences {
     /** Filmy zamiast animacji; domyslnie wylaczone, bo zuzywaja wiecej baterii i danych. */
     public static final String CANVAS_FILM_KEY="canvas_film";
     public static boolean isCanvasFilm(Context context){return isCanvasEnabled(context)&&context.getSharedPreferences(FILE,0).getBoolean(CANVAS_FILM_KEY,false);}
+    /** Bieżąca linijka tekstu na filmie. */
+    public static final String CANVAS_LYRICS_KEY="canvas_lyrics";
+    public static boolean isCanvasLyrics(Context context){return context.getSharedPreferences(FILE,0).getBoolean(CANVAS_LYRICS_KEY,true);}
     public static void install(PreferenceScreen screen) {
         Context context=screen.getContext();
         var prefs=context.getSharedPreferences("piterfy_playback",0);
@@ -33,7 +36,9 @@ public final class PiterfyPlaybackPreferences {
         canvas.setEntries(new CharSequence[]{context.getString(R.string.canvas_mode_film),context.getString(R.string.canvas_mode_animation),context.getString(R.string.canvas_mode_off)});canvas.setEntryValues(new CharSequence[]{"film","animation","off"});
         canvas.setValue(isCanvasFilm(context)?"film":isCanvasEnabled(context)?"animation":"off");
         canvas.setSummaryProvider(p->"film".equals(canvas.getValue())?context.getString(R.string.canvas_film_note,canvas.getEntry()):canvas.getEntry());
-        canvas.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(CANVAS_KEY,!"off".equals(value)).putBoolean(CANVAS_FILM_KEY,"film".equals(value)).apply();return true;});category.addPreference(canvas);
+        SwitchPreference canvasLyrics=new SwitchPreference(context);canvasLyrics.setTitle(R.string.canvas_lyrics_title);canvasLyrics.setSummary(R.string.canvas_lyrics_summary);canvasLyrics.setPersistent(false);canvasLyrics.setChecked(isCanvasLyrics(context));canvasLyrics.setEnabled(isCanvasFilm(context));
+        canvasLyrics.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(CANVAS_LYRICS_KEY,(Boolean)value).apply();return true;});
+        canvas.setOnPreferenceChangeListener((p,value)->{canvasLyrics.setEnabled("film".equals(value));prefs.edit().putBoolean(CANVAS_KEY,!"off".equals(value)).putBoolean(CANVAS_FILM_KEY,"film".equals(value)).apply();return true;});category.addPreference(canvas);category.addPreference(canvasLyrics);
         // Start i praca bez serwera (wszystkie domyslnie wlaczone): belka stanu, przeskok na pobrane, przygotowanie nastepnych utworow, szkielety
         SwitchPreference banner=new SwitchPreference(context);banner.setTitle(com.eddyizm.tempus.R.string.piterfy_conn_banner_title);banner.setSummary(com.eddyizm.tempus.R.string.piterfy_conn_banner_summary);banner.setPersistent(false);banner.setChecked(prefs.getBoolean(com.eddyizm.tempus.util.PiterfyConnectionPrefs.BANNER,true));category.addPreference(banner);
         banner.setOnPreferenceChangeListener((p,value)->{prefs.edit().putBoolean(com.eddyizm.tempus.util.PiterfyConnectionPrefs.BANNER,(Boolean)value).apply();com.eddyizm.tempus.util.PiterfyConnectionMonitor.refreshBanner();return true;});

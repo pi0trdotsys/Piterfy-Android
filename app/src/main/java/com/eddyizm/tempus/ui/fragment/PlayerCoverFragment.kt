@@ -151,6 +151,7 @@ class PlayerCoverFragment : Fragment() {
             }
         }
         playerBottomSheetViewModel.getCanvasFilm().observe(viewLifecycleOwner) { showFilmCover() }
+        playerBottomSheetViewModel.getCanvasCaption().observe(viewLifecycleOwner) { showCaption(it.orEmpty()) }
         playerBottomSheetViewModel.getLiveMedia().observe(viewLifecycleOwner) { song ->
             if (!LanRemoteSession.isActive() && song != null && queueItems.isNotEmpty()) {
                 val idx = queueItems.indexOfFirst { it.id == song.id }
@@ -162,6 +163,7 @@ class PlayerCoverFragment : Fragment() {
     }
 
     private var filmCoverId: String? = null
+    private val captionMs = 220L
 
     /** Filmowy Canvas: duża okładka znika (gesty na niej działają dalej), a jej mała wersja staje nad tytułem. */
     private fun showFilmCover() {
@@ -174,6 +176,23 @@ class PlayerCoverFragment : Fragment() {
         if (cover == filmCoverId && binding.nowPlayingFilmCover.drawable != null) return
         filmCoverId = cover
         CustomGlideRequest.Builder.from(requireContext(), cover, CustomGlideRequest.ResourceType.Song).build().into(binding.nowPlayingFilmCover)
+    }
+
+    /** Linijka tekstu na filmie: nowa wyłania się z lekkim wjazdem, a w przerwie gaśnie. Przy wyłączonych animacjach zmienia się od razu. */
+    private fun showCaption(line: String) {
+        val view = bind?.nowPlayingFilmLyrics ?: return
+        view.animate().cancel()
+        val motion = com.eddyizm.tempus.util.PiterfyMotion.enabled()
+        if (line.isEmpty()) {
+            if (motion && view.isShown) view.animate().alpha(0f).setDuration(captionMs).withEndAction { view.visibility = View.GONE }.start()
+            else view.visibility = View.GONE
+            return
+        }
+        view.text = line
+        view.visibility = View.VISIBLE
+        view.alpha = if (motion) 0f else 1f
+        view.translationY = if (motion) 8 * resources.displayMetrics.density else 0f
+        if (motion) view.animate().alpha(1f).translationY(0f).setDuration(captionMs).start()
     }
 
     private fun initTapButtonHideTransition() {

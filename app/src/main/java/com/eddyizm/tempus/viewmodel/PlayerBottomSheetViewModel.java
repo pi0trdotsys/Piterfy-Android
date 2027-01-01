@@ -84,6 +84,10 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> canvasFilm = new MutableLiveData<>(false);
     public LiveData<Boolean> getCanvasFilm() { return canvasFilm; }
     public void setCanvasFilm(boolean visible) { if (!java.util.Objects.equals(canvasFilm.getValue(), visible)) canvasFilm.setValue(visible); }
+    /** Piterfy: bieżąca linijka tekstu na filmie ("" = nic). */
+    private final MutableLiveData<String> canvasCaption = new MutableLiveData<>("");
+    public LiveData<String> getCanvasCaption() { return canvasCaption; }
+    public void setCanvasCaption(String line) { if (!java.util.Objects.equals(canvasCaption.getValue(), line)) canvasCaption.setValue(line); }
     public String getLyricsSongId() { return currentSongId; }
     public LiveData<String> getLyricsStatus() { return lyricsStatus; }
     private String cacheKey(String id) { return Preferences.getServer() + "|" + Preferences.getUser() + "|" + id; }

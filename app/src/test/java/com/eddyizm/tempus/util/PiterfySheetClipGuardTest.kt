@@ -35,6 +35,25 @@ class PiterfySheetClipGuardTest {
         assertTrue("przycina cały panel, nie jego wnętrze", body.contains("sheet.clipBounds"))
     }
 
+    /** Szkło mini odtwarzacza jest półprzezroczyste: bez tego przebijały przez nie „Bezstratna” i BPM pełnego odtwarzacza (4.29.0-piterfy.80). */
+    @Test fun fullPlayerIsNotDrawnUnderTheMiniPlayer() {
+        val player = code("main/java/com/eddyizm/tempus/ui/fragment/PlayerBottomSheetFragment.java")
+        val slide = player.substring(player.indexOf("public void onSheetSlide"))
+        assertTrue("przycięcie przed lotem okładki", slide.indexOf("hideBodyUnderMini(slideOffset <= 0f)") in 0 until slide.indexOf("coverMorph.onSlide"))
+        listOf("playerCanvasView", "playerCanvasVideo", "playerGlassBackdrop", "playerCanvasScrim", "player_body_layout", "sidePanel").forEach {
+            assertTrue(it, player.substringAfter("private void hideBodyUnderMini").substringBefore("setClipBounds(").contains(it))
+        }
+        val source = code(glass)
+        assertTrue(source.substring(source.indexOf("fun onSheetSlide"), source.indexOf("fun clipSheetUnderNav")).contains("glass.opaqueBase = true"))
+    }
+
+    @Test fun qualityLabelHasNoOwnBackground() {
+        listOf("layout", "layout-land", "layout-sw600dp", "layout-sw600dp-land").forEach {
+            val label = text("main/res/$it/inner_fragment_player_controller_layout.xml").substringAfter("@+id/player_media_bitrate\"").substringBefore("/>")
+            assertFalse("$it: ciemny prostokąt na filmie i okładce", label.contains("android:background"))
+        }
+    }
+
     @Test fun clipIsNotCalledFromTheGlassOnlySlideHandler() {
         val source = code(glass)
         val start = source.indexOf("fun onSheetSlide")

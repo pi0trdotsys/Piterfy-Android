@@ -65,6 +65,12 @@ test("zmiana ujęcia krąży po motywie i wychodzi z klipu spoza motywu", () => 
   for (let i = 0; i < list.length; i++) c = D.nextClip({ theme: "noc", clip: c });
   assert.equal(c, list[0]); assert.equal(D.nextClip({ theme: "noc", clip: "konie" }), list[0]);
 });
+test("linijka tekstu: bieżący wers, cisza w przerwach i bez czasów", () => {
+  const lines = L([5, " Pada deszcz "], [8, "nad miastem"], [30, "♪"], [40, "koniec"]);
+  const at = (s) => { const c = core.caption(lines, s * 1000); return [c.text, c.until]; };
+  assert.deepEqual([0, 5, 8, 18, 31, 40, 50].map(at), [["", 5000], ["Pada deszcz", 8000], ["nad miastem", 18000], ["", 30000], ["", 40000], ["koniec", 50000], ["", null]]);
+  assert.deepEqual(core.caption([{ value: "bez czasów" }], 1000), { text: "", until: null }); assert.deepEqual(core.caption(null, 0), { text: "", until: null });
+});
 test("zapis wyborów: osobno na utwór, czyszczenie, limit, bez zmiany oryginału", () => {
   let s = core.withPick({}, "1", "noc#0", "konie"); const before = JSON.stringify(s);
   const two = core.withPick(s, "1", "noc#1", "ptak"); assert.equal(JSON.stringify(s), before); assert.deepEqual(two, { 1: { "noc#0": "konie", "noc#1": "ptak" } });

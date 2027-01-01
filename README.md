@@ -56,6 +56,7 @@ The app does not provide any music itself. You need a Navidrome server or anothe
 - **Podcasts.** They have their own catalogue and queue, and every episode remembers where you stopped. Android can download new episodes of subscribed shows. Transcripts, chapters and skipping ads work where the data exists.
 - **Radio.** 18 Polish and foreign stations are ready to play. You can edit and delete them.
 - **Player.** Synchronised lyrics, crossfades with adjustable length and queue editing. Android shows the current audio output, and the web has a floating mini player in supported browsers.
+- **Film Canvas.** Behind the player, on Android and the web, you can have short silent clips matched to the lyrics: rain, neon lights, the sea or dancing. The lyrics can be in any of 10 languages, the current line shows above the title, and you can change a clip yourself. It needs the Piterfy server and is off by default: turn it on in **Settings → Player background (Canvas)**. [How it works](USAGE.md#now-playing-screen)
 - **Watch, TV and car.** A separate Wear OS app, a remote-friendly screen for Google TV, Chromecast and Android Auto.
 - **Statistics and Wrapped.** A summary of any recent month or year, and a check of how many lossless files are really lossless.
 - **Your look.** 17 themes and 11 app icons, which can change by themselves on special days.

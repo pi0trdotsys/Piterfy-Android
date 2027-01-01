@@ -37,6 +37,11 @@
 .pf-cv-film .pf-cv-controls{justify-content:center}
 .pf-cv-film .pf-cv-art{width:56px;border-radius:var(--pf-r-sm);box-shadow:none}
 .pf-cv-film .pf-cv-meta{text-align:left;margin-top:0}
+/* bieżąca linijka tekstu nad okładką i tytułem; pusta nie zajmuje miejsca */
+.pf-cv-line{display:none}
+.pf-cv-film .pf-cv-line:not(:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;order:-1;margin:0;font-size:clamp(20px,5.4vw,28px);font-weight:800;line-height:1.25;text-shadow:0 2px 14px var(--pf-shade-2)}
+.pf-cv-line.in{animation:pf-cv-line .25s ease-out}
+@keyframes pf-cv-line{from{opacity:0;transform:translateY(8px)}}
 /* szeroki ekran: pionowy film w środku, po bokach przygaszony kadr animacji w kolorach okładki */
 @media (min-aspect-ratio:1/1){.pf-cv-video{left:50%;width:auto;aspect-ratio:9/16;transform:translateX(-50%)}.pf-cv-film .pf-cv-main{max-width:calc(56.25vh - 8px)}.pf-cv-film .pf-cv-bg{opacity:.35}}
 

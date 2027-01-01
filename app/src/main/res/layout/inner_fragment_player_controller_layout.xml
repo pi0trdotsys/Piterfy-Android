@@ -58,7 +58,6 @@
                 android:layout_height="wrap_content"
                 android:textSize="@dimen/_12sdp"
                 android:layout_marginStart="@dimen/_8sdp"
-                android:background="?attr/colorSurface"
                 app:layout_constraintTop_toTopOf="@id/player_media_extension"
                 app:layout_constraintBottom_toBottomOf="@id/player_media_extension"
                 app:layout_constraintStart_toEndOf="@id/player_media_extension"

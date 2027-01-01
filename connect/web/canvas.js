@@ -214,9 +214,24 @@
     });
   }
 
+  // ── linijka tekstu na filmie ──
+  const captionsOn = () => stored('pf-canvas-lyrics', '1') !== '0';
+  function paintCaption() {
+    clearTimeout(film.captionTimer);
+    const now = song ? (song.position || 0) + film.offset + (window.PiterfyLyricsSource ? window.PiterfyLyricsSource.correction(film.song) : 0) : 0;
+    const line = isOpen && song && film.visible && film.song === song.id && captionsOn() ? films.caption(film.lines, now) : { text: '', until: null };
+    if (el.line.textContent !== line.text) {
+      el.line.textContent = line.text;
+      if (line.text) { el.line.classList.remove('in'); void el.line.offsetWidth; el.line.classList.add('in'); }   // każda linijka wyłania się od nowa
+    }
+    // odświeżanie jest co 400 ms; najbliższą zmianę trafiamy dokładnie
+    if (line.until !== null && playing() && line.until - now < 400) film.captionTimer = setTimeout(() => { if (isOpen) { song = current(); paintCaption(); } }, Math.max(16, line.until - now));
+  }
+
   function hideFilm() {
     film.token++; film.clip = ''; film.at = -1; film.visible = false;
     el.videos.forEach((v) => { v.classList.remove('on'); v.pause(); });
+    if (films) paintCaption();
     kick();
   }
 
@@ -302,6 +317,7 @@
     el.sheet.querySelector('[data-single]').setAttribute('aria-pressed', String(stored('pf-canvas-single', '0') === '1'));
     el.sheet.querySelector('.pf-cv-films').hidden = !on;
     el.why.textContent = !shot ? '' : (shot.word ? tr('„', '“') + shot.word + '”: ' : shot.theme === films.CALM ? tr('Spokojne ujęcie: ', 'Calm clip: ') : tr('Główny motyw tekstu: ', 'Main theme of the lyrics: ')) + clipName(shot.clip);
+    el.sheet.querySelector('[data-lyrics]').setAttribute('aria-pressed', String(captionsOn()));
     if (on && !el.grid.childElementCount) paintGrid();
     for (const b of el.grid.children) b.setAttribute('aria-pressed', String(!!shot && b.dataset.clip === shot.clip));
   }
@@ -347,7 +363,7 @@
     el.pos.textContent = clock(pos); el.dur.textContent = dur ? clock(dur) : '';
     el.play.innerHTML = song.playing ? ICON.pause : ICON.play;
     el.play.setAttribute('aria-label', song.playing ? tr('Wstrzymaj', 'Pause') : tr('Odtwórz', 'Play'));
-    if (films) filmTick();
+    if (films) { filmTick(); paintCaption(); }
     kick();
   }
 
@@ -367,12 +383,12 @@
       '<div class="pf-cv-times"><span class="pf-cv-pos">0:00</span><span class="pf-cv-dur"></span></div>' +
       '<div class="pf-cv-controls"><button type="button" class="pf-cv-btn" data-cv="previous" aria-label="' + tr('Poprzedni', 'Previous') + '">' + ICON.prev + '</button>' +
       '<button type="button" class="pf-cv-btn pf-cv-play" data-cv="toggle"></button>' +
-      '<button type="button" class="pf-cv-btn" data-cv="next" aria-label="' + tr('Następny', 'Next') + '">' + ICON.next + '</button></div></div>' +
+      '<button type="button" class="pf-cv-btn" data-cv="next" aria-label="' + tr('Następny', 'Next') + '">' + ICON.next + '</button></div><p class="pf-cv-line" aria-hidden="true"></p></div>' +
       '<section class="pf-cv-sheet" aria-label="' + tr('Tło odtwarzacza', 'Player background') + '" hidden><div class="pf-cv-head"><h3>' + tr('Tło odtwarzacza', 'Player background') + '</h3><button type="button" class="pf-cv-btn" data-cv="sheet" aria-label="' + tr('Zamknij ustawienia tła', 'Close background settings') + '">' + ICON.close + '</button></div>' +
       '<div class="pf-cv-seg" role="group" aria-label="' + tr('Rodzaj tła', 'Background type') + '"><button type="button" data-bg="film">' + tr('Filmy', 'Videos') + '</button><button type="button" data-bg="anim">' + tr('Animacja', 'Animation') + '</button><button type="button" data-bg="off">' + tr('Bez ruchu', 'Still') + '</button></div>' +
       '<p class="pf-cv-note" role="status"></p>' +
       '<div class="pf-cv-films" hidden><p class="pf-cv-why"></p><div class="pf-cv-row"><button type="button" class="pf-cv-chip" data-cv="swap">' + tr('Zmień ujęcie', 'Change clip') + '</button>' +
-      '<button type="button" class="pf-cv-chip" data-single aria-pressed="false">' + tr('Jedna pętla na utwór', 'One loop per song') + '</button><button type="button" class="pf-cv-chip" data-cv="auto">' + tr('Dobierz od nowa', 'Pick again') + '</button></div>' +
+      '<button type="button" class="pf-cv-chip" data-single aria-pressed="false">' + tr('Jedna pętla na utwór', 'One loop per song') + '</button><button type="button" class="pf-cv-chip" data-lyrics aria-pressed="true">' + tr('Tekst na filmie', 'Lyrics on the video') + '</button><button type="button" class="pf-cv-chip" data-cv="auto">' + tr('Dobierz od nowa', 'Pick again') + '</button></div>' +
       '<select class="pf-cv-theme" aria-label="' + tr('Motyw', 'Theme') + '"></select><div class="pf-cv-grid" role="group" aria-label="' + tr('Ujęcia', 'Clips') + '"></div></div></section>';
     document.body.appendChild(dialog);
     canvas = dialog.querySelector('.pf-cv-bg');
@@ -381,7 +397,7 @@
       art: dialog.querySelector('.pf-cv-art'), title: dialog.querySelector('.pf-cv-title'), artist: dialog.querySelector('.pf-cv-artist'),
       bar: dialog.querySelector('.pf-cv-bar'), pos: dialog.querySelector('.pf-cv-pos'), dur: dialog.querySelector('.pf-cv-dur'),
       play: dialog.querySelector('[data-cv="toggle"]'), motion: dialog.querySelector('[data-cv="motion"]'),
-      videos: [...dialog.querySelectorAll('.pf-cv-video')], sheet: dialog.querySelector('.pf-cv-sheet'), note: dialog.querySelector('.pf-cv-note'), why: dialog.querySelector('.pf-cv-why'),
+      videos: [...dialog.querySelectorAll('.pf-cv-video')], sheet: dialog.querySelector('.pf-cv-sheet'), note: dialog.querySelector('.pf-cv-note'), why: dialog.querySelector('.pf-cv-why'), line: dialog.querySelector('.pf-cv-line'),
       theme: dialog.querySelector('.pf-cv-theme'), grid: dialog.querySelector('.pf-cv-grid'),
     });
     el.videos.forEach((v) => { v.muted = true; v.defaultMuted = true; });
@@ -411,6 +427,10 @@
       if (!b) return;
       if (b.dataset.bg) setBackground(b.dataset.bg);
       else if (b.dataset.clip) pick(b.dataset.clip);
+      else if ('lyrics' in b.dataset) {
+        try { localStorage.setItem('pf-canvas-lyrics', captionsOn() ? '0' : '1'); } catch (e2) { /* bez zapamiętywania */ }
+        paintCaption(); paintSheet();
+      }
       else if ('single' in b.dataset) {
         try { localStorage.setItem('pf-canvas-single', stored('pf-canvas-single', '0') === '1' ? '0' : '1'); } catch (e2) { /* bez zapamiętywania */ }
         planFilm(); filmTick(); paintSheet();

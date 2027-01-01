@@ -24,9 +24,33 @@
         android:clipToOutline="true"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
+        android:layout_marginBottom="@dimen/piterfy_space_l"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Piterfy: bieżąca linijka tekstu na filmie; pełny tekst dla czytnika ekranu jest na stronie tekstu -->
+    <TextView
+        android:id="@+id/now_playing_film_lyrics"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/piterfy_space_m"
+        android:ellipsize="end"
+        android:importantForAccessibility="no"
+        android:maxLines="3"
+        android:shadowColor="@color/piterfy_media_scrim"
+        android:shadowDy="2"
+        android:shadowRadius="12"
+        android:textColor="@color/piterfy_on_media"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintBottom_toTopOf="@id/now_playing_film_cover"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="1" />
 
     <Button
         android:id="@+id/now_playing_tap_button"

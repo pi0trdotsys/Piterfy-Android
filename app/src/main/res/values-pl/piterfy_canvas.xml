@@ -8,5 +8,7 @@
     <string name="canvas_film_note">%1$s. Krótkie klipy pochodzą z Twojego serwera Piterfy; przy danych komórkowych gra jeden klip na utwór.</string>
     <string name="canvas_change_clip">Zmień ujęcie</string>
     <string name="canvas_clip_changed">Ujęcie: %1$s</string>
+    <string name="canvas_lyrics_title">Tekst na filmie (Canvas)</string>
+    <string name="canvas_lyrics_summary">Bieżąca linijka nad tytułem, gdy utwór ma tekst zsynchronizowany z muzyką.</string>
     <string name="canvas_clip_language">pl</string>
 </resources>

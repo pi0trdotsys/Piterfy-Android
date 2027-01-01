@@ -140,6 +140,7 @@ object PiterfyGlass {
         val header = sheet.findViewById<View>(com.eddyizm.tempus.R.id.player_header_layout) ?: return
         if (header.background !is PiterfyGlassDrawable) {
             val glass = drawable(sheet.context, 14f) ?: return
+            glass.opaqueBase = true   // jak w nawigacji: pod spodem leży strona i początek pełnego odtwarzacza
             header.background = glass
             if (plan.blur) bindBlur(header, content, glass)
         }
