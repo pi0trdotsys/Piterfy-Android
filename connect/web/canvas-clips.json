@@ -2158,7 +2158,8 @@
     "taniec-pole",
     "taniec-slonce",
     "taniec-ulica",
-    "abstrakcja-neon"
+    "abstrakcja-neon",
+    "dredy-breakdance"
    ]
   },
   "koncert": {
@@ -2272,7 +2273,8 @@
     "taniec-graffiti",
     "basen",
     "abstrakcja-neon",
-    "abstrakcja-tunel"
+    "abstrakcja-tunel",
+    "dredy-szampan"
    ]
   },
   "muzyka": {
@@ -2414,7 +2416,8 @@
     "pianino",
     "koncert",
     "abstrakcja-neon",
-    "abstrakcja-tusz"
+    "abstrakcja-tusz",
+    "dredy-lustro"
    ]
   },
   "milosc": {
@@ -2703,7 +2706,8 @@
     "droga",
     "ulica-noc",
     "lustro",
-    "taniec-twarz"
+    "taniec-twarz",
+    "dredy-lustro"
    ]
   },
   "kwiat": {
@@ -4263,7 +4267,107 @@
     "porsche",
     "auto-reflektory",
     "auto-wnetrze",
-    "abstrakcja-zloto"
+    "abstrakcja-zloto",
+    "dredy-szampan"
+   ]
+  },
+  "rap": {
+   "name": "Rap",
+   "en": "Rap",
+   "stems": [
+    "raper",
+    "rapow",
+    "hiphop",
+    "gangst",
+    "freestyl"
+   ],
+   "words": [
+    "rap",
+    "rapu",
+    "rapem",
+    "rapuję",
+    "rapper",
+    "rappers",
+    "rapping",
+    "mikrofon",
+    "mikrofonu",
+    "mikrofonem",
+    "mic",
+    "flow",
+    "beat",
+    "beats",
+    "bit",
+    "bity",
+    "bitu",
+    "hood",
+    "homie",
+    "homies",
+    "gang",
+    "ziom",
+    "ziomy",
+    "ziomek",
+    "ziomki",
+    "ziomal",
+    "ziomale",
+    "bro"
+   ],
+   "more": {
+    "es": {
+     "words": [
+      "rapero",
+      "micrófono",
+      "barrio"
+     ]
+    },
+    "fr": {
+     "words": [
+      "rappeur",
+      "rappeurs",
+      "micro"
+     ]
+    },
+    "de": {
+     "words": [
+      "mikro",
+      "rappe"
+     ]
+    },
+    "pt": {
+     "words": [
+      "rappers",
+      "microfone",
+      "favela"
+     ]
+    },
+    "it": {
+     "words": [
+      "rapper",
+      "microfono"
+     ]
+    },
+    "ru": {
+     "stems": [
+      "рэп",
+      "микрофон"
+     ]
+    },
+    "ja": {
+     "stems": [
+      "ラップ",
+      "マイク"
+     ]
+    },
+    "ko": {
+     "stems": [
+      "래퍼",
+      "마이크"
+     ]
+    }
+   },
+   "clips": [
+    "dredy-lustro",
+    "dredy-szampan",
+    "dredy-breakdance"
    ]
   }
  },
@@ -4702,6 +4806,21 @@
    "n": "tusz w wodzie",
    "en": "ink in water",
    "f": "abstrakcja-tusz.1b36162c"
+  },
+  "dredy-lustro": {
+   "n": "śpiew do lustra",
+   "en": "singing to the mirror",
+   "f": "dredy-lustro.b9ef4a4b"
+  },
+  "dredy-szampan": {
+   "n": "szampan i dredy",
+   "en": "champagne and dreadlocks",
+   "f": "dredy-szampan.7fd7fd53"
+  },
+  "dredy-breakdance": {
+   "n": "breakdance",
+   "en": "breakdance",
+   "f": "dredy-breakdance.aa46f2c2"
   }
  }
 }

@@ -1,4 +1,4 @@
-# Ujęcia Canvasu: nazwa | początek (s) | środek kadru w poziomie (0–1) | powiększenie | spowolnienie | nagranie na coverr.co albo abstract.py (liczone wzorem)
+# Ujęcia Canvasu: nazwa | początek (s) | środek kadru w poziomie (0–1) | powiększenie | spowolnienie | nagranie na coverr.co albo mixkit.co (mixkit/…, tylko Free License), albo abstract.py (liczone wzorem)
 # Licencja Coverr pozwala używać i przerabiać, ale nie rozprowadzać samych plików: klipy nie trafiają do repozytorium.
 miasto 3 0.62 1 1 gloomy-city-at-night-6099
 okno 0.4 0.5 1 1 raindrops-on-the-window-7102
@@ -87,3 +87,6 @@ abstrakcja-zloto 0 0.5 1 1 abstract.py
 abstrakcja-tunel 0 0.5 1 1 abstract.py
 abstrakcja-zorza 0 0.5 1 1 abstract.py
 abstrakcja-tusz 0 0.5 1 1 abstract.py
+dredy-lustro 6.5 0.63 1 1.3 mixkit/black-man-singing-in-the-mirror-101300
+dredy-szampan 18.85 0.56 1 1.4 mixkit/a-young-cheerful-black-man-with-dreadlocks-opens-a-champagne-51526
+dredy-breakdance 0.3 0.58 1 1 mixkit/man-with-dreadlocks-breakdancing-449
